@@ -1,0 +1,360 @@
+// Chats between meshes on a local DHT with fake engines: where a request
+// runs, how it streams, stops and fails over, what the public mesh may do,
+// and what the route, the model list and the status say.
+
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
+import { testnet, createMesh, link, linkPublic, isLinked, waitFor, once, collect, failure, text, tcpTransport } from './helpers/net.js'
+
+let net
+before(async () => { net = await testnet(27550) })
+after(() => net.destroy())
+
+const MESSAGES = [{ role: 'user', content: 'hi' }]
+let topics = 0
+
+// A public mesh of its own for each test.
+function publicTopic () {
+  return `ai-mesh-test-${process.pid}-${++topics}`
+}
+
+async function joinMesh (mesh, other) {
+  await mesh.join(other.invite(other.meshes()[0].id))
+  await mesh.private.swarm.flush()
+}
+
+test('a chat runs on the device with the model and streams in order', async (t) => {
+  const model = fakeModel({ name: 'Qwen3.5-0.8B-Q4_0' })
+  const a = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const b = await createMesh(t, net.bootstrap, { name: 'Studio', engine: new FakeEngine({ models: [model] }) })
+  await link([a, b])
+
+  const body = { messages: MESSAGES, max_tokens: 10_000_000, temperature: 9, slot_id: 3, cache_prompt: true, n_probs: 5 }
+  const { events, final } = await collect(a.chat({ model: 'qwen3.5-0.8b:q4_0', body }))
+  // The route comes first, then the deltas in the order they were made.
+  const { route } = events[0]
+  assert.deepEqual(events[0].delta, {})
+  assert.equal(route.mode, 'delegate')
+  assert.equal(route.executor, b.id)
+  assert.equal(route.executorName, 'Studio')
+  assert.equal(route.local, false)
+  assert.equal(route.public, false)
+  assert.deepEqual(events.slice(1).map((e) => e.delta), [{ role: 'assistant' }, { content: 'Hello' }, { content: ',' }, { content: ' world' }])
+  assert.equal(text(events), 'Hello, world')
+
+  assert.equal(final.finish_reason, 'stop')
+  assert.deepEqual(final.usage, { prompt_tokens: 3, completion_tokens: 3, total_tokens: 6 })
+  assert.equal(final.timings.predicted_n, 3)
+  const { served, ...rest } = final.route
+  assert.deepEqual(rest, route)
+  assert.deepEqual(served, { mode: 'delegate', stages: 1 })
+
+  // Only known fields reached the engine, within the limits.
+  const [call] = b.engine.calls
+  assert.equal(call.layout, null)
+  assert.deepEqual(Object.keys(call.body).sort(), ['max_tokens', 'messages', 'temperature'])
+  assert.equal(call.body.max_tokens, 32768)
+  assert.equal(call.body.temperature, 2)
+  assert.equal(b.router.running, 0)
+  assert.equal(a.router.outgoing.size, 0)
+})
+
+test('the body is cleaned before anything runs, on this device too', async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model] })
+  const a = await createMesh(t, net.bootstrap, { name: 'Desk', engine, network: false })
+
+  const { events, final } = await collect(a.chat({ body: { messages: MESSAGES, top_k: 5000, logit_bias: { 1: 100 }, lora: [{ id: 0 }] } }))
+  assert.equal(events[0].route.local, true)
+  assert.equal(events[0].route.public, false)
+  assert.equal(events[0].route.executorName, 'Desk')
+  assert.equal(final.route.local, true)
+  assert.equal(engine.calls[0].body.top_k, 1000)
+  assert.equal(engine.calls[0].body.logit_bias, undefined)
+  assert.equal(engine.calls[0].body.lora, undefined)
+
+  const completion = await collect(a.complete({ prompt: 'Once', grammar: 'root ::= "x"', n_predict: 9 }))
+  assert.equal(text(completion.events), 'Hello, world')
+  assert.deepEqual(Object.keys(engine.calls[1].body).sort(), ['max_tokens', 'prompt'])
+  assert.equal(engine.calls[1].kind, 'completion')
+
+  // A body that cannot be cleaned never reaches the engine.
+  await assert.rejects(collect(a.chat({ messages: [] })), { code: 'ERR_BAD_REQUEST' })
+  await assert.rejects(collect(a.chat({ messages: [{ role: 'wizard', content: 'x' }] })), { code: 'ERR_BAD_REQUEST' })
+  await assert.rejects(collect(a.complete({ prompt: 42 })), { code: 'ERR_BAD_REQUEST' })
+  assert.equal(engine.calls.length, 2)
+})
+
+test('a stop in the middle of a reply reaches the device that runs it', async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model], pauseAfter: 1 })
+  t.after(() => engine.close())
+  const a = await createMesh(t, net.bootstrap)
+  const b = await createMesh(t, net.bootstrap, { engine })
+  await link([a, b])
+
+  const controller = new AbortController()
+  const paused = once(engine, 'paused')
+  const gen = a.chat({ messages: MESSAGES }, { signal: controller.signal })
+  assert.ok((await gen.next()).value.route)
+  assert.deepEqual((await gen.next()).value.delta, { role: 'assistant' })
+  assert.deepEqual((await gen.next()).value.delta, { content: 'Hello' })
+  await paused
+  const aborted = once(engine, 'abort')
+  const pending = gen.next()
+  controller.abort()
+  await assert.rejects(pending, { code: 'ERR_ABORTED' })
+  const [call] = await aborted
+  assert.equal(call.done, false)
+  await waitFor(() => call.closed && b.router.running === 0 && b.router.incoming.size === 0, { what: 'the run to stop' })
+  assert.equal(a.router.outgoing.size, 0)
+})
+
+test('the device running a chat going away ends it with an error', async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model], pauseAfter: 1 })
+  t.after(() => engine.close())
+  const a = await createMesh(t, net.bootstrap)
+  const b = await createMesh(t, net.bootstrap, { engine })
+  await link([a, b])
+
+  const paused = once(engine, 'paused')
+  const gen = a.chat({ messages: MESSAGES })
+  for (let i = 0; i < 3; i++) await gen.next()
+  await paused
+  await b.close()
+  const { error, events } = await failure(gen)
+  // Tokens went out already: no other device takes over.
+  assert.equal(error.code, 'ERR_PEER_GONE')
+  assert.deepEqual(events, [])
+  await waitFor(() => engine.calls[0].closed, { what: 'the run to stop' })
+  assert.equal(engine.calls[0].aborted, true)
+  assert.equal(a.router.outgoing.size, 0)
+})
+
+test('a device that refuses before the first token is planned around', async (t) => {
+  const model = fakeModel()
+  const fast = await createMesh(t, net.bootstrap, { name: 'Fast', engine: new FakeEngine({ models: [model], compute: 1000, refuse: { code: 'ERR_ENGINE', message: 'llama.cpp could not load it' } }) })
+  const slow = await createMesh(t, net.bootstrap, { name: 'Slow', engine: new FakeEngine({ models: [model], compute: 50 }) })
+  const a = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  await link([fast, slow, a])
+  assert.equal(a.plan({ model: model.id }).executor, fast.id)
+
+  const reroutes = []
+  a.on('reroute', (info) => reroutes.push(info))
+  const { events, final } = await collect(a.chat({ messages: MESSAGES }))
+  assert.equal(reroutes.length, 1)
+  assert.equal(reroutes[0].from, fast.id)
+  assert.equal(reroutes[0].error.code, 'ERR_ENGINE')
+  assert.equal(events[0].route.executor, slow.id)
+  assert.equal(final.route.executorName, 'Slow')
+  assert.equal(text(events), 'Hello, world')
+  assert.equal(fast.engine.calls.length, 1)
+  assert.equal(slow.engine.calls.length, 1)
+})
+
+test('a device at its limit says it is busy, and the request goes elsewhere or fails', async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model], pauseAfter: 1 })
+  t.after(() => engine.close())
+  const b = await createMesh(t, net.bootstrap, { name: 'B', engine, limits: { maxConcurrent: 1 } })
+  const a = await createMesh(t, net.bootstrap, { name: 'A' })
+  const c = await createMesh(t, net.bootstrap, { name: 'C' })
+  await link([b, a, c])
+
+  const paused = once(engine, 'paused')
+  const first = a.chat({ messages: MESSAGES })
+  await first.next()
+  await paused
+  assert.equal(b.router.running, 1)
+  // Nobody else has the model: busy is the answer.
+  await assert.rejects(collect(c.chat({ messages: MESSAGES })), { code: 'ERR_BUSY' })
+  // Busy is not a failure: b does not sit out.
+  assert.equal(c.peers().find((p) => p.id === b.id).cooldown, 0)
+
+  // A slower device with the model takes it instead.
+  const d = await createMesh(t, net.bootstrap, { name: 'D', engine: new FakeEngine({ models: [model], compute: 10 }) })
+  await joinMesh(d, b)
+  await waitFor(() => isLinked(c, d) && isLinked(d, c), { what: 'c and d to connect' })
+  assert.equal(c.plan({ model: model.id }).executor, b.id)
+  const { final } = await collect(c.chat({ messages: MESSAGES }))
+  assert.equal(final.route.executor, d.id)
+
+  engine.proceed()
+  const rest = await collect(first)
+  assert.equal(rest.final.finish_reason, 'stop')
+  await waitFor(() => b.router.running === 0)
+})
+
+test('a public device never lends layers', async (t) => {
+  const model = fakeModel()
+  const h = await createMesh(t, net.bootstrap, { name: 'Head', transport: tcpTransport, engine: new FakeEngine({ models: [model], memory: 700 * MiB }) })
+  const p = await createMesh(t, net.bootstrap, { name: 'Stranger', transport: tcpTransport, engine: new FakeEngine({ memory: 64 * GiB }) })
+  t.after(() => Promise.all([h, p].map((m) => m.engine.close())))
+  await linkPublic([p, h], publicTopic(), [{ serve: true }, { use: true }])
+
+  const stranger = h.peers().find((peer) => peer.scope === 'public')
+  assert.equal(stranger.roles.stage, false)
+  assert.equal(stranger.roles.delegate, true)
+  assert.equal(stranger.name, '')
+  const plan = h.plan({ model: model.id, public: true })
+  assert.equal(plan.ok, false)
+  assert.equal(plan.reason, 'not-enough-memory')
+
+  // Asked anyway, it says no and starts nothing.
+  await assert.rejects(h.pipelines.open(model.id, [{ id: p.public.manager.id, layers: 4, bytes: 100 * MiB }, { id: h.id, layers: 4, head: true }]), (err) => {
+    assert.equal(err.code, 'ERR_STAGE_REFUSED')
+    assert.equal(err.reason, 'ERR_NOT_ALLOWED')
+    return true
+  })
+  assert.equal(p.engine.stages.length, 0)
+})
+
+test('a public request runs on the device it reaches alone; a private one may use its stages', async (t) => {
+  // A big vocabulary: with its logits buffer the wide model does not fit b
+  // alone, though from its advert it looks as if it does.
+  const wide = fakeModel({ name: 'Wide-1B', vocabSize: 200_000 })
+  const small = fakeModel({ name: 'Small-1B' })
+  const b = await createMesh(t, net.bootstrap, { name: 'B', transport: tcpTransport, scheduler: { constraints: { maxStageLatencyMs: 1000 } }, engine: new FakeEngine({ models: [wide, small], memory: 1200 * MiB }) })
+  const s = await createMesh(t, net.bootstrap, { name: 'S', transport: tcpTransport, engine: new FakeEngine({ memory: 2 * GiB }) })
+  const r = await createMesh(t, net.bootstrap, { name: 'R' })
+  const q = await createMesh(t, net.bootstrap, { name: 'Q' })
+  t.after(() => Promise.all([b, s].map((m) => m.engine.close())))
+  await link([b, s, r])
+  await linkPublic([b, q], publicTopic(), [{ serve: true }, { use: true }])
+
+  // q thinks b can run it, and b will not ask its own devices for a stranger.
+  const planned = q.plan({ model: wide.id })
+  assert.equal(planned.executor, b.public.manager.id)
+  assert.equal(planned.route.public, true)
+  const { error } = await failure(q.chat({ model: wide.id, messages: MESSAGES }))
+  assert.equal(error.code, 'ERR_NO_ROUTE')
+  assert.equal(b.engine.calls.length, 0)
+  assert.equal(s.engine.stages.length, 0)
+
+  // What fits b alone runs there for the stranger.
+  const pub = await collect(q.chat({ model: small.id, messages: MESSAGES }))
+  assert.equal(pub.final.route.public, true)
+  assert.equal(pub.final.route.executor, b.public.manager.id)
+  assert.deepEqual(pub.final.route.served, { mode: 'delegate', stages: 1 })
+  assert.equal(b.engine.calls[0].layout, null)
+  // A public request gets the public token limit.
+  assert.equal(b.engine.calls[0].body.max_tokens, 2048)
+
+  // r is in b's own mesh: b runs the wide one as the head of a pipeline.
+  const own = await collect(r.chat({ model: wide.id, messages: MESSAGES }))
+  assert.equal(own.final.route.executor, b.id)
+  assert.equal(own.final.route.public, false)
+  assert.deepEqual(own.final.route.served, { mode: 'pipeline', stages: 2 })
+  assert.equal(s.engine.stages.length, 1)
+  assert.equal(b.engine.calls[1].layout.rpc.length, 1)
+})
+
+test('strangers run a request only when the person\'s own devices cannot', async (t) => {
+  const model = fakeModel({ name: 'Shared-1B' })
+  // The stranger's device is far faster: weighed together, it would win.
+  const own = await createMesh(t, net.bootstrap, { name: 'Own', engine: new FakeEngine({ models: [model], compute: 5 }) })
+  const h = await createMesh(t, net.bootstrap, { name: 'H' })
+  const p = await createMesh(t, net.bootstrap, { name: 'P', engine: new FakeEngine({ models: [model], compute: 5000 }) })
+  await link([own, h])
+  await linkPublic([p, h], publicTopic(), [{ serve: true }, { use: true }])
+
+  const planned = h.plan({ model: model.id })
+  assert.equal(planned.executor, own.id)
+  assert.equal(planned.route.public, false)
+  const ran = await collect(h.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(ran.final.route.executor, own.id)
+  assert.equal(p.engine.calls.length, 0)
+
+  // With the person's own device gone, the stranger runs it.
+  await own.close()
+  await waitFor(() => !h.peers().some((peer) => peer.id === own.id), { what: 'the own device to go' })
+  const open = h.plan({ model: model.id })
+  assert.equal(open.ok, true)
+  assert.equal(open.route.public, true)
+  const pub = await collect(h.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(pub.final.route.public, true)
+  assert.equal(pub.final.route.executor, p.public.manager.id)
+  assert.equal(p.engine.calls.length, 1)
+})
+
+test('models from every device carry aliases and are found by id, prefix, name or alias', async (t) => {
+  const own = fakeModel({ name: 'Own-3B-Q8_0', quant: 'Q8_0', alias: 'mine:best' })
+  // A mixture of experts: 17 GB, of which a token reads 2 GB.
+  const moe = fakeModel({ name: 'Qwen3-30B-A3B-Q4_K_M', quant: 'Q4_K_M', layers: 48, layerBytes: 360 * MiB, active: 2000 * MiB })
+  const dense = fakeModel({ name: 'Dense-17B-Q4_K_M', quant: 'Q4_K_M', layers: 48, layerBytes: 360 * MiB })
+  const a = await createMesh(t, net.bootstrap, { name: 'A', engine: new FakeEngine({ models: [own] }) })
+  const b = await createMesh(t, net.bootstrap, { name: 'B', engine: new FakeEngine({ models: [moe, dense], memory: 32 * GiB }) })
+  const c = await createMesh(t, net.bootstrap, { name: 'C', engine: new FakeEngine({ models: [moe], memory: 256 * MiB }) })
+  await link([a, b, c])
+
+  const models = a.models()
+  const mine = models.find((m) => m.id === own.id)
+  assert.equal(mine.alias, 'mine:best')
+  assert.equal(mine.local, true)
+  assert.deepEqual(mine.peers, [])
+  const theirs = models.find((m) => m.id === moe.id)
+  assert.equal(theirs.alias, 'qwen3-30b-a3b:q4_k_m')
+  assert.equal(theirs.local, false)
+  assert.equal(theirs.active, 2000 * MiB)
+  assert.deepEqual(theirs.peers.map((p) => p.name).sort(), ['B', 'C'])
+
+  for (const ref of [moe.id, moe.id.slice(0, 8), 'Qwen3-30B-A3B-Q4_K_M', 'qwen3-30b-a3b:q4_k_m', 'QWEN3-30B-A3B:Q4_K_M', 'qwen3-30b-a3b', { id: moe.id }, { name: 'Qwen3-30B-A3B-Q4_K_M' }]) {
+    assert.equal(a.resolveModel(ref)?.id, moe.id, `resolves ${JSON.stringify(ref)}`)
+  }
+  assert.equal(a.resolveModel('mine:best').id, own.id)
+  assert.equal(a.resolveModel(moe.id.slice(0, 7)), null)
+  assert.equal(a.resolveModel('nothing:here'), null)
+  // No name: this device's own first.
+  assert.equal(a.resolveModel().id, own.id)
+
+  // The plan for a model a only knows from adverts reads at the speed of
+  // what a token reads, with the memory need of the whole.
+  const plan = a._plan(theirs)
+  assert.equal(plan.activeBytes, 2000 * MiB)
+  assert.equal(plan.activeLayerBytes.length, 48)
+  assert.equal(Math.round(plan.activeLayerBytes.reduce((x, y) => x + y, 0)), 2000 * MiB)
+  const fast = a.plan({ model: moe.id })
+  const slow = a.plan({ model: dense.id })
+  assert.equal(fast.executor, b.id)
+  assert.equal(slow.executor, b.id)
+  assert.ok(fast.estimate.msPerToken * 4 < slow.estimate.msPerToken, `${fast.estimate.msPerToken} vs ${slow.estimate.msPerToken}`)
+  // Why c was not picked.
+  assert.ok(fast.reasons.some((r) => r.id === c.id && r.reason === 'memory'))
+})
+
+test('status() says what this device is, has and sees', async (t) => {
+  const model = fakeModel()
+  const a = await createMesh(t, net.bootstrap, { name: 'A', engine: new FakeEngine({ models: [model] }), share: { memoryLimit: GiB } })
+  const b = await createMesh(t, net.bootstrap, { name: 'B' })
+  const created = await link([a, b])
+
+  const status = a.status()
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'local', 'meshes', 'models', 'name', 'network', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  assert.equal(status.id, a.id)
+  assert.equal(status.name, 'A')
+  assert.equal(status.network, true)
+  assert.deepEqual(status.connected, { private: true, lan: false, public: false })
+  assert.deepEqual(status.meshes.map((m) => [m.id, m.name, m.linked]), [[created.id, 'test', false]])
+  assert.deepEqual(status.public, { enabled: false, serve: false, use: false, topic: '', connected: false })
+  assert.deepEqual(status.share, { enabled: true, stage: true, memoryLimit: GiB, budget: GiB })
+  assert.equal(status.scheduler.mode, 'auto')
+  assert.equal(status.scheduler.contextLength, 8192)
+  assert.deepEqual(status.engine, { name: 'llama.cpp', build: 12063, rpc: '8.0.1' })
+  assert.equal(status.local.platform, 'test-fake')
+  assert.deepEqual(status.pipelines, [])
+  assert.equal(status.models.length, 1)
+  assert.equal(status.models[0].alias, 'fake-1b:q4_0')
+  assert.equal(status.models[0].local, true)
+  const [peer] = status.peers
+  assert.equal(peer.id, b.id)
+  assert.equal(peer.name, 'B')
+  assert.equal(peer.scope, 'private')
+  assert.equal(peer.connections, 1)
+  assert.equal(peer.fresh, true)
+  assert.equal(peer.trust, 1)
+  assert.ok(peer.rtt >= 0)
+  // JSON all the way: apps send it over IPC.
+  assert.deepEqual(JSON.parse(JSON.stringify(status)), status)
+})

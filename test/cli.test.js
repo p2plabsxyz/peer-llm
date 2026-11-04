@@ -1,0 +1,426 @@
+// The command line, run the way a person runs it: every command in its own
+// process with its own data folder. Mesh commands use a local DHT testnet,
+// model commands a stand-in Hub, and serve the fake llama.cpp programs, or a
+// real build when AI_MESH_LLAMA_DIR is set. The chat test needs a real build
+// and model (AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL).
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, execFile } from 'node:child_process'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { startFakeHF, buildModel } from './helpers/fake-hf.js'
+import { fakeLlama } from './helpers/engine-fixture.js'
+import { LLAMA_BUILD } from '../lib/node/llama/binaries.js'
+
+const require = createRequire(import.meta.url)
+const createTestnet = require('hyperdht/testnet')
+
+const CLI = fileURLToPath(new URL('../bin/ai-mesh.js', import.meta.url))
+const LLAMA = process.env.AI_MESH_LLAMA_DIR
+const MODEL = process.env.AI_MESH_TEST_MODEL
+const TESTNET_PORT = 29300
+const CODE = /\baimesh1[ybndrfg8ejkmcpqxot1uwisza345h769]{50,}\b/
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+let testnet = null
+test.before(async () => {
+  testnet = await createTestnet(3, { host: '127.0.0.1', port: TESTNET_PORT })
+})
+test.after(() => testnet?.destroy())
+
+function bootstrap () {
+  return ['--bootstrap', testnet.bootstrap.map((b) => `${b.host}:${b.port}`).join(',')]
+}
+
+async function tmpdir (t, prefix = 'ai-mesh-cli-') {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  return dir
+}
+
+// No caller variables that would change what the CLI does.
+function cleanEnv (extra = {}) {
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) if (/^(HF_|LLAMA_|AI_MESH_)/.test(key)) delete env[key]
+  return { ...env, ...extra }
+}
+
+// One command to the end: { code, signal, stdout, stderr }.
+function run (args, { env = {}, timeout = 60_000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, ...args], { env: cleanEnv(env), stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d })
+    child.stderr.setEncoding('utf8').on('data', (d) => { stderr += d })
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      reject(new Error(`ai-mesh ${args.join(' ')} took too long\n${stdout}\n${stderr}`))
+    }, timeout)
+    child.on('error', reject)
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      resolve({ code, signal, stdout, stderr })
+    })
+  })
+}
+
+// A command that keeps running, such as serve. Stopped when the test ends.
+function start (t, args, { env = {} } = {}) {
+  const child = spawn(process.execPath, [CLI, ...args], { env: cleanEnv(env), stdio: ['ignore', 'pipe', 'pipe'] })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d })
+  child.stderr.setEncoding('utf8').on('data', (d) => { stderr += d })
+  const exited = new Promise((resolve) => child.on('close', (code, signal) => resolve({ code, signal })))
+  const running = () => child.exitCode === null && child.signalCode === null
+  t.after(async () => {
+    if (!running()) return
+    child.kill('SIGINT')
+    const done = await Promise.race([exited, sleep(10_000).then(() => null)])
+    if (!done) {
+      child.kill('SIGKILL')
+      await exited
+    }
+  })
+  return {
+    child,
+    exited,
+    stdout: () => stdout,
+    stderr: () => stderr,
+    // The first match of `re` in what it printed.
+    async waitFor (re, timeout = 30_000) {
+      const deadline = Date.now() + timeout
+      for (;;) {
+        const m = re.exec(stdout)
+        if (m) return m
+        if (!running()) throw new Error(`ai-mesh ${args[0]} exited before printing ${re}\n${stdout}\n${stderr}`)
+        if (Date.now() > deadline) throw new Error(`ai-mesh ${args[0]} did not print ${re}\n${stdout}\n${stderr}`)
+        await sleep(25)
+      }
+    },
+    async stop (signal = 'SIGINT') {
+      child.kill(signal)
+      return exited
+    }
+  }
+}
+
+// Processes still running whose command line names `dir`.
+function leftovers (dir) {
+  return new Promise((resolve) => {
+    execFile('pgrep', ['-f', dir], (err, stdout) => resolve(err ? [] : stdout.split('\n').filter(Boolean)))
+  })
+}
+
+async function llamaDir (t) {
+  if (LLAMA) return LLAMA
+  return fakeLlama(path.join(await tmpdir(t, 'ai-mesh-cli-llama-'), 'bin'))
+}
+
+test('help, version and mistakes', async (t) => {
+  const dir = await tmpdir(t)
+  for (const args of [['help'], ['--help'], ['-h']]) {
+    const { code, stdout } = await run(args)
+    assert.equal(code, 0)
+    assert.match(stdout, /^Usage: ai-mesh/)
+    for (const command of ['serve', 'create', 'join', 'meshes', 'invite', 'leave', 'models pull', 'models import', 'chat']) {
+      assert.ok(stdout.includes(`  ${command}`), `help lists ${command}`)
+    }
+    assert.match(stdout, /^ {2}--model <name> .* or auto for the$/m)
+  }
+
+  const version = await run(['--version'])
+  assert.equal(version.code, 0)
+  const pkg = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(version.stdout.trim(), pkg.version)
+
+  const unknown = await run(['frobnicate', '--dir', dir])
+  assert.equal(unknown.code, 1)
+  assert.match(unknown.stderr, /Unknown command: frobnicate/)
+
+  const option = await run(['meshes', '--dir', dir, '--frobnicate'])
+  assert.equal(option.code, 1)
+  assert.match(option.stderr, /Unknown option '--frobnicate'/)
+
+  const port = await run(['serve', '--dir', dir, '--port', 'eleven'])
+  assert.equal(port.code, 1)
+  assert.match(port.stderr, /--port needs a whole number/)
+
+  const mode = await run(['chat', 'hi', '--dir', dir, '--mode', 'fastest'])
+  assert.equal(mode.code, 1)
+  assert.match(mode.stderr, /--mode is auto, delegate or pipeline/)
+
+  const nameless = await run(['chat', 'hi', '--dir', dir, '--model', ' '])
+  assert.equal(nameless.code, 1)
+  assert.match(nameless.stderr, /--model needs a model alias, name or id, or auto/)
+
+  const prompt = await run(['chat', '--dir', dir])
+  assert.equal(prompt.code, 1)
+  assert.match(prompt.stderr, /chat needs a prompt/)
+
+  // Nothing was fetched or started for any of these.
+  assert.deepEqual(await fs.readdir(dir), [])
+})
+
+test('create, meshes, invite, join and leave', async (t) => {
+  const home = await tmpdir(t)
+  const laptop = await tmpdir(t)
+  const at = (dir) => ['--dir', dir, '--port', '0', ...bootstrap()]
+
+  const created = await run(['create', 'Home', ...at(home)])
+  assert.equal(created.code, 0, created.stderr)
+  const code = CODE.exec(created.stdout)?.[0]
+  assert.ok(code, 'create prints a code')
+  const id = /mesh ([0-9a-f]{12}) created/.exec(created.stdout)?.[1]
+  assert.ok(id)
+
+  // The keys and the mesh secret are readable by this user only.
+  const state = path.join(home, 'state')
+  assert.equal((await fs.stat(state)).mode & 0o777, 0o700)
+  for (const file of await fs.readdir(state)) {
+    assert.equal((await fs.stat(path.join(state, file))).mode & 0o077, 0, `${file} is private`)
+  }
+
+  const listed = await run(['meshes', ...at(home)])
+  assert.equal(listed.code, 0)
+  assert.match(listed.stdout, new RegExp(`^${id}  Home  joined \\d{4}-\\d{2}-\\d{2}$`, 'm'))
+
+  // By id, by name, and with no id when there is one mesh.
+  for (const ref of [[id], [id.slice(0, 4)], ['Home'], []]) {
+    const invite = await run(['invite', ...ref, ...at(home)])
+    assert.equal(invite.code, 0, invite.stderr)
+    assert.equal(invite.stdout.trim(), code)
+  }
+  const nobody = await run(['invite', 'Office', ...at(home)])
+  assert.equal(nobody.code, 1)
+  assert.match(nobody.stderr, /No mesh with the id or name Office/)
+
+  const bad = await run(['join', 'aimesh1notacode', ...at(laptop)])
+  assert.equal(bad.code, 1)
+  assert.match(bad.stderr, /code/i)
+  const none = await run(['join', ...at(laptop)])
+  assert.equal(none.code, 1)
+  assert.match(none.stderr, /join needs a code/)
+
+  // Spaces and capitals in a pasted code do not matter.
+  const pasted = code.slice(0, 20).toUpperCase() + ' ' + code.slice(20)
+  const joined = await run(['join', pasted, 'Office', ...at(laptop)])
+  assert.equal(joined.code, 0, joined.stderr)
+  assert.match(joined.stdout, new RegExp(`joined mesh ${id}`))
+  const there = await run(['meshes', ...at(laptop)])
+  assert.match(there.stdout, new RegExp(`^${id}  Office  joined`, 'm'))
+  const again = await run(['invite', id, ...at(laptop)])
+  assert.equal(again.stdout.trim(), code)
+
+  // Leaving needs the mesh named.
+  const which = await run(['leave', ...at(laptop)])
+  assert.equal(which.code, 1)
+  assert.match(which.stderr, /Which mesh\?/)
+  const left = await run(['leave', id, ...at(laptop)])
+  assert.equal(left.code, 0, left.stderr)
+  assert.match(left.stdout, new RegExp(`left mesh ${id} \\(Office\\)`))
+  const empty = await run(['meshes', ...at(laptop)])
+  assert.equal(empty.code, 0)
+  assert.equal(empty.stdout, '')
+  assert.match(empty.stderr, /Not in a mesh yet/)
+  for (const command of ['invite', 'leave']) {
+    const notIn = await run([command, ...at(laptop)])
+    assert.equal(notIn.code, 1)
+    assert.match(notIn.stderr, /Not in a mesh yet/)
+  }
+
+  // The other device is still in it.
+  const still = await run(['meshes', ...at(home)])
+  assert.match(still.stdout, new RegExp(`^${id}  Home`, 'm'))
+})
+
+test('models: list, search, files, pull, import and rm', async (t) => {
+  const tiny = buildModel({ name: 'Tiny', blocks: 4, ff: 512, fileType: 2, seed: 21 })
+  const hub = await startFakeHF({
+    repos: {
+      'test-org/Tiny-GGUF': { files: [{ path: 'Tiny-Q4_0.gguf', data: tiny }], downloads: 1234 }
+    }
+  })
+  t.after(() => hub.close())
+  const dir = await tmpdir(t)
+  const env = { HF_ENDPOINT: hub.endpoint }
+  const models = (...args) => run(['models', ...args, '--dir', dir, '--port', '0'], { env })
+
+  // `models` alone lists them too.
+  for (const args of [['list'], []]) {
+    const first = await models(...args)
+    assert.equal(first.code, 0, first.stderr)
+    assert.equal(first.stdout, '')
+    assert.match(first.stderr, /No models yet/)
+  }
+
+  const found = await models('search', 'tiny')
+  assert.equal(found.code, 0, found.stderr)
+  assert.match(found.stdout, /^test-org\/Tiny-GGUF {2}\(1234 downloads\)$/m)
+  const blank = await models('search')
+  assert.equal(blank.code, 1)
+  assert.match(blank.stderr, /needs something to look for/)
+
+  const files = await models('files', 'test-org/Tiny-GGUF')
+  assert.equal(files.code, 0, files.stderr)
+  assert.match(files.stdout, /^Q4_0\s+0\.0 GB$/m)
+
+  const missing = await models('pull', 'test-org/Tiny-GGUF')
+  assert.equal(missing.code, 1)
+  assert.match(missing.stderr, /needs a repository and a quantization/)
+
+  const pulled = await models('pull', 'test-org/Tiny-GGUF', 'Q4_0')
+  assert.equal(pulled.code, 0, pulled.stderr)
+  const ready = /^ready: (\S+) \(([0-9a-f]{12})\)$/m.exec(pulled.stdout)
+  assert.ok(ready, pulled.stdout)
+  assert.ok(hub.requests({ server: 'cdn' }).length > 0, 'the file came from the stand-in Hub')
+
+  const listed = await models('list')
+  assert.match(listed.stdout, new RegExp(`^${ready[2]}  ${ready[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s.*test-org/Tiny-GGUF$`, 'm'))
+
+  const removed = await models('rm', ready[2])
+  assert.equal(removed.code, 0, removed.stderr)
+  assert.match(removed.stdout, /^removed /)
+  assert.equal((await models('list')).stdout, '')
+
+  // A file already on the device is used where it is, and stays there.
+  const file = path.join(dir, 'Mine-Q4_0.gguf')
+  await fs.writeFile(file, tiny)
+  const imported = await models('import', file)
+  assert.equal(imported.code, 0, imported.stderr)
+  const id = /\(([0-9a-f]{12})\)/.exec(imported.stdout)?.[1]
+  assert.ok(id)
+  assert.match((await models('list')).stdout, new RegExp(`^${id} .*local file$`, 'm'))
+  const gone = await models('rm', id)
+  assert.match(gone.stdout, /the file stays where it is/)
+  await fs.access(file)
+
+  const nothing = await models('rm', 'abcdef')
+  assert.equal(nothing.code, 1)
+  assert.match(nothing.stderr, /No model with the id or name abcdef/)
+  const notGGUF = await models('import', path.join(dir, 'nothing.gguf'))
+  assert.equal(notGGUF.code, 1)
+})
+
+test('serve answers the local API on its port and stops on SIGINT', { timeout: 120_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
+  const [, url] = await node.waitFor(/local API: (http:\/\/127\.0\.0\.1:\d+)\/v1 /)
+  assert.match(node.stdout(), /ai-mesh node [0-9a-f]{12} "Studio"/)
+  assert.match(node.stdout(), /llama\.cpp b12063/)
+  assert.match(node.stdout(), /not in a mesh yet/)
+
+  const version = await fetch(url + '/api/version')
+  assert.equal(version.status, 200)
+  assert.match((await version.json()).version, /^\d+\.\d+\.\d+$/)
+  const list = await fetch(url + '/v1/models')
+  assert.equal(list.status, 200)
+  assert.deepEqual(await list.json(), { object: 'list', data: [] })
+
+  const { code } = await node.stop('SIGINT')
+  assert.equal(code, 0)
+  assert.match(node.stdout(), /stopping/)
+  await assert.rejects(fetch(url + '/api/version'))
+  assert.deepEqual(await leftovers(dir), [])
+})
+
+test('serve refuses a port that is taken', { timeout: 60_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  const first = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama])
+  const [, port] = await first.waitFor(/local API: http:\/\/127\.0\.0\.1:(\d+)\/v1 /)
+  const second = await run(['serve', '--dir', await tmpdir(t), '--port', port, '--no-lan', '--llama', llama])
+  assert.equal(second.code, 1)
+  assert.match(second.stderr, new RegExp(`Port ${port} is in use`))
+})
+
+test('serve uses the llama.cpp build in its data folder', { timeout: 60_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  // Where serve keeps the pinned build once it has fetched it.
+  await fakeLlama(path.join(dir, 'cache', 'llama', `b${LLAMA_BUILD}`))
+  const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan'])
+  await node.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
+  assert.match(node.stdout(), /llama\.cpp b12063/)
+  assert.doesNotMatch(node.stderr(), /getting llama\.cpp/)
+  assert.equal((await node.stop()).code, 0)
+  assert.deepEqual(await leftovers(dir), [])
+})
+
+test('two devices in one mesh find each other', { timeout: 120_000 }, async (t) => {
+  const llama = await llamaDir(t)
+  const studio = await tmpdir(t)
+  const laptop = await tmpdir(t)
+  const created = await run(['create', 'Home', '--dir', studio, ...bootstrap()])
+  const code = CODE.exec(created.stdout)[0]
+  assert.equal((await run(['join', code, '--dir', laptop, ...bootstrap()])).code, 0)
+
+  const common = ['--port', '0', '--no-lan', '--llama', llama, ...bootstrap()]
+  const a = start(t, ['serve', '--dir', studio, '--name', 'Studio', ...common])
+  await a.waitFor(/in mesh Home/)
+  const b = start(t, ['serve', '--dir', laptop, '--name', 'Laptop', ...common])
+  await b.waitFor(/peers: Studio/)
+  await a.waitFor(/peers: Laptop/)
+
+  assert.equal((await b.stop()).code, 0)
+  await a.waitFor(/peers: none/, 40_000)
+  assert.equal((await a.stop()).code, 0)
+  assert.deepEqual(await leftovers(studio), [])
+  assert.deepEqual(await leftovers(laptop), [])
+})
+
+test('chat says so when no model can answer, named or auto', { timeout: 120_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  const common = ['--dir', dir, '--port', '0', '--no-lan', '--llama', llama, ...bootstrap()]
+  const named = await run(['chat', 'hi', '--model', 'nope:7b', ...common])
+  assert.equal(named.code, 1)
+  assert.match(named.stderr, /That model is not on this device or any connected one/)
+  const auto = await run(['chat', 'hi', '--model', 'auto', ...common])
+  assert.equal(auto.code, 1)
+  assert.match(auto.stderr, /No model to run: download one or connect a device that has one/)
+  assert.deepEqual(await leftovers(dir), [])
+})
+
+test('chat runs on the device that has the model', { timeout: 300_000, skip: !(LLAMA && MODEL) && 'set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL' }, async (t) => {
+  const studio = await tmpdir(t)
+  const laptop = await tmpdir(t)
+  const created = await run(['create', 'Home', '--dir', studio, ...bootstrap()])
+  const code = CODE.exec(created.stdout)[0]
+  assert.equal((await run(['join', code, '--dir', laptop, ...bootstrap()])).code, 0)
+  const imported = await run(['models', 'import', MODEL, '--dir', laptop])
+  assert.equal(imported.code, 0, imported.stderr)
+  const alias = /^ready: (\S+)/m.exec(imported.stdout)[1]
+
+  const common = ['--no-lan', '--llama', LLAMA, '--ctx', '4096', ...bootstrap()]
+  const b = start(t, ['serve', '--dir', laptop, '--name', 'Laptop', '--port', '0', ...common])
+  const [, url] = await b.waitFor(/local API: (http:\/\/127\.0\.0\.1:\d+)\/v1 /)
+  assert.match(b.stdout(), /1 model\(s\) here/)
+  const listed = await (await fetch(url + '/v1/models')).json()
+  // Model auto is listed after the models it picks from.
+  assert.deepEqual(listed.data.map((m) => m.id), [alias, 'auto'])
+
+  // The studio has no model: the laptop runs it.
+  const asked = await run(['chat', 'Reply with the single word yes.', '--dir', studio, '--name', 'Studio', '--max-tokens', '16', '--no-think', ...common], { timeout: 180_000 })
+  assert.equal(asked.code, 0, asked.stderr)
+  assert.ok(asked.stdout.trim().length > 0, 'an answer')
+  assert.match(asked.stderr, /\(delegate on Laptop\)/)
+  assert.deepEqual(await leftovers(studio), [])
+
+  // Model auto picks the one model there is, and says why.
+  const auto = await run(['chat', 'What is the capital of France?', '--model', 'auto', '--dir', studio, '--name', 'Studio', '--max-tokens', '16', '--no-think', ...common], { timeout: 180_000 })
+  assert.equal(auto.code, 0, auto.stderr)
+  assert.ok(auto.stdout.trim().length > 0, 'an answer')
+  const picked = `(delegate on Laptop, ${alias} picked for a level 1 request: short question)`
+  assert.ok(auto.stderr.includes(picked), auto.stderr)
+  assert.deepEqual(await leftovers(studio), [])
+
+  assert.equal((await b.stop()).code, 0)
+  assert.deepEqual(await leftovers(laptop), [])
+})

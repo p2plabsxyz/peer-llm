@@ -1,0 +1,146 @@
+[
+ {
+  "size": 10,
+  "mode": "delegate",
+  "ms": 0.019207999999999004,
+  "ok": false,
+  "graph": 0,
+  "tokensPerSecond": 0
+ },
+ {
+  "size": 10,
+  "mode": "pipeline",
+  "ms": 0.029291999999998097,
+  "ok": false,
+  "graph": 0,
+  "tokensPerSecond": 0
+ },
+ {
+  "size": 30,
+  "mode": "delegate",
+  "ms": 0.011833000000002869,
+  "ok": false,
+  "graph": 0,
+  "tokensPerSecond": 0
+ },
+ {
+  "size": 30,
+  "mode": "pipeline",
+  "ms": 0.0698330000000027,
+  "ok": true,
+  "graph": 3,
+  "tokensPerSecond": 2.3781421800416256
+ },
+ {
+  "size": 100,
+  "mode": "delegate",
+  "ms": 0.01591600000000426,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 0.18799509835569247
+ },
+ {
+  "size": 100,
+  "mode": "pipeline",
+  "ms": 0.06329099999999954,
+  "ok": true,
+  "graph": 3,
+  "tokensPerSecond": 2.3781421800416256
+ },
+ {
+  "size": 300,
+  "mode": "delegate",
+  "ms": 0.04462499999999636,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 0.18799509835569247
+ },
+ {
+  "size": 300,
+  "mode": "pipeline",
+  "ms": 0.06933399999999779,
+  "ok": true,
+  "graph": 3,
+  "tokensPerSecond": 2.9638528303106417
+ },
+ {
+  "size": 1000,
+  "mode": "delegate",
+  "ms": 0.06662500000000193,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 0.18799509835569247
+ },
+ {
+  "size": 1000,
+  "mode": "pipeline",
+  "ms": 0.11991699999999383,
+  "ok": true,
+  "graph": 2,
+  "tokensPerSecond": 3.491980618458604
+ },
+ {
+  "size": 3000,
+  "mode": "delegate",
+  "ms": 0.25224999999999653,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 7.500054896494968
+ },
+ {
+  "size": 3000,
+  "mode": "pipeline",
+  "ms": 0.36887500000000273,
+  "ok": true,
+  "graph": 2,
+  "tokensPerSecond": 3.491980618458604
+ },
+ {
+  "size": 10000,
+  "mode": "delegate",
+  "ms": 0.6005830000000003,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 8.034995480054281
+ },
+ {
+  "size": 10000,
+  "mode": "pipeline",
+  "ms": 1.2816249999999911,
+  "ok": true,
+  "graph": 2,
+  "tokensPerSecond": 3.5457579141050735
+ },
+ {
+  "size": 30000,
+  "mode": "delegate",
+  "ms": 1.6651659999999993,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 8.872979292160394
+ },
+ {
+  "size": 30000,
+  "mode": "pipeline",
+  "ms": 3.5391249999999985,
+  "ok": true,
+  "graph": 2,
+  "tokensPerSecond": 3.5457579141050735
+ },
+ {
+  "size": 100000,
+  "mode": "delegate",
+  "ms": 6.814374999999984,
+  "ok": true,
+  "graph": 1,
+  "tokensPerSecond": 9.14913492978199
+ },
+ {
+  "size": 100000,
+  "mode": "pipeline",
+  "ms": 12.652749999999997,
+  "ok": true,
+  "graph": 3,
+  "tokensPerSecond": 4.035431225942942
+ }
+]

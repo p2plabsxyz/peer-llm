@@ -1,0 +1,1289 @@
+{
+ "stageCrash": [
+  {
+   "how": "stage-crash",
+   "tokensBefore": 24,
+   "victim": "C",
+   "errorAfterMs": 7,
+   "error": {
+    "code": "ERR_STAGE_ENDED",
+    "message": "A device in the pipeline ended its part"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 4004,
+    "sinceFailureMs": 4011,
+    "route": [
+     "B",
+     "A"
+    ],
+    "avoided": true
+   }
+  },
+  {
+   "how": "stage-crash",
+   "tokensBefore": 24,
+   "victim": "C",
+   "errorAfterMs": 6.3,
+   "error": {
+    "code": "ERR_STAGE_ENDED",
+    "message": "A device in the pipeline ended its part"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 4008,
+    "sinceFailureMs": 4014,
+    "route": [
+     "B",
+     "A"
+    ],
+    "avoided": true
+   }
+  },
+  {
+   "how": "stage-crash",
+   "tokensBefore": 24,
+   "victim": "C",
+   "errorAfterMs": 8.7,
+   "error": {
+    "code": "ERR_STAGE_ENDED",
+    "message": "A device in the pipeline ended its part"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 3994,
+    "sinceFailureMs": 4002,
+    "route": [
+     "B",
+     "A"
+    ],
+    "avoided": true
+   }
+  }
+ ],
+ "deviceLeaves": [
+  {
+   "how": "device-leaves",
+   "tokensBefore": 24,
+   "victim": "C",
+   "errorAfterMs": 2,
+   "error": {
+    "code": "ERR_PEER_GONE",
+    "message": "A device in the pipeline went away"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 4012,
+    "sinceFailureMs": 4014,
+    "route": [
+     "B",
+     "A"
+    ],
+    "avoided": true
+   }
+  },
+  {
+   "how": "device-leaves",
+   "tokensBefore": 24,
+   "victim": "B",
+   "errorAfterMs": 1.9,
+   "error": {
+    "code": "ERR_PEER_GONE",
+    "message": "A device in the pipeline went away"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 4034,
+    "sinceFailureMs": 4036,
+    "route": [
+     "C",
+     "A"
+    ],
+    "avoided": true
+   }
+  },
+  {
+   "how": "device-leaves",
+   "tokensBefore": 24,
+   "victim": "B",
+   "errorAfterMs": 3.2,
+   "error": {
+    "code": "ERR_PEER_GONE",
+    "message": "A device in the pipeline went away"
+   },
+   "next": {
+    "ok": true,
+    "firstTokenMs": 4009,
+    "sinceFailureMs": 4012,
+    "route": [
+     "C",
+     "A"
+    ],
+    "avoided": true
+   }
+  }
+ ],
+ "summary": {
+  "stageCrash": {
+   "runs": 3,
+   "notMeasured": 0,
+   "errorAfterMs": 7,
+   "errors": {
+    "ERR_STAGE_ENDED": 3
+   },
+   "next": {
+    "ok": 3,
+    "firstTokenMs": 4004,
+    "sinceFailureMs": 4011,
+    "routes": {
+     "B+A": 3
+    },
+    "avoidedByMesh": 3
+   },
+   "withoutDevice": null
+  },
+  "deviceLeaves": {
+   "runs": 3,
+   "notMeasured": 0,
+   "errorAfterMs": 2,
+   "errors": {
+    "ERR_PEER_GONE": 3
+   },
+   "next": {
+    "ok": 3,
+    "firstTokenMs": 4012,
+    "sinceFailureMs": 4014,
+    "routes": {
+     "B+A": 1,
+     "C+A": 2
+    },
+    "avoidedByMesh": 3
+   },
+   "withoutDevice": null
+  }
+ },
+ "note": "The three devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU.",
+ "recovery": {
+  "stageCrash": [
+   {
+    "how": "stage-crash",
+    "recover": true,
+    "victim": "B",
+    "afterMs": 4179,
+    "heardMs": 4.8,
+    "movedMs": 3550.1,
+    "nextTokenMs": 3550.1,
+    "pastMs": 3576.7,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "281a79c01bd1a83416c7a59a3b26f1d94c47ba1ebd52c0ec812e63cdc7915a54",
+      "fromName": "B",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 9260,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "stage-crash",
+    "recover": false,
+    "victim": "B",
+    "afterMs": 4165,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 8.6,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4174,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 3539,
+     "pastMs": 4191,
+     "route": [
+      "C",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-crash",
+    "recover": true,
+    "victim": "B",
+    "afterMs": 4144,
+    "heardMs": 6.9,
+    "movedMs": 3566.1,
+    "nextTokenMs": 3566.1,
+    "pastMs": 3592,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "281a79c01bd1a83416c7a59a3b26f1d94c47ba1ebd52c0ec812e63cdc7915a54",
+      "fromName": "B",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 9454,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "stage-crash",
+    "recover": false,
+    "victim": "B",
+    "afterMs": 4169,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 5.7,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4175,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 3534,
+     "pastMs": 4246,
+     "route": [
+      "C",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-crash",
+    "recover": true,
+    "victim": "B",
+    "afterMs": 4174,
+    "heardMs": 6,
+    "movedMs": 3594,
+    "nextTokenMs": 3594,
+    "pastMs": 3622.7,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "281a79c01bd1a83416c7a59a3b26f1d94c47ba1ebd52c0ec812e63cdc7915a54",
+      "fromName": "B",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 9290,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "stage-crash",
+    "recover": false,
+    "victim": "B",
+    "afterMs": 4207,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 6.1,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4213,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 3528,
+     "pastMs": 4232,
+     "route": [
+      "C",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   }
+  ],
+  "deviceLeaves": [
+   {
+    "how": "device-leaves",
+    "recover": true,
+    "victim": "B",
+    "afterMs": 4678,
+    "heardMs": 3,
+    "movedMs": 4110,
+    "nextTokenMs": 4110,
+    "pastMs": 4136.5,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "281a79c01bd1a83416c7a59a3b26f1d94c47ba1ebd52c0ec812e63cdc7915a54",
+      "fromName": "B",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 10645,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "device-leaves",
+    "recover": false,
+    "victim": "C",
+    "afterMs": 4691,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 3.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4701,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 4090,
+     "pastMs": 4751,
+     "route": [
+      "B",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "device-leaves",
+    "recover": true,
+    "victim": "C",
+    "afterMs": 4195,
+    "heardMs": 2,
+    "movedMs": 3566.3,
+    "nextTokenMs": 3566.3,
+    "pastMs": 3593,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "907b5ae5e8d60d49ec8274c170b921d1ee91572de3d7372aa897183d007b7d77",
+      "fromName": "C",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 9285,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "device-leaves",
+    "recover": false,
+    "victim": "B",
+    "afterMs": 4203,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 1.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4209,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 3529,
+     "pastMs": 4172,
+     "route": [
+      "C",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "device-leaves",
+    "recover": true,
+    "victim": "C",
+    "afterMs": 4185,
+    "heardMs": 1.9,
+    "movedMs": 3562.1,
+    "nextTokenMs": 3562.1,
+    "pastMs": 3589.9,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "ae55589ce1577a020d796b6108d185cc264eb7bcbef96f619c6663ebb78d8692",
+      "fromName": "C",
+      "to": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "toName": "A",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 9290,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "device-leaves",
+    "recover": false,
+    "victim": "B",
+    "afterMs": 4212,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 1.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 4223,
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 3534,
+     "pastMs": 4353,
+     "route": [
+      "C",
+      "A"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   }
+  ],
+  "executorDies": [
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 503,
+    "heardMs": 1.1,
+    "movedMs": 61.7,
+    "nextTokenMs": 61.7,
+    "pastMs": 77.1,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "9b7c10d5683e29d304510d31973dfcc1a26849b78a37f58b6d3cd8d243a6f21d",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 2640,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 507,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 0.7,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 509,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 44,
+     "pastMs": 554,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 500,
+    "heardMs": 0.7,
+    "movedMs": 52,
+    "nextTokenMs": 52,
+    "pastMs": 66.9,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "8312a64ca002ce663ee8b0e9e9bf06fe77bd2298c2fb25b656c1cba7b90f0afb",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 2180,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 520,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 522,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 46,
+     "pastMs": 623,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 533,
+    "heardMs": 1,
+    "movedMs": 57.1,
+    "nextTokenMs": 57.1,
+    "pastMs": 73.7,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1e4c9d9f9f39190baefce3756b02ac22c46599ddd307271a136f4e16c003ad",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 2419,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 519,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 521,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 46,
+     "pastMs": 808,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   }
+  ],
+  "executorDiesCold": [
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 1281,
+    "heardMs": 1,
+    "movedMs": 821.9,
+    "nextTokenMs": 821.9,
+    "pastMs": 836.9,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "a00265b86bd082035bb4dad1f4b03a65c4c218ad4f66b7443cb2286539f23a13",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 3464,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 1339,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 1.2,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 1342,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 814,
+     "pastMs": 1313,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 1322,
+    "heardMs": 1.4,
+    "movedMs": 822.6,
+    "nextTokenMs": 822.6,
+    "pastMs": 838.1,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "b5bf33c448361d2e078f69a7aa27d15323b385faddb1de104af769eda7382cd0",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 3470,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 1798,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 1800,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 806,
+     "pastMs": 1369,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-dies",
+    "recover": true,
+    "victim": "A",
+    "afterMs": 1277,
+    "heardMs": 0.6,
+    "movedMs": 400,
+    "nextTokenMs": 400,
+    "pastMs": 414.5,
+    "inFlight": 0,
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "d8e6984754d3688203c1f30709d66ea01914d8acbbef972759a80b372208cea6",
+      "fromName": "A",
+      "to": "cc3a7913e4a6b908c686ba5630fbac66d68daa9f946d9e2d7696087425a2d21e",
+      "toName": "B",
+      "afterTokens": 70,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "complete": true,
+    "finish": "stop",
+    "completionTokens": 230,
+    "totalMs": 3450,
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60"
+   },
+   {
+    "how": "executor-dies",
+    "recover": false,
+    "victim": "A",
+    "afterMs": 1270,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "pastMs": null,
+    "inFlight": 0,
+    "errorAfterMs": 0.7,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "complete": false,
+    "finish": null,
+    "completionTokens": null,
+    "totalMs": 1272,
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,",
+    "next": {
+     "ok": true,
+     "sinceFailureMs": 390,
+     "pastMs": 912,
+     "route": [
+      "B"
+     ],
+     "avoided": true,
+     "complete": true
+    }
+   }
+  ],
+  "baseline": {
+   "pipeline": {
+    "runs": 3,
+    "totalMs": 3336,
+    "complete": 3
+   },
+   "delegate": {
+    "runs": 3,
+    "totalMs": 2461,
+    "complete": 3
+   }
+  },
+  "summary": {
+   "stageCrash": {
+    "runs": 6,
+    "notMeasured": 0,
+    "withRecovery": {
+     "runs": 3,
+     "carriedOn": 3,
+     "complete": 3,
+     "heardMs": 6,
+     "movedMs": 3566,
+     "nextTokenMs": 3566,
+     "nextTokenRange": [
+      3550.1,
+      3594
+     ],
+     "pastMs": 3592,
+     "totalMs": 9290,
+     "codes": {
+      "ERR_STAGE_ENDED": 3
+     },
+     "inFlight": 0
+    },
+    "without": {
+     "runs": 3,
+     "errorAfterMs": 6.1,
+     "errors": {
+      "ERR_STAGE_ENDED": 3
+     },
+     "next": {
+      "ok": 3,
+      "sinceFailureMs": 3534,
+      "pastMs": 4232,
+      "complete": 3,
+      "avoided": 3
+     }
+    }
+   },
+   "deviceLeaves": {
+    "runs": 6,
+    "notMeasured": 0,
+    "withRecovery": {
+     "runs": 3,
+     "carriedOn": 3,
+     "complete": 3,
+     "heardMs": 2,
+     "movedMs": 3566,
+     "nextTokenMs": 3566,
+     "nextTokenRange": [
+      3562.1,
+      4110
+     ],
+     "pastMs": 3593,
+     "totalMs": 9290,
+     "codes": {
+      "ERR_PEER_GONE": 3
+     },
+     "inFlight": 0
+    },
+    "without": {
+     "runs": 3,
+     "errorAfterMs": 1.9,
+     "errors": {
+      "ERR_PEER_GONE": 3
+     },
+     "next": {
+      "ok": 3,
+      "sinceFailureMs": 3534,
+      "pastMs": 4353,
+      "complete": 3,
+      "avoided": 3
+     }
+    }
+   },
+   "executorDies": {
+    "runs": 6,
+    "notMeasured": 0,
+    "withRecovery": {
+     "runs": 3,
+     "carriedOn": 3,
+     "complete": 3,
+     "heardMs": 1,
+     "movedMs": 57,
+     "nextTokenMs": 57,
+     "nextTokenRange": [
+      52,
+      61.7
+     ],
+     "pastMs": 74,
+     "totalMs": 2419,
+     "codes": {
+      "ERR_PEER_GONE": 3
+     },
+     "inFlight": 0
+    },
+    "without": {
+     "runs": 3,
+     "errorAfterMs": 0.9,
+     "errors": {
+      "ERR_PEER_GONE": 3
+     },
+     "next": {
+      "ok": 3,
+      "sinceFailureMs": 46,
+      "pastMs": 623,
+      "complete": 3,
+      "avoided": 3
+     }
+    }
+   },
+   "executorDiesCold": {
+    "runs": 6,
+    "notMeasured": 0,
+    "withRecovery": {
+     "runs": 3,
+     "carriedOn": 3,
+     "complete": 3,
+     "heardMs": 1,
+     "movedMs": 822,
+     "nextTokenMs": 822,
+     "nextTokenRange": [
+      400,
+      822.6
+     ],
+     "pastMs": 837,
+     "totalMs": 3464,
+     "codes": {
+      "ERR_PEER_GONE": 3
+     },
+     "inFlight": 0
+    },
+    "without": {
+     "runs": 3,
+     "errorAfterMs": 0.9,
+     "errors": {
+      "ERR_PEER_GONE": 3
+     },
+     "next": {
+      "ok": 3,
+      "sinceFailureMs": 806,
+      "pastMs": 1313,
+      "complete": 3,
+      "avoided": 3
+     }
+    }
+   }
+  },
+  "count": 60,
+  "breakAfter": 20,
+  "maxTokens": 400,
+  "note": "Each answer counts to 60 and is broken once it has said \"20,\". Times from the break. With recovery on: heardMs, the asker's reroute event; movedMs, the recovered event; nextTokenMs, the next token of the same answer from the device that took it on; pastMs, when the answer had said 21; inFlight, tokens that were already on their way from the broken device. With it off: errorAfterMs, and next, the count asked again right away, with sinceFailureMs (its first token) and pastMs, both from the break. complete: every number once, in order. baseline: uninterrupted counts, the pipeline already built and the model loaded. executorDies has the model loaded on the other device that has it, executorDiesCold has it loaded nowhere before the run."
+ },
+ "date": "2026-11-04T10:58:32.452Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-0.8B-Q4_0",
+  "file": "Qwen3.5-0.8B-Q4_0.gguf",
+  "bytes": 563036064,
+  "blocks": 24
+ },
+ "contextLength": 4096,
+ "maxTokens": 1024,
+ "runs": 3
+}

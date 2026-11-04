@@ -1,0 +1,740 @@
+{
+ "series": [
+  {
+   "name": "Delegate (tokens stream back)",
+   "mode": "delegate",
+   "points": [
+    [
+     0,
+     143.8
+    ],
+    [
+     0.9,
+     139.12
+    ],
+    [
+     1.9,
+     133.69
+    ],
+    [
+     4.9,
+     133.29
+    ],
+    [
+     9.9,
+     128.6
+    ],
+    [
+     19.9,
+     135.71
+    ],
+    [
+     49.9,
+     135.05
+    ]
+   ]
+  },
+  {
+   "name": "Pipeline over 2 devices",
+   "mode": "pipeline",
+   "points": [
+    [
+     0,
+     97.59
+    ],
+    [
+     1,
+     90.46
+    ],
+    [
+     2,
+     80.65
+    ],
+    [
+     5,
+     58.15
+    ],
+    [
+     10.1,
+     40.52
+    ],
+    [
+     20.1,
+     27.01
+    ],
+    [
+     50.3,
+     14.34
+    ]
+   ]
+  }
+ ],
+ "measured": [
+  {
+   "mode": "pipeline",
+   "rtt": 0,
+   "effectiveRtt": 0,
+   "generation": 97.58,
+   "prompt": 1647.2,
+   "client": 97.59,
+   "firstTokenMs": 578.2,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 595.8,
+     "totalMs": 1875.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 99.27,
+     "prompt": 1601.3,
+     "client": 99.28
+    },
+    {
+     "firstTokenMs": 576.5,
+     "totalMs": 1889.4,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 96.74,
+     "prompt": 1654.2,
+     "client": 96.75
+    },
+    {
+     "firstTokenMs": 578.2,
+     "totalMs": 1879.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 97.58,
+     "prompt": 1647.2,
+     "client": 97.59
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 1,
+   "effectiveRtt": 1.05,
+   "generation": 90.45,
+   "prompt": 1643.9,
+   "client": 90.46,
+   "firstTokenMs": 578.7,
+   "promptTokens": 950,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 589.3,
+     "totalMs": 1993.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 90.45,
+     "prompt": 1617.7,
+     "client": 90.46
+    },
+    {
+     "firstTokenMs": 578.7,
+     "totalMs": 1977.1,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 90.83,
+     "prompt": 1643.9,
+     "client": 90.83
+    },
+    {
+     "firstTokenMs": 573,
+     "totalMs": 1987.2,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 89.82,
+     "prompt": 1663.9,
+     "client": 89.82
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 2,
+   "effectiveRtt": 1.99,
+   "generation": 80.65,
+   "prompt": 1655.9,
+   "client": 80.65,
+   "firstTokenMs": 575.8,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 563,
+     "totalMs": 2109.4,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 82.14,
+     "prompt": 1692.5,
+     "client": 82.14
+    },
+    {
+     "firstTokenMs": 575.8,
+     "totalMs": 2153,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 80.53,
+     "prompt": 1655.9,
+     "client": 80.54
+    },
+    {
+     "firstTokenMs": 607,
+     "totalMs": 2181.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 80.65,
+     "prompt": 1571,
+     "client": 80.65
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 5,
+   "effectiveRtt": 5.04,
+   "generation": 58.15,
+   "prompt": 1681.7,
+   "client": 58.15,
+   "firstTokenMs": 566.2,
+   "promptTokens": 949,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 576.5,
+     "totalMs": 2760.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 58.15,
+     "prompt": 1652.4,
+     "client": 58.15
+    },
+    {
+     "firstTokenMs": 563.6,
+     "totalMs": 2714.4,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 59.05,
+     "prompt": 1689.5,
+     "client": 59.05
+    },
+    {
+     "firstTokenMs": 566.2,
+     "totalMs": 2755.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 58.01,
+     "prompt": 1681.7,
+     "client": 58.01
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 10,
+   "effectiveRtt": 10.06,
+   "generation": 40.52,
+   "prompt": 1726.8,
+   "client": 40.52,
+   "firstTokenMs": 551.2,
+   "promptTokens": 950,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 592.9,
+     "totalMs": 3727.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 40.52,
+     "prompt": 1608.2,
+     "client": 40.52
+    },
+    {
+     "firstTokenMs": 550.3,
+     "totalMs": 3652.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 40.94,
+     "prompt": 1731.9,
+     "client": 40.94
+    },
+    {
+     "firstTokenMs": 551.2,
+     "totalMs": 3708.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 40.23,
+     "prompt": 1726.8,
+     "client": 40.23
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 20,
+   "effectiveRtt": 20.13,
+   "generation": 27.01,
+   "prompt": 1564.3,
+   "client": 27.01,
+   "firstTokenMs": 609.6,
+   "promptTokens": 950,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 566.8,
+     "totalMs": 5237.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 27.19,
+     "prompt": 1681.6,
+     "client": 27.19
+    },
+    {
+     "firstTokenMs": 748.1,
+     "totalMs": 5499.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 947,
+     "finish": "length",
+     "generation": 26.73,
+     "prompt": 1269.9,
+     "client": 26.73
+    },
+    {
+     "firstTokenMs": 609.6,
+     "totalMs": 5311.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 27.01,
+     "prompt": 1564.3,
+     "client": 27.01
+    }
+   ]
+  },
+  {
+   "mode": "pipeline",
+   "rtt": 50,
+   "effectiveRtt": 50.32,
+   "generation": 14.34,
+   "prompt": 1382.7,
+   "client": 14.34,
+   "firstTokenMs": 689.7,
+   "promptTokens": 950,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 689.7,
+     "totalMs": 9749,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 14.02,
+     "prompt": 1382.7,
+     "client": 14.02
+    },
+    {
+     "firstTokenMs": 710.5,
+     "totalMs": 9566.7,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 14.34,
+     "prompt": 1342.4,
+     "client": 14.34
+    },
+    {
+     "firstTokenMs": 664.4,
+     "totalMs": 9184.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 14.91,
+     "prompt": 1435.2,
+     "client": 14.91
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 0,
+   "effectiveRtt": 0,
+   "generation": 143.87,
+   "prompt": 3683.9,
+   "client": 143.8,
+   "firstTokenMs": 266.3,
+   "promptTokens": 950,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 258.2,
+     "totalMs": 1141.6,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 143.87,
+     "prompt": 3778.4,
+     "client": 143.8
+    },
+    {
+     "firstTokenMs": 266.3,
+     "totalMs": 1145.6,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 144.47,
+     "prompt": 3683.9,
+     "client": 144.49
+    },
+    {
+     "firstTokenMs": 271.5,
+     "totalMs": 1189,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 138.44,
+     "prompt": 3608,
+     "client": 138.44
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 1,
+   "effectiveRtt": 0.91,
+   "generation": 139.09,
+   "prompt": 3503.6,
+   "client": 139.12,
+   "firstTokenMs": 280.6,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 279.2,
+     "totalMs": 1192.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 139.09,
+     "prompt": 3526.9,
+     "client": 139.12
+    },
+    {
+     "firstTokenMs": 280.6,
+     "totalMs": 1179.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 141.28,
+     "prompt": 3503.6,
+     "client": 141.31
+    },
+    {
+     "firstTokenMs": 281.4,
+     "totalMs": 1220.2,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 135.28,
+     "prompt": 3490.5,
+     "client": 135.31
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 2,
+   "effectiveRtt": 1.91,
+   "generation": 133.66,
+   "prompt": 3409.5,
+   "client": 133.69,
+   "firstTokenMs": 289.2,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 286.3,
+     "totalMs": 1236.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 133.66,
+     "prompt": 3447.3,
+     "client": 133.69
+    },
+    {
+     "firstTokenMs": 289.2,
+     "totalMs": 1242.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 133.25,
+     "prompt": 3409.5,
+     "client": 133.21
+    },
+    {
+     "firstTokenMs": 292.7,
+     "totalMs": 1237.9,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 134.36,
+     "prompt": 3388.8,
+     "client": 134.39
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 5,
+   "effectiveRtt": 4.91,
+   "generation": 133.27,
+   "prompt": 3360.7,
+   "client": 133.29,
+   "firstTokenMs": 296,
+   "promptTokens": 949,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 295.8,
+     "totalMs": 1248.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 133.27,
+     "prompt": 3370.8,
+     "client": 133.29
+    },
+    {
+     "firstTokenMs": 296,
+     "totalMs": 1285.6,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 128.35,
+     "prompt": 3360.7,
+     "client": 128.36
+    },
+    {
+     "firstTokenMs": 314.7,
+     "totalMs": 1264.4,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 133.73,
+     "prompt": 3170.3,
+     "client": 133.75
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 10,
+   "effectiveRtt": 9.91,
+   "generation": 128.57,
+   "prompt": 3281.9,
+   "client": 128.6,
+   "firstTokenMs": 306.8,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 306.7,
+     "totalMs": 1241.9,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 135.79,
+     "prompt": 3307,
+     "client": 135.83
+    },
+    {
+     "firstTokenMs": 306.8,
+     "totalMs": 1301.2,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 127.71,
+     "prompt": 3276.4,
+     "client": 127.74
+    },
+    {
+     "firstTokenMs": 307.4,
+     "totalMs": 1295.1,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 128.57,
+     "prompt": 3281.9,
+     "client": 128.6
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 20,
+   "effectiveRtt": 19.91,
+   "generation": 135.69,
+   "prompt": 3251.5,
+   "client": 135.71,
+   "firstTokenMs": 321.9,
+   "promptTokens": 951,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 321.9,
+     "totalMs": 1256.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 136,
+     "prompt": 3225.1,
+     "client": 135.93
+    },
+    {
+     "firstTokenMs": 321.9,
+     "totalMs": 1315.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 127.86,
+     "prompt": 3251.5,
+     "client": 127.88
+    },
+    {
+     "firstTokenMs": 320.1,
+     "totalMs": 1256.1,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 135.69,
+     "prompt": 3258,
+     "client": 135.71
+    }
+   ]
+  },
+  {
+   "mode": "delegate",
+   "rtt": 50,
+   "effectiveRtt": 49.91,
+   "generation": 135.04,
+   "prompt": 3266.9,
+   "client": 135.05,
+   "firstTokenMs": 349.7,
+   "promptTokens": 949,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 349.7,
+     "totalMs": 1290.3,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 135.04,
+     "prompt": 3266.9,
+     "client": 135.05
+    },
+    {
+     "firstTokenMs": 357.2,
+     "totalMs": 1304.4,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 134.07,
+     "prompt": 3177.3,
+     "client": 134.1
+    },
+    {
+     "firstTokenMs": 349.7,
+     "totalMs": 1282,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 136.24,
+     "prompt": 3276.1,
+     "client": 136.26
+    }
+   ]
+  }
+ ],
+ "date": "2026-11-04T10:58:32.452Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-0.8B-Q4_0",
+  "file": "Qwen3.5-0.8B-Q4_0.gguf",
+  "bytes": 563036064,
+  "blocks": 24
+ },
+ "contextLength": 4096,
+ "maxTokens": 128,
+ "runs": 3,
+ "note": "The three devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU."
+}

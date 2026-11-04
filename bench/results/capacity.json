@@ -1,0 +1,779 @@
+[
+ {
+  "label": "Qwen3.5 0.8B",
+  "repo": "ggml-org/Qwen3.5-0.8B-GGUF",
+  "quant": "Q4_0",
+  "arch": "qwen35",
+  "blocks": 24,
+  "parameters": 752393024,
+  "files": 1,
+  "fileBytes": 563036064,
+  "headerBytesFetched": 16429552,
+  "needBytes": 1834122496,
+  "devices": {
+   "16": 1,
+   "32": 1,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "experts": null,
+  "ssd": null
+ },
+ {
+  "label": "Gemma 4 E4B",
+  "repo": "ggml-org/gemma-4-E4B-it-GGUF",
+  "quant": "Q4_0",
+  "arch": "gemma4",
+  "blocks": 42,
+  "parameters": 7463013674,
+  "files": 1,
+  "fileBytes": 4590807392,
+  "headerBytesFetched": 17315800,
+  "needBytes": 6466615616,
+  "devices": {
+   "16": 1,
+   "32": 1,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "experts": null,
+  "ssd": null
+ },
+ {
+  "label": "Qwen3.8 27B",
+  "repo": "ggml-org/Qwen3.8-27B-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "qwen35",
+  "blocks": 64,
+  "parameters": 26895998464,
+  "files": 1,
+  "fileBytes": 18973870528,
+  "headerBytesFetched": 16428256,
+  "needBytes": 20410959872,
+  "devices": {
+   "16": 2,
+   "32": 1,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "experts": null,
+  "ssd": null
+ },
+ {
+  "label": "Llama 3.3 70B",
+  "repo": "unsloth/Llama-3.3-70B-Instruct-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "llama",
+  "blocks": 80,
+  "parameters": 70553706560,
+  "files": 1,
+  "fileBytes": 42520398432,
+  "headerBytesFetched": 8740968,
+  "needBytes": 45862207744,
+  "devices": {
+   "16": 4,
+   "32": 2,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "experts": null,
+  "ssd": null
+ },
+ {
+  "label": "Hermes 4 405B",
+  "repo": "bartowski/NousResearch_Hermes-4-405B-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "llama",
+  "blocks": 126,
+  "parameters": 405853388864,
+  "files": 7,
+  "fileBytes": 243069611776,
+  "headerBytesFetched": 11890560,
+  "needBytes": 247954899200,
+  "devices": {
+   "16": 22,
+   "32": 11,
+   "64": 5,
+   "128": 3,
+   "512": 1
+  },
+  "experts": null,
+  "ssd": null
+ },
+ {
+  "label": "Kimi K3 (1-bit)",
+  "repo": "unsloth/Kimi-K3-GGUF",
+  "quant": "UD-Q1_0",
+  "arch": "kimi-k3",
+  "blocks": 93,
+  "parameters": 2779483135584,
+  "files": 11,
+  "fileBytes": 466369456320,
+  "headerBytesFetched": 12177056,
+  "needBytes": 467327048064,
+  "devices": {
+   "16": 47,
+   "32": 19,
+   "64": 10,
+   "128": 5,
+   "512": 2
+  },
+  "experts": {
+   "count": 896,
+   "used": 16,
+   "bytes": 404156841984,
+   "activeBytes": 68174797184
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 40,
+    "32": 13,
+    "64": 3,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "32": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "64": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.297,
+     "diskGiB": 339.6,
+     "readPerTokenGB": 6.51
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 1.689,
+     "diskGiB": 53.2,
+     "readPerTokenGB": 1.02
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 47,
+     "tokensPerSecond": null
+    },
+    "32": {
+     "devices": 19,
+     "tokensPerSecond": null
+    },
+    "64": {
+     "devices": 10,
+     "tokensPerSecond": 5.59
+    },
+    "128": {
+     "devices": 5,
+     "tokensPerSecond": 6.72
+    },
+    "512": {
+     "devices": 2,
+     "tokensPerSecond": 11.21
+    }
+   }
+  }
+ },
+ {
+  "label": "Kimi K3 (4-bit)",
+  "repo": "unsloth/Kimi-K3-GGUF",
+  "quant": "UD-Q4_K_XL",
+  "arch": "kimi-k3",
+  "blocks": 93,
+  "parameters": 2779483135584,
+  "files": 32,
+  "fileBytes": 1508668683104,
+  "headerBytesFetched": 23187072,
+  "needBytes": 1509626272128,
+  "devices": {
+   "16": null,
+   "32": 92,
+   "64": 31,
+   "128": 16,
+   "512": 4
+  },
+  "experts": {
+   "count": 896,
+   "used": 16,
+   "bytes": 1446456066048,
+   "activeBytes": 86787283328
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": null,
+    "32": 58,
+    "64": 7,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "32": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "64": {
+     "ok": false,
+     "fromDisk": false,
+     "tokensPerSecond": null,
+     "diskGiB": null,
+     "readPerTokenGB": null
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.078,
+     "diskGiB": 1317.8,
+     "readPerTokenGB": 25.27
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.101,
+     "diskGiB": 1025,
+     "readPerTokenGB": 19.65
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": null,
+     "tokensPerSecond": null
+    },
+    "32": {
+     "devices": 92,
+     "tokensPerSecond": null
+    },
+    "64": {
+     "devices": 31,
+     "tokensPerSecond": null
+    },
+    "128": {
+     "devices": 16,
+     "tokensPerSecond": null
+    },
+    "512": {
+     "devices": 4,
+     "tokensPerSecond": 8.07
+    }
+   }
+  }
+ },
+ {
+  "label": "Qwen3.5 35B-A3B",
+  "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "qwen35moe",
+  "blocks": 40,
+  "parameters": 34660610688,
+  "files": 1,
+  "fileBytes": 22016023168,
+  "headerBytesFetched": 16433216,
+  "needBytes": 23084018176,
+  "devices": {
+   "16": 2,
+   "32": 1,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "experts": {
+   "count": 256,
+   "used": 8,
+   "bytes": 19461570560,
+   "activeBytes": 2611292672
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 1,
+    "32": 1,
+    "64": 1,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 5.595,
+     "diskGiB": 9.5,
+     "readPerTokenGB": 0.32
+    },
+    "32": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 104.546,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    },
+    "64": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 209.092,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 209.092,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 313.638,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 2,
+     "tokensPerSecond": 36.02
+    },
+    "32": {
+     "devices": 1,
+     "tokensPerSecond": 104.55
+    },
+    "64": {
+     "devices": 1,
+     "tokensPerSecond": 209.09
+    },
+    "128": {
+     "devices": 1,
+     "tokensPerSecond": 209.09
+    },
+    "512": {
+     "devices": 1,
+     "tokensPerSecond": 313.64
+    }
+   }
+  }
+ },
+ {
+  "label": "gpt-oss 120B",
+  "repo": "ggml-org/gpt-oss-120b-GGUF",
+  "quant": "MXFP4",
+  "arch": "gpt-oss",
+  "blocks": 36,
+  "parameters": 116829156672,
+  "files": 1,
+  "fileBytes": 63387346208,
+  "headerBytesFetched": 13404376,
+  "needBytes": 64792785152,
+  "devices": {
+   "16": 6,
+   "32": 3,
+   "64": 2,
+   "128": 1,
+   "512": 1
+  },
+  "experts": {
+   "count": 128,
+   "used": 4,
+   "bytes": 61073326080,
+   "activeBytes": 3594210048
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 1,
+    "32": 1,
+    "64": 1,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 1.193,
+     "diskGiB": 49,
+     "readPerTokenGB": 1.64
+    },
+    "32": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 1.551,
+     "diskGiB": 37.9,
+     "readPerTokenGB": 1.27
+    },
+    "64": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 4.59,
+     "diskGiB": 12.6,
+     "readPerTokenGB": 0.42
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 151.911,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 227.866,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 6,
+     "tokensPerSecond": 16.68
+    },
+    "32": {
+     "devices": 3,
+     "tokensPerSecond": 39.74
+    },
+    "64": {
+     "devices": 2,
+     "tokensPerSecond": 79.47
+    },
+    "128": {
+     "devices": 1,
+     "tokensPerSecond": 151.91
+    },
+    "512": {
+     "devices": 1,
+     "tokensPerSecond": 227.87
+    }
+   }
+  }
+ },
+ {
+  "label": "Qwen3.5 122B-A10B",
+  "repo": "unsloth/Qwen3.5-122B-A10B-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "qwen35moe",
+  "blocks": 48,
+  "parameters": 122111526912,
+  "files": 3,
+  "fileBytes": 76536964608,
+  "headerBytesFetched": 11992128,
+  "needBytes": 77638504448,
+  "devices": {
+   "16": 7,
+   "32": 4,
+   "64": 2,
+   "128": 1,
+   "512": 1
+  },
+  "experts": {
+   "count": 256,
+   "used": 8,
+   "bytes": 70061654016,
+   "activeBytes": 7843221504
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 1,
+    "32": 1,
+    "64": 1,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.931,
+     "diskGiB": 61.2,
+     "readPerTokenGB": 2.05
+    },
+    "32": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 1.185,
+     "diskGiB": 48.9,
+     "readPerTokenGB": 1.64
+    },
+    "64": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 2.362,
+     "diskGiB": 24.5,
+     "readPerTokenGB": 0.82
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 69.614,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 104.421,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 7,
+     "tokensPerSecond": 9.87
+    },
+    "32": {
+     "devices": 4,
+     "tokensPerSecond": 21.4
+    },
+    "64": {
+     "devices": 2,
+     "tokensPerSecond": 49.1
+    },
+    "128": {
+     "devices": 1,
+     "tokensPerSecond": 69.61
+    },
+    "512": {
+     "devices": 1,
+     "tokensPerSecond": 104.42
+    }
+   }
+  }
+ },
+ {
+  "label": "Qwen3.5 397B-A17B",
+  "repo": "unsloth/Qwen3.5-397B-A17B-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "qwen35moe",
+  "blocks": 60,
+  "parameters": 396346350336,
+  "files": 6,
+  "fileBytes": 244093630912,
+  "headerBytesFetched": 13564992,
+  "needBytes": 245245488128,
+  "devices": {
+   "16": 21,
+   "32": 11,
+   "64": 5,
+   "128": 3,
+   "512": 1
+  },
+  "experts": {
+   "count": 512,
+   "used": 10,
+   "bytes": 233538846720,
+   "activeBytes": 14024387584
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 1,
+    "32": 1,
+    "64": 1,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.424,
+     "diskGiB": 217.5,
+     "readPerTokenGB": 4.56
+    },
+    "32": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.454,
+     "diskGiB": 206.6,
+     "readPerTokenGB": 4.33
+    },
+    "64": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.521,
+     "diskGiB": 181.3,
+     "readPerTokenGB": 3.8
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.701,
+     "diskGiB": 134.1,
+     "readPerTokenGB": 2.81
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 58.398,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 21,
+     "tokensPerSecond": null
+    },
+    "32": {
+     "devices": 11,
+     "tokensPerSecond": 8.98
+    },
+    "64": {
+     "devices": 5,
+     "tokensPerSecond": 20.13
+    },
+    "128": {
+     "devices": 3,
+     "tokensPerSecond": 26.54
+    },
+    "512": {
+     "devices": 1,
+     "tokensPerSecond": 58.4
+    }
+   }
+  }
+ },
+ {
+  "label": "DeepSeek V3.1",
+  "repo": "unsloth/DeepSeek-V3.1-GGUF",
+  "quant": "Q4_K_M",
+  "arch": "deepseek2",
+  "blocks": 61,
+  "parameters": 671026419200,
+  "files": 9,
+  "fileBytes": 405398012928,
+  "headerBytesFetched": 13010168,
+  "needBytes": 406635790336,
+  "devices": {
+   "16": 58,
+   "32": 20,
+   "64": 9,
+   "128": 4,
+   "512": 1
+  },
+  "experts": {
+   "count": 256,
+   "used": 8,
+   "bytes": 393983557632,
+   "activeBytes": 23199875072
+  },
+  "ssd": {
+   "bytes": 2000000000000,
+   "read": 2,
+   "fits": true,
+   "devices": {
+    "16": 1,
+    "32": 1,
+    "64": 1,
+    "128": 1,
+    "512": 1
+   },
+   "one": {
+    "16": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.16,
+     "diskGiB": 366.9,
+     "readPerTokenGB": 12.31
+    },
+    "32": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.164,
+     "diskGiB": 360.1,
+     "readPerTokenGB": 12.08
+    },
+    "64": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.178,
+     "diskGiB": 332.9,
+     "readPerTokenGB": 11.17
+    },
+    "128": {
+     "ok": true,
+     "fromDisk": true,
+     "tokensPerSecond": 0.206,
+     "diskGiB": 287.9,
+     "readPerTokenGB": 9.66
+    },
+    "512": {
+     "ok": true,
+     "fromDisk": false,
+     "tokensPerSecond": 35.302,
+     "diskGiB": 0,
+     "readPerTokenGB": 0
+    }
+   },
+   "memory": {
+    "16": {
+     "devices": 58,
+     "tokensPerSecond": null
+    },
+    "32": {
+     "devices": 20,
+     "tokensPerSecond": null
+    },
+    "64": {
+     "devices": 9,
+     "tokensPerSecond": 11.05
+    },
+    "128": {
+     "devices": 4,
+     "tokensPerSecond": 16.53
+    },
+    "512": {
+     "devices": 1,
+     "tokensPerSecond": 35.3
+    }
+   }
+  }
+ }
+]

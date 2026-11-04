@@ -1,0 +1,315 @@
+# The ai-mesh protocol
+
+Version 1. This is what two ai-mesh nodes say to each other. It runs inside a
+[Hyperswarm](https://github.com/holepunchto/hyperswarm) connection, which is
+already encrypted and authenticated with Noise, so nothing here encrypts
+again. It is written down so another implementation can interoperate. The
+code is in `lib/protocol.js`, `lib/secret.js`, `lib/peer-manager.js`,
+`lib/capabilities.js`, `lib/router.js` and `lib/pipeline.js`.
+
+## Meshes and topics
+
+A **private mesh** is a 32-byte random secret. Everything else is derived
+from it with keyed BLAKE2b-256 (`crypto_generichash` with the secret as the
+key):
+
+| Value | Message hashed |
+| --- | --- |
+| Swarm topic | `ai-mesh/v1/topic` |
+| Token key | `ai-mesh/v1/token` |
+| Mesh id (local only, never sent) | `ai-mesh/v1/id` |
+
+The **invite code** is `aimesh1` followed by z-base-32 of the secret and a
+2-byte checksum: the first 2 bytes of unkeyed BLAKE2b-128 of
+`ai-mesh/v1/code` ‖ secret. A code is 62 characters. Case and whitespace do
+not matter. A code that differs only in the spare bits of its last character
+is refused as a typo.
+
+The **public mesh** topic is unkeyed BLAKE2b-256 of `ai-mesh/v1/public`, or
+of `ai-mesh/v1/public/<name>` for a public mesh with a name.
+
+A node keeps two long-term ed25519 keys: one for private meshes and one for
+the public mesh, so its public key cannot be tied to its private one. The
+`node` in a hello is the key for that scope; the private one is the node's
+id. The Hyperswarm key pair is made up fresh each time a swarm starts; the
+node key is proven inside the channel instead.
+
+When the app turns LAN discovery on, nodes also join their private topics on
+a [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) LAN DHT, so a
+mesh works with no internet. mDNS records carry no topic. The public mesh
+is never on the LAN.
+
+## Channel and hello
+
+Each connection carries one [protomux](https://github.com/holepunchto/protomux)
+channel with protocol name `ai-mesh/1` and no id. Both sides open it. The
+channel's open message is the **hello**, a UTF-8 JSON object of at most
+8 KiB:
+
+```json
+{ "v": 1, "node": "<hex ed25519 public key>", "sig": "<hex signature>", "tokens": ["<hex>"], "app": "ai-mesh-cli", "at": 1793671064000 }
+```
+
+- `sig` is ed25519 over `ai-mesh/v1/hello` ‖ handshakeHash ‖ the sender's
+  stream public key. The receiver checks it with `node` and the *remote*
+  stream key of its side, so a hello cannot be replayed on another
+  connection or reflected back.
+- `tokens` holds one value per private mesh the sender is in, at most 16:
+  BLAKE2b-256 keyed with the mesh's token key over `ai-mesh/v1/member` ‖
+  handshakeHash ‖ the sender's stream public key. The list is padded with
+  random values to a multiple of four. Only a holder of the same secret can
+  compute a token, and it names the sender's side, so the other end cannot
+  echo it back. Public connections send no tokens.
+- `app` names the software, at most 64 characters.
+- `at`, on private connections only, says when the sender's list of meshes
+  last changed, on its own clock (see [Joining and leaving](#joining-and-leaving)).
+
+The receiver closes the connection when:
+
+- no hello arrives within 10 seconds of the connection opening,
+- `v` is not 1, the signature does not verify, or `node` is its own key,
+- on a private connection, no token matches a mesh it is in, or there are
+  more than 16 tokens,
+- it already has 64 peers (32 on the public mesh), or 4 connections from
+  that node.
+
+## Frames
+
+Every message after the hello is one frame:
+
+```
+type (1 byte) | JSON length (unsigned LEB128, minimal) | JSON object | raw bytes
+```
+
+The JSON part is at most 256 KiB, nested at most 64 levels deep, and must be
+an object; the raw part is at most 4 MiB. Control data and binary data
+(activations, tunnelled bytes) travel in one frame without base64. A
+`__proto__` key in the JSON is dropped. Unknown types are ignored.
+
+A frame that does not decode counts as a fault, and so does a frame over the
+rate limit of 400 a second (bursts of 800). The 17th fault closes the
+connection. Between private peers, TUNNEL_DATA, TUNNEL_ACK and CHUNK frames
+do not count against the rate.
+
+| Type | Name | JSON | Raw |
+| --- | --- | --- | --- |
+| 2 | ADVERT | capability advertisement | |
+| 3 | PING | `{ seq }` | |
+| 4 | PONG | `{ seq }` | |
+| 5 | REQUEST | `{ id, kind, model: { id }, body, timeout }` | the body as JSON, when it is over 192 KiB |
+| 6 | CHUNK | `{ id, delta }` | |
+| 7 | RESULT | `{ id, finish_reason, usage, timings, route }` | output of a stage chain |
+| 8 | ERROR | `{ id, code, message, peer, stall }` (the last two optional), or `{ session, code, message }` for a stage | |
+| 9 | CANCEL | `{ id }` | |
+| 10 | STAGE_PREPARE | `{ session, model: { id, bytes }, engine: { build, rpc }, budget }` | |
+| 11 | STAGE_READY | `{ session }` | |
+| 12 | STAGE_RELEASE | `{ session }` | |
+| 13 | TUNNEL_OPEN | `{ tunnel, session }` | |
+| 14 | TUNNEL_DATA | `{ tunnel }` | bytes |
+| 15 | TUNNEL_END | `{ tunnel }` | |
+| 16 | ACTIVATION | `{ id, model, stage, origin, route }` | activations |
+| 17 | TUNNEL_ACK | `{ tunnel, bytes }` | |
+| 18 | MEMBERS | `{ tokens, at, ask }` | |
+
+Type 1 is not used: the hello is the channel's open message. Ids (`id`,
+`session`, `tunnel`) are 16 random bytes in hex. Node ids and model ids are
+32 bytes in hex. Error codes match `ERR_[A-Z_]+`; anything else is read as
+`ERR_FAILED`.
+
+## Liveness
+
+Each side pings every 5 seconds on private connections and every 15 seconds
+on public ones. Round trips are averaged (EWMA, weight 0.2), and so is
+delivery: an answered ping moves it towards 1, a ping with no answer within
+two intervals towards 0 (weight 0.1). A connection with no frame for 20
+seconds (60 public) is closed.
+
+The average is for display. A ping that waits behind a bulk transfer on the
+same connection (a stage's layers going out) measures the queue, not the
+path, so a node also keeps the last 12 round trips and takes the smallest
+from the last 60 seconds as the path's round trip, or the average when none
+is that recent. That is what it plans with and what it sends in `links`.
+
+A node reached over both the LAN and the internet is one peer. New requests
+go out on the LAN connection first, then on the one with the lowest round
+trip. A request, its answer and a tunnel stay on the connection they started
+on, and end when it closes.
+
+## Joining and leaving
+
+Hyperswarm keeps one connection per pair of devices, whatever topics they
+share, so a device that joins or leaves a mesh proves its new list on the
+connections it already has. It sends MEMBERS with one token per mesh it is
+in now, made as in the hello (bound to that connection's handshake hash and
+the sender's stream key), `at` set to when its list changed, and `ask: true`.
+The receiver keeps only the meshes the tokens prove, closes the connection
+when none is left, and answers with its own MEMBERS (`ask: false`), so a
+mesh both joined while connected counts from then on. A list with an older
+`at` than the last one seen from that device, on any of its connections, is
+ignored.
+
+## Capability advertisement
+
+Sent when a connection opens, every 30 seconds, and about a second after
+something changes: settings, models, or the first round trip to a new peer.
+A node checks its own capabilities every 10 seconds. An advert older than 90
+seconds no longer counts for scheduling.
+
+```json
+{
+  "v": 1,
+  "name": "Studio Mac",
+  "platform": "darwin-arm64",
+  "app": "ai-mesh-cli",
+  "memory": { "total": 34359738368, "free": 21474836480, "budget": 17179869184, "unified": true, "ram": 0 },
+  "devices": [
+    { "kind": "gpu", "api": "metal", "name": "Apple M5", "memory": 26800000000, "free": 26800000000 },
+    { "kind": "cpu", "api": "cpu", "name": "Apple M5", "memory": 34359738368, "free": 21474836480 }
+  ],
+  "compute": { "score": 153, "tps": { "<model id>": 41.2 } },
+  "storage": { "budget": 0, "free": 412316860416, "read": 2, "models": [{ "id": "<sha256>", "name": "Qwen3.5-0.8B-Q4_0", "bytes": 563036064, "layers": 24, "arch": "qwen35", "quant": "Q4_0", "ctx": 262144, "kv": 12288, "active": 552074496, "params": 752393024 }] },
+  "load": { "utilization": 0.1, "active": 0, "queued": 0 },
+  "roles": { "delegate": true, "stage": true },
+  "engine": { "name": "llama.cpp", "build": 12063, "rpc": "8.0.1" },
+  "policy": { "maxTokens": 32768, "maxContext": 8192, "concurrency": 2 },
+  "links": { "<first 16 hex of a peer id>": 1.4 },
+  "ts": 1793671064000
+}
+```
+
+- `memory.budget` is the memory the node lends, in bytes, 0 when it lends
+  nothing. `compute.score` is a memory bandwidth class in GB/s. `compute.tps`
+  is the generation speed the node measured per model; a requester that
+  plans a request for that model on that node alone uses it instead of the
+  score.
+- A model is identified by the SHA-256 of its first GGUF file. `kv` is the
+  KV cache in bytes per token of context, all layers together. `active` is
+  the bytes one generated token reads: its blocks and the output layer, and
+  of a mixture of experts only the experts a token is routed to. `params`
+  is its parameter count, a mixture of experts counted whole, and
+  `expertBytes`, for a mixture of experts only, the bytes of its experts.
+- `memory.ram` is the system RAM a node with a discrete GPU lends for a
+  mixture of experts' experts, beyond `memory.budget`; 0 on unified memory,
+  on a GPU built into the processor and on a node without a GPU.
+  `storage.read` is how fast, in GB/s, the node reads a model file when it
+  pages experts from it, a guess per platform until runs measure it.
+  `storage.free` is the free space on the disk its models are on. A node
+  that does not send `read` never reads experts from disk in a plan.
+- `roles.delegate` says the node runs requests for peers of this scope.
+  `roles.stage` says it lends memory to pipelines.
+- `links` are the path round trips this node measured to its peers, in ms
+  (see [Liveness](#liveness)), which let another device plan a pipeline
+  that this node heads.
+- Public adverts carry no name, no links, no `storage.free` and no
+  `storage.read`, and `roles.stage` is always false for them.
+
+Receivers keep only the fields above. A number out of range becomes 0
+(`memory.budget` and `memory.ram` are capped at `memory.total`, a model's
+`active` and `expertBytes` at its `bytes`, and `storage.read` is at most
+1000), names lose control and bidi characters and are cut to length, and
+lists are cut to 8 devices, 64 models, 64 links and 64 `tps` entries. An
+advert that is not an object with `v: 1` is ignored and the peer keeps its
+last one. At most one advert a second is
+applied per peer; a newer one waits for its turn, and only the newest of
+those is kept.
+
+## Delegated requests
+
+The requester sends REQUEST with a fresh `id` to one executor. `kind` is
+`chat` or `completion`; `body` is an OpenAI-style request body. A body over
+192 KiB of JSON goes as the frame's raw bytes instead, so a request can be
+at most 4 MiB. The executor keeps only known fields within limits
+(`lib/body.js`): messages with roles `system`, `user`, `assistant` and
+`tool`, text and inline images (`data:` URLs of PNG, JPEG, WebP or GIF
+only), sampling fields, `max_tokens`, `stop`, `tools`, `tool_choice`,
+`response_format`, `chat_template_kwargs.enable_thinking` and
+`reasoning_effort`. By default `max_tokens` is 2048 when the body does not
+set it, and at most 32768 for private peers and 2048 for public ones.
+
+The executor streams CHUNK frames with OpenAI-style deltas (`content`,
+`reasoning_content`, `tool_calls`, `role`) and ends with RESULT, or with
+ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
+`ERR_NO_ROUTE`, `ERR_TIMEOUT` or `ERR_BAD_REQUEST`. RESULT's `route` says how
+the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`.
+
+- Only the peer a request was sent to may answer it, on the connection it
+  went out on, and only the sender may cancel it (CANCEL).
+- The executor stops a request that produces nothing for 120 seconds, one
+  whose model goes 60 seconds without a token once the first has come, and
+  any request after its `timeout` (default 10 minutes, at most 30). The
+  requester gives up on an executor that sends nothing for 120 seconds
+  before the first token, or for 60 seconds after it.
+- A device runs at most 2 requests for others at once, 4 per private peer
+  and 1 per public peer.
+- A request from a public peer runs on that device alone. One from a private
+  peer may use the executor's own private peers as pipeline stages.
+- The requester stops an answer that runs past what it asked for: more
+  CHUNK frames than its `max_tokens` (32768 when unset) plus 64, or more
+  than 32 MiB of text, counted in UTF-8 bytes over content, reasoning and
+  tool calls. It sends CANCEL and the request fails with `ERR_TOO_LONG`.
+- ERROR may say more about a failure. `stall: true` means the answer had
+  begun and then went quiet. `peer` names the stage that failed in a
+  pipeline the executor heads, so the requester plans its next try without
+  that stage and keeps the executor; it is read only from private peers,
+  since only they run requests as pipelines.
+- If the executor fails before the first token, the requester plans again
+  without that device (3 tries in all). If it fails after, the requester
+  sends a new REQUEST to another device to carry the answer on: for a chat,
+  the messages with the answer so far as the last assistant message, which
+  llama.cpp continues; for a completion, the prompt with the text so far;
+  with `max_tokens` lowered by the tokens already sent and `timeout` set to
+  what is left of the first one. When only reasoning had come, it sends the
+  request as it was. Nothing else on the wire changes, and the device that
+  carries it on does not know it is a continuation.
+- A request for model `auto` never goes out as such: the requester picks
+  the model and sends its id.
+
+## Pipelines (llama.cpp RPC)
+
+When a model is split, the **head** (a node with the model file) sends
+STAGE_PREPARE to each stage. A stage that agrees starts llama.cpp's RPC
+server on its loopback interface and answers STAGE_READY. A stage accepts
+only peers of a private mesh, only one head at a time, only while it lends
+memory for stages, and only a head with the same llama.cpp build and RPC
+protocol version (`engine`). Otherwise it answers ERROR with the `session`
+and a code (`ERR_NOT_ALLOWED`, `ERR_NOT_SERVING`, `ERR_ENGINE_MISMATCH`,
+`ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
+answered within 90 seconds.
+
+The head then listens on a loopback port per stage and starts `llama-server`
+with `--rpc` pointing at those ports. Each TCP connection llama-server opens
+becomes a tunnel: TUNNEL_OPEN, then TUNNEL_DATA both ways in pieces of at
+most 1 MiB, then TUNNEL_END. The receiver of TUNNEL_DATA answers TUNNEL_ACK
+once the bytes are written to its socket. A sender with 8 MiB or more
+unacknowledged stops reading its socket until less than half of that is
+left, and a receiver closes a tunnel when more than 16 MiB wait to be
+written.
+
+STAGE_RELEASE from the head ends a stage's part. Sent on another connection,
+it can overtake its own STAGE_PREPARE; a stage keeps the last 256 sessions
+released that way and ignores a STAGE_PREPARE for one of them. A stage that
+ends its part on its own sends ERROR with the `session`:
+`ERR_STAGE_CRASHED` when its RPC server died, or `ERR_NOT_SERVING` when it
+stops lending, after which it waits up to 5 seconds for the head's
+STAGE_RELEASE before it stops anyway. llama-server aborts when one of its
+RPC connections drops, so a head that ends a session stops llama-server
+first and closes the tunnels after.
+
+Per generated token the head sends each stage its input activations and
+reads the outputs back, so stages talk to the head and not to each other.
+Measured with Qwen3.5 0.8B, that is about 18 KB in and 4 KB out per stage per
+token. Stages run the RPC server with its cache on: weight tensors over
+10 MiB are kept on disk under the FNV-1a-64 hash of their bytes, so a second
+load sends hashes instead of those weights.
+
+## Stage chain (partial backends)
+
+A second, generic way to split work, for backends that can run a range of
+layers themselves. The llama.cpp engine does not use it. ACTIVATION frames
+carry activations from stage to stage along `route`, a list of at most 64
+node ids. A stage accepts an activation only from the stage before it, or
+from the origin for the first stage. The last stage answers the origin with
+RESULT and the output as raw bytes, directly or relayed back along the route
+when it has no connection to the origin. Relayed frames carry `origin`,
+`route` and `at`, and a relaying node checks that the frame came from a
+later stage of the same route. Only private peers take part.

@@ -1,0 +1,18 @@
+// @p2plabs/ai-mesh: pool your devices into one AI computer.
+//
+// This is the runtime-neutral core: it runs wherever Hyperswarm runs, Node or
+// Bare. The llama.cpp engine, the model store and the local HTTP API are in
+// '@p2plabs/ai-mesh/node'.
+
+export { Mesh, DEFAULT_SHARE, DEFAULT_PUBLIC } from './lib/mesh.js'
+export { MeshError, DEFAULTS as DEFAULT_LIMITS } from './lib/router.js'
+export { MemoryStorage } from './lib/storage.js'
+export { Reputation } from './lib/trust.js'
+export { schedule, DEFAULT_WEIGHTS, DEFAULT_CONSTRAINTS } from './lib/scheduler.js'
+export { assignLayers, memoryNeed, placeExperts, hasExperts, DEFAULTS as DEFAULT_LAYERS } from './lib/layers.js'
+export { modelPlan, readGGUF, parseGGUF } from './lib/gguf.js'
+export { modelAlias } from './lib/capabilities.js'
+export { assessRequest } from './lib/complexity.js'
+export { modelTier, AUTO } from './lib/routing.js'
+export { encodeInvite, decodeInvite } from './lib/secret.js'
+export { TYPES, PROTOCOL } from './lib/protocol.js'

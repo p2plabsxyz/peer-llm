@@ -1,0 +1,80 @@
+# Changelog
+
+## 0.1.0 (not released yet)
+
+The first version.
+
+- **Private meshes.** Create one, join it with a code from another device,
+  leave it. Every connection proves membership with tokens bound to its
+  Noise handshake, and every device signs its node key into the same
+  handshake.
+- **Discovery** over Hyperswarm, and on the local network over
+  hyperdht-mdns when LAN discovery is on, so a mesh works without the
+  internet. A mesh looks its topic up again 3 and 15 seconds after joining,
+  so devices that start at the same moment still meet, and a dialled
+  connection on the local network that hears nothing back within a second
+  is dialled again.
+- **Capability adverts and liveness.** Devices say what memory,
+  accelerators and models they have, how busy they are and what they lend,
+  and measure round trips to each other.
+- **The scheduler** from the paper (Algorithm 1). A request runs on one
+  device when one can hold the model (delegate), or is split by layers
+  across devices (pipeline), with layers assigned by bytes.
+- **Pipelines** on llama.cpp's RPC backend, tunnelled over the mesh's
+  encrypted connections with flow control. Stages are lent to private peers
+  only. A pipeline stays up between requests and serves its model again.
+- **Requests** stream, can be cancelled, and are planned again without a
+  device that fails before the first token. A device that fails sits out of
+  plans for a minute, twice as long each time it fails again, up to ten
+  minutes.
+- **Answers carry on when a device fails.** When the device running an
+  answer goes away, its llama.cpp stops or a stage of its pipeline is lost,
+  another device continues the answer from where it stopped, with the text
+  so far as llama.cpp's assistant prefill, at most twice per answer. The
+  caller gets a `{ delta: {}, recovered }` event, the final route lists the
+  moves, and usage counts the answer as one. `recover: false` turns it off.
+  An answer that goes quiet for `limits.stallTimeout` (60 seconds) after its
+  first token counts as a failure too, and ERROR frames say which pipeline
+  stage failed and whether the answer stalled.
+- **Model `auto`** picks the smallest model that is up to a request, rated
+  from its text with no model (`assessRequest`, levels 1 to 4) and with
+  models in four tiers by parameters (`modelTier`). It works in `chat`,
+  `complete`, `plan`, the local API and `ai-mesh chat --model auto`, and the
+  route says what was picked and why (`route.choice`). A device that fails
+  before it answers can hand the request to another model, in the local API
+  too, whose answers then name that model.
+- **Models bigger than memory.** A mixture of experts keeps the experts that
+  do not fit in GPU memory in RAM beside a discrete GPU, and on the device
+  with the model file, as pages of that file on disk. The scheduler costs
+  each tier by its speed, uses RAM freely, and reads from disk only when no
+  plan in memory exists (`constraints.allowStorage` changes that). Adverts
+  carry the RAM lent for experts and each model's parameters and expert
+  bytes, and to private peers only, the disk's free space and read speed.
+  A device reads a model from its disk for the person's own devices only,
+  and another device's request stays within the memory limit set for
+  lending, in its plan and in the llama-server started for it. A placement
+  that runs out of GPU memory anyway starts once more with llama.cpp
+  fitting the model itself. Model `auto` picks any plan in memory before
+  one that reads from disk.
+- **Plans say why** when nothing can run a request (`plan.cause`): too far
+  away, no device to split with, another llama.cpp build, or not enough
+  memory.
+- **Round trips for planning** are the smallest of the last minute, so a
+  large transfer on a connection does not make a device look far away.
+- **Measured speed calibrates estimates.** When a device has measured its
+  own speed for a model, the ratio to its own bandwidth estimate scales the
+  estimates of devices not measured yet, so a request does not leave it for
+  a speed another device would not reach.
+- **The public mesh**, off by default, with an identity of its own and
+  smaller limits for strangers' requests. A device that uses it sends a
+  request there only when its own devices cannot run it.
+- **`@p2plabs/ai-mesh/node`**: the llama.cpp engine (one pinned build,
+  b12063, checked against its SHA-256), a model store for Hugging Face
+  downloads and imported files, file storage, and a local OpenAI- and
+  Ollama-compatible API on `127.0.0.1:11435`.
+- **The `ai-mesh` command** for running a node, managing meshes and models,
+  and asking the mesh from a terminal.
+- **The core runs in Bare**, so phones can join a mesh and use its models.
+- **Benchmarks** for the paper's evaluation, in `bench/`: the scheduler,
+  capacity (with the SSD tier for mixtures of experts), routing, messages,
+  and throughput, latency, failure and recovery on real llama.cpp.

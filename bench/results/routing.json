@@ -1,0 +1,4410 @@
+{
+ "prompts": 107,
+ "languages": {
+  "en": 51,
+  "es": 8,
+  "fr": 8,
+  "de": 7,
+  "pt": 4,
+  "it": 2,
+  "zh": 7,
+  "ja": 4,
+  "ko": 4,
+  "ru": 4,
+  "hi": 4,
+  "ar": 2,
+  "tr": 1,
+  "vi": 1
+ },
+ "labels": {
+  "1": 28,
+  "2": 27,
+  "3": 27,
+  "4": 25
+ },
+ "agreement": {
+  "exact": 91,
+  "exactShare": 0.85,
+  "withinOne": 106,
+  "withinOneShare": 0.991,
+  "under": 12,
+  "over": 4,
+  "confusion": [
+   [
+    28,
+    0,
+    0,
+    0
+   ],
+   [
+    2,
+    25,
+    0,
+    0
+   ],
+   [
+    0,
+    4,
+    19,
+    4
+   ],
+   [
+    0,
+    1,
+    5,
+    19
+   ]
+  ],
+  "english": {
+   "prompts": 51,
+   "exact": 44,
+   "share": 0.863
+  },
+  "other": {
+   "prompts": 56,
+   "exact": 47,
+   "share": 0.839
+  }
+ },
+ "timing": {
+  "repeat": 200,
+  "assessMs": {
+   "median": 0.003,
+   "p90": 0.0078,
+   "max": 0.1989
+  },
+  "autoMs": {
+   "median": 0.0057,
+   "max": 0.2039
+  }
+ },
+ "mesh": {
+  "contextLength": 8192,
+  "devices": [
+   {
+    "id": "laptop",
+    "name": "Laptop (16 GB, M4)",
+    "memory": 12,
+    "compute": 120,
+    "rtt": 0,
+    "models": [
+     "small",
+     "medium"
+    ]
+   },
+   {
+    "id": "desktop",
+    "name": "Desktop (24 GB GPU)",
+    "memory": 23,
+    "compute": 300,
+    "rtt": 3,
+    "models": [
+     "small",
+     "medium",
+     "large"
+    ]
+   },
+   {
+    "id": "mini",
+    "name": "Mini (64 GB, M4 Pro)",
+    "memory": 48,
+    "compute": 273,
+    "rtt": 2,
+    "models": [
+     "medium",
+     "large"
+    ]
+   },
+   {
+    "id": "studio",
+    "name": "Studio (128 GB, M4 Max)",
+    "memory": 96,
+    "compute": 546,
+    "rtt": 2,
+    "models": [
+     "large",
+     "huge"
+    ]
+   }
+  ],
+  "models": [
+   {
+    "id": "small",
+    "name": "Small 1.7B",
+    "params": 1700000000,
+    "tier": 1,
+    "bytes": 1039125000,
+    "memoryGiB": 2.51,
+    "on": [
+     "laptop",
+     "desktop"
+    ]
+   },
+   {
+    "id": "medium",
+    "name": "Medium 8B",
+    "params": 8200000000,
+    "tier": 2,
+    "bytes": 5012250000,
+    "memoryGiB": 6.46,
+    "on": [
+     "laptop",
+     "desktop",
+     "mini"
+    ]
+   },
+   {
+    "id": "large",
+    "name": "Large 32B",
+    "params": 32800000000,
+    "tier": 3,
+    "bytes": 20049000000,
+    "memoryGiB": 21.34,
+    "on": [
+     "desktop",
+     "mini",
+     "studio"
+    ]
+   },
+   {
+    "id": "huge",
+    "name": "Huge 70B",
+    "params": 70600000000,
+    "tier": 4,
+    "bytes": 43154250000,
+    "memoryGiB": 43.31,
+    "on": [
+     "studio"
+    ]
+   }
+  ]
+ },
+ "routing": {
+  "auto": {
+   "msPerToken": 29.91,
+   "tokensPerSecond": 33.4,
+   "memoryGiB": 16.61,
+   "models": {
+    "small": 30,
+    "medium": 30,
+    "large": 24,
+    "huge": 23
+   },
+   "tooSmall": 12
+  },
+  "labelled": {
+   "msPerToken": 31.88,
+   "tokensPerSecond": 31.4,
+   "memoryGiB": 17.79
+  },
+  "largest": {
+   "model": "huge",
+   "executor": "studio",
+   "msPerToken": 77.87,
+   "tokensPerSecond": 12.8,
+   "memoryGiB": 43.31
+  },
+  "byLevel": [
+   {
+    "level": 1,
+    "prompts": 28,
+    "rated": [
+     28,
+     0,
+     0,
+     0
+    ],
+    "auto": {
+     "msPerToken": 2.84,
+     "memoryGiB": 2.51
+    },
+    "labelled": {
+     "msPerToken": 2.84,
+     "memoryGiB": 2.51
+    },
+    "largest": {
+     "msPerToken": 77.87,
+     "memoryGiB": 43.31
+    }
+   },
+   {
+    "level": 2,
+    "prompts": 27,
+    "rated": [
+     2,
+     25,
+     0,
+     0
+    ],
+    "auto": {
+     "msPerToken": 14.52,
+     "memoryGiB": 6.17
+    },
+    "labelled": {
+     "msPerToken": 15.45,
+     "memoryGiB": 6.46
+    },
+    "largest": {
+     "msPerToken": 77.87,
+     "memoryGiB": 43.31
+    }
+   },
+   {
+    "level": 3,
+    "prompts": 27,
+    "rated": [
+     0,
+     4,
+     19,
+     4
+    ],
+    "auto": {
+     "msPerToken": 39.06,
+     "memoryGiB": 22.39
+    },
+    "labelled": {
+     "msPerToken": 35.86,
+     "memoryGiB": 21.34
+    },
+    "largest": {
+     "msPerToken": 77.87,
+     "memoryGiB": 43.31
+    }
+   },
+   {
+    "level": 4,
+    "prompts": 25,
+    "rated": [
+     0,
+     1,
+     5,
+     19
+    ],
+    "auto": {
+     "msPerToken": 66.97,
+     "memoryGiB": 37.44
+    },
+    "labelled": {
+     "msPerToken": 77.87,
+     "memoryGiB": 43.31
+    },
+    "largest": {
+     "msPerToken": 77.87,
+     "memoryGiB": 43.31
+    }
+   }
+  ]
+ },
+ "rows": [
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 263,
+   "text": "hey there",
+   "assessMs": 0.0027,
+   "autoMs": 0.0094,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 265,
+   "text": "Thank you so much!",
+   "assessMs": 0.002,
+   "autoMs": 0.0068,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 273,
+   "text": "What is the boiling point of water in Fahrenheit?",
+   "assessMs": 0.0026,
+   "autoMs": 0.0076,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 267,
+   "text": "Who painted the Mona Lisa?",
+   "assessMs": 0.002,
+   "autoMs": 0.0059,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "yes/no question"
+   ],
+   "tokens": 265,
+   "text": "Is a tomato a fruit?",
+   "assessMs": 0.0018,
+   "autoMs": 0.0057,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 269,
+   "text": "How many legs does a spider have?",
+   "assessMs": 0.0021,
+   "autoMs": 0.005,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short request"
+   ],
+   "tokens": 271,
+   "text": "Convert 30 degrees Celsius to Fahrenheit.",
+   "assessMs": 0.0023,
+   "autoMs": 0.0053,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 268,
+   "text": "What's the capital of Australia?",
+   "assessMs": 0.0021,
+   "autoMs": 0.0051,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short rewrite"
+   ],
+   "tokens": 271,
+   "text": "Translate 'thank you very much' into German.",
+   "assessMs": 0.0023,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short request"
+   ],
+   "tokens": 272,
+   "text": "Make this sound friendlier: Your order is late.",
+   "assessMs": 0.0024,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short rewrite"
+   ],
+   "tokens": 273,
+   "text": "Correct the spelling: 'recieve the pakage tomorow'",
+   "assessMs": 0.0025,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 268,
+   "text": "Is Mount Everest taller than K2?",
+   "assessMs": 0.0021,
+   "autoMs": 0.0047,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 270,
+   "text": "¿Cuál es el río más largo del mundo?",
+   "assessMs": 0.0022,
+   "autoMs": 0.0048,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 267,
+   "text": "Buenos días, ¿qué tal?",
+   "assessMs": 0.0018,
+   "autoMs": 0.0044,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 269,
+   "text": "Quelle est la capitale du Canada ?",
+   "assessMs": 0.0022,
+   "autoMs": 0.0047,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 264,
+   "text": "Merci beaucoup !",
+   "assessMs": 0.0016,
+   "autoMs": 0.0041,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 269,
+   "text": "Wie viele Minuten hat eine Stunde?",
+   "assessMs": 0.0025,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "pt",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 264,
+   "text": "Olá! Tudo bem?",
+   "assessMs": 0.0015,
+   "autoMs": 0.0041,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "it",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 269,
+   "text": "Qual è la capitale della Spagna?",
+   "assessMs": 0.0017,
+   "autoMs": 0.004,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 266,
+   "text": "谢谢你的帮助！",
+   "assessMs": 0.0013,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 266,
+   "text": "一年有多少个月？",
+   "assessMs": 0.0014,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ja",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 269,
+   "text": "日本の首都はどこですか？",
+   "assessMs": 0.0013,
+   "autoMs": 0.0037,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ko",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 271,
+   "text": "안녕하세요! 오늘 기분이 어때요?",
+   "assessMs": 0.0015,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ru",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 271,
+   "text": "Сколько будет 15 плюс 27?",
+   "assessMs": 0.0028,
+   "autoMs": 0.0053,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "hi",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 276,
+   "text": "भारत की राजधानी क्या है?",
+   "assessMs": 0.0026,
+   "autoMs": 0.005,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ar",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 268,
+   "text": "مرحبا، كيف حالك؟",
+   "assessMs": 0.0024,
+   "autoMs": 0.0048,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "tr",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 268,
+   "text": "Türkiye'nin başkenti neresi?",
+   "assessMs": 0.0033,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "vi",
+   "label": 1,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "greeting"
+   ],
+   "tokens": 268,
+   "text": "Xin chào! Bạn khỏe không?",
+   "assessMs": 0.003,
+   "autoMs": 0.0055,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 523,
+   "text": "Explain why the sky is blue.",
+   "assessMs": 0.0019,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 526,
+   "text": "How does a refrigerator keep food cold?",
+   "assessMs": 0.0023,
+   "autoMs": 0.0053,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 526,
+   "text": "What are the main causes of inflation?",
+   "assessMs": 0.0022,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 533,
+   "text": "Write a short thank-you note to a colleague who covered my shift.",
+   "assessMs": 0.0028,
+   "autoMs": 0.0055,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 530,
+   "text": "Give me three ideas for a ten-year-old's birthday party.",
+   "assessMs": 0.0027,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 528,
+   "text": "Write a limerick about a cat who loves coffee.",
+   "assessMs": 0.0023,
+   "autoMs": 0.005,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 535,
+   "text": "Write a JavaScript function that checks whether a string is a palindrome",
+   "assessMs": 0.003,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 535,
+   "text": "Write a SQL query that counts the orders per customer in the orders tabl",
+   "assessMs": 0.0031,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "math"
+   ],
+   "tokens": 521,
+   "text": "Solve 2x - 5 = 11.",
+   "assessMs": 0.0018,
+   "autoMs": 0.0044,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 529,
+   "text": "What is the difference between weather and climate?",
+   "assessMs": 0.0026,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 528,
+   "text": "Suggest a weekly workout plan for a beginner.",
+   "assessMs": 0.0023,
+   "autoMs": 0.0049,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 2.5,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 530,
+   "text": "Explain what an API is to someone who does not program.",
+   "assessMs": 0.0027,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 2,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 536,
+   "text": "Write a bash command that finds all files larger than 100 MB in my home ",
+   "assessMs": 0.0026,
+   "autoMs": 0.0052,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 530,
+   "text": "Explica cómo funcionan las vacunas de ARN mensajero.",
+   "assessMs": 0.0034,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 525,
+   "text": "Escribe un poema corto sobre el mar.",
+   "assessMs": 0.0024,
+   "autoMs": 0.0043,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 530,
+   "text": "Explique la différence entre un virus et une bactérie.",
+   "assessMs": 0.0025,
+   "autoMs": 0.0051,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 2,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 536,
+   "text": "Écris un court message pour inviter mes voisins à un apéritif samedi soi",
+   "assessMs": 0.0029,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 527,
+   "text": "Erkläre, wie ein Elektroauto funktioniert.",
+   "assessMs": 0.0019,
+   "autoMs": 0.0044,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 2,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 534,
+   "text": "Schreibe eine Python-Funktion, die die Fakultät einer Zahl berechnet.",
+   "assessMs": 0.0034,
+   "autoMs": 0.0061,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "pt",
+   "label": 2,
+   "level": 1,
+   "score": 0,
+   "reasons": [
+    "short question"
+   ],
+   "tokens": 274,
+   "text": "Quais são os benefícios de beber água regularmente?",
+   "assessMs": 0.0027,
+   "autoMs": 0.0043,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "it",
+   "label": 2,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 537,
+   "text": "Scrivi una breve email per prenotare un tavolo per quattro persone vener",
+   "assessMs": 0.003,
+   "autoMs": 0.0056,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 525,
+   "text": "请解释一下什么是区块链。",
+   "assessMs": 0.0014,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ja",
+   "label": 2,
+   "level": 1,
+   "score": 0.5,
+   "reasons": [
+    "short request"
+   ],
+   "tokens": 277,
+   "text": "健康的な朝ごはんのアイデアを教えてください。",
+   "assessMs": 0.0018,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "small",
+    "tier": 1,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 2.84,
+    "memoryGiB": 2.51,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ko",
+   "label": 2,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 531,
+   "text": "광합성이 어떻게 일어나는지 설명해 주세요.",
+   "assessMs": 0.0018,
+   "autoMs": 0.0043,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ru",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 534,
+   "text": "Объясни, почему меняются времена года.",
+   "assessMs": 0.003,
+   "autoMs": 0.0056,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "hi",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 539,
+   "text": "अच्छी नींद के लिए कुछ सुझाव दीजिए।",
+   "assessMs": 0.0025,
+   "autoMs": 0.005,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ar",
+   "label": 2,
+   "level": 2,
+   "score": 1.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 531,
+   "text": "اشرح لي ببساطة كيف يعمل الإنترنت.",
+   "assessMs": 0.0028,
+   "autoMs": 0.0053,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 5,
+   "reasons": [
+    "code",
+    "stack trace"
+   ],
+   "tokens": 1161,
+   "text": "My Flask app fails when two users upload at once. What is wrong and how ",
+   "assessMs": 0.0093,
+   "autoMs": 0.0117,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "code",
+    "constraints"
+   ],
+   "tokens": 1067,
+   "text": "Write a TypeScript function that debounces another function. It must kee",
+   "assessMs": 0.0053,
+   "autoMs": 0.0082,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "analysis"
+   ],
+   "tokens": 1075,
+   "text": "Compare renting and buying a home in a city where prices rise 3% a year ",
+   "assessMs": 0.0068,
+   "autoMs": 0.009,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "math"
+   ],
+   "tokens": 1057,
+   "text": "Find the derivative of f(x) = x^3 * ln(x), then find where f'(x) = 0 and",
+   "assessMs": 0.0043,
+   "autoMs": 0.0072,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "math"
+   ],
+   "tokens": 1064,
+   "text": "A bag has 5 red and 3 blue balls. Two are drawn without replacement. Wha",
+   "assessMs": 0.005,
+   "autoMs": 0.0079,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 4,
+   "score": 7.5,
+   "reasons": [
+    "long document",
+    "code",
+    "design"
+   ],
+   "tokens": 6234,
+   "text": "Summarize this meeting into decisions, open questions and action items w",
+   "assessMs": 0.0725,
+   "autoMs": 0.0758,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 2,
+   "score": 2.5,
+   "reasons": [
+    "open-ended"
+   ],
+   "tokens": 549,
+   "text": "Explain how the Raft consensus algorithm handles leader election and log",
+   "assessMs": 0.0047,
+   "autoMs": 0.0074,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 3.5,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 1040,
+   "text": "Prove that the square root of 3 is irrational.",
+   "assessMs": 0.0025,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 4,
+   "score": 8,
+   "reasons": [
+    "proof",
+    "math"
+   ],
+   "tokens": 2079,
+   "text": "Prove by induction that for all n ≥ 1, the sum of k·2^k for k from 1 to ",
+   "assessMs": 0.0084,
+   "autoMs": 0.011,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 1110,
+   "text": "Rewrite this Java class to use dependency injection and make it testable",
+   "assessMs": 0.004,
+   "autoMs": 0.007,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "code",
+    "constraints"
+   ],
+   "tokens": 1071,
+   "text": "Write a Rust function that parses one CSV line with quoted fields and es",
+   "assessMs": 0.005,
+   "autoMs": 0.0079,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "code",
+    "design",
+    "constraints"
+   ],
+   "tokens": 2207,
+   "text": "Refactor this into smaller functions without changing what it does, and ",
+   "assessMs": 0.0063,
+   "autoMs": 0.0087,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 3,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 608,
+   "text": "Now add retries with exponential backoff and a context timeout.",
+   "assessMs": 0.0044,
+   "autoMs": 0.0071,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "analysis"
+   ],
+   "tokens": 1061,
+   "text": "Analiza las ventajas y desventajas de la energía nuclear frente a la sol",
+   "assessMs": 0.0052,
+   "autoMs": 0.0083,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 3,
+   "level": 3,
+   "score": 5,
+   "reasons": [
+    "code",
+    "stack trace"
+   ],
+   "tokens": 1076,
+   "text": "Este código en Python da un error. ¿Por qué y cómo lo arreglo? ```python",
+   "assessMs": 0.0054,
+   "autoMs": 0.0085,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "analysis"
+   ],
+   "tokens": 1056,
+   "text": "Compare les politiques monétaires de la BCE et de la Fed depuis 2020 et ",
+   "assessMs": 0.0047,
+   "autoMs": 0.0075,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "long prompt",
+    "long rewrite"
+   ],
+   "tokens": 2559,
+   "text": "Traduis ce texte en anglais en gardant le ton juridique : Le présent con",
+   "assessMs": 0.1989,
+   "autoMs": 0.2039,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "analysis"
+   ],
+   "tokens": 1057,
+   "text": "Analysiere die Vor- und Nachteile von Microservices gegenüber einem Mono",
+   "assessMs": 0.0039,
+   "autoMs": 0.0066,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 3,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "math"
+   ],
+   "tokens": 533,
+   "text": "Berechne das Integral von x·sin(x) dx und erkläre jeden Schritt.",
+   "assessMs": 0.0032,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 3,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 2068,
+   "text": "Beweise, dass die Menge der reellen Zahlen überabzählbar ist.",
+   "assessMs": 0.0031,
+   "autoMs": 0.0057,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "pt",
+   "label": 3,
+   "level": 3,
+   "score": 3.5,
+   "reasons": [
+    "long document"
+   ],
+   "tokens": 4939,
+   "text": "Resuma o relatório a seguir em cinco pontos: No terceiro trimestre, a re",
+   "assessMs": 0.0827,
+   "autoMs": 0.0849,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 3,
+   "level": 3,
+   "score": 4.5,
+   "reasons": [
+    "code",
+    "analysis",
+    "design"
+   ],
+   "tokens": 1049,
+   "text": "请比较 Python 和 Go 在高并发网络服务中的优缺点，并给出建议。",
+   "assessMs": 0.0035,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "code",
+    "analysis"
+   ],
+   "tokens": 1075,
+   "text": "这段 SQL 查询很慢，请分析原因并优化： ```sql SELECT * FROM orders o WHERE o.customer_id ",
+   "assessMs": 0.0032,
+   "autoMs": 0.0055,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ja",
+   "label": 3,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "code"
+   ],
+   "tokens": 1088,
+   "text": "次の関数を2回呼ぶと結果がおかしくなります。原因を説明して修正してください。 ```python def add_item(item, item",
+   "assessMs": 0.0046,
+   "autoMs": 0.0068,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ru",
+   "label": 3,
+   "level": 3,
+   "score": 3.5,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 1053,
+   "text": "Докажи, что сумма углов треугольника равна 180 градусам.",
+   "assessMs": 0.0043,
+   "autoMs": 0.0065,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ko",
+   "label": 3,
+   "level": 3,
+   "score": 3.5,
+   "reasons": [
+    "long document"
+   ],
+   "tokens": 2896,
+   "text": "다음 문서를 요약해 주세요. 올해 상반기 매출은 작년 같은 기간보다 십이 퍼센트 늘었습니다. 온라인 판매가 성장을 이끌었고 오프라",
+   "assessMs": 0.1036,
+   "autoMs": 0.1063,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "hi",
+   "label": 3,
+   "level": 2,
+   "score": 2,
+   "reasons": [
+    "analysis"
+   ],
+   "tokens": 582,
+   "text": "मशीन लर्निंग में ओवरफिटिंग क्या है, इसके कारण क्या हैं और इसे कैसे रोका ",
+   "assessMs": 0.0064,
+   "autoMs": 0.0086,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 2064,
+   "text": "Prove that every planar graph is 5-colourable.",
+   "assessMs": 0.0019,
+   "autoMs": 0.0039,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 2074,
+   "text": "Prove that a continuous function on a closed interval [a, b] is uniforml",
+   "assessMs": 0.0028,
+   "autoMs": 0.0048,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 8.5,
+   "reasons": [
+    "detailed request",
+    "design",
+    "failure modes"
+   ],
+   "tokens": 2106,
+   "text": "Design a globally distributed database for a payments company: strong co",
+   "assessMs": 0.0069,
+   "autoMs": 0.0091,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "design"
+   ],
+   "tokens": 2099,
+   "text": "Design the architecture of a real-time multiplayer game server for 100k ",
+   "assessMs": 0.0061,
+   "autoMs": 0.0084,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6,
+   "reasons": [
+    "code",
+    "design",
+    "constraints"
+   ],
+   "tokens": 2099,
+   "text": "Implement a lock-free multi-producer multi-consumer queue in C++ with st",
+   "assessMs": 0.0061,
+   "autoMs": 0.0083,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 3,
+   "score": 5.5,
+   "reasons": [
+    "detailed request",
+    "code",
+    "design"
+   ],
+   "tokens": 1082,
+   "text": "Write a complete interpreter for a subset of Scheme in Python: lexer, pa",
+   "assessMs": 0.0068,
+   "autoMs": 0.0092,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 17,
+   "reasons": [
+    "long document",
+    "code",
+    "bug",
+    "analysis",
+    "design",
+    "in depth"
+   ],
+   "tokens": 9298,
+   "text": "Here is our service architecture. Identify the single points of failure,",
+   "assessMs": 0.0737,
+   "autoMs": 0.0759,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "code",
+    "analysis",
+    "design"
+   ],
+   "tokens": 2186,
+   "text": "Analyze this code for race conditions and deadlocks, explain the root ca",
+   "assessMs": 0.0063,
+   "autoMs": 0.0083,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 8.5,
+   "reasons": [
+    "proof",
+    "math"
+   ],
+   "tokens": 2098,
+   "text": "Derive the closed-form solution of ordinary least squares regression, pr",
+   "assessMs": 0.0063,
+   "autoMs": 0.0085,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 8,
+   "reasons": [
+    "long document",
+    "analysis",
+    "in depth"
+   ],
+   "tokens": 11711,
+   "text": "Review this software licence agreement against the GDPR and the EU AI Ac",
+   "assessMs": 0.0863,
+   "autoMs": 0.0888,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 6,
+   "reasons": [
+    "detailed request",
+    "code",
+    "constraints"
+   ],
+   "tokens": 2117,
+   "text": "Implement a B-tree in Go with insert, delete and range scans, generic ov",
+   "assessMs": 0.009,
+   "autoMs": 0.0109,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 4,
+   "score": 13,
+   "reasons": [
+    "proof",
+    "design",
+    "failure modes"
+   ],
+   "tokens": 2098,
+   "text": "Design a CRDT-based collaborative text editor that works offline: the da",
+   "assessMs": 0.006,
+   "autoMs": 0.0083,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "en",
+   "label": 4,
+   "level": 3,
+   "score": 5.5,
+   "reasons": [
+    "code",
+    "design"
+   ],
+   "tokens": 1266,
+   "text": "Find every security vulnerability in this service, explain how each can ",
+   "assessMs": 0.0087,
+   "autoMs": 0.011,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 4,
+   "level": 2,
+   "score": 3,
+   "reasons": [
+    "detailed request",
+    "open-ended"
+   ],
+   "tokens": 569,
+   "text": "Diseña un sistema de recomendación para una plataforma de streaming con ",
+   "assessMs": 0.0078,
+   "autoMs": 0.01,
+   "auto": {
+    "model": "medium",
+    "tier": 2,
+    "mode": "delegate",
+    "executor": "desktop",
+    "msPerToken": 15.45,
+    "memoryGiB": 6.46,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "es",
+   "label": 4,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 1044,
+   "text": "Demuestra que hay infinitos números primos de la forma 4k + 3.",
+   "assessMs": 0.0033,
+   "autoMs": 0.0054,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 4,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 2080,
+   "text": "Démontrez que toute suite réelle bornée admet une sous-suite convergente",
+   "assessMs": 0.0047,
+   "autoMs": 0.0068,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "fr",
+   "label": 4,
+   "level": 4,
+   "score": 6,
+   "reasons": [
+    "design"
+   ],
+   "tokens": 2100,
+   "text": "Concevez l'architecture d'un système de réservation de billets d'avion q",
+   "assessMs": 0.0071,
+   "autoMs": 0.0093,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "de",
+   "label": 4,
+   "level": 4,
+   "score": 6.5,
+   "reasons": [
+    "design"
+   ],
+   "tokens": 2100,
+   "text": "Entwirf eine Architektur für ein verteiltes Logging-System, das 2 Millio",
+   "assessMs": 0.0074,
+   "autoMs": 0.0095,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 4,
+   "level": 4,
+   "score": 7,
+   "reasons": [
+    "design",
+    "failure modes"
+   ],
+   "tokens": 2086,
+   "text": "设计一个支持千万级用户的分布式即时通讯系统，说明架构、消息存储、一致性、扩展性和故障处理。",
+   "assessMs": 0.0032,
+   "autoMs": 0.005,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "zh",
+   "label": 4,
+   "level": 3,
+   "score": 4,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 1049,
+   "text": "证明：任意大于 1 的正整数都可以唯一地分解为素数的乘积。",
+   "assessMs": 0.0022,
+   "autoMs": 0.0042,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ja",
+   "label": 4,
+   "level": 4,
+   "score": 11.5,
+   "reasons": [
+    "detailed request",
+    "code",
+    "bug",
+    "analysis",
+    "design"
+   ],
+   "tokens": 2106,
+   "text": "1 億件のレコードを扱う分散キャッシュシステムを設計してください。一貫性、レプリケーション、シャーディング、障害時の挙動を詳しく説明してください",
+   "assessMs": 0.0047,
+   "autoMs": 0.0067,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ru",
+   "label": 4,
+   "level": 4,
+   "score": 6,
+   "reasons": [
+    "proof"
+   ],
+   "tokens": 2074,
+   "text": "Докажи, что ряд ∑ 1/n² сходится, и найди его сумму.",
+   "assessMs": 0.0037,
+   "autoMs": 0.0057,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "ko",
+   "label": 4,
+   "level": 4,
+   "score": 8,
+   "reasons": [
+    "analysis",
+    "design",
+    "failure modes"
+   ],
+   "tokens": 2094,
+   "text": "대규모 전자상거래 플랫폼의 결제 시스템을 설계해 주세요. 확장성, 일관성, 장애 허용, 보안을 포함해 자세히 설명해 주세요.",
+   "assessMs": 0.0039,
+   "autoMs": 0.0058,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "pt",
+   "label": 4,
+   "level": 4,
+   "score": 8,
+   "reasons": [
+    "proof",
+    "math"
+   ],
+   "tokens": 2079,
+   "text": "Prove que √2 + √3 é irracional e generalize o argumento para √p + √q com",
+   "assessMs": 0.0072,
+   "autoMs": 0.0094,
+   "auto": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  },
+  {
+   "lang": "hi",
+   "label": 4,
+   "level": 3,
+   "score": 5,
+   "reasons": [
+    "design"
+   ],
+   "tokens": 1106,
+   "text": "एक वितरित फ़ाइल सिस्टम का डिज़ाइन बनाइए जो पेटाबाइट डेटा संभाले, जिसमें ",
+   "assessMs": 0.0069,
+   "autoMs": 0.009,
+   "auto": {
+    "model": "large",
+    "tier": 3,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 35.86,
+    "memoryGiB": 21.34,
+    "planned": 1
+   },
+   "labelled": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   },
+   "largest": {
+    "model": "huge",
+    "tier": 4,
+    "mode": "delegate",
+    "executor": "studio",
+    "msPerToken": 77.87,
+    "memoryGiB": 43.31
+   }
+  }
+ ],
+ "note": "Labels follow the rubric in bench/routing.js and were written before assessRequest() was run on the set. The mesh is made up: its speeds are the scheduler's estimates (memory bandwidth over the bytes a token reads, plus the round trip spread over a reply), not measurements."
+}

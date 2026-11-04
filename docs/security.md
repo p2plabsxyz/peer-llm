@@ -1,0 +1,212 @@
+# Security
+
+What ai-mesh protects, how, and what it leaves open. The short version:
+a private mesh is a closed group of devices that trust each other fully,
+the public mesh is strangers, and the local API is for programs on this
+computer.
+
+| Who | Can | Cannot |
+| --- | --- | --- |
+| Anyone on the internet | See the addresses of devices on the public mesh, if yours is on it | Find or join a private mesh without its code, or read mesh traffic |
+| A device with a mesh's code | Join it and do everything a member can | |
+| A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address | Reach its local API or llama-server, or pass llama.cpp options beyond the allowed request fields |
+| A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, or tie its public key to its private one |
+| A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
+| A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, or through DNS rebinding |
+
+## Private meshes
+
+- **The code is the secret.** A mesh is 32 random bytes and its code
+  carries them. Whoever has the code can join; nothing else is asked. Share
+  it only with your own devices.
+- **Only members find each other.** The swarm topic and the membership
+  tokens are derived from the secret with keyed BLAKE2b, so DHT nodes see a
+  topic hash and the addresses that announce it, not the mesh. On the LAN,
+  mDNS records carry no topic and no device key.
+- **Every connection proves membership.** Connections are Noise-encrypted
+  by Hyperswarm. In the first message each side sends one token per mesh,
+  bound to that connection's handshake hash and to the sender's side of it,
+  so a token cannot be replayed on another connection or reflected back. The
+  node key signs the same handshake. A connection that shares no mesh is
+  closed. The Hyperswarm key pair is new each time the swarm starts, and the
+  long-term node key is only shown inside the encrypted channel.
+- **Members trust each other fully.** Every member has trust 1. A member
+  can send requests to any other, read the prompts it runs for others,
+  answer them with anything, use other members' memory as pipeline stages,
+  and see every member's name, memory, GPUs, free disk space, models and
+  address.
+- **There is no removing a device.** Leaving takes this device out, but
+  anyone with the code can join again at any time. To shut a device out,
+  create a new mesh and join your other devices to it.
+- **The secrets are on disk.** `<dir>/state` holds this device's key seeds
+  and its mesh secrets as JSON, in a folder only this user can read. Whoever
+  can read those files can join your meshes as this device. PeerSky passes
+  a storage that seals them; the CLI and `FileStorage` keep plain JSON.
+
+## The public mesh
+
+The public mesh is off by default and has three settings: join it at all,
+`serve` (run requests from public peers) and `use` (send this device's
+requests there).
+
+- **A separate identity.** A device uses another key pair on the public
+  mesh, so its public key cannot be tied to its private one, though both
+  come from the same network address. Public adverts carry no name, no
+  round trips to other peers and nothing about the disk. They do say the
+  platform, the software, the memory, the GPU names, the models and how
+  busy the device is.
+- **Anyone can join it.** Its topic is a fixed hash, so anyone can list the
+  devices on it and their addresses.
+- **Serving strangers.** A request from a public peer runs on this device
+  alone, never as a pipeline, at most one at a time per peer, with at most
+  2048 new tokens and the same body filter as every request. Public peers
+  can never use this device's memory as a pipeline stage: stages accept
+  private peers only.
+- **Using strangers.** A request sent to a public peer is read by that
+  stranger's device, and nothing proves the answer was computed honestly,
+  or with the model asked for (paper, Section 13.4). Reputation scores
+  (from 0.5, up slowly with answers, down quickly with failures, never
+  above 0.95) steer the choice of device but prove nothing. With `use` on,
+  a request goes to a public peer only when this device and its private
+  meshes cannot run it. Pass `public: false` on a request to keep it
+  private whatever happens, or set `scheduler.constraints.minTrust` to 1.
+
+## Requests from other devices
+
+- **Only known fields reach llama.cpp.** A request body from another device
+  passes an allowlist of OpenAI fields (`lib/body.js`): no file paths, server
+  options, slots, adapters or URLs. Images must be inline data, so a device
+  is never made to fetch anything. Sizes are bounded: 512 messages, about a
+  million characters per message, 12 MiB per image and 24 MiB in all, 64
+  tools, and JSON schemas of at most 32 KiB and 32 levels deep. Over the
+  mesh a request is at most 4 MiB.
+- **Requests end.** One that produces nothing for 120 seconds is stopped,
+  and so is one that goes quiet for 60 seconds once its answer has begun,
+  and any after its timeout (at most 30 minutes). A device runs at most 2
+  requests for others at once.
+- **Answers are bounded.** An answer from another device may not run much
+  past the tokens asked for, nor past 32 MiB of text in UTF-8; the request
+  stops there.
+- **Frames are checked.** Frames and adverts have size limits, peers have a
+  rate limit and a fault limit, adverts are validated field by field, and
+  names lose control and bidi characters before anything shows them.
+
+## Answers that move, model auto, models on disk
+
+- **An answer that moves goes to one more device.** When the device running
+  an answer fails part way, this device sends the conversation and the
+  answer so far to the next device the scheduler picks, which reads them in
+  full. That device is picked by the same rules as the request's first one:
+  your own devices first, and a public peer only when the request may use
+  the public mesh and none of yours can run it. Pass `recover: false` to
+  keep an answer on the device it began on, or `public: false` to keep it
+  private whatever happens. An answer moves at most twice, and never after
+  a tool call went out.
+- **Model auto reads the request here.** The request is rated on this
+  device, from its text, with no model and no network. Other devices only
+  see the model that was picked.
+- **Models on disk stay on their device.** A mixture of experts too big for
+  memory reads its experts from the model file on the disk of the device
+  that runs it, which holds the file already. It only reads the file, and
+  no other device's disk is used. A device does this for your own devices'
+  requests only, never for a stranger's, and its free disk space and read
+  speed go to your own devices only. A request from one of your devices
+  uses no more of this device's memory than the limit you set for lending.
+
+## Pipelines and llama.cpp's RPC server
+
+A split model runs llama.cpp's RPC server on each stage. That server trusts
+whoever drives it: the head can make it allocate memory and run any graph,
+and llama.cpp itself warns that it is not secure and must never be exposed
+to an open network. ai-mesh keeps it close:
+
+- It listens on 127.0.0.1, on a free port, and only while this device lends
+  memory to a pipeline.
+- Other devices reach it only through a tunnel over the encrypted mesh
+  connection, only from a private mesh, one head at a time, and only with
+  the same llama.cpp build and RPC protocol version.
+- Lending memory can be turned off: `share.stage: false`, or `--no-stage`
+  in the CLI. Turning it off with `configure()` also ends what is lent at
+  that moment.
+
+What this does not cover:
+
+- A member that heads a pipeline drives the stage's RPC server, and could
+  try bugs in it. This is the main reason stages are for private meshes
+  only.
+- Stages see the activations of the prompts that pass through them, which
+  say a lot about the prompt, and the head sends its model's weights to
+  them. Each stage keeps weight tensors over 10 MiB in `<dir>/cache/rpc`
+  for the next load; nothing prunes that folder yet.
+- Like any loopback server, a stage's RPC port can be reached by other
+  programs on the stage's own computer while it runs, and so can the
+  loopback ports on the head that lead to the stages.
+
+## The local API
+
+- It listens on loopback only and refuses any other address.
+- The `Host` header must name this computer, which stops DNS rebinding.
+- Browser pages may call it only from local origins and editor webviews.
+  `null`, `file:` and peer-to-peer origins are always refused, so a page
+  PeerSky loads over `hyper://` or `ipfs://` cannot use your mesh.
+- With no key set, any program on this computer can use the mesh through
+  it, and so can other accounts on a shared computer. Set `apiKey` with
+  `createNodeMesh` or `createHttpServer`; the CLI has no option for it.
+- Bodies are at most 32 MiB, at most 16 requests run at once, and a client
+  has 20 seconds to send its headers.
+- It logs routes and errors, never prompts.
+
+Details are in [local-api.md](local-api.md#who-can-reach-it).
+
+## llama-server
+
+- Each start listens on 127.0.0.1 on a free port, with `--no-webui` and
+  `--offline`, behind a new random 32-byte API key read from a file only
+  this user can read. The file goes when the server stops. llama-server
+  answers any browser origin by itself, so the key is what keeps web pages
+  and other programs out.
+- It starts without the caller's `LLAMA_*` environment variables, which
+  llama.cpp would read as options, and never with prompt logging.
+- ai-mesh talks to it with an HTTP agent of its own, so proxy settings in
+  the environment never send prompts or the key anywhere else.
+- Error text that goes to other devices has the folders taken out of file
+  paths.
+- A pidfile in `<dir>/cache/run` lets the next start stop llama.cpp
+  processes a crash left running, and only processes still running
+  ai-mesh's own llama.cpp programs.
+
+## Downloads
+
+- **llama.cpp.** ai-mesh uses one pinned build (b12063). Each platform's
+  archive is checked against a SHA-256 in the code before it is unpacked; a
+  mismatch is deleted.
+- **Models.** Every file from Hugging Face is checked against the SHA-256
+  the Hub lists for it (its LFS object id) before it is used. A model's id
+  is the SHA-256 of its first file, so the same file is the same model
+  whatever repository it came from. Imported files are hashed too.
+- **The Hugging Face token** goes to the Hub only, never to the servers
+  downloads are redirected to, and a redirect from HTTPS to plain HTTP is
+  refused.
+
+What this does not cover: a checksum proves a file is the one the Hub
+lists, not that the model is safe or that the repository is who you think.
+llama.cpp parses every model it loads, and a hostile file could target bugs
+in it, so use models from publishers you trust. Over the mesh, the models in
+a peer's advert are only its word: any member, and any public peer, can
+answer with another model than the one it names.
+
+## What is not protected
+
+- Results from public peers are unverified, and they read the prompts they
+  run.
+- A member device can use the whole mesh, read what it runs, and answer
+  with anything. Membership cannot be taken back without a new mesh.
+- The device that runs a request sees the prompt in full; pipeline stages
+  see its activations. When an answer moves, the device that carries it on
+  sees the prompt and the answer so far.
+- Peers see each other's addresses, and public adverts describe the
+  device's hardware and models.
+- Programs on this computer can use the local API unless it has a key.
+- ai-mesh does not encrypt `<dir>/state` itself.
+- Limits on requests and frames are basic. A member can keep a device busy
+  within them.

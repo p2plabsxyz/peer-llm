@@ -1,0 +1,191 @@
+// Turns bench/results/*.json into the evaluation figures in paper/figures.
+// Each figure is drawn only when its results exist.
+//
+//   node bench/figures.js [--results <dir>] [--out <dir>]
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { lineChart, barChart, RAMP } from './plot.js'
+import { RESULTS, FIGURES, args, isMain } from './common.js'
+
+const GiB = 1024 ** 3
+
+export async function draw ({ results = RESULTS, out = FIGURES, log = () => {} } = {}) {
+  const written = []
+
+  async function load (name) {
+    try {
+      return JSON.parse(await fs.readFile(path.join(results, name), 'utf8'))
+    } catch {
+      return null
+    }
+  }
+
+  // A figure whose results hold nothing to draw is left out, not the rest.
+  async function write (name, make) {
+    let svg
+    try {
+      svg = make()
+    } catch (err) {
+      log(`skipped ${name}: ${err.message}`)
+      return
+    }
+    await fs.mkdir(out, { recursive: true })
+    const file = path.join(out, name)
+    await fs.writeFile(file, svg)
+    written.push(file)
+    const shown = path.relative(process.cwd(), file)
+    log(`wrote ${shown && !shown.startsWith('..') ? shown : file}`)
+  }
+
+  const capacity = await load('capacity.json')
+  if (capacity?.length) {
+    const sizes = Object.keys(capacity[0].devices)
+    // In memory only, as the scheduler places a dense model. The rows are
+    // not in order of size, and a line goes from point to point in order.
+    const series = sizes.map((gb) => ({
+      name: `${gb} GB devices`,
+      points: capacity.filter((r) => r.devices[gb]).map((r) => [r.needBytes / GiB, r.devices[gb]]).sort((p, q) => p[0] - q[0])
+    })).filter((s) => s.points.length)
+    await write('bench-capacity.svg', () => lineChart({
+      series,
+      xLabel: 'Memory the model needs (GiB, 8k context)',
+      yLabel: 'Devices needed',
+      logX: true,
+      logY: true,
+      yMin: 1,
+      legendAt: 'top-left'
+    }))
+  }
+
+  const scheduler = await load('scheduler.json')
+  if (scheduler?.length) {
+    const by = (mode) => scheduler.filter((r) => r.mode === mode)
+    // Both charts span the same peer counts, so they line up.
+    const sizes = scheduler.map((r) => r.size)
+    const span = { xMin: Math.min(...sizes), xMax: Math.max(...sizes) }
+    await write('bench-scheduler-time.svg', () => lineChart({
+      series: [
+        { name: 'One device (delegate)', points: by('delegate').map((r) => [r.size, Math.max(r.ms, 0.001)]) },
+        { name: 'Split (pipeline)', points: by('pipeline').map((r) => [r.size, Math.max(r.ms, 0.001)]) }
+      ],
+      xLabel: 'Peers in the network',
+      yLabel: 'Time to plan a request (ms)',
+      logX: true,
+      logY: true,
+      ...span,
+      legendAt: 'top-left'
+    }))
+    // A plan that could not be built has no graph to count.
+    const built = (mode) => by(mode).filter((r) => r.ok).map((r) => [r.size, r.graph])
+    await write('bench-scheduler-graph.svg', () => lineChart({
+      series: [
+        { name: 'One device (delegate)', points: built('delegate') },
+        { name: 'Split (pipeline)', points: built('pipeline') }
+      ].filter((s) => s.points.length),
+      xLabel: 'Peers in the network',
+      yLabel: 'Devices in the Execution Graph',
+      logX: true,
+      ...span,
+      yMin: 0,
+      yInteger: true,
+      legendAt: 'top-right'
+    }))
+  }
+
+  const messages = await load('messages.json')
+  if (messages) {
+    await write('bench-messages.svg', () => lineChart({
+      series: [
+        { name: 'ai-mesh (selective)', points: messages.map((r) => [r.peers, r.selective]) },
+        { name: 'Broadcast to all peers', points: messages.map((r) => [r.peers, r.broadcast]) }
+      ],
+      xLabel: 'Peers in the mesh',
+      yLabel: `Frames per request (${messages[0]?.tokens ?? 64} tokens)`,
+      xMin: 0,
+      yMin: 0,
+      legendAt: 'top-left'
+    }))
+  }
+
+  const throughput = await load('throughput.json')
+  if (throughput) {
+    await write('bench-throughput.svg', () => barChart({
+      groups: throughput.groups,
+      names: throughput.names,
+      yLabel: 'Tokens per second (generation)'
+    }))
+    if (throughput.prompt) {
+      await write('bench-prompt.svg', () => barChart({
+        groups: throughput.prompt.groups,
+        names: throughput.prompt.names,
+        yLabel: 'Tokens per second (prompt)'
+      }))
+    }
+  }
+
+  const latency = await load('latency.json')
+  if (latency) {
+    await write('bench-latency.svg', () => lineChart({
+      series: latency.series,
+      xLabel: 'Round trip added between the two devices (ms)',
+      yLabel: 'Tokens per second (generation)',
+      yMin: 0,
+      legendAt: 'top-right'
+    }))
+  }
+
+  // An answer broken part way: how long until it has gone past the break,
+  // carried on by another device, or asked again from the start.
+  const recovery = (await load('failure.json'))?.recovery?.summary
+  if (recovery) {
+    const seconds = (ms) => (Number.isFinite(ms) ? ms / 1000 : null)
+    const kinds = [
+      ['executorDies', 'Executor dies,\nmodel loaded'],
+      ['executorDiesCold', 'Executor dies,\nmodel not loaded'],
+      ['stageCrash', 'Stage RPC\nserver crashes'],
+      ['deviceLeaves', 'Stage device\nleaves']
+    ].filter(([key]) => recovery[key])
+    await write('bench-recovery.svg', () => barChart({
+      groups: kinds.map(([key, label]) => ({ label, values: [seconds(recovery[key].without.next.pastMs), seconds(recovery[key].withRecovery.pastMs)] })),
+      names: ['Error, then asked again', 'Carried on (recovery)'],
+      yLabel: 'Seconds until the answer is past the break'
+    }))
+  }
+
+  const routing = await load('routing.json')
+  if (routing?.agreement) {
+    // A level no prompt got draws no bar.
+    await write('bench-routing.svg', () => barChart({
+      groups: routing.agreement.confusion.map((row, i) => ({ label: `Labelled ${i + 1}`, values: row.map((n) => n || null) })),
+      names: [1, 2, 3, 4].map((l) => `Rated ${l}`),
+      yLabel: 'Prompts',
+      fills: RAMP
+    }))
+    const r = routing.routing
+    const group = (label, l) => ({ label, values: [l.auto, l.labelled, l.largest] })
+    const groups = [...r.byLevel.map((l) => group(`Labelled ${l.level}\n(${l.prompts} prompts)`, l)), group(`All\n(${routing.prompts} prompts)`, r)]
+    const names = ['auto, as rated', 'auto, given the labels', 'Always the largest model']
+    await write('bench-routing-speed.svg', () => barChart({
+      groups: groups.map((g) => ({ label: g.label, values: g.values.map((v) => v.msPerToken) })),
+      names,
+      yLabel: 'Estimated ms per token'
+    }))
+    await write('bench-routing-memory.svg', () => barChart({
+      groups: groups.map((g) => ({ label: g.label, values: g.values.map((v) => v.memoryGiB) })),
+      names,
+      yLabel: 'Memory the model takes (GiB)'
+    }))
+  }
+
+  return written
+}
+
+if (isMain(import.meta.url)) {
+  const opts = args()
+  await draw({
+    results: typeof opts.results === 'string' ? path.resolve(opts.results) : RESULTS,
+    out: typeof opts.out === 'string' ? path.resolve(opts.out) : FIGURES,
+    log: (line) => console.log(line)
+  })
+}

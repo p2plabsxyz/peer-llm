@@ -1,0 +1,66 @@
+{
+  "name": "@p2plabs/ai-mesh",
+  "version": "0.1.0",
+  "description": "Pool your devices into one AI computer: peer-to-peer LLM inference over Hyperswarm and llama.cpp",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./node": "./lib/node/index.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ai-mesh": "bin/ai-mesh.js"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\"",
+    "lint": "standard",
+    "bench": "node bench/run.js"
+  },
+  "keywords": [
+    "llm",
+    "llama.cpp",
+    "hyperswarm",
+    "p2p",
+    "distributed-inference",
+    "local-first"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p2plabsxyz/ai-mesh.git"
+  },
+  "bugs": {
+    "url": "https://github.com/p2plabsxyz/ai-mesh/issues"
+  },
+  "homepage": "https://github.com/p2plabsxyz/ai-mesh#readme",
+  "author": "P2P Labs <contact@p2plabs.xyz>",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@p2plabs/hyperdht-mdns": "^2.0.0",
+    "b4a": "^1.9.0",
+    "compact-encoding": "^3.5.2",
+    "hypercore-crypto": "^3.7.0",
+    "hyperdht": "^6.35.0",
+    "hyperswarm": "^4.17.2",
+    "protomux": "^3.13.0",
+    "sodium-universal": "^5.0.1",
+    "z32": "^1.1.0"
+  },
+  "devDependencies": {
+    "standard": "^17.1.2"
+  }
+}

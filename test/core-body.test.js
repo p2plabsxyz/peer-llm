@@ -1,0 +1,279 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cleanChatBody, cleanCompletionBody, BodyError } from '../lib/body.js'
+
+const MiB = 1024 * 1024
+const PNG = 'data:image/png;base64,iVBORw0KGgo' + 'A'.repeat(64)
+
+function refused (fn, message) {
+  assert.throws(fn, (err) => err instanceof BodyError && err.code === 'ERR_BAD_REQUEST' && message.test(err.message))
+}
+
+function chat (extra = {}, messages = [{ role: 'user', content: 'Hi' }]) {
+  return { messages, ...extra }
+}
+
+test('only known fields pass, at every level', () => {
+  const out = cleanChatBody({
+    model: 'qwen3.5:0.8b',
+    stream: true,
+    messages: [
+      { role: 'system', content: 'Be brief.', cache_control: { type: 'ephemeral' } },
+      { role: 'user', content: 'Hi', name: 'akhilesh', images: ['x'] }
+    ],
+    temperature: 0.5,
+    // llama-server options a peer must not reach.
+    slot_id: 3,
+    id_slot: 3,
+    lora: [{ id: 0, scale: 1 }],
+    n_probs: 10,
+    cache_prompt: false,
+    grammar: 'root ::= "x"',
+    json_schema: { type: 'object' },
+    samplers: ['dry'],
+    n_predict: 100000,
+    t_max_predict_ms: 1e9,
+    logit_bias: { 1: 100 },
+    n: 4
+  })
+  assert.deepEqual(out, {
+    messages: [
+      { role: 'system', content: 'Be brief.' },
+      { role: 'user', content: 'Hi', name: 'akhilesh' }
+    ],
+    max_tokens: 32768,
+    temperature: 0.5
+  })
+})
+
+test('the request must be a chat with messages in known roles', () => {
+  for (const body of [null, 'hi', [], 42]) refused(() => cleanChatBody(body), /must be an object/)
+  refused(() => cleanChatBody({}), /needs messages/)
+  refused(() => cleanChatBody({ messages: [] }), /needs messages/)
+  refused(() => cleanChatBody({ messages: 'Hi' }), /needs messages/)
+  refused(() => cleanChatBody(chat({}, Array.from({ length: 513 }, () => ({ role: 'user', content: 'x' })))), /Too many messages/)
+  assert.equal(cleanChatBody(chat({}, Array.from({ length: 512 }, () => ({ role: 'user', content: 'x' })))).messages.length, 512)
+  for (const role of ['root', 'System', 'function', '', undefined]) {
+    refused(() => cleanChatBody(chat({}, [{ role, content: 'x' }])), /needs a role/)
+  }
+  refused(() => cleanChatBody(chat({}, ['Hi'])), /needs a role/)
+  refused(() => cleanChatBody(chat({}, [null])), /needs a role/)
+  // "developer" is what newer clients call the system prompt.
+  assert.deepEqual(cleanChatBody(chat({}, [{ role: 'developer', content: 'Rules' }])).messages, [{ role: 'system', content: 'Rules' }])
+})
+
+test('content is text or parts, with images inline only', () => {
+  const parts = [
+    { type: 'text', text: 'What is this?' },
+    { type: 'image_url', image_url: { url: PNG, detail: 'high' } },
+    { type: 'input_audio', input_audio: { data: 'x', format: 'wav' } },
+    { type: 'text', text: 42 },
+    'loose text'
+  ]
+  const out = cleanChatBody(chat({}, [{ role: 'user', content: parts }]))
+  assert.deepEqual(out.messages[0].content, [
+    { type: 'text', text: 'What is this?' },
+    { type: 'image_url', image_url: { url: PNG } }
+  ])
+  // A URL would make the other device fetch it.
+  for (const url of ['https://example.com/cat.png', 'http://127.0.0.1:8080/admin', 'file:///etc/passwd', 'data:text/html;base64,PGgxPg==', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png,raw', PNG + '\n']) {
+    refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])), /inline PNG, JPEG, WebP or GIF/)
+  }
+  for (const type of ['jpeg', 'jpg', 'webp', 'gif']) {
+    const url = `data:image/${type};base64,AAAA`
+    assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])).messages[0].content[0].image_url.url, url)
+  }
+  const big = 'data:image/png;base64,' + 'A'.repeat(12 * MiB)
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url: big } }] }])), /inline/)
+  // No content is empty text; anything else is refused.
+  assert.equal(cleanChatBody(chat({}, [{ role: 'assistant', content: null }])).messages[0].content, '')
+  assert.equal(cleanChatBody(chat({}, [{ role: 'user' }])).messages[0].content, '')
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: { text: 'x' } }])), /text or a list of parts/)
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: 42 }])), /text or a list of parts/)
+  // At most 64 parts are read.
+  const many = Array.from({ length: 100 }, (_, i) => ({ type: 'text', text: String(i) }))
+  assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: many }])).messages[0].content.length, 64)
+})
+
+test('text is bounded per message and for the whole request', () => {
+  const long = 'x'.repeat(MiB + 1)
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: long }])), /too long/)
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'text', text: long }] }])), /too long/)
+  const full = 'x'.repeat(MiB)
+  assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: full }])).messages[0].content.length, MiB)
+  // 25 messages of 1 MiB are more than one request may carry.
+  refused(() => cleanChatBody(chat({}, Array.from({ length: 25 }, () => ({ role: 'user', content: full })))), /request is too large/)
+  assert.equal(cleanChatBody(chat({}, Array.from({ length: 24 }, () => ({ role: 'user', content: full })))).messages.length, 24)
+  refused(() => cleanCompletionBody({ prompt: long }), /prompt is too long/)
+})
+
+test('max_tokens is clamped to what the device allows', () => {
+  const max = (body, limits) => cleanChatBody(chat(body), limits).max_tokens
+  assert.equal(max({}), 32768)
+  assert.equal(max({ max_tokens: 100 }), 100)
+  assert.equal(max({ max_tokens: 1e9 }), 32768)
+  assert.equal(max({ max_completion_tokens: 50 }), 50)
+  assert.equal(max({ max_tokens: 70, max_completion_tokens: 50 }), 70)
+  assert.equal(max({ max_tokens: 100 }, { maxTokens: 64 }), 64)
+  // Unset, 0, -1 and junk get the default the device sets.
+  for (const asked of [undefined, 0, -1, 1.5, '100', null]) {
+    assert.equal(max({ max_tokens: asked }, { maxTokens: 4096, defaultMaxTokens: 2048 }), 2048, String(asked))
+  }
+  assert.equal(max({}, { maxTokens: 1024, defaultMaxTokens: 2048 }), 1024)
+  // Limits that make no sense keep the built-in ones.
+  assert.equal(max({ max_tokens: 1e9 }, { maxTokens: -5, defaultMaxTokens: 'x' }), 32768)
+  assert.equal(cleanCompletionBody({ prompt: 'x', max_tokens: 1e9 }, { maxTokens: 512 }).max_tokens, 512)
+})
+
+test('sampling settings are clamped, and junk is dropped', () => {
+  const out = cleanChatBody(chat({
+    temperature: 9,
+    top_p: -1,
+    top_k: 5000,
+    min_p: 0.05,
+    presence_penalty: -3,
+    frequency_penalty: 3,
+    repeat_penalty: 1.1,
+    seed: 2 ** 40
+  }))
+  assert.deepEqual(out, {
+    messages: [{ role: 'user', content: 'Hi' }],
+    max_tokens: 32768,
+    temperature: 2,
+    top_p: 0,
+    top_k: 1000,
+    min_p: 0.05,
+    presence_penalty: -2,
+    frequency_penalty: 2,
+    repeat_penalty: 1.1,
+    seed: 2 ** 31 - 1
+  })
+  const junk = cleanChatBody(chat({ temperature: '0.5', top_p: NaN, top_k: 1.5, seed: Infinity, min_p: null }))
+  assert.deepEqual(Object.keys(junk), ['messages', 'max_tokens'])
+})
+
+test('stop strings: at most 8, none empty, each short', () => {
+  assert.deepEqual(cleanChatBody(chat({ stop: '</s>' })).stop, ['</s>'])
+  const stop = cleanChatBody(chat({ stop: ['', 'a', 42, 'b'.repeat(100), ...'cdefghijk'] })).stop
+  assert.deepEqual(stop, ['a', 'b'.repeat(64), 'c', 'd', 'e', 'f', 'g', 'h'])
+  // An empty stop string would end every reply at once.
+  assert.equal(Object.hasOwn(cleanChatBody(chat({ stop: '' })), 'stop'), false)
+  assert.equal(Object.hasOwn(cleanChatBody(chat({ stop: { a: 1 } })), 'stop'), false)
+})
+
+function weather (extra = {}) {
+  return { type: 'function', function: { name: 'get_weather', description: 'Weather in a city', parameters: { type: 'object', properties: { city: { type: 'string' } } }, ...extra } }
+}
+
+test('tools: function name, description, parameters and strict only', () => {
+  const out = cleanChatBody(chat({
+    tools: [
+      weather({ strict: true, handler: '/bin/sh', examples: [1] }),
+      { type: 'code_interpreter' },
+      { type: 'function', function: { name: '' } },
+      { type: 'function', function: { name: 'n'.repeat(200), parameters: 'any' } },
+      'tool'
+    ],
+    tool_choice: 'required',
+    parallel_tool_calls: false
+  }))
+  assert.deepEqual(out.tools, [
+    { type: 'function', function: { name: 'get_weather', description: 'Weather in a city', parameters: { type: 'object', properties: { city: { type: 'string' } } }, strict: true } },
+    { type: 'function', function: { name: 'n'.repeat(128) } }
+  ])
+  assert.equal(out.tool_choice, 'required')
+  assert.equal(out.parallel_tool_calls, false)
+  // Tool choices llama-server knows.
+  const choice = (value) => cleanChatBody(chat({ tools: [weather()], tool_choice: value })).tool_choice
+  assert.equal(choice('auto'), 'auto')
+  assert.equal(choice('none'), 'none')
+  assert.deepEqual(choice({ type: 'function', function: { name: 'get_weather', extra: 1 } }), { type: 'function', function: { name: 'get_weather' } })
+  assert.equal(choice('always'), undefined)
+  assert.equal(choice({ type: 'function' }), undefined)
+  // No usable tool: no tools and no tool choice.
+  const none = cleanChatBody(chat({ tools: [{ type: 'retrieval' }], tool_choice: 'required', parallel_tool_calls: true }))
+  assert.deepEqual(Object.keys(none), ['messages', 'max_tokens'])
+  assert.deepEqual(Object.keys(cleanChatBody(chat({ tools: [], tool_choice: 'auto' }))), ['messages', 'max_tokens'])
+})
+
+test('tools are bounded in number, size and depth', () => {
+  refused(() => cleanChatBody(chat({ tools: Array.from({ length: 65 }, () => weather()) })), /Too many tools/)
+  assert.equal(cleanChatBody(chat({ tools: Array.from({ length: 64 }, () => weather()) })).tools.length, 64)
+  refused(() => cleanChatBody(chat({ tools: [weather({ description: 'x'.repeat(128 * 1024) })] })), /tools are too large/)
+  let deep = { type: 'string' }
+  for (let i = 0; i < 40; i++) deep = { type: 'object', properties: { a: deep } }
+  refused(() => cleanChatBody(chat({ tools: [weather({ parameters: deep })] })), /nested too deeply/)
+  // Real schemas nest a few levels.
+  let ok = { type: 'string' }
+  for (let i = 0; i < 6; i++) ok = { type: 'object', properties: { a: ok } }
+  assert.deepEqual(cleanChatBody(chat({ tools: [weather({ parameters: ok })] })).tools[0].function.parameters, ok)
+})
+
+test('assistant tool calls keep their shape, bounded', () => {
+  const calls = [
+    { id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Pune"}' }, index: 0 },
+    // Some clients send the arguments as an object.
+    { id: 'call_2', function: { name: 'now', arguments: { tz: 'IST' } } },
+    { id: 'x'.repeat(200), function: { name: 'n'.repeat(200), arguments: 'a'.repeat(300 * 1024) } },
+    { function: { name: 'bad', arguments: 42 } },
+    { id: 'no-function' },
+    null
+  ]
+  const out = cleanChatBody(chat({}, [
+    { role: 'user', content: 'Weather?' },
+    { role: 'assistant', content: '', tool_calls: calls, reasoning_content: 'Look it up' },
+    { role: 'tool', tool_call_id: 'call_1', content: '{"temp":21}', tool_calls: calls }
+  ]))
+  const [, assistant, tool] = out.messages
+  assert.deepEqual(assistant.tool_calls[0], { id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Pune"}' } })
+  assert.deepEqual(assistant.tool_calls[1], { id: 'call_2', type: 'function', function: { name: 'now', arguments: '{"tz":"IST"}' } })
+  assert.equal(assistant.tool_calls[2].id.length, 128)
+  assert.equal(assistant.tool_calls[2].function.name.length, 128)
+  assert.equal(assistant.tool_calls[2].function.arguments.length, 256 * 1024)
+  assert.deepEqual(assistant.tool_calls[3].function, { name: 'bad', arguments: '{}' })
+  assert.equal(assistant.tool_calls.length, 4)
+  assert.equal(assistant.reasoning_content, 'Look it up')
+  // Only the assistant makes calls.
+  assert.deepEqual(tool, { role: 'tool', content: '{"temp":21}', tool_call_id: 'call_1' })
+  // At most 32 calls in one message.
+  const many = Array.from({ length: 40 }, (_, i) => ({ id: String(i), function: { name: 'f', arguments: '{}' } }))
+  assert.equal(cleanChatBody(chat({}, [{ role: 'assistant', content: '', tool_calls: many }])).messages[0].tool_calls.length, 32)
+  // Arguments nested too deeply become an empty object.
+  let deep = 1
+  for (let i = 0; i < 40; i++) deep = { a: deep }
+  const nested = cleanChatBody(chat({}, [{ role: 'assistant', content: '', tool_calls: [{ function: { name: 'f', arguments: deep } }] }]))
+  assert.equal(nested.messages[0].tool_calls[0].function.arguments, '{}')
+})
+
+test('response formats: JSON, or a JSON schema of bounded size and depth', () => {
+  assert.deepEqual(cleanChatBody(chat({ response_format: { type: 'json_object', schema: { x: 1 } } })).response_format, { type: 'json_object' })
+  const schema = { name: 'answer', strict: true, schema: { type: 'object', properties: { ok: { type: 'boolean' } } } }
+  assert.deepEqual(cleanChatBody(chat({ response_format: { type: 'json_schema', json_schema: schema } })).response_format, { type: 'json_schema', json_schema: schema })
+  // A schema larger than 32 KiB is dropped, not sent on.
+  const large = { name: 'big', schema: { type: 'object', description: 'x'.repeat(32 * 1024) } }
+  assert.equal(Object.hasOwn(cleanChatBody(chat({ response_format: { type: 'json_schema', json_schema: large } })), 'response_format'), false)
+  let deep = { type: 'string' }
+  for (let i = 0; i < 40; i++) deep = { type: 'object', properties: { a: deep } }
+  refused(() => cleanChatBody(chat({ response_format: { type: 'json_schema', json_schema: { name: 'deep', schema: deep } } })), /nested too deeply/)
+  for (const rf of [{ type: 'text' }, { type: 'grammar', grammar: 'root ::= "x"' }, 'json', { type: 'json_schema', json_schema: 'x' }]) {
+    assert.equal(Object.hasOwn(cleanChatBody(chat({ response_format: rf })), 'response_format'), false)
+  }
+})
+
+test('thinking switches pass only as booleans and known levels', () => {
+  assert.deepEqual(cleanChatBody(chat({ chat_template_kwargs: { enable_thinking: false, custom: '{{ evil }}' } })).chat_template_kwargs, { enable_thinking: false })
+  assert.equal(Object.hasOwn(cleanChatBody(chat({ chat_template_kwargs: { enable_thinking: 'no' } })), 'chat_template_kwargs'), false)
+  assert.equal(cleanChatBody(chat({ reasoning_effort: 'high' })).reasoning_effort, 'high')
+  assert.equal(Object.hasOwn(cleanChatBody(chat({ reasoning_effort: 'max' })), 'reasoning_effort'), false)
+})
+
+test('completions take a prompt and the same sampling settings', () => {
+  assert.deepEqual(cleanCompletionBody({ prompt: 'Once', temperature: 3, stop: '\n', suffix: 'x', echo: true, logprobs: 5, n_probs: 3 }), {
+    prompt: 'Once',
+    max_tokens: 32768,
+    temperature: 2,
+    stop: ['\n']
+  })
+  for (const body of [null, [], 'Once']) refused(() => cleanCompletionBody(body), /must be an object/)
+  for (const prompt of [undefined, ['a', 'b'], [1, 2, 3], 42]) refused(() => cleanCompletionBody({ prompt }), /needs a prompt/)
+})

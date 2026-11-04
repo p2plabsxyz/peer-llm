@@ -1,0 +1,817 @@
+# Using ai-mesh from code
+
+There are two entry points:
+
+| Import | What it is |
+| --- | --- |
+| `@p2plabs/ai-mesh` | The core: `Mesh`, the scheduler, the protocol. No Node-only code, so it also runs in [Bare](https://github.com/holepunchto/bare). It has no engine of its own. |
+| `@p2plabs/ai-mesh/node` | A full node for Node.js: `createNodeMesh()`, the llama.cpp engine, the model store, the local API, file storage and TCP tunnels. |
+
+Both are ES modules.
+
+## A node in one call
+
+```js
+import { createNodeMesh } from '@p2plabs/ai-mesh/node'
+
+const node = await createNodeMesh({ dir: './mesh-data', name: 'Studio' })
+if (node.store.list().length === 0) {
+  await node.store.add({ repo: 'ggml-org/Qwen3.5-0.8B-GGUF', quant: 'Q4_0' })
+}
+
+let route = null
+for await (const event of node.mesh.chat({ messages: [{ role: 'user', content: 'Name three colours.' }] })) {
+  if (event.route) route = event.route
+  process.stdout.write(event.delta.content || '')
+}
+console.log(`\n(${route.mode} on ${route.executorName})`)
+await node.close()
+```
+
+The first run downloads the pinned llama.cpp build into
+`./mesh-data/cache/llama` and the model into `./mesh-data/models`. The node
+also serves the [local API](local-api.md) on port 11435 while it runs; pass
+`http: false` when another node already uses that port.
+
+### createNodeMesh(options)
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `dir` | required | Where keys, models and caches live. A new folder is made readable by this user only. |
+| `storage` | `FileStorage` in `<dir>/state` | Where the Mesh keeps its keys and meshes ([Storage](#storage)) |
+| `llama.binDir` | `null` | A folder with an unpacked llama.cpp release (`llama-server` and `ggml-rpc-server` in it, or one or two folders down). `null` downloads the pinned build. |
+| `llama.contextLength` | 8192 | The context llama-server runs with. Set `scheduler.contextLength` to the same value, as the CLI's `--ctx` does. |
+| `llama.parallel` | 2 | Requests one llama-server runs at once |
+| `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
+| `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |
+| `log` | `null` | A function that gets one line at a time from the engine, the model store and the local API. Lines never hold a prompt. |
+
+Every other option goes to the [`Mesh`](#new-meshoptions): `name`, `app`,
+`network`, `lan`, `bootstrap`, `share`, `public`, `scheduler`, `trust`,
+`limits` and the rest. LAN discovery is off unless you pass `lan`.
+
+It resolves once llama.cpp is ready (downloaded on the first run) and the
+mesh has started, to `{ mesh, engine, store, hf, server, close }`:
+
+| Field | What it is |
+| --- | --- |
+| `mesh` | The `Mesh` |
+| `engine` | The `LlamaEngine` |
+| `store` | The `ModelStore` ([Models](#models)) |
+| `hf` | The `HFClient` |
+| `server` | `{ port, url, close() }` of the local API, or `null` |
+| `close()` | Stops the local API, the mesh and every llama.cpp process |
+
+If the port is taken, it rejects with `err.code === 'EADDRINUSE'` and
+stops whatever it had started.
+
+### Joining a mesh
+
+A code comes from `mesh.create()` (or `ai-mesh create`) on another device.
+Right after `join`, peers have not connected yet, so wait until the mesh can
+reach a model before asking it something:
+
+```js
+import { createNodeMesh } from '@p2plabs/ai-mesh/node'
+
+// Resolves once the mesh can reach a model, or with false after `ms`.
+function modelReady (mesh, ms = 10_000) {
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); mesh.off('update', check); resolve(ok) }
+    const check = () => { if (mesh.models().length > 0) done(true) }
+    const timer = setTimeout(() => done(false), ms)
+    mesh.on('update', check)
+    check()
+  })
+}
+
+const node = await createNodeMesh({ dir: './laptop-data', name: 'Laptop', http: false, lan: { port: 49801 } })
+await node.mesh.join(process.argv[2], 'Home')
+if (!await modelReady(node.mesh)) throw new Error('No model in reach')
+
+const run = node.mesh.chat({ messages: [{ role: 'user', content: 'Hello' }] })
+for (;;) {
+  const { value, done } = await run.next()
+  if (done) {
+    console.log(`\n${value.finish_reason}, ${value.route.mode} on ${value.route.executorName}`)
+    break
+  }
+  process.stdout.write(value.delta.content || '')
+}
+await node.close()
+```
+
+The mesh is saved in `./laptop-data/state`, so the next start joins it
+again on its own.
+
+## new Mesh(options)
+
+The core works with any engine, or none: a device without one asks other
+devices and runs nothing itself (PeerSky's phone app joins this way).
+
+```js
+import { Mesh } from '@p2plabs/ai-mesh'
+
+const mesh = new Mesh({ name: 'Phone' })
+await mesh.ready()
+```
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `storage` | `MemoryStorage` | Keeps keys, meshes and peer scores ([Storage](#storage)). The default keeps nothing between runs. |
+| `name` | `''` | How this device shows to its private meshes, at most 64 characters |
+| `app` | `'ai-mesh'` | The software name sent to peers |
+| `engine` | `null` | Runs models ([Engines](#engines)) |
+| `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. |
+| `network` | `true` | `false` opens no socket at all. Meshes can still be created, joined and left, and requests run on this device. |
+| `bootstrap` | Hyperswarm's | DHT bootstrap nodes, `[{ host, port }]`, for a network of your own |
+| `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
+| `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. |
+| `lookAgain` | `[3000, 15000]` | When to look a mesh's topic up again after joining it, in ms. Hyperswarm itself looks again only every 10 minutes, and two devices that join at the same moment can each look before the other has announced. |
+| `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent (0: what the device can spare). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. |
+| `public` | `DEFAULT_PUBLIC` | The public mesh: `{ enabled: false, serve: false, use: false, topic: '' }`. See [Settings](#settings). |
+| `scheduler` | | `{ mode, weights, constraints, contextLength }`, see [Scheduling](#scheduling) |
+| `trust` | `new Reputation()` | A `Reputation`, or `(node) => number` from 0 to 1 |
+| `limits` | `DEFAULT_LIMITS` | Limits for requests this device runs for others, see [Limits](#limits) |
+| `peerOptions` | | Connection settings, see below |
+| `stages` | `null` | A backend for the generic stage chain ([protocol](protocol.md#stage-chain-partial-backends)) |
+
+`lan: true` uses hyperdht-mdns's default UDP port, 49799. Each LAN instance
+on one computer needs a port of its own, so pass `{ port }` when something
+else there uses it; the CLI uses 49801.
+
+`peerOptions` applies to private and public connections alike:
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `pingInterval` | 5000 ms (15 000 public) | Time between pings |
+| `timeout` | 20 000 ms (60 000 public) | Silence before a connection is closed |
+| `helloTimeout` | 10 000 ms | Time a connection has to open and say hello |
+| `answerTimeout` | 1000 ms | Time a connection this device dialled on the local network has to hear anything back. One that hears nothing was dropped on the other side, and is closed and dialled again. 0 leaves it to `helloTimeout` |
+| `maxPeers` | 64 (32 public) | Devices connected at once |
+| `maxConnectionsPerPeer` | 4 | Connections one device may hold, such as internet and LAN |
+| `frameRate`, `frameBurst` | 400 a second, 800 | Frames a connection may send |
+| `maxErrors` | 16 | Bad frames a connection may send; one more closes it |
+
+### Methods
+
+| Method | What it does |
+| --- | --- |
+| `await mesh.ready()` | Loads the keys and meshes and starts the network the settings ask for. The async methods wait for it on their own. |
+| `mesh.id` | This device's node id (64 hex characters), once ready |
+| `await mesh.create(name)` | Creates a private mesh. Resolves to `{ id, name, code }`. |
+| `await mesh.join(code, name)` | Joins a mesh with a code. Resolves to `{ id, name }`; a bad code throws with `err.code === 'ERR_BAD_CODE'`. |
+| `await mesh.joinSecret(secret, name)` | Joins with a 32-byte secret the app already has, such as one derived from keys a person's devices share. Not saved: the app passes it on every start. |
+| `mesh.invite(id)` | The code of a mesh this device is in |
+| `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are disconnected. Resolves to `true`, or `false` for an unknown id. |
+| `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret` |
+| `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. |
+| `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }` |
+| `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
+| `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
+| `mesh.chat(request, { signal })` | Runs a chat ([Requests](#requests)) |
+| `mesh.complete(request, { signal })` | Runs a text completion |
+| `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, models, pipelines }` |
+| `mesh.budget()` | The bytes this device lends now |
+| `mesh.advertise()` | Tells peers about a change now, such as a model added |
+| `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
+
+### Settings
+
+| Method | What it does |
+| --- | --- |
+| `await mesh.setNetwork(enabled)` | Turns every network on or off. Off keeps the meshes and settings, ends pipelines and requests in flight on other devices, and closes every socket this mesh opened. |
+| `await mesh.setPublic({ enabled, serve, use, topic })` | `enabled` joins the public mesh; `serve` runs requests from public peers on this device; `use` sends this device's requests to public peers when its own devices cannot run them; `topic` names another public mesh. Resolves to the new settings. |
+| `await mesh.configure({ name, share, scheduler, limits })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. |
+
+With `use` on, a request is planned on this device and its private meshes
+first, and on public peers only when that finds nothing; when neither can
+run it, the plan's reasons are about the private devices. Pass
+`public: false` on a request to keep it private whatever happens. Among
+public peers, `scheduler.constraints.minTrust` above 0.5 keeps out the ones
+this device has no good record of, and 1 keeps out all of them: with the
+built-in reputation, public peers never score above 0.95. See
+[security.md](security.md).
+
+### Events
+
+| Event | When |
+| --- | --- |
+| `update` | Peers, their adverts or the network changed (at most every 200 ms) |
+| `reroute` | `{ from, error }`: a device failed and the request is planned again without it, before the first token or to carry an answer on ([When a device fails](#when-a-device-fails)) |
+| `pipeline` | `{ model, stages }`: this device built a pipeline |
+| `warning` | `(err)`: something went wrong that did not stop the mesh, such as LAN discovery that could not start |
+
+## Requests
+
+```js
+const run = mesh.chat({
+  model: 'qwen3.5-0.8b:q4_0',
+  body: {
+    messages: [{ role: 'user', content: 'Hi' }],
+    max_tokens: 200,
+    temperature: 0.7,
+    // Qwen3.5 thinks before it answers; this asks it to answer straight away.
+    chat_template_kwargs: { enable_thinking: false }
+  }
+})
+for await (const event of run) process.stdout.write(event.delta.content || '')
+```
+
+| Field | What it is |
+| --- | --- |
+| `model` | Anything `resolveModel` takes, or `'auto'` for the smallest model that is up to the request ([Model auto](#model-auto)). Left out: this device's first model, else any the mesh can reach. |
+| `messages` | Chat messages, for a chat without other fields |
+| `prompt` | The text, for `complete` without other fields |
+| `body` | An OpenAI-style request body, in place of `messages` or `prompt` |
+| `mode` | `'auto'` (one device when one can hold the model, split otherwise), `'delegate'` (one device, or none) or `'pipeline'` (split across at least two devices). Default `scheduler.mode`. |
+| `public` | `true` or `false` to allow public peers for this request, whatever `public.use` says |
+| `contextLength` | The context to plan memory for (default `scheduler.contextLength`). It does not change the context llama-server runs with. |
+| `constraints` | Scheduler constraints for this request only |
+| `timeout` | Milliseconds other devices may spend on it; an answer that moves to another device keeps the one limit (default 10 minutes, at most 30) |
+| `recover` | `false` ends an answer with the error when the device running it fails part way, instead of carrying it on elsewhere (default `true`) |
+
+The body keeps only the fields the mesh knows, checked and bounded, whoever
+runs it: messages (roles `system`, `user`, `assistant` and `tool`, with
+`developer` read as `system`; text and inline `data:` images; tool calls and
+their results), `max_tokens` (or `max_completion_tokens`), `temperature`,
+`top_p`, `top_k`, `min_p`, `presence_penalty`, `frequency_penalty`,
+`repeat_penalty`, `seed`, `stop`, `tools`, `tool_choice`,
+`parallel_tool_calls`, `response_format`,
+`chat_template_kwargs.enable_thinking` and `reasoning_effort`. `max_tokens`
+is 2048 when the body does not set it, and at most
+`limits.privateMaxTokens` (32768).
+
+`chat` and `complete` return an async generator. The first event carries
+the route, then each event carries a delta:
+
+```js
+{ delta: {}, route: { mode, executor, executorName, local, public, stages: [{ id, name, layers }] } }
+{ delta: { reasoning_content: '...' } }
+{ delta: { content: '...' } }
+{ delta: { tool_calls: [...] } }
+{ delta: {}, recovered: { from, fromName, to, toName, afterTokens, code } }
+```
+
+`route.local` says this device runs it, and `route.public` that a stranger's
+device does. `route.storage` is `true` when the device reads experts from
+its disk, which is slow ([Models bigger than memory](#models-bigger-than-memory)).
+With model `'auto'` the route also has `choice`, the model that
+was picked and why ([Model auto](#model-auto)). An event with `recovered`
+says the answer moved to another device ([When a device fails](#when-a-device-fails)).
+Its delta is empty, like the route's, so a loop that writes out
+`delta.content` needs nothing new.
+
+The generator's return value (what `next()` gives with `done: true`) is the
+end of the answer:
+
+```js
+{ finish_reason: 'stop', usage: { prompt_tokens, completion_tokens, total_tokens }, timings: { ... }, route }
+```
+
+`finish_reason` is `stop`, `length`, `tool_calls` or `content_filter`.
+`usage` and `timings` are what llama-server reported. When another device
+ran it, `route.served` says how: `{ mode, stages }`. The route of an answer
+that moved is the one of the device that finished it, with the moves in
+`route.recovered`. A `for await` loop gets the deltas but not the return
+value; use `next()` as in the example above when you need it.
+
+To stop a request, abort its signal or leave the loop early. Either way the
+run stops on whichever device has it.
+
+```js
+const messages = [{ role: 'user', content: 'Count to 500.' }]
+const controller = new AbortController()
+setTimeout(() => controller.abort(), 5000)
+try {
+  for await (const event of mesh.chat({ messages }, { signal: controller.signal })) {
+    process.stdout.write(event.delta.content || '')
+  }
+} catch (err) {
+  if (err.code !== 'ERR_ABORTED') throw err
+}
+```
+
+### Errors
+
+Errors are `MeshError`s with a `code`:
+
+| Code | When |
+| --- | --- |
+| `ERR_NO_ROUTE` | No device can run it now. `err.plan` has the scheduler's answer, and the message follows its `reason` and `cause` ([Planning](#planning-without-running)). |
+| `ERR_BAD_REQUEST` | The body is not one the mesh accepts |
+| `ERR_TOO_LARGE` | The body is too large to send to another device (over 4 MiB) |
+| `ERR_ABORTED` | The signal was aborted |
+| `ERR_BUSY` | The device is running all it will run for others |
+| `ERR_NO_MODEL`, `ERR_NOT_SERVING`, `ERR_NO_ENGINE` | The device does not have the model, does not lend, or runs no models |
+| `ERR_PEER_GONE`, `ERR_NOT_CONNECTED` | The device went away |
+| `ERR_TIMEOUT` | The device stopped answering, or the request ran too long. `err.stall` is `true` when it stopped after its first token. |
+| `ERR_TOO_LONG` | The device sent a longer answer than was asked for, or more than 32 MiB of text in UTF-8 |
+| `ERR_CONTEXT` | The prompt is longer than the context; the message is llama.cpp's own |
+| `ERR_ENGINE`, `ERR_ENGINE_START`, `ERR_ENGINE_CRASHED` | llama.cpp failed, did not start, or stopped |
+| `ERR_STAGE_REFUSED`, `ERR_STAGE_UNREACHABLE`, `ERR_STAGE_ENDED`, `ERR_ENGINE_MISMATCH` | A pipeline stage said no, did not answer, stopped lending, or speaks another llama.cpp RPC version |
+| `ERR_CLOSED` | The mesh was closed |
+
+A device that fails before the first token is left out and the request is
+planned again, 3 tries in all. A request that fails for its own reasons
+(`ERR_BAD_REQUEST`, `ERR_TOO_LARGE`, `ERR_CONTEXT`) is not tried again. Once
+tokens have gone out, a device that fails hands the answer to another one
+([When a device fails](#when-a-device-fails)), and any other error ends the
+request.
+
+A device that failed, running a request or as a stage of a pipeline this
+device heads, also sits out of later plans: for 60 seconds, twice as long
+each time it fails again, up to 10 minutes. A success ends it, and failures
+are forgotten 10 minutes after the last sit-out ended. Failures of one
+device less than 5 seconds apart count once. A busy device, the request's
+own errors, a stop and this device itself never count. Plans leave such a
+device out (reason `cooldown`) unless no plan works without it.
+
+### When a device fails
+
+When the device running an answer fails after its first token, another
+device carries the answer on from where it stopped. The caller gets one
+more event, then the rest of the answer:
+
+```js
+for await (const event of mesh.chat({ messages })) {
+  if (event.recovered) {
+    const { fromName, toName, afterTokens } = event.recovered
+    process.stderr.write(`\n(${fromName} stopped after ${afterTokens} tokens, ${toName} goes on)\n`)
+  }
+  process.stdout.write(event.delta.content || '')
+}
+```
+
+This device plans the request again for the same model without the device
+that failed (with model `'auto'` too: an answer keeps the model it began
+with), and asks the new one to carry on:
+
+- **A chat** goes with the answer so far as the last assistant message,
+  which llama.cpp continues instead of starting a new one (its assistant
+  prefill). The reasoning goes with it once the answer's text has begun. If
+  the request ended with an assistant message of its own, the text goes on
+  in that message.
+- **A completion** goes with the text so far after its prompt.
+- **An answer that had only begun to reason** starts over: llama.cpp cannot
+  continue an unfinished reasoning block. What the new device says again of
+  the reasoning the caller has is held back, and dropped once all of it has
+  come again. If it reasons differently, it is passed on as it comes.
+
+`max_tokens` becomes what is left of it (at least 1), and the new device
+gets what is left of the request's `timeout`. A device that refuses to
+carry it on is passed over, 3 tries for each move, so `to` names the device
+that really did.
+
+An answer moves when all of these hold:
+
+- `recover` is not `false`;
+- no tool call went out;
+- the body has no `response_format`, or no text went out yet (a grammar
+  would start again from its beginning);
+- it moved fewer than 2 times so far, and the request has time left;
+- the error is the device's: it went away (`ERR_PEER_GONE`,
+  `ERR_NOT_CONNECTED`, `ERR_CLOSED` from the other side), llama.cpp failed
+  (`ERR_ENGINE`, `ERR_ENGINE_CRASHED`, `ERR_ENGINE_START`,
+  `ERR_ENGINE_MISMATCH`), a stage of its pipeline did (`ERR_STAGE_ENDED`,
+  `ERR_STAGE_UNREACHABLE`, `ERR_STAGE_REFUSED`), it failed in a way it did
+  not name (`ERR_FAILED`), or it stalled (`ERR_TIMEOUT` once tokens came).
+
+A stop (`ERR_ABORTED`), the request's own errors, `ERR_TOO_LONG` and this
+mesh closing end the answer. When no device can carry it on, the error
+thrown is the one that cut it off, also when the next device refuses the
+longer prompt (`ERR_CONTEXT`).
+
+A pipeline that loses a stage goes the same way. Its head says which stage
+failed, that stage sits out, and the next plan builds another pipeline or
+runs the model on one device. A pipeline this device heads that stalls is
+built again, with no stage blamed: it cannot tell which one hung.
+
+The final event's route is the one of the device that finished, with
+`recovered: [{ from, fromName, to, toName, afterTokens, code }]`, one entry
+per move. `usage` counts the answer as if it had not moved:
+`completion_tokens` adds up every part, and `prompt_tokens` leaves out the
+answer the continuation carried. The `reroute` event fires for each move
+too.
+
+**Stalls.** Before the first token a device may still be loading the model,
+so a request waits `limits.idleTimeout` (2 minutes) for it. After it, a
+device that sends nothing for `limits.stallTimeout` (60 seconds) has
+stalled, and the answer moves. A device running a model also stops its own
+run that long after its last token, which is how a pipeline whose stage
+hangs is found. A device that vanishes without closing its connections, in
+a power cut say, is noticed when its connection falls silent (20 seconds)
+or at the stall limit, whichever comes first.
+
+### Planning without running
+
+```js
+const plan = mesh.plan({ model: 'qwen3.5-0.8b:q4_0', mode: 'auto' })
+if (plan.ok) console.log(plan.mode, plan.route.executorName, plan.stages.length, plan.estimate.tokensPerSecond)
+else console.log(plan.reason, plan.cause)
+```
+
+| Field | What it is |
+| --- | --- |
+| `ok`, `mode` | Whether a plan was found, and `delegate` or `pipeline` |
+| `executor`, `head` | The device that runs it; for a pipeline, its head |
+| `stages` | The devices in llama.cpp device order, `[{ id, start, end, layers, bytes, head }]`; for a pipeline, each device's range of layers |
+| `estimate` | `{ msPerToken, tokensPerSecond, cost }`, and for a pipeline `latency` and `trust` too |
+| `live` | `true` when the plan is the pipeline this device already heads for the model |
+| `need` | Bytes the model needs: `{ weights, kv, fixed, layers, total, reserve }` |
+| `model` | `{ id, name, alias }` |
+| `route` | As in the first event of a request |
+| `choice` | With model `'auto'`: `{ model: { id, name, alias }, tier, level, reasons }` ([Model auto](#model-auto)) |
+| `placement`, `tiers`, `storage` | For a mixture of experts that does not fit in fast memory: what llama-server is told on the device that runs it, the bytes it keeps in each tier (`{ fast, ram, storage }`), and `storage: true` when it reads experts from disk ([Models bigger than memory](#models-bigger-than-memory)) |
+| `reasons`, `considered` | Why devices were left out (`[{ id, reason }]`), and how many were looked at |
+
+A device is left out for `trust`, `latency` (too far from this device),
+`memory`, `compute`, `engine` (another llama.cpp build than the head's),
+`stage-latency` (too far from the head of a pipeline) or `cooldown` (it
+failed a moment ago). `{ id: null, reason: 'no-head' }` means no device
+that has the model can head a pipeline.
+
+A failed plan has `ok: false` and a `reason`: `no-model`, `unknown-model`,
+`no-executor` (one device was asked for) or `not-enough-memory`. Most also
+say what is missing in `cause`, which the error message follows:
+
+| `cause` | What is missing |
+| --- | --- |
+| `latency` | A device that could run it within `maxLatencyMs`, which is in `bound` |
+| `stage-latency` | Devices to split it with within `maxStageLatencyMs` of the head, in `bound` |
+| `no-lenders` | Another device that lends memory, for a request that asked for a pipeline |
+| `no-head` | A device that has the model and can head a pipeline |
+| `engine` | Devices that lend memory and run the same llama.cpp build |
+| `memory` | Memory: the message says how many GB the model needs |
+
+`no-executor` has no cause other than `latency`; `no-model` and
+`unknown-model` have none.
+
+Building a pipeline loads every stage's layers, so one stays up between
+requests and goes after 10 minutes unused. While each of its devices is
+still connected, a request this device plans gets it again (`live: true`)
+when the scheduler would pick a pipeline headed here, or finds no plan at
+all, as long as the request allows a pipeline (not `mode: 'delegate'`) and
+excludes none of its devices.
+
+### Scheduling
+
+| Setting | Default | What it is |
+| --- | --- | --- |
+| `scheduler.mode` | `'auto'` | The mode of requests that do not name one |
+| `scheduler.contextLength` | 8192 | The context memory is planned for, at least 512 |
+| `scheduler.weights` | `{ lambda: 1, alpha: 0.5, beta: 0.5 }` | The cost is `compute + lambda * communication - alpha * reliability - beta * trust`, in ms per token |
+| `scheduler.constraints.maxLatencyMs` | 250 | Slowest round trip to the device that runs a request |
+| `scheduler.constraints.maxStageLatencyMs` | 25 | Slowest round trip between a pipeline head and a stage |
+| `scheduler.constraints.minTrust` | 0 | The least trusted device allowed. Requests that do not use the public mesh always need 1, which only private peers have. |
+| `scheduler.constraints.minCompute` | 0 | The least compute a plan must have, in GB/s |
+| `scheduler.constraints.maxStages` | 12 | Devices in one pipeline, the head included |
+| `scheduler.constraints.allowStorage` | unset | Plans that read a mixture of experts' experts from disk: unset, only when no plan in memory exists; `true`, whenever they cost less; `false`, never |
+
+The round trips the scheduler plans with are the smallest each device
+measured in the last minute, or the moving average when none is that
+recent, so a device whose pings wait behind a large transfer on the same
+connection does not look far away.
+
+The compute part of a cost is the time per token a device was measured at
+for the model, when it was: the speed it advertises for the models it ran
+alone, or the time this device saw it take. Otherwise it is estimated from
+the device's memory bandwidth, and estimates run fast, since no device reaches
+all of its bandwidth. When this device has measured its own speed for the
+model, the ratio of that to its own estimate scales every estimate (between an
+eighth and eight times), so a device not measured yet does not win a request
+on a speed it would not reach.
+
+The scheduler and its pieces are exported too (`schedule`, `assignLayers`,
+`memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions. [The paper](../paper/paper.md)
+describes the algorithm (Section 4.5, Algorithm 1).
+
+### Model auto
+
+`model: 'auto'` in `chat`, `complete` and `plan` (and in the
+[local API](local-api.md#model-names)) lets the mesh pick the model for
+each request: the smallest one that is up to it. Easy requests run on small
+models, which answer sooner and leave the devices free, and the large ones
+are kept for the work that needs them. Leaving `model` out keeps its old
+meaning.
+
+```js
+import { assessRequest } from '@p2plabs/ai-mesh'
+
+const ask = (content) => ({ kind: 'chat', body: { messages: [{ role: 'user', content }] } })
+console.log(assessRequest(ask('hi')))
+// { level: 1, score: 0, reasons: [ 'greeting' ], needs: { vision: false, tools: false, json: false, tokens: 261 } }
+console.log(assessRequest(ask('Prove that there are infinitely many primes.')).reasons)
+// [ 'proof', 'math' ] (level 3)
+```
+
+1. `assessRequest({ kind, body })` rates the request from its text alone,
+   on this device: no model reads it, and the same request always gets the
+   same answer. Level 1 is a greeting, a one-line fact or a short rewrite; 2
+   an everyday question, a short piece of writing or a small function; 3
+   real code, analysis, maths or a long document; 4 proofs, design work and
+   long technical requests. Structure counts in any language (length, code,
+   stack traces, equations, lists, a long conversation), and small word
+   lists, one for each language PeerSky ships, add the rest: requests to
+   explain, compare, prove, design or translate. A letter counts once and
+   a Chinese, Japanese or Korean character three times, so a question is
+   about as long in any script. `reasons` says why in words,
+   such as `code`, `long document` or `short question`. `needs` is what the
+   request asks of a model: `vision` (images), `tools`, `json` (a
+   `response_format`) and `tokens`, the context it needs with room for the
+   reply. It takes microseconds for a short prompt and under a millisecond
+   for a long document, and never throws.
+2. `modelTier(model)` puts a model in one of four tiers by its parameters:
+   under 2.5B, under 10B, under 40B, then larger. It takes the count an
+   entry gives (`params`, or `parameters` as the model store has it), else
+   works it out from the file size and the quantization. `mesh.models()`
+   entries carry the count when the model's owner advertises it. A mixture
+   of experts counts by all its parameters; its plan still runs at the
+   speed of the experts a token reads.
+3. The models that meet the needs are planned, tier by tier from the
+   request's level up, and the first tier where one can run wins. In it, a
+   plan on one device beats a pipeline, then the lowest estimated ms per
+   token wins, then this device, then the larger model. If no model of
+   that level or above can run, the largest one that can does.
+
+```js
+// On a device with a 1.7B and a 32B model:
+const plan = mesh.plan({ model: 'auto', messages: [{ role: 'user', content: 'hi' }] })
+console.log(plan.model.alias, plan.choice)
+// small-1.7b:q4_k_m { model: { id, name, alias }, tier: 1, level: 1, reasons: [ 'greeting' ] }
+```
+
+- **Needs.** A model that is known not to call tools, or whose context is
+  shorter than the request needs, is left out while another one fits.
+  Images need a model that says it reads them, and none says so yet, so
+  `'auto'` refuses a request with images: `ERR_NO_ROUTE` with
+  `err.plan.cause` `'vision'`.
+- **Whose devices.** The person's own devices come first across all
+  models: a stranger's model runs a request only when none of theirs can,
+  not even a smaller one. A device that failed a moment ago sits out while
+  any model can run the request without it.
+- **On the wire.** Other devices never see `'auto'`: they get the id of the
+  model that was picked, and an answer that moves keeps it.
+- **The route.** `route.choice` (and `plan.choice`) is
+  `{ model: { id, name, alias }, tier, level, reasons }`. When nothing can
+  run the request, the plan is the refusal of the smallest model, which says
+  what is missing, and `choice.model` is `null`.
+
+`assessRequest`, `modelTier` and `AUTO` (the string `'auto'`) are exported.
+
+### Models bigger than memory
+
+A mixture of experts reads only a few of its experts for each token, so the
+device that runs it, alone or as a pipeline's head, can keep its experts in
+slower memory than the rest: GPU memory while it lasts, then the RAM beside
+a discrete GPU, then pages of the model file on its disk. The dense weights,
+the KV cache and the buffers always stay in fast memory, and the stages of a
+pipeline keep their blocks in their own memory as before.
+
+- **RAM** counts as memory, so a plan uses it whenever the model needs it.
+  On unified memory (Apple silicon) and on GPUs built into the processor,
+  that RAM is the fast pool already, and a computer without a GPU keeps
+  everything in RAM, so they have no RAM tier.
+- **The disk** is slow: a token may read gigabytes from it. A plan that
+  reads experts from disk is picked only when no plan in memory exists,
+  unless `constraints.allowStorage` says otherwise
+  ([Scheduling](#scheduling)). Only the device with the model file reads
+  from it; no other device's disk is used. A device does this for the
+  person's own devices only: it never reads a model from its disk for a
+  stranger's request, and its adverts on the public mesh carry no disk
+  speed. Model `'auto'` likewise picks a plan in memory, of any model,
+  before one that reads from disk.
+- **The cost** of a plan is the bytes a token reads from each tier over that
+  tier's speed: the device's compute score for fast memory, 40 GB/s for
+  RAM, and the read speed its disk advertises. A device starts from a guess
+  for its platform (2 GB/s on Apple silicon, 1 GB/s on Linux and Windows,
+  0.5 GB/s elsewhere) and learns the real speed from runs that read experts
+  from disk.
+- **The plan** says what it does: `tiers` has the bytes in `fast`, `ram`
+  and `storage`, `placement` what llama-server is told, and `storage: true`
+  marks one that reads from disk. A dense model is never put on disk: a
+  token reads all of it.
+
+`LlamaEngine` works the placement out for its own memory when it starts
+llama-server: `--n-cpu-moe N` (or `--cpu-moe`) keeps the experts of the
+first N blocks in CPU memory, `--load-mode none` reads them into RAM,
+`--load-mode mmap` with `--no-repack` leaves them as pages of the file, and
+a discrete GPU running a model alone with memory to spare caches some of
+them (`--moe-cache-mib`). A pipeline head names its own blocks with `-ot`
+and keeps no cache, which llama.cpp would split over the stages. When a
+placement it worked out runs out of GPU memory anyway (the GPU had less free
+than when it was measured), it starts llama-server once more and lets
+llama.cpp fit the model itself (`--fit on`). A placement passed to `run()`
+is used as given.
+
+In the tests, with headers shaped like real models: a PC with an 8 GB GPU
+and 64 GB of RAM runs a 30B-A3B model with the experts of 34 of its 48
+blocks in RAM, at about 41 tokens a second as the scheduler estimates it. A
+64 GB Mac runs a model the size of DeepSeek V3 (380 GB) alone from its disk
+at about 5 seconds a token; with three more Macs it takes 3 seconds a
+token, and nine Macs hold it in memory at 87 ms a token, which is the plan
+picked when they are there. On the real llama.cpp, two trained mixtures of
+experts, Granite 3.1 1B-A400M and OLMoE 1B-7B, give the same right answers
+with their experts in GPU memory, in RAM or as pages of the model file
+(`test/e2e/moe.test.js`).
+
+### Limits
+
+`limits` (and `DEFAULT_LIMITS`) cover the requests this device runs for
+others:
+
+| Limit | Default |
+| --- | --- |
+| `maxConcurrent` | 2 at once |
+| `perPeerPrivate`, `perPeerPublic` | 4 and 1 per peer |
+| `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
+| `idleTimeout` | 120 000 ms without a token |
+| `stallTimeout` | 60 000 ms without a token once the answer has begun |
+| `defaultTimeout`, `maxTimeout` | 10 and 30 minutes |
+| `stageTimeout` | 60 000 ms for a stage chain |
+
+`privateMaxTokens` also caps this device's own requests. A request this
+device sent waits `idleTimeout` for its first token, and `stallTimeout` for
+each one after it, before it counts the other device as stalled and moves
+the answer ([When a device fails](#when-a-device-fails)). Runs on this
+device stop after `stallTimeout` without a token too. A `stallTimeout` of 0
+turns the stall limit off.
+
+## Storage
+
+A storage is any object with two methods: `get(name)` resolves to the value
+put under that name, or `null`, and `put(name, value)` keeps a JSON value.
+
+```js
+import { Mesh } from '@p2plabs/ai-mesh'
+
+// Any object with get and put will do. This one keeps the values in a Map.
+const values = new Map()
+const storage = {
+  async get (name) { return values.has(name) ? JSON.parse(values.get(name)) : null },
+  async put (name, value) { values.set(name, JSON.stringify(value)) }
+}
+
+const mesh = new Mesh({ storage, network: false })
+await mesh.create('Home')
+await mesh.close()
+console.log([...values.keys()]) // [ 'identity', 'meshes', 'reputation' ]
+```
+
+The Mesh keeps three values: `identity` (the seeds of its two keys),
+`meshes` (the secret, name and join time of each private mesh) and
+`reputation` (scores of public peers). `MemoryStorage` keeps them in memory
+only. `FileStorage(dir)` from `/node` writes one JSON file per value, whole
+or not at all, readable by this user only. Anyone who can read
+`identity` and `meshes` can join your meshes as this device, so an app with
+a keychain should seal them with it; PeerSky does.
+
+## Engines
+
+The Mesh calls an engine through this interface. `createNodeMesh` passes
+`LlamaEngine`; anything else that implements it works too.
+
+| Method | What it returns |
+| --- | --- |
+| `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
+| `async capabilities()` | `{ platform, memory: { total, free, usable, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }` |
+| `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes }]`, where `id` is 64 hex characters |
+| `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
+| `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |
+| `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
+| `async startStage({ budget })` | Starts a stage for another device's pipeline and resolves to `{ port, stop() }` (optional; needed to lend memory) |
+
+The fields for [models bigger than memory](#models-bigger-than-memory) are
+optional, and an engine without them has no RAM or disk tier:
+`memory.ram` is the RAM a computer with a discrete GPU can give experts (0
+on other computers), `storage.free` the free bytes on the disk the models
+are on,
+`storage.read` the GB/s that disk reads a model file at, `params` a model's
+parameter count, and `expertBytes` the bytes of a mixture of experts'
+experts. `placement` (`{ cpuMoe, moeCacheMiB, loadMode, repack }`) says
+where a mixture of experts keeps its experts in a run on this device alone;
+the Mesh leaves it out, and `LlamaEngine` then works it out from its own
+memory. `budget` (`{ memory, ram }` in bytes) caps that memory: the Mesh
+passes it for another device's request when the person set a memory limit,
+so a llama-server started for it keeps its experts within what is lent. One
+already running is shared as it is.
+
+An engine that is an event emitter can also say when llama.cpp stops on its
+own: an `instance` event `{ model, key, state: 'crashed' }` ends the
+pipeline with that key, and a `stage` event `{ port, state: 'crashed' }`
+tells the head that this device's stage died.
+
+An engine that answers with the last message, word by word:
+
+```js
+import { Mesh } from '@p2plabs/ai-mesh'
+
+const ECHO = '0'.repeat(63) + '1'
+
+const engine = {
+  info: () => ({ name: 'llama.cpp', build: 12063, rpc: '8.0.1' }),
+  capabilities: async () => ({
+    platform: 'demo',
+    memory: { total: 8e9, free: 4e9, usable: 4e9, unified: false },
+    devices: [],
+    compute: 40,
+    load: { utilization: 0, active: 0, queued: 0 }
+  }),
+  models: () => [{ id: ECHO, name: 'Echo', bytes: 1e6, layers: 1, arch: 'echo', quant: 'F16', ctx: 4096, kv: 0 }],
+  modelPlan: () => null,
+  async * run (modelId, { body }) {
+    const words = body.messages.at(-1).content.split(' ')
+    for (const word of words) yield { delta: { content: word + ' ' } }
+    return { done: true, finish_reason: 'stop', usage: { prompt_tokens: words.length, completion_tokens: words.length } }
+  }
+}
+
+const mesh = new Mesh({ engine, network: false })
+await mesh.ready()
+for await (const event of mesh.chat({ messages: [{ role: 'user', content: 'hello from the mesh' }] })) {
+  process.stdout.write(event.delta.content || '')
+}
+console.log()
+await mesh.close()
+```
+
+## The local API
+
+`createNodeMesh` starts it unless `http` is `false`. To serve it over a Mesh
+of your own:
+
+```js
+import { createHttpServer } from '@p2plabs/ai-mesh/node'
+
+const server = await createHttpServer(mesh, { port: 0, apiKey: 'a long random key' })
+console.log(server.url) // http://127.0.0.1:<port>
+// later: await server.close()
+```
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `host` | `'127.0.0.1'` | A loopback address; anything else is refused with `ERR_NOT_LOOPBACK` |
+| `port` | 11435 | 0 takes any free port |
+| `origins` | `[]` | More browser origins that may call it; `*` stands for any run of characters |
+| `denyOrigins` | `[]` | Origins that never may, such as a local server that shows untrusted pages |
+| `apiKey` | none | Required on every route but `/` and `/health` |
+| `contextLength` | the mesh's | The context to report and plan with, a number or `(model) => number` |
+| `log` | none | `log(line)`, or an object with `warn` and `error` like `console` |
+| `maxBody`, `concurrency`, `pingInterval` | 32 MiB, 16, 15 000 ms | Body limit, requests at once, keepalive interval |
+
+What it serves is in [local-api.md](local-api.md).
+
+## Models
+
+`node.store` is the `ModelStore` in `<dir>/models`:
+
+| Method | What it does |
+| --- | --- |
+| `store.list()` | This device's models: id, name, alias, files, sizes, `parameters`, and `expertBytes` for a mixture of experts |
+| `store.get(ref)` | One by id or alias, or `null` |
+| `await store.add({ repo, quant }, { onprogress, signal })` | Downloads from Hugging Face, checks every file against the SHA-256 the Hub lists for it, and resolves to the model. `quant` matches in any case; without it, a repository with one model gives that one, and one with several gives its `Q4_K_M`. `files` in place of `quant` picks files by path; `revision` picks a branch or commit. |
+| `await store.importFile(file, { onprogress, signal })` | Uses a GGUF file where it is, hashed for its id. For a split model, the first file. |
+| `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. |
+| `store.cancel(repo, quant)` | Stops a download and deletes its parts |
+| `store.downloads()` | Downloads under way |
+| `store.recommended({ memory, contextLength })` | Small starter models that fit in `memory` bytes |
+| `store.path(ref)`, `store.plan(ref)` | A model's first file, and its layer plan |
+
+It emits `added`, `removed` and `progress`. `createNodeMesh` tells peers
+about added and removed models straight away. `onprogress` and `progress`
+get `{ repo, quant, received, total, file }`. A download that breaks off is
+tried again from where it stopped, and one stopped with its signal, or by
+the process ending, resumes on the next `add` of the same model. Errors
+carry a `code`, such as `ERR_HF_NOT_FOUND`, `ERR_HF_GATED`, `ERR_NO_SPACE`
+or `ERR_CHECKSUM`.
+
+`node.hf` can read a model's GGUF header from Hugging Face with Range
+requests, which is enough to tell how much memory it needs before anyone
+downloads it:
+
+```js
+import { HFClient } from '@p2plabs/ai-mesh/node'
+import { memoryNeed } from '@p2plabs/ai-mesh'
+
+const hf = new HFClient()
+const repo = 'ggml-org/Qwen3.5-0.8B-GGUF'
+const { quants } = await hf.files(repo)
+const plan = await hf.plan(repo, quants.find((q) => q.quant === 'Q4_0'))
+const need = memoryNeed(plan, { contextLength: 8192 })
+console.log(`${plan.blockCount} blocks, ${(need.total / 2 ** 30).toFixed(1)} GiB at an 8K context`)
+```
+
+## Everything exported
+
+From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
+`MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `schedule`,
+`DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `assignLayers`, `memoryNeed`,
+`placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
+`assessRequest`, `modelTier`, `AUTO`, `encodeInvite`, `decodeInvite`,
+`TYPES`, `PROTOCOL`.
+
+From `@p2plabs/ai-mesh/node`: `createNodeMesh`, `DEFAULT_PORT`,
+`LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
+`createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
+`ASSETS`.

@@ -1,0 +1,1244 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import net from 'node:net'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { PassThrough } from 'node:stream'
+import {
+  LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
+  collect as collectLines
+} from '../lib/node/llama/engine.js'
+import { usableMemory, listDevices } from '../lib/node/system.js'
+import { estimateCompute } from '../lib/capabilities.js'
+import { placeExperts } from '../lib/layers.js'
+import { LLAMA_BUILD, LLAMA_RPC } from '../lib/node/llama/binaries.js'
+import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
+
+const MiB = 1024 * 1024
+const GiB = 1024 * MiB
+const posix = process.platform !== 'win32'
+const fakeSkip = posix ? false : 'the fake llama.cpp programs are shell scripts'
+
+const chat = (content, extra = {}) => ({ kind: 'chat', body: { messages: [{ role: 'user', content }], ...extra } })
+
+// Command lines.
+
+test('serverArgs: a model alone on this device', () => {
+  const args = serverArgs({ model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', contextLength: 8192, parallel: 2, idleSleepSeconds: 300 })
+  assert.deepEqual(args, [
+    '-m', '/m.gguf', '--host', '127.0.0.1', '--port', '4321', '--api-key-file', '/k', '--alias', 'qwen',
+    '--no-webui', '--offline', '-c', '8192', '-np', '2', '--kv-unified', '--jinja', '--fit', 'on', '--sleep-idle-seconds', '300'
+  ])
+  assert.ok(!args.includes('-v') && !args.includes('-lv') && !args.includes('--log-prompts-dir') && !args.includes('--rpc'))
+  assert.ok(!serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', idleSleepSeconds: 0 }).includes('--sleep-idle-seconds'))
+})
+
+test('serverArgs: a GPU head goes last and keeps the output layer', () => {
+  const layout = { key: 'k', rpc: ['127.0.0.1:2001', '127.0.0.1:2002'], split: [8, 8, 8], head: 2 }
+  const args = serverArgs({ model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', layout, gpu: 'MTL0', blockCount: 24 })
+  const tail = args.slice(args.indexOf('--jinja') + 1)
+  assert.deepEqual(tail, [
+    '--rpc', '127.0.0.1:2001,127.0.0.1:2002',
+    '--device', 'RPC0,RPC1,MTL0',
+    // The output layer counts as one more on the last device.
+    '-ts', '8,8,9',
+    '-ngl', 'all',
+    '--fit', 'off', '--cache-ram', '0', '--ctx-checkpoints', '0', '--no-cache-idle-slots'
+  ])
+  assert.ok(!args.includes('--sleep-idle-seconds'))
+  assert.throws(() => serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout, gpu: null, blockCount: 24 }), { code: 'ERR_BAD_LAYOUT' })
+})
+
+test('serverArgs: a CPU head goes first and keeps the first blocks', () => {
+  const layout = { key: 'k', rpc: ['127.0.0.1:2001', '127.0.0.1:2002'], split: [4, 12, 8], head: 0 }
+  const args = serverArgs({ model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', layout, blockCount: 24 })
+  const tail = args.slice(args.indexOf('--jinja') + 1)
+  assert.deepEqual(tail, [
+    '--rpc', '127.0.0.1:2001,127.0.0.1:2002',
+    '--device', 'RPC0,RPC1',
+    // -ngl counts the output layer too, and it goes to the last stage: 20
+    // blocks and the output offloaded, the first 4 blocks stay here.
+    '-ts', '12,9',
+    '-ngl', '21',
+    '--fit', 'off', '--cache-ram', '0', '--ctx-checkpoints', '0', '--no-cache-idle-slots'
+  ])
+  // A head that keeps no block offloads everything.
+  const none = serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout: { ...layout, split: [0, 12, 12] }, blockCount: 24 })
+  assert.deepEqual(none.slice(none.indexOf('-ts'), none.indexOf('-ts') + 4), ['-ts', '12,13', '-ngl', '25'])
+})
+
+test('serverArgs: -lv only when asked, and never past 4', () => {
+  const base = { model: 'm', port: 1, keyFile: 'k', alias: 'a' }
+  const lv = (args) => args.includes('-lv') ? args[args.indexOf('-lv') + 1] : null
+  assert.equal(lv(serverArgs(base)), null)
+  assert.equal(lv(serverArgs({ ...base, verbosity: 4 })), '4')
+  // Below 3 the "listening on" line the engine waits for is not printed.
+  assert.equal(lv(serverArgs({ ...base, verbosity: 2 })), '3')
+  assert.equal(lv(serverArgs({ ...base, verbosity: 0 })), '3')
+  // 5 and up is llama.cpp's debug level.
+  assert.equal(lv(serverArgs({ ...base, verbosity: 9 })), '4')
+  assert.equal(lv(serverArgs({ ...base, verbosity: -1 })), null)
+  const args = serverArgs({ ...base, verbosity: 4 })
+  assert.ok(args.indexOf('-lv') < args.indexOf('--jinja'))
+})
+
+test('checkLayout refuses layouts llama.cpp cannot run', () => {
+  const ok = { key: 'k', rpc: ['127.0.0.1:2001'], split: [10, 14], head: 1 }
+  assert.deepEqual(checkLayout(ok, 24), { rpc: ok.rpc, split: ok.split, head: 1 })
+  const bad = [
+    null,
+    { ...ok, rpc: [] },
+    { ...ok, rpc: ['10.0.0.2:2001'] },
+    { ...ok, rpc: ['127.0.0.1:0'] },
+    { ...ok, rpc: ['127.0.0.1:99999'] },
+    { ...ok, split: [24] },
+    { ...ok, split: [10, -1] },
+    { ...ok, split: [10, 1.5] },
+    { ...ok, rpc: ['127.0.0.1:1', '127.0.0.1:2'], split: [8, 8, 8], head: 1 },
+    // One stage twice: llama-server would wait on the second connection.
+    { ...ok, rpc: ['127.0.0.1:2001', '127.0.0.1:2001'], split: [8, 8, 8], head: 2 },
+    { ...ok, rpc: ['127.0.0.1:2001', '127.0.0.1:02001'], split: [8, 8, 8], head: 2 }
+  ]
+  for (const layout of bad) assert.throws(() => checkLayout(layout, null), { code: 'ERR_BAD_LAYOUT' }, JSON.stringify(layout))
+  assert.throws(() => checkLayout(ok, 25), { code: 'ERR_BAD_LAYOUT' })
+})
+
+// Mixture-of-experts placement. The flags and their values are the ones
+// b12063 takes, checked against the real llama-server with the dense test
+// model, which ignores --n-cpu-moe, --cpu-moe and -ot patterns that match
+// nothing, and refuses --moe-cache-mib.
+
+test('serverArgs: experts placed by the scheduler go to CPU memory, every other layer to the GPU', () => {
+  const base = { model: '/m.gguf', port: 1, keyFile: '/k', alias: 'a', blockCount: 48, moe: true, idleSleepSeconds: 0 }
+  const tail = (args) => args.slice(args.indexOf('--jinja') + 1)
+  // The experts of the first 34 blocks in RAM, read in once.
+  assert.deepEqual(tail(serverArgs({ ...base, placement: { cpuMoe: 34, loadMode: 'none' } })), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '34', '--load-mode', 'none'])
+  // All of them, with a GPU cache of some. llama.cpp turns the cache off for
+  // experts it has repacked.
+  assert.deepEqual(tail(serverArgs({ ...base, placement: { cpuMoe: 'all', moeCacheMiB: 512, loadMode: 'none' } })), ['-ngl', 'all', '--fit', 'off', '--cpu-moe', '--moe-cache-mib', '512', '--load-mode', 'none', '--no-repack'])
+  // Pages of the file on disk: mapped, and not repacked into memory.
+  assert.deepEqual(tail(serverArgs({ ...base, placement: { cpuMoe: 22, loadMode: 'mmap', repack: false } })), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '22', '--load-mode', 'mmap', '--no-repack'])
+  // A placement that changes nothing leaves llama.cpp to fit the model.
+  for (const placement of [null, undefined, {}, { cpuMoe: 0 }, { repack: true }]) assert.deepEqual(tail(serverArgs({ ...base, placement })), ['--fit', 'on'], JSON.stringify(placement))
+  assert.ok(serverArgs({ ...base, idleSleepSeconds: 300, placement: { cpuMoe: 2 } }).includes('--sleep-idle-seconds'))
+  assert.throws(() => serverArgs({ ...base, moe: false, placement: { cpuMoe: 2, moeCacheMiB: 64 } }), { code: 'ERR_BAD_LAYOUT' })
+})
+
+test('serverArgs: a pipeline head names its own blocks for the experts it keeps in CPU memory', () => {
+  const layout = { key: 'k', rpc: ['127.0.0.1:2001'], split: [14, 34], head: 1, placement: { cpuMoe: 3, loadMode: 'mmap', repack: false } }
+  const args = serverArgs({ model: '/m.gguf', port: 1, keyFile: '/k', alias: 'a', layout, gpu: 'MTL0', blockCount: 48, moe: true })
+  const tail = args.slice(args.indexOf('--no-cache-idle-slots') + 1)
+  // --n-cpu-moe counts from block 0, which is another device's here.
+  assert.deepEqual(tail, ['-ot', '^blk\\.(14|15|16)\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU', '--load-mode', 'mmap', '--no-repack'])
+  assert.ok(!args.includes('--n-cpu-moe') && !args.includes('--cpu-moe'))
+  // The pattern takes those blocks' experts and nothing else.
+  const re = new RegExp(tail[1].split('=')[0])
+  for (const name of ['blk.14.ffn_up_exps.weight', 'blk.15.ffn_gate_up_exps.weight', 'blk.16.ffn_down_chexps.weight', 'blk.16.ffn_down_exps.bias']) assert.ok(re.test(name), name)
+  for (const name of ['blk.13.ffn_up_exps.weight', 'blk.17.ffn_up_exps.weight', 'blk.140.ffn_up_exps.weight', 'blk.14.ffn_up_shexp.weight', 'blk.14.attn_q.weight', 'blk.14.ffn_gate_inp.weight']) assert.ok(!re.test(name), name)
+  // 'all': every block it runs.
+  const all = serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout: { ...layout, split: [46, 2], placement: { cpuMoe: 'all' } }, gpu: 'MTL0', blockCount: 48, moe: true })
+  assert.equal(all[all.indexOf('-ot') + 1], '^blk\\.(46|47)\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU')
+  // A CPU head's blocks are in CPU memory already; its file stays mapped.
+  const cpu = serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout: { ...layout, split: [34, 14], head: 0 }, blockCount: 48, moe: true })
+  assert.ok(!cpu.includes('-ot') && !cpu.includes('--n-cpu-moe'))
+  assert.deepEqual(cpu.slice(cpu.indexOf('--no-cache-idle-slots') + 1), ['--load-mode', 'mmap', '--no-repack'])
+  // Without a placement the command line is the one it always was.
+  const plain = serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout: { key: 'k', rpc: layout.rpc, split: [14, 34], head: 1 }, gpu: 'MTL0', blockCount: 48 })
+  assert.equal(plain.at(-1), '--no-cache-idle-slots')
+})
+
+test('checkPlacement refuses what llama-server would exit on', () => {
+  // A cache keeps the experts unpacked: llama.cpp keeps none of repacked ones.
+  assert.deepEqual(checkPlacement({ cpuMoe: 'all', moeCacheMiB: 64, loadMode: 'none', other: 1 }, { moe: true }), { cpuMoe: 'all', moeCacheMiB: 64, loadMode: 'none', repack: false })
+  assert.deepEqual(checkPlacement({ cpuMoe: 3, loadMode: 'mmap', repack: false }, { moe: true, blocks: 3 }), { cpuMoe: 3, loadMode: 'mmap', repack: false })
+  // b12063 exits on a cache that cannot hold one more expert than a token
+  // uses: 9 of 3 MiB here, and a MiB for how it rounds.
+  assert.deepEqual(checkPlacement({ cpuMoe: 2, moeCacheMiB: 28 }, { moe: true, minCache: 27 * MiB }), { cpuMoe: 2, moeCacheMiB: 28, repack: false })
+  assert.throws(() => checkPlacement({ cpuMoe: 2, moeCacheMiB: 27 }, { moe: true, minCache: 27 * MiB }), { code: 'ERR_BAD_LAYOUT' })
+  assert.throws(() => checkPlacement({ cpuMoe: 2, moeCacheMiB: 64, repack: true }, { moe: true }), { code: 'ERR_BAD_LAYOUT' })
+  for (const v of [null, undefined, {}, { cpuMoe: 0, moeCacheMiB: 0, repack: true }]) assert.equal(checkPlacement(v), null, JSON.stringify(v))
+  const bad = [
+    [[]], ['all'], [{ cpuMoe: -1 }], [{ cpuMoe: 1.5 }], [{ cpuMoe: 'some' }], [{ cpuMoe: 4097 }],
+    [{ cpuMoe: 25 }, { blocks: 24 }],
+    [{ cpuMoe: 2, moeCacheMiB: -1 }], [{ cpuMoe: 2, moeCacheMiB: 1.5 }], [{ cpuMoe: 2, moeCacheMiB: 2 ** 21 }],
+    // llama-server: "MoE cache requires a MoE model".
+    [{ cpuMoe: 2, moeCacheMiB: 64 }, { moe: false }],
+    // Nothing in CPU memory to cache.
+    [{ moeCacheMiB: 64 }, { moe: true }],
+    // A pipeline would split the cache over its stages.
+    [{ cpuMoe: 2, moeCacheMiB: 64 }, { moe: true, pipeline: true }],
+    [{ loadMode: 'bogus' }], [{ loadMode: 'dio' }], [{ repack: 'no' }]
+  ]
+  for (const [placement, opts] of bad) assert.throws(() => checkPlacement(placement, opts), { code: 'ERR_BAD_LAYOUT' }, JSON.stringify(placement))
+  // In a layout, against the blocks this device runs.
+  const layout = { key: 'k', rpc: ['127.0.0.1:2001'], split: [10, 14], head: 1 }
+  assert.deepEqual(checkLayout({ ...layout, placement: { cpuMoe: 14 } }, 24), { rpc: layout.rpc, split: layout.split, head: 1, placement: { cpuMoe: 14 } })
+  assert.deepEqual(checkLayout({ ...layout, placement: {} }, 24), { rpc: layout.rpc, split: layout.split, head: 1 })
+  assert.throws(() => checkLayout({ ...layout, placement: { cpuMoe: 15 } }, 24), { code: 'ERR_BAD_LAYOUT' })
+  assert.throws(() => checkLayout({ ...layout, placement: { cpuMoe: 2, moeCacheMiB: 64 } }, 24, { moe: true }), { code: 'ERR_BAD_LAYOUT' })
+})
+
+test('stageArgs binds loopback with the cache and one device', () => {
+  assert.deepEqual(stageArgs({ port: 2001, device: 'MTL0' }), ['-H', '127.0.0.1', '-p', '2001', '-c', '-d', 'MTL0'])
+  assert.deepEqual(stageArgs({ port: 2001 }), ['-H', '127.0.0.1', '-p', '2001', '-c'])
+})
+
+test('hidePaths keeps file names and drops the folders', () => {
+  const cases = [
+    ["0.00.061.787 E srv    load_model: failed to load model, '/Users/me/Library/Application Support/PeerSky/models/x y.gguf'", "0.00.061.787 E srv    load_model: failed to load model, 'x y.gguf'"],
+    ['E llama_model_load: error loading model: llama_model_loader: failed to load model from /Users/me/models/x.gguf', 'E llama_model_load: error loading model: llama_model_loader: failed to load model from x.gguf'],
+    ['/Users/runner/work/llama.cpp/ggml/src/ggml-rpc/ggml-rpc.cpp:688: GGML_ASSERT(status) failed', 'ggml-rpc.cpp:688: GGML_ASSERT(status) failed'],
+    ['llama-server: spawn /opt/llama/llama-server EACCES', 'llama-server: spawn llama-server EACCES'],
+    ['failed to open C:\\Users\\me\\models\\x.gguf (path="C:\\Users\\me\\My Models\\x.gguf")', 'failed to open x.gguf (path="x.gguf")'],
+    // Addresses, URLs and routes are not folders.
+    ['Failed to connect to 127.0.0.1:50052', 'Failed to connect to 127.0.0.1:50052'],
+    ['listening on http://127.0.0.1:8080 | POST /health 503', 'listening on http://127.0.0.1:8080 | POST /health 503'],
+    ["couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931", "couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931"]
+  ]
+  for (const [line, want] of cases) assert.equal(hidePaths(line), want)
+})
+
+test('childEnv drops llama.cpp option variables and sets LLAMA_CACHE', () => {
+  const env = childEnv('/cache', { PATH: '/bin', LLAMA_ARG_HOST: '0.0.0.0', llama_arg_port: '80', LLAMA_API_KEY: 'x', LLAMA_CACHE: '/elsewhere', GGML_METAL_X: '1' })
+  assert.deepEqual(env, { PATH: '/bin', GGML_METAL_X: '1', LLAMA_CACHE: '/cache' })
+})
+
+test('output lines keep their order, and an endless line is cut', async () => {
+  const lines = []
+  const stream = new PassThrough()
+  collectLines(stream, { push: (line) => lines.push(line) })
+  // One read: two lines, then the start of one longer than 4096 characters.
+  stream.write('first\r\nsecond\n' + 'x'.repeat(5000))
+  stream.end('\nlast')
+  await new Promise((resolve) => stream.once('end', resolve))
+  assert.deepEqual(lines.map((l) => l.length > 20 ? `x${l.length}` : l), ['first', 'second', 'x4096', 'last'])
+})
+
+// SSE.
+
+test('SSEParser handles split writes, CRLF, comments and [DONE]', () => {
+  const stream = ': ping\r\n\r\n:\n\ndata: {"a":1}\n\ndata: {"b":\ndata: 2}\r\n\r\nevent: error\ndata: {"message":"x"}\n\nerror: {"message":"y"}\n\ndata:[DONE]\n\n'
+  const expected = [
+    { event: 'message', data: '{"a":1}' },
+    { event: 'message', data: '{"b":\n2}' },
+    { event: 'error', data: '{"message":"x"}' },
+    { event: 'error', data: '{"message":"y"}' },
+    { event: 'message', data: '[DONE]' }
+  ]
+  for (const size of [1, 2, 3, 7, 1000]) {
+    const parser = new SSEParser()
+    const events = []
+    for (let i = 0; i < stream.length; i += size) events.push(...parser.push(stream.slice(i, i + size)))
+    events.push(...parser.end())
+    assert.deepEqual(events, expected, `pieces of ${size}`)
+  }
+  // A last event without its blank line still comes out at the end.
+  const parser = new SSEParser()
+  assert.deepEqual(parser.push('data: tail'), [])
+  assert.deepEqual(parser.end(), [{ event: 'message', data: 'tail' }])
+  // Lone \r ends a line too.
+  assert.deepEqual(new SSEParser().push('data: x\r\rdata: y\r\r\n'), [{ event: 'message', data: 'x' }, { event: 'message', data: 'y' }])
+})
+
+// RPC probe.
+
+// A TCP server that runs onsocket for each connection. close() also drops
+// the connections: one that never reads would hold the server open.
+function fakeRpcPort (onsocket) {
+  return new Promise((resolve) => {
+    const sockets = new Set()
+    const server = net.createServer((socket) => {
+      sockets.add(socket)
+      socket.on('close', () => sockets.delete(socket))
+      socket.on('error', () => {})
+      onsocket(socket)
+    })
+    server.listen(0, '127.0.0.1', () => resolve({
+      port: server.address().port,
+      close: () => new Promise((resolve) => {
+        server.close(resolve)
+        for (const socket of sockets) socket.destroy()
+      })
+    }))
+  })
+}
+
+test('probeRpc reads the version and tells other programs apart', async (t) => {
+  const reply = Buffer.alloc(36)
+  reply.writeBigUInt64LE(28n, 0)
+  reply.set([8, 0, 3], 8)
+  const hellos = []
+  const good = await fakeRpcPort((socket) => {
+    let got = Buffer.alloc(0)
+    socket.on('data', (d) => {
+      got = Buffer.concat([got, d])
+      if (got.length < 33) return
+      hellos.push(got)
+      // Answer in two pieces.
+      socket.write(reply.subarray(0, 5))
+      setTimeout(() => socket.write(reply.subarray(5)), 10)
+    })
+  })
+  const http = await fakeRpcPort((socket) => socket.end('HTTP/1.1 400 Bad Request\r\n\r\n'))
+  const silent = await fakeRpcPort(() => {})
+  const hangup = await fakeRpcPort((socket) => socket.destroy())
+  const closed = await freePort()
+  t.after(() => Promise.all([good.close(), http.close(), silent.close(), hangup.close()]))
+
+  assert.deepEqual(await probeRpc(good.port), { major: 8, minor: 0, patch: 3 })
+  assert.deepEqual(await probeRpc(`127.0.0.1:${good.port}`), { major: 8, minor: 0, patch: 3 })
+  // HELLO: command 14, a u64 size of 24, then 24 zero bytes.
+  assert.equal(hellos.length, 2)
+  assert.deepEqual(hellos[0], Buffer.concat([Buffer.from([14, 24, 0, 0, 0, 0, 0, 0, 0]), Buffer.alloc(24)]))
+  await assert.rejects(probeRpc(http.port), { code: 'ERR_RPC_PROTOCOL' })
+  await assert.rejects(probeRpc(silent.port, { timeout: 200 }), { code: 'ERR_RPC_TIMEOUT' })
+  await assert.rejects(probeRpc(hangup.port), { code: 'ERR_RPC_UNREACHABLE' })
+  await assert.rejects(probeRpc(closed), { code: 'ERR_RPC_UNREACHABLE' })
+  await assert.rejects(probeRpc('10.1.2.3:50052'), { code: 'ERR_BAD_LAYOUT' })
+  await assert.rejects(probeRpc(0), { code: 'ERR_BAD_LAYOUT' })
+})
+
+// Left-behind processes.
+
+function sleeper () {
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+  return child
+}
+
+async function deadPid () {
+  const child = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' })
+  await new Promise((resolve) => child.once('exit', resolve))
+  return child.pid
+}
+
+test('sweepStale stops only our programs, and only for owners that are gone', async (t) => {
+  const { dir, cleanup } = await tempDir('sweep')
+  const ours = sleeper()
+  const other = sleeper()
+  const kept = sleeper()
+  t.after(async () => {
+    for (const c of [ours, other, kept]) try { c.kill('SIGKILL') } catch {}
+    await cleanup()
+  })
+  const owner = await deadPid()
+  const bin = path.join(dir, 'llama-server')
+  await fs.writeFile(path.join(dir, `${owner}-abcd1234.json`), JSON.stringify({ owner, children: [{ pid: ours.pid, bin }, { pid: other.pid, bin }] }))
+  await fs.writeFile(path.join(dir, `${owner}-abcd1234-1.key`), 'secret\n')
+  // A live owner (this process) keeps its files and children.
+  await fs.writeFile(path.join(dir, `${process.pid}-feed0001.json`), JSON.stringify({ owner: process.pid, children: [{ pid: kept.pid, bin }] }))
+  await fs.writeFile(path.join(dir, 'unrelated.json'), '{}')
+
+  const commandOf = async (pid) => (pid === ours.pid ? bin : '/usr/bin/something-else')
+  const killed = await sweepStale(dir, [bin], { commandOf })
+  assert.deepEqual(killed, [ours.pid])
+  await until(() => !alive(ours.pid))
+  assert.ok(alive(other.pid), 'a reused pid running something else is left alone')
+  assert.ok(alive(kept.pid))
+  assert.deepEqual((await fs.readdir(dir)).sort(), [`${process.pid}-feed0001.json`, 'unrelated.json'])
+  assert.deepEqual(await sweepStale(path.join(dir, 'missing'), [bin]), [])
+})
+
+test('commandPath names the program a process runs', { skip: process.platform === 'win32' ? 'uses PowerShell there' : false }, async (t) => {
+  const child = sleeper()
+  t.after(() => child.kill('SIGKILL'))
+  await until(() => child.pid)
+  const command = await until(() => commandPath(child.pid))
+  assert.equal(await fs.realpath(command), await fs.realpath(process.execPath))
+  assert.equal(await commandPath(await deadPid()), null)
+})
+
+// The engine with the fake llama.cpp.
+
+async function setup (t, { models = null, storeDir, Engine = LlamaEngine, ...opts } = {}) {
+  const { dir, cleanup } = await tempDir('engine')
+  const binDir = await fakeLlama(path.join(dir, 'bin'))
+  const cacheDir = path.join(dir, 'cache')
+  const list = models || [{ id: modelId('a'), path: await scenario(dir, 'a', {}) }]
+  const engine = new Engine({ binDir, cacheDir, store: fakeStore(list, { dir: storeDir }), contextLength: 4096, parallel: 2, ...opts })
+  const events = []
+  engine.on('instance', (e) => events.push(e))
+  t.after(async () => {
+    await engine.close()
+    await cleanup()
+  })
+  return { engine, dir, binDir, cacheDir, events }
+}
+
+// Set an environment variable while fn runs: the engine copies the
+// environment for its children when it is made.
+async function withEnv (name, value, fn) {
+  const before = process.env[name]
+  process.env[name] = value
+  try {
+    return await fn()
+  } finally {
+    if (before === undefined) delete process.env[name]
+    else process.env[name] = before
+  }
+}
+
+test('ready, info, capabilities, models', { skip: fakeSkip }, async (t) => {
+  const { engine } = await setup(t)
+  assert.equal(engine.info(), null)
+  await engine.ready()
+  assert.deepEqual(engine.info(), { name: 'llama.cpp', build: LLAMA_BUILD, rpc: LLAMA_RPC })
+  const caps = await engine.capabilities()
+  assert.equal(caps.platform, `${process.platform}-${process.arch}`)
+  assert.deepEqual(caps.devices[0], { kind: 'gpu', api: 'metal', name: 'Apple M5', memory: 25559 * MiB, free: 25558 * MiB })
+  assert.equal(caps.devices.at(-1).kind, 'cpu')
+  assert.equal(caps.compute, estimateCompute(caps.devices))
+  const unified = process.platform === 'darwin' && process.arch === 'arm64'
+  assert.equal(caps.memory.unified, unified)
+  assert.equal(caps.memory.usable, usableMemory({ unified, gpu: caps.devices[0], free: caps.memory.free }))
+  assert.deepEqual(caps.load, { utilization: caps.load.utilization, active: 0, queued: 0 })
+  assert.equal(engine.models().length, 1)
+  assert.equal(engine.models()[0].id, modelId('a'))
+  assert.equal(engine.modelPlan(modelId('a')).blockCount, 24)
+  assert.equal(engine.modelPlan(modelId('f')), null)
+  // The device list is kept; refresh asks again.
+  assert.equal(await listDevices(engine.bins.server), await listDevices(engine.bins.server))
+  const again = await engine.capabilities({ refresh: true })
+  assert.deepEqual(again.devices[0], caps.devices[0])
+})
+
+test('models() passes on what the mesh advertises and nothing else', async (t) => {
+  const store = fakeStore([
+    { id: modelId('a'), name: 'Qwen3.5-0.8B-Q4_0', alias: 'qwen3.5-0.8b:q4_0', path: '/models/a.gguf', bytes: 563036064, active: 461373440 },
+    { id: modelId('b'), path: '/models/b.gguf' }
+  ])
+  const engine = new LlamaEngine({ cacheDir: '/nonexistent/never-made', store })
+  assert.deepEqual(engine.models(), [
+    { id: modelId('a'), name: 'Qwen3.5-0.8B-Q4_0', alias: 'qwen3.5-0.8b:q4_0', bytes: 563036064, layers: 24, arch: 'fake', quant: 'Q4_0', ctx: 4096, kv: 1024, active: 461373440, params: 1000 },
+    { id: modelId('b'), name: 'Fake bbbb', alias: '', bytes: 1000, layers: 24, arch: 'fake', quant: 'Q4_0', ctx: 4096, kv: 1024, params: 1000 }
+  ])
+  // The store's parameter count goes out as params, and only as a count a
+  // model could have; a mixture of experts says how many bytes its experts are.
+  const counted = (m) => new LlamaEngine({ cacheDir: '/x', store: { list: () => [{ id: modelId('c'), ...m }] } }).models()[0]
+  for (const parameters of [0, -1, 1.5, 2 ** 51, '1000', null]) assert.equal(Object.hasOwn(counted({ parameters }), 'params'), false, String(parameters))
+  assert.equal(counted({ parameters: 30_532_122_624 }).params, 30_532_122_624)
+  assert.equal(counted({ parameters: 5, expertBytes: 900 }).expertBytes, 900)
+  assert.ok(!JSON.stringify(engine.models()).includes('/models/'), 'no file paths')
+  assert.deepEqual(new LlamaEngine({ cacheDir: '/x' }).models(), [])
+  assert.deepEqual(new LlamaEngine({ cacheDir: '/x', store: { list: () => [null, { name: 'no id' }] } }).models(), [])
+  assert.throws(() => new LlamaEngine({}), TypeError)
+})
+
+test('a chat streams deltas and returns the totals', { skip: fakeSkip }, async (t) => {
+  const before = process.env.LLAMA_ARG_HOST
+  process.env.LLAMA_ARG_HOST = '0.0.0.0'
+  t.after(() => { if (before === undefined) delete process.env.LLAMA_ARG_HOST; else process.env.LLAMA_ARG_HOST = before })
+  const { engine, cacheDir, events } = await setup(t)
+
+  const { deltas, final } = await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  assert.deepEqual(deltas, [{ content: 'Hel' }, { content: 'lo' }, { content: '!' }])
+  assert.equal(final.done, true)
+  assert.equal(final.finish_reason, 'stop')
+  assert.deepEqual(final.usage, { completion_tokens: 3, prompt_tokens: 11, total_tokens: 14, prompt_tokens_details: { cached_tokens: 0 } })
+  assert.equal(final.timings.predicted_n, 3)
+
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  const argv = spawned.argv
+  const arg = (name) => argv[argv.indexOf(name) + 1]
+  assert.equal(arg('--host'), '127.0.0.1')
+  assert.equal(arg('-c'), '4096')
+  assert.equal(arg('-np'), '2')
+  assert.equal(arg('--alias'), 'Fake-aaaa')
+  assert.ok(arg('--api-key-file').startsWith(path.join(cacheDir, 'run') + path.sep))
+  assert.equal(spawned.keyMode, 0o600)
+  assert.equal(spawned.cache, cacheDir)
+  assert.deepEqual(spawned.llamaVars, ['LLAMA_CACHE'])
+
+  const [request] = await readRecords(cacheDir, 'fake-requests.jsonl')
+  assert.equal(request.url, '/v1/chat/completions')
+  assert.deepEqual(request.body, { messages: [{ role: 'user', content: 'hello' }], max_tokens: 5, stream: true, stream_options: { include_usage: true } })
+
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'ready'])
+  const [running] = engine.running()
+  assert.equal(running.state, 'ready')
+  assert.equal(running.active, 0)
+
+  // The key file goes when the instance stops.
+  await engine.release(modelId('a'), 'local')
+  await assert.rejects(fs.access(arg('--api-key-file')))
+  assert.equal(alive(running.pid), false)
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'ready', 'stopped'])
+  assert.ok(engine.logs(modelId('a')).some((line) => line.includes('listening on')))
+  // Releasing what is not running is fine.
+  await engine.release(modelId('a'), 'nothing')
+})
+
+test('the API key keeps other programs out', { skip: fakeSkip }, async (t) => {
+  const { engine } = await setup(t)
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const [{ port }] = engine.running()
+  const status = (headers) => new Promise((resolve, reject) => {
+    const req = net.connect({ host: '127.0.0.1', port }, () => {
+      req.end(`POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n${headers}\r\n{}`)
+    })
+    let text = ''
+    req.on('data', (d) => { text += d })
+    req.on('end', () => resolve(Number(text.split(' ')[1])))
+    req.on('error', reject)
+  })
+  assert.equal(await status(''), 401)
+  assert.equal(await status('Authorization: Bearer nope\r\n'), 401)
+})
+
+test('completions, reasoning, tool calls and finish reasons', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const completion = await collect(engine.run(modelId('a'), { kind: 'completion', body: { prompt: 'Once upon' } }))
+  assert.deepEqual(completion.deltas, [{ content: 'Hel' }, { content: 'lo' }, { content: '!' }])
+  assert.equal(completion.final.usage.completion_tokens, 3)
+  assert.equal((await readRecords(cacheDir, 'fake-requests.jsonl'))[0].url, '/v1/completions')
+
+  const think = await collect(engine.run(modelId('a'), chat('think first')))
+  assert.deepEqual(think.deltas, [{ reasoning_content: 'Let me ' }, { reasoning_content: 'think.' }, { content: 'Done' }])
+
+  const tools = await collect(engine.run(modelId('a'), chat('use tools')))
+  assert.equal(tools.deltas.length, 1)
+  assert.equal(tools.deltas[0].tool_calls[0].function.name, 'get_time')
+  assert.equal(tools.final.finish_reason, 'tool_calls')
+
+  const length = await collect(engine.run(modelId('a'), chat('length please')))
+  assert.equal(length.final.finish_reason, 'length')
+
+  const messy = await collect(engine.run(modelId('a'), chat('messy framing')))
+  assert.deepEqual(messy.deltas, [{ content: 'Hel' }, { content: 'lo' }, { content: '!' }])
+  assert.equal(messy.final.usage.total_tokens, 14)
+  // All of it ran on one instance.
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+})
+
+test('errors: context size, server errors, errors mid-stream', { skip: fakeSkip }, async (t) => {
+  const { engine } = await setup(t)
+  await assert.rejects(collect(engine.run(modelId('a'), chat('too-long'))), (err) => {
+    assert.equal(err.code, 'ERR_CONTEXT')
+    assert.equal(err.message, 'request (9010 tokens) exceeds the available context size (8192 tokens), try increasing it')
+    assert.equal(err.status, 400)
+    assert.equal(err.promptTokens, 9010)
+    assert.equal(err.contextLength, 8192)
+    return true
+  })
+  await assert.rejects(collect(engine.run(modelId('a'), chat('server-error'))), { code: 'ERR_ENGINE', message: 'No user query found in messages.', status: 500 })
+
+  const seen = []
+  await assert.rejects(async () => {
+    for await (const event of engine.run(modelId('a'), chat('mid-error'))) seen.push(event.delta)
+  }, { code: 'ERR_ENGINE', message: 'boom mid-stream' })
+  assert.deepEqual(seen, [{ content: 'Hel' }], 'the role-only first chunk is not passed on')
+  await assert.rejects(collect(engine.run(modelId('a'), chat('event-error'))), { code: 'ERR_ENGINE', message: 'boom as an error line' })
+
+  // A stream that just stops, with llama-server still up, is not a crash.
+  await assert.rejects(collect(engine.run(modelId('a'), chat('eof'))), { code: 'ERR_ENGINE' })
+  assert.equal(engine.running()[0].state, 'ready')
+  const ok = await collect(engine.run(modelId('a'), chat('hello')))
+  assert.equal(ok.final.finish_reason, 'stop')
+})
+
+test('abort and early return stop llama-server generating', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const controller = new AbortController()
+  const run = engine.run(modelId('a'), chat('slow'), { signal: controller.signal })
+  assert.deepEqual((await run.next()).value, { delta: { content: 't0 ' } })
+  const caps = await engine.capabilities()
+  assert.equal(caps.load.active, 1)
+  controller.abort()
+  await assert.rejects(run.next(), { code: 'ERR_ABORTED' })
+  await until(async () => (await readRecords(cacheDir, 'fake-events.jsonl')).length === 1)
+
+  // A reason with a code is passed through.
+  const timeout = new AbortController()
+  const timed = engine.run(modelId('a'), chat('slow'), { signal: timeout.signal })
+  await timed.next()
+  timeout.abort(Object.assign(new Error('No token in time'), { code: 'ERR_TIMEOUT' }))
+  await assert.rejects(timed.next(), { code: 'ERR_TIMEOUT' })
+
+  // Stopping to read ends the request too.
+  const early = engine.run(modelId('a'), chat('slow'))
+  assert.deepEqual((await early.next()).value, { delta: { content: 't0 ' } })
+  assert.deepEqual(await early.return(), { done: true, value: undefined })
+  await until(async () => (await readRecords(cacheDir, 'fake-events.jsonl')).length === 3)
+  assert.equal((await engine.capabilities()).load.active, 0)
+
+  // Aborted before it starts.
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { signal: AbortSignal.abort() })), { code: 'ERR_ABORTED' })
+  assert.equal(engine.running()[0].state, 'ready')
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+})
+
+test('a crash mid-stream is reported and the next run starts again', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, events } = await setup(t)
+  const seen = []
+  await assert.rejects(async () => {
+    for await (const event of engine.run(modelId('a'), chat('crash now'))) seen.push(event.delta)
+  }, (err) => {
+    assert.equal(err.code, 'ERR_ENGINE_CRASHED')
+    return true
+  })
+  assert.deepEqual(seen, [{ content: 'Hel' }])
+  const crashed = events.find((e) => e.state === 'crashed')
+  assert.match(crashed.error, /exit code 134/)
+  assert.deepEqual(engine.running(), [])
+  assert.ok(engine.logs(modelId('a')).length > 0, 'the log of a crashed instance stays readable')
+
+  const ok = await collect(engine.run(modelId('a'), chat('hello')))
+  assert.equal(ok.final.finish_reason, 'stop')
+  const spawns = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawns.length, 2)
+  assert.notEqual(spawns[0].pid, spawns[1].pid)
+})
+
+test('a start that fails is reported at once', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-fail')
+  const models = [{ id: modelId('b'), path: await scenario(dir, 'b model', { failStart: 'tensor data is not within the file bounds' }) }]
+  const { engine, events } = await setup(t, { models })
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const started = Date.now()
+  await assert.rejects(collect(engine.run(modelId('b'), chat('hello'))), (err) => {
+    assert.equal(err.code, 'ERR_ENGINE_START')
+    assert.match(err.message, /failed to load model, 'b model\.gguf'/)
+    // The error can go to another device: no folder of this one in it.
+    assert.ok(!err.message.includes(dir), err.message)
+    assert.ok(!err.message.includes(path.sep + 'b model'), err.message)
+    return true
+  })
+  // The full lines stay readable here.
+  assert.ok(engine.logs(modelId('b')).some((line) => line.includes(dir)))
+  assert.ok(Date.now() - started < 5000)
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'crashed'])
+  assert.deepEqual(engine.running(), [])
+  await assert.rejects(collect(engine.run(modelId('f'), chat('hello'))), { code: 'ERR_NO_MODEL' })
+  // Nothing is left in the run folder: no key, no pidfile.
+  assert.deepEqual(await fs.readdir(path.join(engine.cacheDir, 'run')), [])
+})
+
+test('a port taken before llama-server binds it gets another', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-port')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [{ id: modelId('c'), path: await scenario(dir, 'c', { bindFailOnce: path.join(dir, 'taken') }) }]
+  const { engine, cacheDir, events } = await setup(t, { models })
+  const ok = await collect(engine.run(modelId('c'), chat('hello')))
+  assert.equal(ok.final.finish_reason, 'stop')
+  const spawns = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawns.length, 2)
+  const port = (s) => s.argv[s.argv.indexOf('--port') + 1]
+  assert.notEqual(port(spawns[0]), port(spawns[1]))
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'ready'])
+})
+
+test('at most maxLoaded models stay loaded, least recently used goes first', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-lru')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = ['a', 'b', 'c'].map((c) => ({ id: modelId(c), name: 'Model ' + c }))
+  for (const m of models) m.path = await scenario(dir, m.id.slice(0, 1), {})
+  const { engine, events } = await setup(t, { models, maxLoaded: 2 })
+
+  await collect(engine.run(modelId('a'), chat('hello')))
+  await collect(engine.run(modelId('b'), chat('hello')))
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const pidB = engine.running().find((r) => r.model === modelId('b')).pid
+  await collect(engine.run(modelId('c'), chat('hello')))
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('a'), modelId('c')])
+  assert.equal(alive(pidB), false, 'b was stopped before c loaded')
+  assert.deepEqual(events.filter((e) => e.state === 'stopped').map((e) => e.model), [modelId('b')])
+
+  // A model that is answering is not stopped for another one.
+  const slow = engine.run(modelId('a'), chat('slow'))
+  await slow.next()
+  const slow2 = engine.run(modelId('c'), chat('slow'))
+  await slow2.next()
+  await assert.rejects(collect(engine.run(modelId('b'), chat('hello'))), { code: 'ERR_BUSY' })
+  await slow.return()
+  await slow2.return()
+  await collect(engine.run(modelId('b'), chat('hello')))
+  assert.equal(engine.running().length, 2)
+})
+
+test('runs that arrive together share one start', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const results = await Promise.all([1, 2, 3].map(() => collect(engine.run(modelId('a'), chat('hello')))))
+  for (const r of results) assert.equal(r.final.finish_reason, 'stop')
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+})
+
+test('release with now kills llama-server at once, and cuts a SIGTERM wait short', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-now')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [{ id: modelId('e'), path: await scenario(dir, 'e', { ignoreTerm: true }) }]
+  const { engine } = await setup(t, { models })
+  await collect(engine.run(modelId('e'), chat('hello')))
+  const [{ pid }] = engine.running()
+  let started = Date.now()
+  await engine.release(modelId('e'), 'local', { now: true })
+  assert.ok(Date.now() - started < 1000, `stopped after ${Date.now() - started} ms`)
+  assert.equal(alive(pid), false)
+
+  // A stop that waits on SIGTERM ends as soon as it is asked again with now.
+  await collect(engine.run(modelId('e'), chat('hello')))
+  const [{ pid: again }] = engine.running()
+  started = Date.now()
+  const graceful = engine.release(modelId('e'), 'local')
+  await engine.release(modelId('e'), 'local', { now: true })
+  await graceful
+  assert.ok(Date.now() - started < 1000, `stopped after ${Date.now() - started} ms`)
+  assert.equal(alive(again), false)
+})
+
+test('close stops every process, with SIGKILL for one that ignores SIGTERM', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-close')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [{ id: modelId('d'), path: await scenario(dir, 'd', { ignoreTerm: true }) }]
+  const { engine } = await setup(t, { models })
+  await collect(engine.run(modelId('d'), chat('hello')))
+  const stage = await engine.startStage()
+  const [{ pid }] = engine.running()
+  const pidfile = (await fs.readdir(path.join(engine.cacheDir, 'run'))).find((n) => n.endsWith('.json'))
+  const recorded = JSON.parse(await fs.readFile(path.join(engine.cacheDir, 'run', pidfile), 'utf8'))
+  assert.equal(recorded.owner, process.pid)
+  assert.equal(recorded.children.length, 2)
+  const started = Date.now()
+  await engine.close()
+  assert.ok(Date.now() - started >= 1900, 'waited for SIGTERM first')
+  assert.equal(alive(pid), false)
+  await assert.rejects(probeRpc(stage.port, { timeout: 500 }))
+  assert.deepEqual(await fs.readdir(path.join(engine.cacheDir, 'run')), [])
+  await assert.rejects(collect(engine.run(modelId('d'), chat('hello'))), { code: 'ERR_CLOSED' })
+  await assert.rejects(engine.startStage(), { code: 'ERR_CLOSED' })
+  await assert.rejects(engine.ready(), { code: 'ERR_CLOSED' })
+})
+
+test('startStage lends memory through one RPC server at a time', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const stages = []
+  engine.on('stage', (e) => stages.push(e.state))
+  const stage = await engine.startStage({ budget: 1024 })
+  const [spawned] = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(spawned.argv, ['-H', '127.0.0.1', '-p', String(stage.port), '-c', '-d', 'MTL0'])
+  assert.equal(spawned.cache, cacheDir)
+  assert.deepEqual(await engine.probeRpc(stage.port), { major: 8, minor: 0, patch: 1 })
+  assert.deepEqual(await engine.probeRpc(`127.0.0.1:${stage.port}`), { major: 8, minor: 0, patch: 1 })
+  await assert.rejects(engine.startStage(), { code: 'ERR_BUSY' })
+  assert.ok(stage.logs().some((line) => line.includes('Starting RPC server')))
+  await stage.stop()
+  await assert.rejects(probeRpc(stage.port, { timeout: 500 }))
+  const next = await engine.startStage()
+  assert.notEqual(next.port, undefined)
+  await next.stop()
+  // Stopping twice is fine.
+  await next.stop()
+  assert.deepEqual(stages, ['ready', 'stopped', 'ready', 'stopped'])
+})
+
+test('a stage that crashes frees the slot', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const stages = []
+  engine.on('stage', (e) => stages.push(e))
+  await engine.startStage()
+  const [{ pid }] = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  process.kill(pid, 'SIGKILL')
+  await until(() => stages.some((e) => e.state === 'crashed'))
+  assert.match(stages.find((e) => e.state === 'crashed').error, /SIGKILL/)
+  const again = await engine.startStage()
+  await again.stop()
+})
+
+test('a stage speaking another RPC version is refused', { skip: fakeSkip }, async (t) => {
+  const { engine } = await withEnv('FAKE_RPC_VERSION', '9.0.0', () => setup(t))
+  await assert.rejects(engine.startStage(), { code: 'ERR_ENGINE_MISMATCH' })
+  assert.equal(engine.stage, null)
+})
+
+test('a stage without a GPU names the CPU, so it is one device', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', 'Available devices:\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n', () => setup(t))
+  const stage = await engine.startStage({ budget: 1024 })
+  const [spawned] = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(spawned.argv, ['-H', '127.0.0.1', '-p', String(stage.port), '-c', '-d', 'CPU'])
+  await stage.stop()
+})
+
+test('close() while a stage server is starting leaves none behind', { skip: fakeSkip }, async (t) => {
+  const { engine } = await setup(t)
+  await engine.ready()
+  // close() lands while the stage's port is being picked.
+  const devices = engine._devices.bind(engine)
+  let closing = null
+  engine._devices = () => devices().then((list) => {
+    process.nextTick(() => { closing = engine.close() })
+    return list
+  })
+  const spawn = engine._spawn.bind(engine)
+  let late = 0
+  engine._spawn = (...args) => {
+    if (engine.closed) late++
+    return spawn(...args)
+  }
+  await assert.rejects(engine.startStage(), { code: 'ERR_CLOSED' })
+  assert.ok(closing, 'close() came during the start')
+  await closing
+  assert.equal(late, 0, 'no ggml-rpc-server started after close()')
+  assert.equal(engine.children.size, 0)
+})
+
+// Two engines that each lend one stage, for a head to use.
+async function twoStages (t) {
+  const s1 = await setup(t, { models: [] })
+  const s2 = await setup(t, { models: [] })
+  const a = await s1.engine.startStage()
+  const b = await s2.engine.startStage()
+  return { s1, s2, a, b, rpc: [`127.0.0.1:${a.port}`, `127.0.0.1:${b.port}`] }
+}
+
+test('a pipeline head checks its stages, then runs with the layout', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, events } = await setup(t)
+  const { a, b, rpc } = await twoStages(t)
+  const layout = { key: 'session-1', rpc, split: [8, 8, 8], head: 2 }
+
+  const { deltas, final } = await collect(engine.run(modelId('a'), chat('hello'), { layout }))
+  assert.deepEqual(deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.equal(final.finish_reason, 'stop')
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  const tail = spawned.argv.slice(spawned.argv.indexOf('--jinja') + 1)
+  assert.deepEqual(tail, ['--rpc', layout.rpc.join(','), '--device', 'RPC0,RPC1,MTL0', '-ts', '8,8,9', '-ngl', 'all', '--fit', 'off', '--cache-ram', '0', '--ctx-checkpoints', '0', '--no-cache-idle-slots'])
+  // Each stage was asked for its version, then llama-server connected.
+  for (const stage of [a, b]) assert.ok(stage.logs().filter((l) => l === 'Accepted client connection').length >= 2)
+
+  // The same session reuses the instance; a local run is another instance.
+  await collect(engine.run(modelId('a'), chat('hello'), { layout }))
+  await collect(engine.run(modelId('a'), chat('hello')))
+  assert.deepEqual(engine.running().map((r) => r.key).sort(), ['local', 'session-1'])
+
+  // Same key, other stages: a new pipeline. The old head lets go of the
+  // stages first, or they would not answer the new one.
+  const moved = { ...layout, rpc: [layout.rpc[1], layout.rpc[0]] }
+  await collect(engine.run(modelId('a'), chat('hello'), { layout: moved }))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 3)
+
+  await engine.release(modelId('a'), 'session-1')
+  assert.deepEqual(engine.running().map((r) => r.key), ['local'])
+  assert.ok(events.some((e) => e.key === 'session-1' && e.state === 'stopped'))
+})
+
+test('a stage that goes away fails the next pipeline run cleanly, and new stages work', { skip: fakeSkip }, async (t) => {
+  const { engine, events } = await setup(t)
+  const { s1, b, rpc } = await twoStages(t)
+  const layout = { key: 'session-4', rpc, split: [8, 8, 8], head: 2 }
+  await collect(engine.run(modelId('a'), chat('hello'), { layout }))
+
+  const [{ pid }] = await readRecords(s1.cacheDir, 'fake-rpc.jsonl')
+  process.kill(pid, 'SIGKILL')
+  await until(() => s1.engine.stage === null)
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout })), (err) => {
+    assert.equal(err.code, 'ERR_ENGINE_CRASHED')
+    assert.match(err.message, /send failed/)
+    return true
+  })
+  assert.ok(events.some((e) => e.key === 'session-4' && e.state === 'crashed'))
+  assert.deepEqual(engine.running(), [])
+  // The same stages again: the dead one is found before llama-server starts.
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout })), { code: 'ERR_STAGE_UNREACHABLE' })
+
+  const a2 = await s1.engine.startStage()
+  const fresh = { ...layout, rpc: [`127.0.0.1:${a2.port}`, `127.0.0.1:${b.port}`] }
+  const { deltas, final } = await collect(engine.run(modelId('a'), chat('hello'), { layout: fresh }))
+  assert.equal(deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.equal(final.finish_reason, 'stop')
+})
+
+test('a stage serving another head is reported, not waited on forever', { skip: fakeSkip }, async (t) => {
+  const first = await setup(t)
+  const second = await setup(t, { probeTimeout: 300 })
+  const { rpc } = await twoStages(t)
+  const layout = { key: 'session-5', rpc, split: [8, 8, 8], head: 2 }
+  await collect(first.engine.run(modelId('a'), chat('hello'), { layout }))
+
+  const started = Date.now()
+  await assert.rejects(collect(second.engine.run(modelId('a'), chat('hello'), { layout })), (err) => {
+    assert.equal(err.code, 'ERR_STAGE_UNREACHABLE')
+    assert.match(err.message, /did not answer/)
+    return true
+  })
+  assert.ok(Date.now() - started < 3000)
+  assert.deepEqual(await readRecords(second.cacheDir, 'fake-server.jsonl'), [])
+
+  // Once the first head lets go, the stages serve the second.
+  await first.engine.release(modelId('a'), 'session-5')
+  const { final } = await collect(second.engine.run(modelId('a'), chat('hello'), { layout }))
+  assert.equal(final.finish_reason, 'stop')
+})
+
+test('a release while the head waits on its stages ends the run at once', { skip: fakeSkip }, async (t) => {
+  const holder = await setup(t)
+  const { engine, cacheDir, events } = await setup(t, { probeTimeout: 5000 })
+  const { rpc } = await twoStages(t)
+  const layout = { key: 'session-8', rpc, split: [8, 8, 8], head: 2 }
+  // Another head holds the stages, so this one's HELLO waits in line.
+  await collect(holder.engine.run(modelId('a'), chat('hello'), { layout: { ...layout, key: 'other' } }))
+  await engine.ready()
+  const run = collect(engine.run(modelId('a'), chat('hello'), { layout }))
+  // The instance is there and its probes are out.
+  await until(() => engine.running().length === 1)
+  await sleep(200)
+  const started = Date.now()
+  await engine.release(modelId('a'), layout.key)
+  // Stopped, not a stage that failed to answer.
+  await assert.rejects(run, { code: 'ERR_CLOSED' })
+  assert.ok(Date.now() - started < 1000, 'the run did not wait for the probe to time out')
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'stopped'])
+  assert.deepEqual(await readRecords(cacheDir, 'fake-server.jsonl'), [])
+})
+
+test('a run for a model that is not here leaves the loaded one alone', { skip: fakeSkip }, async (t) => {
+  const { engine, events } = await setup(t, { maxLoaded: 1 })
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const [{ pid }] = engine.running()
+  await assert.rejects(collect(engine.run(modelId('f'), chat('hello'))), { code: 'ERR_NO_MODEL' })
+  await assert.rejects(collect(engine.run(modelId('f'), chat('hello'), { layout: { key: 'session-9', rpc: ['127.0.0.1:2001'], split: [12, 12], head: 1 } })), { code: 'ERR_NO_MODEL' })
+  assert.ok(alive(pid), 'the loaded model was not stopped for it')
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('a')])
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'ready'])
+})
+
+test('a pipeline stage that does not answer fails before llama-server starts', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, events } = await setup(t)
+  const s1 = await setup(t, { models: [] })
+  const a = await s1.engine.startStage()
+  const gone = await freePort()
+  const layout = { key: 'session-2', rpc: [`127.0.0.1:${a.port}`, `127.0.0.1:${gone}`], split: [8, 8, 8], head: 2 }
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout })), (err) => {
+    assert.equal(err.code, 'ERR_STAGE_UNREACHABLE')
+    assert.match(err.message, /stage 2/)
+    return true
+  })
+  assert.deepEqual(await readRecords(cacheDir, 'fake-server.jsonl'), [])
+  assert.deepEqual(events.map((e) => e.state), ['starting', 'crashed'])
+  // A layout that does not cover the model is refused the same way.
+  const short = { key: 'session-3', rpc: [`127.0.0.1:${a.port}`], split: [8, 8], head: 1 }
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout: short })), { code: 'ERR_BAD_LAYOUT' })
+  // One that is malformed never becomes an instance.
+  const seen = events.length
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout: { ...short, key: '' } })), { code: 'ERR_BAD_LAYOUT' })
+  // 'local' is the key of the instance that runs here alone.
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout: { ...short, key: 'local', split: [12, 12] } })), { code: 'ERR_BAD_LAYOUT' })
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout: { ...short, rpc: ['10.0.0.1:2001'], split: [12, 12] } })), { code: 'ERR_BAD_LAYOUT' })
+  assert.equal(events.length, seen)
+})
+
+test('a stage on another RPC version is refused before llama-server starts', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  // A stage of another build: its engine checks its own server too, so this
+  // one is started by hand.
+  const { dir, cleanup } = await tempDir('engine-old-stage')
+  t.after(cleanup)
+  const binDir = await fakeLlama(path.join(dir, 'bin'))
+  const port = await freePort()
+  const child = spawn(path.join(binDir, 'ggml-rpc-server'), ['-H', '127.0.0.1', '-p', String(port)], { stdio: 'ignore', env: { ...process.env, LLAMA_CACHE: dir, FAKE_RPC_VERSION: '8.1.0' } })
+  t.after(() => { try { child.kill('SIGKILL') } catch {} })
+  await until(() => probeRpc(port, { timeout: 500 }).catch(() => null))
+  const layout = { key: 'session-6', rpc: [`127.0.0.1:${port}`], split: [12, 12], head: 1 }
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout })), (err) => {
+    assert.equal(err.code, 'ERR_ENGINE_MISMATCH')
+    assert.match(err.message, /8\.1\.0/)
+    return true
+  })
+  assert.deepEqual(await readRecords(cacheDir, 'fake-server.jsonl'), [])
+})
+
+test('a head without a GPU goes first, with the first blocks on its CPU', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', 'Available devices:\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n', () => setup(t))
+  const { rpc } = await twoStages(t)
+  const caps = await engine.capabilities()
+  assert.deepEqual(caps.devices.map((d) => d.kind), ['cpu'])
+
+  // Last in the pipeline needs a GPU to keep the output layer on.
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { layout: { key: 'gpu-last', rpc, split: [8, 8, 8], head: 2 } })), { code: 'ERR_BAD_LAYOUT' })
+  const { final } = await collect(engine.run(modelId('a'), chat('hello'), { layout: { key: 'cpu-first', rpc, split: [6, 10, 8], head: 0 } }))
+  assert.equal(final.finish_reason, 'stop')
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  const tail = spawned.argv.slice(spawned.argv.indexOf('--jinja') + 1)
+  assert.deepEqual(tail, ['--rpc', rpc.join(','), '--device', 'RPC0,RPC1', '-ts', '10,9', '-ngl', '19', '--fit', 'off', '--cache-ram', '0', '--ctx-checkpoints', '0', '--no-cache-idle-slots'])
+})
+
+test('verbosity reaches llama-server as -lv', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t, { verbosity: 4 })
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawned.argv[spawned.argv.indexOf('-lv') + 1], '4')
+})
+
+// A mixture of experts larger than any machine these tests run on: 64
+// blocks of 16 GiB of experts and 16 MiB of the rest, a token reading 1 of
+// 64 experts. Only numbers: the fake llama-server never reads a weight.
+function hugeMoe (blocks = 64) {
+  const experts = 16 * GiB
+  const dense = 16 * MiB
+  return {
+    blockCount: blocks,
+    layerBytes: new Array(blocks).fill(dense + experts),
+    expertLayerBytes: new Array(blocks).fill(experts),
+    activeLayerBytes: new Array(blocks).fill(dense + experts / 64),
+    kvBytesPerToken: new Array(blocks).fill(256),
+    inputBytes: 64 * MiB,
+    outputBytes: 64 * MiB,
+    otherBytes: 0,
+    vocabSize: 1000,
+    totalBytes: blocks * (dense + experts) + 128 * MiB,
+    experts: { count: 64, used: 1 }
+  }
+}
+
+async function moeModels (dir, behaviour = {}) {
+  const plan = hugeMoe()
+  return [
+    { id: modelId('e'), path: await scenario(dir, 'e', { moe: true, ...behaviour }), plan, bytes: plan.totalBytes, blockCount: 64, expertBytes: 64 * 16 * GiB },
+    { id: modelId('d'), path: await scenario(dir, 'd', {}) }
+  ]
+}
+
+const SMALL_GPU = 'Available devices:\n  MTL0: Apple M5 (4096 MiB, 4096 MiB free)\n'
+const after = (args, flag) => args.slice(args.indexOf(flag) + 1)
+
+test('experts that do not fit stay pages of the model file, and the disk speed is learned', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = await moeModels(dir, { timings: { predicted_n: 64, predicted_per_second: 2 } })
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir }))
+  await engine.ready()
+  const caps = await engine.capabilities()
+  assert.ok(caps.storage.free > 0, 'the free space of the disk the models are on')
+  assert.equal(engine.readSpeed, null)
+  // What the scheduler works out for this device: the disk holds what its
+  // GPU memory and RAM cannot.
+  const placed = placeExperts(models[0].plan, { contextLength: 4096, fast: caps.memory.usable, ram: caps.memory.ram, storage: true, gpu: true, cache: !caps.memory.unified })
+  assert.equal(placed.ok, true)
+  assert.ok(placed.bytes.storage > 0)
+  assert.equal(placed.placement.loadMode, 'mmap')
+  assert.equal(placed.placement.repack, false)
+
+  const { final } = await collect(engine.run(modelId('e'), chat('hello')))
+  assert.equal(final.finish_reason, 'stop')
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  const want = serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', blockCount: 64, moe: true, idleSleepSeconds: 0, placement: placed.placement })
+  assert.deepEqual(after(spawned.argv, '--jinja'), after(want, '--jinja'))
+  assert.ok(spawned.argv.includes('--no-repack'))
+
+  // Tokens came at 2 a second while each read 16 GiB from disk: 500 ms a
+  // token, less what the GPU part takes (the M5's 153 GB/s) and RAM's part.
+  const rest = placed.active.fast / (caps.compute * 1e6) + placed.active.ram / (40 * 1e6)
+  const seen = placed.active.storage / ((500 - rest) * 1e6)
+  assert.ok(Math.abs(engine.readSpeed - seen) < 1e-9 * seen, `${engine.readSpeed} against ${seen}`)
+  assert.equal((await engine.capabilities()).storage.read, engine.readSpeed)
+  const first = engine.readSpeed
+  await collect(engine.run(modelId('e'), chat('hello')))
+  assert.ok(Math.abs(engine.readSpeed - first) < 1e-9, 'the same speed again moves nothing')
+  // Twice as fast next time: the speed moves 30% of the way there.
+  await fs.writeFile(models[0].path, JSON.stringify({ moe: true, timings: { predicted_n: 64, predicted_per_second: 4 } }))
+  await engine.release(modelId('e'), 'local')
+  await collect(engine.run(modelId('e'), chat('hello')))
+  const faster = placed.active.storage / ((250 - rest) * 1e6)
+  assert.ok(Math.abs(engine.readSpeed - (0.7 * first + 0.3 * faster)) < 1e-9 * faster, String(engine.readSpeed))
+
+  // A dense model next to it starts as it always did.
+  await collect(engine.run(modelId('d'), chat('hello')))
+  const dense = (await readRecords(cacheDir, 'fake-server.jsonl')).at(-1)
+  assert.deepEqual(after(dense.argv, '--jinja'), ['--fit', 'on'])
+})
+
+test('experts placed here that do not fit after all: llama.cpp fits the model itself, once', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe-oom')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = await moeModels(dir, { oomWhenPlaced: true })
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir }))
+  const { final } = await collect(engine.run(modelId('e'), chat('hello')))
+  assert.equal(final.finish_reason, 'stop')
+  const spawns = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawns.length, 2)
+  assert.deepEqual(after(spawns[0].argv, '--jinja').slice(0, 4), ['-ngl', 'all', '--fit', 'off'])
+  assert.deepEqual(after(spawns[1].argv, '--jinja'), ['--fit', 'on'])
+  // Nothing was read from disk as placed, so there is no speed to learn.
+  assert.equal(engine.readSpeed, null)
+  // A placement the caller gives is not second-guessed: it fails as it is.
+  const err = await collect(engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: 10, loadMode: 'none' } })).then(() => null, (e) => e)
+  assert.equal(err?.code, 'ERR_ENGINE_START')
+  assert.match(err.message, /out of memory|unable to allocate/)
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 3)
+})
+
+test('for another device, a new llama-server keeps its experts within the memory lent; one running is shared', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe-budget')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = await moeModels(dir)
+  const dense = placeExperts(models[0].plan, { contextLength: 4096, fast: 0, storage: true }).missing
+  // A Mac with room for the whole model.
+  class Roomy extends LlamaEngine {
+    async capabilities (opts) {
+      const caps = await super.capabilities(opts)
+      return { ...caps, memory: { ...caps.memory, usable: dense + 64 * 16 * GiB + 2 * GiB, ram: 0, unified: true } }
+    }
+  }
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Roomy }))
+  const spawns = () => readRecords(cacheDir, 'fake-server.jsonl')
+  // Lent room for the experts of half the blocks: the others stay pages of
+  // the file.
+  await collect(engine.run(modelId('e'), chat('hello'), { budget: { memory: dense + 32 * 16 * GiB + GiB, ram: 0 } }))
+  const lent = after((await spawns())[0].argv, '--jinja')
+  assert.deepEqual(lent.slice(0, 4), ['-ngl', 'all', '--fit', 'off'])
+  const moved = Number(lent[lent.indexOf('--n-cpu-moe') + 1])
+  assert.ok(moved >= 32 && moved <= 34, lent.join(' '))
+  assert.ok(lent.includes('--no-repack'))
+  // This device's own request shares it as it runs.
+  await collect(engine.run(modelId('e'), chat('hello')))
+  assert.equal((await spawns()).length, 1)
+  // Started for this device, all of it fits, and llama.cpp fits it as before.
+  await engine.release(modelId('e'), 'local', { now: true })
+  await collect(engine.run(modelId('e'), chat('hello')))
+  assert.deepEqual(after((await spawns())[1].argv, '--jinja'), ['--fit', 'on'])
+})
+
+test('beside a discrete GPU the engine gives llama-server a cache it starts with, or none', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe-cache')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  // Its experts are 256 MiB each and a token uses one: the fake, like
+  // b12063, exits on a cache that cannot hold two.
+  const models = await moeModels(dir, { moeCacheMin: 512 })
+  const dense = placeExperts(models[0].plan, { contextLength: 4096, fast: 0, storage: true }).missing
+  // GPU memory for the dense parts, the experts of `blocks` blocks and
+  // `left` MiB more, and RAM for every other block's experts.
+  const run = async (blocks, left) => {
+    class Discrete extends LlamaEngine {
+      async capabilities (opts) {
+        const caps = await super.capabilities(opts)
+        return { ...caps, memory: { ...caps.memory, usable: dense + blocks * 16 * GiB + left * MiB, ram: 2048 * GiB, unified: false } }
+      }
+    }
+    const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Discrete }))
+    const { final } = await collect(engine.run(modelId('e'), chat('hello')))
+    assert.equal(final.finish_reason, 'stop')
+    const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+    return after(spawned.argv, '--jinja')
+  }
+  // The first block's experts in RAM and 700 MiB left: 444 MiB once a
+  // margin stays free, less than twice the 512 MiB it needs, so no cache.
+  assert.deepEqual(await run(63, 700), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--load-mode', 'none'])
+  // 1500 MiB left: a cache of 1244 MiB, of experts it does not repack.
+  assert.deepEqual(await run(63, 1500), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--moe-cache-mib', '1244', '--load-mode', 'none', '--no-repack'])
+  // The experts of 62 blocks in RAM: a token reads 15.5 GiB of them, which
+  // 1244 MiB cannot hold, so no cache either.
+  assert.deepEqual(await run(2, 1500), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '62', '--load-mode', 'none'])
+})
+
+test('a placement given with a run is used as given; another one starts llama-server again', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-place')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = await moeModels(dir)
+  const { engine, cacheDir } = await setup(t, { models, idleSleepSeconds: 0 })
+  const spawns = () => readRecords(cacheDir, 'fake-server.jsonl')
+  const ram = { cpuMoe: 10, loadMode: 'none' }
+  await collect(engine.run(modelId('e'), chat('hello'), { placement: ram }))
+  // Left out: whatever runs now. The same one again: no restart either.
+  await collect(engine.run(modelId('e'), chat('hello')))
+  await collect(engine.run(modelId('e'), chat('hello'), { placement: { ...ram } }))
+  assert.equal((await spawns()).length, 1)
+  assert.deepEqual(after((await spawns())[0].argv, '--jinja'), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '10', '--load-mode', 'none'])
+
+  await collect(engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: 'all', moeCacheMiB: 1024, loadMode: 'mmap', repack: false } }))
+  assert.equal((await spawns()).length, 2)
+  assert.deepEqual(after((await spawns())[1].argv, '--jinja'), ['-ngl', 'all', '--fit', 'off', '--cpu-moe', '--moe-cache-mib', '1024', '--load-mode', 'mmap', '--no-repack'])
+  // Its experts are 256 MiB each and a token uses one: llama-server would
+  // exit on a cache that cannot hold two.
+  await assert.rejects(collect(engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: 'all', moeCacheMiB: 512, loadMode: 'mmap', repack: false } })), { code: 'ERR_BAD_LAYOUT' })
+  assert.equal((await spawns()).length, 2)
+  // null: no placement at all, so llama.cpp fits it.
+  await collect(engine.run(modelId('e'), chat('hello'), { placement: null }))
+  assert.deepEqual(after((await spawns())[2].argv, '--jinja'), ['--fit', 'on'])
+
+  // A bad one fails before anything starts or stops.
+  await assert.rejects(collect(engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: -1 } })), { code: 'ERR_BAD_LAYOUT' })
+  await assert.rejects(collect(engine.run(modelId('e'), chat('hello'), { placement: { loadMode: 'fast' } })), { code: 'ERR_BAD_LAYOUT' })
+  // A dense model has no experts to cache: llama-server would exit.
+  await assert.rejects(collect(engine.run(modelId('d'), chat('hello'), { placement: { cpuMoe: 2, moeCacheMiB: 64 } })), { code: 'ERR_BAD_LAYOUT' })
+  assert.equal((await spawns()).length, 3)
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('e')])
+
+  // Nor does it start one on a machine with no GPU to keep a cache on.
+  const cpu = await withEnv('FAKE_DEVICES', 'Available devices:\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n', () => setup(t, { models, idleSleepSeconds: 0 }))
+  await assert.rejects(collect(cpu.engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: 'all', moeCacheMiB: 1024, repack: false } })), { code: 'ERR_BAD_LAYOUT' })
+  assert.deepEqual(await readRecords(cpu.cacheDir, 'fake-server.jsonl'), [])
+})
+
+test('a pipeline head keeps the experts of its own blocks in CPU memory, and the stages are not told', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe-head')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  // Slow enough tokens that a run alone would learn the disk's speed.
+  const models = await moeModels(dir, { timings: { predicted_n: 64, predicted_per_second: 2 } })
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models }))
+  const { s1, rpc } = await twoStages(t)
+  const layout = { key: 'moe-1', rpc, split: [4, 4, 56], head: 2 }
+  const { final } = await collect(engine.run(modelId('e'), chat('hello'), { layout }))
+  assert.equal(final.finish_reason, 'stop')
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  // None of its 56 blocks' experts fit in 4 GiB: all of them, by name,
+  // from block 8 on, as pages of the file. No cache: it would be split over
+  // the stages.
+  const blocks = Array.from({ length: 56 }, (_, i) => 8 + i).join('|')
+  assert.deepEqual(after(spawned.argv, '--no-cache-idle-slots'), ['-ot', `^blk\\.(${blocks})\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU`, '--load-mode', 'mmap', '--no-repack'])
+  assert.ok(!spawned.argv.includes('--moe-cache-mib'))
+  const [stage] = await readRecords(s1.cacheDir, 'fake-rpc.jsonl')
+  assert.ok(!stage.argv.some((a) => /moe|load-mode|repack|^-ot$/.test(a)), stage.argv.join(' '))
+  // A pipeline's tokens also wait on the network: no disk speed from them.
+  assert.equal(engine.readSpeed, null)
+  await engine.release(modelId('e'), 'moe-1')
+
+  // With 40 GiB the experts of its last two blocks fit: the first 54 of its
+  // own, blocks 8 to 61, go to CPU memory.
+  const big = await withEnv('FAKE_DEVICES', 'Available devices:\n  MTL0: Apple M5 (40960 MiB, 40960 MiB free)\n', () => setup(t, { models }))
+  await collect(big.engine.run(modelId('e'), chat('hello'), { layout: { ...layout, key: 'moe-2' } }))
+  const [two] = await readRecords(big.cacheDir, 'fake-server.jsonl')
+  const some = Array.from({ length: 54 }, (_, i) => 8 + i).join('|')
+  assert.equal(two.argv[two.argv.indexOf('-ot') + 1], `^blk\\.(${some})\\.ffn_(up|down|gate_up|gate)_(ch|)exps=CPU`)
+})
+
+test('ready() stops processes a crashed run left behind', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('engine-sweep')
+  t.after(cleanup)
+  const binDir = await fakeLlama(path.join(dir, 'bin'))
+  const cacheDir = path.join(dir, 'cache')
+  await fs.mkdir(path.join(cacheDir, 'run'), { recursive: true })
+  // A real left-behind fake rpc-server, recorded by an owner that is gone.
+  const port = await freePort()
+  const child = spawn(path.join(binDir, 'ggml-rpc-server'), ['-H', '127.0.0.1', '-p', String(port)], { stdio: 'ignore', env: { ...process.env, LLAMA_CACHE: cacheDir } })
+  t.after(() => { try { child.kill('SIGKILL') } catch {} })
+  await until(() => probeRpc(port, { timeout: 500 }).catch(() => null))
+  const owner = await deadPid()
+  await fs.writeFile(path.join(cacheDir, 'run', `${owner}-0badc0de.json`), JSON.stringify({ owner, children: [{ pid: child.pid, bin: path.join(binDir, 'ggml-rpc-server') }] }))
+  await fs.writeFile(path.join(cacheDir, 'run', `${owner}-0badc0de-1.key`), 'old key\n')
+
+  const engine = new LlamaEngine({ binDir, cacheDir, store: fakeStore([]) })
+  t.after(() => engine.close())
+  await engine.ready()
+  // The fake runs as node, so the program check only passes where the
+  // wrapper script itself is what ps reports. Either way the files go.
+  const command = await commandPath(child.pid)
+  if (command && (await fs.realpath(command)) === (await fs.realpath(path.join(binDir, 'ggml-rpc-server')))) {
+    assert.deepEqual(engine.swept, [child.pid])
+  } else {
+    assert.deepEqual(engine.swept, [], 'a process running another program is never killed')
+  }
+  assert.deepEqual(await fs.readdir(path.join(cacheDir, 'run')), [])
+})
+
+test('ready() without llama.cpp says so, and can be tried again', async (t) => {
+  const { dir, cleanup } = await tempDir('engine-missing')
+  t.after(cleanup)
+  const engine = new LlamaEngine({ binDir: path.join(dir, 'nothing-here'), cacheDir: path.join(dir, 'cache'), store: fakeStore([]) })
+  t.after(() => engine.close())
+  await assert.rejects(engine.ready(), { code: 'ERR_NO_ENGINE' })
+  assert.equal(engine.info(), null)
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello'))), { code: 'ERR_NO_ENGINE' })
+  // Unpacked later: the next call finds it.
+  if (posix) {
+    await fakeLlama(path.join(dir, 'nothing-here'))
+    await engine.ready()
+    assert.equal(engine.info().build, LLAMA_BUILD)
+  }
+})

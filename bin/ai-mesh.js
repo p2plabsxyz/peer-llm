@@ -1,0 +1,486 @@
+#!/usr/bin/env node
+// ai-mesh from a terminal: run a node on a home server, manage meshes and
+// models, or ask the mesh something.
+
+import path from 'node:path'
+import os from 'node:os'
+import fs from 'node:fs'
+import { parseArgs } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD } from '../lib/node/index.js'
+import { Mesh } from '../lib/mesh.js'
+
+const HELP = `Usage: ai-mesh [command] [options]
+
+Commands:
+  serve                       Join your meshes, lend this device and serve the local API (default)
+  create [name]               Create a private mesh and print its code
+  join <code> [name]          Join a private mesh with a code from another device
+  meshes                      List the meshes this device is in
+  invite [id]                 Print a mesh's code again (no id needed with one mesh)
+  leave <id>                  Leave a mesh
+  models search <query>       Search Hugging Face for GGUF models
+  models files <repo>         List a repository's quantizations and sizes
+  models pull <repo> <quant>  Download a model (checked against its SHA-256)
+  models import <file>        Use a GGUF file already on this device
+  models list                 List this device's models
+  models rm <id>              Remove a model (an imported file stays where it is)
+  chat <prompt>               Ask the mesh, print the answer and where it ran
+  help                        Show this help
+
+Options:
+  --dir <path>                Data folder (default ~/.ai-mesh)
+  --name <name>               How this device shows to your meshes (default: host name)
+  --port <n>                  Local API port (default ${DEFAULT_PORT}, 0 for any free port)
+  --no-api                    Do not serve the local API
+  --lan-port <n>              LAN discovery UDP port (default 49801)
+  --no-lan                    Find peers over the internet only
+  --bootstrap <host:port,..>  DHT bootstrap nodes, for a network of your own
+  --memory <GB>               Most memory to lend (default: what the device can spare)
+  --no-lend                   Use the mesh without running requests for others
+  --no-stage                  Do not lend memory for split models
+  --public                    Also join the public mesh
+  --serve-public              Run requests for public peers (implies --public)
+  --use-public                Send requests to public peers when yours cannot (implies --public)
+  --mode <m>                  auto, delegate or pipeline (default auto)
+  --model <name>              Model for chat: its alias, name or id, or auto for the
+                              smallest one up to the prompt (default: this device's first)
+  --ctx <n>                   Context length (default 8192)
+  --max-tokens <n>            Longest answer for chat
+  --no-think                  Ask models that reason to answer straight away
+  --llama <dir>               A llama.cpp build to use (default: the pinned one, fetched once)
+  -v, --version               Print the version
+  -h, --help                  Show this help
+
+Environment:
+  HF_TOKEN                    Hugging Face token, for gated models
+  HF_ENDPOINT                 A Hugging Face mirror
+`
+
+let opts
+let positionals
+try {
+  ({ values: opts, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      dir: { type: 'string' },
+      name: { type: 'string' },
+      port: { type: 'string' },
+      'no-api': { type: 'boolean' },
+      'lan-port': { type: 'string' },
+      'no-lan': { type: 'boolean' },
+      bootstrap: { type: 'string' },
+      memory: { type: 'string' },
+      'no-lend': { type: 'boolean' },
+      'no-stage': { type: 'boolean' },
+      public: { type: 'boolean' },
+      'serve-public': { type: 'boolean' },
+      'use-public': { type: 'boolean' },
+      mode: { type: 'string' },
+      model: { type: 'string' },
+      ctx: { type: 'string' },
+      'max-tokens': { type: 'string' },
+      'no-think': { type: 'boolean' },
+      llama: { type: 'string' },
+      version: { type: 'boolean', short: 'v' },
+      help: { type: 'boolean', short: 'h' }
+    }
+  }))
+} catch (err) {
+  fail(`${err.message}\nRun \`ai-mesh --help\` to see the options.`)
+}
+
+const dir = path.resolve(opts.dir || path.join(os.homedir(), '.ai-mesh'))
+const GiB = 1024 ** 3
+
+function fail (message, code = 1) {
+  process.stderr.write(message + '\n')
+  process.exit(code)
+}
+
+function number (value, fallback, name, { min = 0, integer = false } = {}) {
+  if (value === undefined) return fallback
+  const n = Number(value)
+  if (value === '' || !Number.isFinite(n) || n < min || (integer && !Number.isInteger(n))) {
+    fail(`--${name} needs ${integer ? 'a whole number' : 'a number'}${min > 0 ? ` of at least ${min}` : ''}`)
+  }
+  return n
+}
+
+function gb (bytes) {
+  return (bytes / GiB).toFixed(bytes >= 10 * GiB ? 0 : 1) + ' GB'
+}
+
+function size (bytes) {
+  return bytes >= GiB ? gb(bytes) : Math.max(1, Math.round(bytes / 1024 ** 2)) + ' MB'
+}
+
+// A percentage on one line of stderr, written again as it grows. Without a
+// total, the bytes so far.
+function progress (label) {
+  let shown = null
+  return {
+    update: ({ received, total }) => {
+      const text = total > 0 ? `${Math.min(100, Math.floor((received / total) * 100))}% of ${size(total)}` : size(received)
+      if (text === shown) return
+      shown = text
+      process.stderr.write(`\r${label}${text}`)
+    },
+    done: () => { if (shown !== null) process.stderr.write('\n') }
+  }
+}
+
+function hostName () {
+  return os.hostname().replace(/\.(local|lan|home|localdomain)$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 64) || 'ai-mesh node'
+}
+
+function bootstrap () {
+  if (opts.bootstrap === undefined) return undefined
+  return opts.bootstrap.split(',').map((s) => s.trim()).filter(Boolean).map((node) => {
+    const at = node.lastIndexOf(':')
+    const host = node.slice(0, at).replace(/^\[|\]$/g, '')
+    const port = Number(node.slice(at + 1))
+    if (at <= 0 || !Number.isInteger(port) || port < 1 || port > 65535) fail(`--bootstrap takes host:port, not ${node}`)
+    return { host, port }
+  })
+}
+
+function mode () {
+  const m = opts.mode || 'auto'
+  if (!['auto', 'delegate', 'pipeline'].includes(m)) fail('--mode is auto, delegate or pipeline')
+  return m
+}
+
+function contextLength () {
+  return number(opts.ctx, 8192, 'ctx', { min: 512, integer: true })
+}
+
+function hf () {
+  return { endpoint: process.env.HF_ENDPOINT || undefined, token: process.env.HF_TOKEN || null }
+}
+
+function meshOptions () {
+  const usePublic = !!opts['use-public']
+  const servePublic = !!opts['serve-public']
+  return {
+    name: opts.name || hostName(),
+    app: 'ai-mesh-cli',
+    bootstrap: bootstrap(),
+    lan: opts['no-lan'] ? false : { port: number(opts['lan-port'], 49801, 'lan-port', { min: 1, integer: true }) },
+    share: {
+      enabled: !opts['no-lend'],
+      stage: !opts['no-stage'],
+      memoryLimit: number(opts.memory, 0, 'memory') * GiB
+    },
+    public: { enabled: !!(opts.public || usePublic || servePublic), use: usePublic, serve: servePublic },
+    scheduler: { mode: mode(), contextLength: contextLength() }
+  }
+}
+
+// The llama.cpp build to run: --llama, or the pinned one in the data folder,
+// fetched the first time with its progress shown.
+async function llamaDir () {
+  if (opts.llama) return path.resolve(opts.llama)
+  const target = path.join(dir, 'cache', 'llama')
+  const found = await findLlama(target)
+  if (found) return found.dir
+  const bar = progress(`getting llama.cpp b${LLAMA_BUILD}: `)
+  let got
+  try {
+    got = await ensureLlama({ dir: target, onprogress: bar.update })
+  } catch (err) {
+    bar.done()
+    fail(`Could not get llama.cpp: ${err.message}\nTo use a build you have, pass its folder with --llama.`)
+  }
+  bar.done()
+  return got.dir
+}
+
+async function fullNode ({ api = true } = {}) {
+  const port = number(opts.port, DEFAULT_PORT, 'port', { integer: true })
+  if (port > 65535) fail('--port needs a port number')
+  const options = meshOptions()
+  const binDir = await llamaDir()
+  try {
+    return await createNodeMesh({
+      dir,
+      llama: { binDir, contextLength: contextLength() },
+      http: api && !opts['no-api'] ? { port } : false,
+      hf: hf(),
+      ...options
+    })
+  } catch (err) {
+    if (err.code === 'EADDRINUSE') fail(`Port ${port} is in use, maybe by another ai-mesh. Pick another with --port (0 takes any free one).`)
+    throw err
+  }
+}
+
+// Meshes are kept in the state folder; managing them needs no network.
+async function offlineMesh () {
+  const mesh = new Mesh({ ...meshOptions(), storage: new FileStorage(path.join(dir, 'state')), network: false, lan: false, public: { enabled: false } })
+  await mesh.ready()
+  return mesh
+}
+
+// A mesh by name or id prefix. A prefix that fits two meshes is refused, so
+// `leave` never picks one by guess.
+function findMesh (mesh, ref) {
+  const list = mesh.meshes()
+  if (list.length === 0) fail('Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')
+  if (!ref) fail('Which mesh? Give its id (`ai-mesh meshes` lists them).')
+  const byName = list.filter((m) => m.name && m.name === ref)
+  const matches = byName.length ? byName : list.filter((m) => m.id.startsWith(ref.toLowerCase()))
+  if (matches.length === 0) fail(`No mesh with the id or name ${ref}`)
+  if (matches.length > 1) fail(`${ref} fits more than one mesh: give more of the id`)
+  return matches[0]
+}
+
+async function serve () {
+  const node = await fullNode()
+  const { mesh, engine } = node
+  let stopping = false
+  const stop = async () => {
+    // A second Ctrl-C does not wait for a slow close.
+    if (stopping) process.exit(130)
+    stopping = true
+    console.log('stopping')
+    try {
+      await node.close()
+    } finally {
+      process.exit(0)
+    }
+  }
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
+  // The mesh's timers do not keep the process up; this does, until a signal.
+  setInterval(() => {}, 1 << 30)
+
+  const caps = mesh.local || {}
+  const devices = (caps.devices || []).filter((d) => d.kind !== 'cpu').map((d) => d.name).filter(Boolean)
+  const lending = opts['no-lend'] ? 'nothing' : `${gb(mesh.budget())}${opts['no-stage'] ? ' for whole models only' : ''}`
+  console.log(`ai-mesh node ${mesh.id.slice(0, 12)} "${mesh.name}"`)
+  console.log(`  llama.cpp b${engine.info()?.build}, ${devices.join(', ') || 'CPU only'}`)
+  console.log(`  lending ${lending}, ${engine.models().length} model(s) here`)
+  if (node.server) console.log(`  local API: ${node.server.url}/v1 (OpenAI) and ${node.server.url} (Ollama)`)
+  const meshes = mesh.meshes()
+  if (meshes.length === 0) console.log('  not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')
+  else console.log(`  in ${meshes.length === 1 ? 'mesh' : 'meshes'} ${meshes.map((m) => m.name || m.id.slice(0, 12)).join(', ')}`)
+
+  let last = ''
+  mesh.on('update', () => {
+    const peers = mesh.peers()
+    const line = peers.map((p) => `${p.name || p.id.slice(0, 8)}${p.lan ? ' (LAN)' : ''}`).join(', ')
+    if (line !== last) {
+      last = line
+      console.log(`peers: ${peers.length ? line : 'none'}`)
+    }
+  })
+  mesh.on('pipeline', ({ model, stages }) => console.log(`split ${model.alias || model.name || model.id.slice(0, 8)} across ${stages.length} devices`))
+  // The same warning at most once a minute.
+  const warned = new Map()
+  mesh.on('warning', (err) => {
+    const message = err?.message || String(err)
+    if (Date.now() - (warned.get(message) || 0) < 60_000) return
+    warned.set(message, Date.now())
+    process.stderr.write(`warning: ${message}\n`)
+  })
+}
+
+async function models (sub = 'list', args) {
+  const client = new HFClient(hf())
+  if (sub === 'search') {
+    if (!args.join(' ').trim()) fail('models search needs something to look for, for example: ai-mesh models search qwen3.5')
+    const results = await client.search(args.join(' '), { limit: 20 })
+    for (const r of results) console.log(`${r.repo}  (${r.downloads} downloads${r.gated ? ', gated' : ''})`)
+    if (results.length === 0) process.stderr.write('No GGUF models found\n')
+    return
+  }
+  if (sub === 'files') {
+    if (!args[0]) fail('models files needs a repository, for example: ggml-org/Qwen3.5-0.8B-GGUF')
+    const files = await client.files(args[0])
+    for (const q of files.quants) console.log(`${(q.quant || q.name).padEnd(12)} ${gb(q.bytes).padStart(8)}${q.shards > 1 ? `  ${q.shards} files` : ''}${q.complete ? '' : '  (incomplete)'}`)
+    if (files.quants.length === 0) process.stderr.write('No GGUF models in that repository\n')
+    return
+  }
+  if (!['list', 'pull', 'import', 'rm'].includes(sub)) fail(`Unknown models command: ${sub}\n\n${HELP}`)
+  const store = new ModelStore({ dir: path.join(dir, 'models'), hf: client })
+  try {
+    await store.ready()
+    if (sub === 'list') {
+      const list = store.list()
+      for (const m of list) console.log(`${m.id.slice(0, 12)}  ${(m.alias || m.name).padEnd(28)} ${gb(m.bytes).padStart(8)}  ${m.repo || 'local file'}`)
+      if (list.length === 0) process.stderr.write('No models yet. Download one with: ai-mesh models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0\n')
+      return
+    }
+    if (sub === 'pull') {
+      if (!args[0] || !args[1]) fail('models pull needs a repository and a quantization, for example: ggml-org/Qwen3.5-0.8B-GGUF Q4_0')
+      const bar = progress('')
+      const entry = await store.add({ repo: args[0], quant: args[1] }, { onprogress: bar.update }).finally(bar.done)
+      console.log(`ready: ${entry.alias} (${entry.id.slice(0, 12)})`)
+      return
+    }
+    if (sub === 'import') {
+      if (!args[0]) fail('models import needs a GGUF file')
+      // Hashing a large file takes a while.
+      const bar = progress('checking the file: ')
+      const entry = await store.importFile(args[0], { onprogress: bar.update }).finally(bar.done)
+      console.log(`ready: ${entry.alias} (${entry.id.slice(0, 12)})`)
+      return
+    }
+    // rm, by id prefix or alias.
+    const ref = args[0]
+    if (!ref) fail('models rm needs a model id (`ai-mesh models list` shows them)')
+    const matches = store.list().filter((m) => m.alias === ref || m.id.startsWith(ref.toLowerCase()))
+    if (matches.length === 0) fail(`No model with the id or name ${ref}`)
+    if (matches.length > 1) fail(`${ref} fits more than one model: give more of the id`)
+    const [entry] = matches
+    await store.remove(entry.id)
+    console.log(`removed ${entry.alias || entry.name}${entry.external ? ' (the file stays where it is)' : ''}`)
+  } finally {
+    await store.close()
+  }
+}
+
+// Until peers show up, a plan would only see this device. With a model of its
+// own it waits for the first peer with an advert, at most 5 s. Without one
+// it waits until some device can run the request, at most 20 s: a first
+// connection over the DHT can take that long. Then a moment more for the
+// others.
+function settle (mesh, request, { quiet = 600, signal } = {}) {
+  const local = mesh.models().some((m) => m.local)
+  return new Promise((resolve) => {
+    let timer = null
+    const done = () => {
+      clearTimeout(timer)
+      clearTimeout(cap)
+      mesh.off('update', onupdate)
+      signal?.removeEventListener('abort', done)
+      resolve()
+    }
+    const onupdate = () => {
+      const ready = local ? mesh.peers().some((p) => p.memory) : mesh.plan(request).ok
+      if (!ready) return
+      clearTimeout(timer)
+      timer = setTimeout(done, quiet)
+    }
+    const cap = setTimeout(done, local ? 5000 : 20_000)
+    mesh.on('update', onupdate)
+    signal?.addEventListener('abort', done)
+    onupdate()
+  })
+}
+
+// The model chat asks for: a name, an id, 'auto', or none for the default.
+function model () {
+  if (opts.model === undefined) return undefined
+  const name = opts.model.trim()
+  if (!name) fail('--model needs a model alias, name or id, or auto')
+  return name
+}
+
+async function chat (prompt) {
+  if (!prompt) fail('chat needs a prompt, for example: ai-mesh chat "Why is the sky blue?"')
+  const maxTokens = number(opts['max-tokens'], undefined, 'max-tokens', { min: 1, integer: true })
+  const request = { model: model(), mode: mode(), body: { messages: [{ role: 'user', content: prompt }] } }
+  if (maxTokens) request.body.max_tokens = maxTokens
+  if (opts['no-think']) request.body.chat_template_kwargs = { enable_thinking: false }
+  const node = await fullNode({ api: false })
+  const controller = new AbortController()
+  process.once('SIGINT', () => controller.abort())
+  try {
+    if (node.mesh.meshes().length || opts['use-public']) await settle(node.mesh, request, { signal: controller.signal })
+    const run = node.mesh.chat(request, { signal: controller.signal })
+    let final = null
+    let thinking = false
+    for (;;) {
+      const { value, done } = await run.next()
+      if (done) { final = value; break }
+      // The answer goes to stdout, any reasoning to stderr.
+      if (value.delta?.reasoning_content) { thinking = true; process.stderr.write(value.delta.reasoning_content) }
+      if (value.delta?.content) {
+        if (thinking) { thinking = false; process.stderr.write('\n') }
+        process.stdout.write(value.delta.content)
+      }
+    }
+    // An answer that ran out while still reasoning ends its line too.
+    if (thinking) process.stderr.write('\n')
+    process.stdout.write('\n')
+    const route = final?.route
+    if (route) {
+      const devices = route.served?.stages || route.stages?.length || 1
+      const where = route.public ? `${route.executorName} on the public mesh` : route.executorName
+      const notes = devices > 1 ? [`${devices} devices`] : []
+      // Model auto says which model it picked, and why.
+      const choice = route.choice
+      if (choice?.model) notes.push(`${choice.model.alias || choice.model.name} picked for a level ${choice.level} request: ${choice.reasons.join(', ')}`)
+      // An answer another device carried on says where it began.
+      for (const moved of route.recovered || []) notes.push(`carried on from ${moved.fromName} after ${moved.afterTokens} tokens`)
+      process.stderr.write(`(${route.served?.mode || route.mode} on ${where}${notes.map((n) => ', ' + n).join('')})\n`)
+    }
+  } catch (err) {
+    if (!controller.signal.aborted) throw err
+    process.exitCode = 130
+  } finally {
+    await node.close()
+  }
+}
+
+function version () {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json')
+  return JSON.parse(fs.readFileSync(file, 'utf8')).version
+}
+
+async function main () {
+  if (opts.help) return console.log(HELP)
+  if (opts.version) return console.log(version())
+  const [command = 'serve', ...args] = positionals
+  switch (command) {
+    case 'help': return console.log(HELP)
+    case 'serve': return serve()
+    case 'create': {
+      const mesh = await offlineMesh()
+      const created = await mesh.create(args.join(' '))
+      await mesh.close()
+      console.log(`mesh ${created.id.slice(0, 12)} created. Add a device with this code:\n\n${created.code}\n\nWhoever has the code can join, so share it only with your own devices.`)
+      return
+    }
+    case 'join': {
+      if (!args[0]) fail('join needs a code from `ai-mesh create` or `ai-mesh invite` on another device')
+      const mesh = await offlineMesh()
+      const joined = await mesh.join(args[0], args.slice(1).join(' '))
+      await mesh.close()
+      console.log(`joined mesh ${joined.id.slice(0, 12)}. Run \`ai-mesh serve\` to connect (restart it if it runs already).`)
+      return
+    }
+    case 'meshes': {
+      const mesh = await offlineMesh()
+      const list = mesh.meshes()
+      for (const m of list) console.log(`${m.id.slice(0, 12)}  ${m.name || '(no name)'}  joined ${new Date(m.joinedAt).toLocaleDateString('en-CA')}`)
+      if (list.length === 0) process.stderr.write('Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`\n')
+      await mesh.close()
+      return
+    }
+    case 'invite': {
+      const mesh = await offlineMesh()
+      // With one mesh the id may be left out.
+      const list = mesh.meshes()
+      const match = !args[0] && list.length === 1 ? list[0] : findMesh(mesh, args[0])
+      console.log(mesh.invite(match.id))
+      await mesh.close()
+      return
+    }
+    case 'leave': {
+      const mesh = await offlineMesh()
+      const match = findMesh(mesh, args[0])
+      await mesh.leave(match.id)
+      await mesh.close()
+      console.log(`left mesh ${match.id.slice(0, 12)}${match.name ? ` (${match.name})` : ''}`)
+      return
+    }
+    case 'models': return models(args[0], args.slice(1))
+    case 'chat': return chat(args.join(' '))
+    default: fail(`Unknown command: ${command}\n\n${HELP}`)
+  }
+}
+
+main().catch((err) => fail(err.message || String(err)))

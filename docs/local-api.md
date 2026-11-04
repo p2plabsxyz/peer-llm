@@ -1,0 +1,190 @@
+# The local API
+
+A node started with `ai-mesh serve` or `createNodeMesh()` serves the mesh on
+`http://127.0.0.1:11435` (in PeerSky: Settings > AI / LLMs > Local API). It
+speaks both the OpenAI API and the Ollama API, so anything that can use
+either works without changes. Requests are scheduled like any other: they
+run on this device when it can, or on the best device of your mesh.
+
+The code is `lib/node/http.js`. To serve it yourself, see
+[`createHttpServer`](sdk.md#the-local-api).
+
+## Endpoints
+
+| OpenAI | Ollama |
+| --- | --- |
+| `GET /v1/models`, `GET /v1/models/{name}` (both with [`auto`](#model-names)) | `GET /api/tags`, `POST /api/show`, `GET /api/ps` |
+| `POST /v1/chat/completions` | `POST /api/chat` |
+| `POST /v1/completions` | `POST /api/generate` |
+| | `GET /api/version`, `POST /api/pull` |
+
+- `GET /` answers `Ollama is running` and `GET /health` answers
+  `{"status":"ok"}`, as clients that probe for Ollama expect.
+- `/api/pull` downloads nothing. It answers success when some device of the
+  mesh has the model, and 404 when none has.
+- `/api/ps` lists the models this API ran lately, for as long as each
+  request's `keep_alive` said (5 minutes by default). Mesh models need no
+  loading, so an Ollama request without messages or prompt only answers
+  with `done_reason: "load"` (or `"unload"` with `keep_alive: 0`).
+- `/api/version` answers `{"version":"0.18.3"}`, and
+  `/api/experimental/model-recommendations` an empty list.
+- Embeddings (`/v1/embeddings`, `/api/embed`, `/api/embeddings`) answer 501
+  for now.
+
+## Model names
+
+Models are named the Ollama way, `family:tag`, from the model's file name:
+`Qwen3.5-0.8B-Q4_0.gguf` is `qwen3.5-0.8b:q4_0`. Models that only another
+device of the mesh has are listed too. A name is matched in any case, and
+the family alone (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`) works when only
+one model has it. The model's id (the SHA-256 of its file), an id prefix of
+at least 8 characters, or its full name work too. When two different models
+would get the same name, all but one get part of their id added. Leaving
+out `model` picks this device's first model, or else the first one listed.
+
+Each model is reported with the node's context length (8192 by default,
+`--ctx` in the CLI), or its own when that is smaller: in `/api/show`,
+`/api/tags` and `/api/ps`.
+
+**`auto`** lets the mesh pick the model for each request: the smallest one
+that is up to it, judged from the request's text on this device (see
+[Model auto](sdk.md#model-auto)). It works on all four chat and completion
+routes, and the answer's `model` field names the model that ran, so a
+greeting and a request for a proof can come back from different models.
+When the device picked fails before it answers, the mesh picks again
+without it, and that can be another model; the answer names that one.
+`/v1/models` lists `auto` last, after the real models, so clients that take
+the first entry are not affected, and `/v1/models/auto`, `/api/show` and
+`/api/pull` know it. `/api/tags` lists real files only, since some clients
+want a size and a digest for each entry. A model whose own name would be
+`auto` gets part of its id added. With no model in reach, `auto` is not
+listed and asking for it is a 404, as for any missing model; when there are
+models but none can run the request, a 503 says why.
+
+## Using it
+
+**OpenAI SDKs and tools** (Cline, Zed, LangChain and others): base URL
+`http://127.0.0.1:11435/v1`. Any API key works unless the node requires one.
+
+```js
+import OpenAI from 'openai'
+
+const client = new OpenAI({ baseURL: 'http://127.0.0.1:11435/v1', apiKey: 'ai-mesh' })
+const stream = await client.chat.completions.create({
+  model: 'qwen3.5-0.8b:q4_0',
+  messages: [{ role: 'user', content: 'Hi' }],
+  stream: true
+})
+for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.content || '')
+```
+
+**VS Code**: the Ollama extension takes the address in its `ollama.endpoint`
+setting: `http://127.0.0.1:11435`. GitHub Copilot's Custom Endpoint takes
+`http://127.0.0.1:11435/v1` with any non-empty API key; its models are
+entered by hand.
+
+**Continue**: add a model with `provider: ollama` and
+`apiBase: http://127.0.0.1:11435`, or `provider: openai` and
+`apiBase: http://127.0.0.1:11435/v1`.
+
+**Open WebUI**: add an Ollama connection to `http://127.0.0.1:11435`. From a
+container in Docker Desktop, use `http://host.docker.internal:11435`.
+
+**curl**:
+
+```sh
+curl http://127.0.0.1:11435/api/chat \
+  -d '{"model":"qwen3.5-0.8b:q4_0","messages":[{"role":"user","content":"Hi"}]}'
+```
+
+## Requests
+
+- **Streaming.** OpenAI routes stream server-sent events when the body has
+  `"stream": true`, with a usage chunk when `stream_options.include_usage` is
+  set. Ollama routes stream NDJSON unless `"stream": false`. An SSE stream
+  that has sent nothing for 15 seconds gets a `: ping` comment. An NDJSON
+  stream still waiting for its first token after a minute gets its headers.
+- **Length.** Without `max_tokens` (or `max_completion_tokens`; Ollama:
+  `options.num_predict`), an answer runs until the model stops, up to the
+  mesh's own limit (32768 tokens by default).
+- **Thinking.** On `/v1/chat/completions`, `reasoning_effort: "none"` (or
+  `reasoning: { "effort": "none" }`) turns thinking off, as does
+  `chat_template_kwargs: { "enable_thinking": false }`. On Ollama routes,
+  `think` takes `true`, `false`, `"low"`, `"medium"`, `"high"` or `"max"`.
+  Reasoning comes back as `reasoning_content` (OpenAI) or `thinking`
+  (Ollama).
+- **Ollama options.** `temperature`, `top_p`, `top_k`, `min_p`, `seed`,
+  `repeat_penalty`, `presence_penalty`, `frequency_penalty`, `stop` and
+  `num_predict` are used; `format` takes `"json"` or a JSON schema. Other
+  options are ignored.
+- **`/api/generate`.** The prompt (and `system`, `images`) becomes one chat
+  turn under the model's template; `raw: true` sends the prompt as it is.
+  `suffix` (fill in the middle) is refused, and so is `suffix` on
+  `/v1/completions`, which also takes one text prompt only.
+- **Tools and images.** Tool calls work on both APIs. Ollama routes send
+  the calls whole at the end of the answer, with their arguments as an
+  object. Images must be inline (Ollama's base64 `images`, or OpenAI
+  `data:` URLs of PNG, JPEG, WebP or GIF); the mesh never fetches a URL.
+- **Limits.** A body may be at most 32 MiB. At most 16 chats and completions
+  run at once; more get 429 with `Retry-After: 1`.
+- **Answers that move.** When the device running an answer fails part way,
+  another device carries it on from where it stopped
+  ([When a device fails](sdk.md#when-a-device-fails)). A stream just goes
+  on, and a whole answer comes back whole. Nothing in the answer marks the
+  move, and `usage` counts it as one answer.
+
+Every chat and completion answer carries an `X-AI-Mesh-Route` header that
+says where it ran:
+
+```
+X-AI-Mesh-Route: {"executor":"Studio","mode":"delegate","stages":1}
+```
+
+The header names the device the answer began on: it is sent before the
+first token, so it does not change when the answer moves.
+
+## Errors
+
+OpenAI routes answer `{ "error": { "message", "type", "param", "code" } }`,
+Ollama routes `{ "error": "message" }`. A stream that fails after it started
+ends with one such error event.
+
+| Status | When |
+| --- | --- |
+| 400 | A bad request, or a prompt longer than the context (llama.cpp's own message, `code: context_length_exceeded` on OpenAI routes) |
+| 401 | An API key is required and missing or wrong |
+| 403 | The `Host` header or the page's origin is not allowed |
+| 404 | No such route, or no such model |
+| 405 | The wrong method for the route |
+| 413 | The body is over 32 MiB, or the request is over the 4 MiB that can go to another device |
+| 429 | Too many requests at once |
+| 500 | Anything else, such as llama.cpp stopping in the middle of an answer that no other device could carry on |
+| 501 | Embeddings |
+| 502 | The device that ran it failed or went away |
+| 503 | No device can run it now, a device is busy, or the API is shutting down |
+| 504 | The request took too long |
+
+## Who can reach it
+
+- It listens on 127.0.0.1 unless told another loopback address, and refuses
+  to listen on any address that is not loopback. Other computers use the
+  mesh, not this port.
+- The `Host` header must name this computer: `localhost` or a name under
+  `.localhost`, a `127.x.x.x` address, `[::1]`, `0.0.0.0`, `[::]` or
+  `host.docker.internal`, with any port. That stops DNS rebinding.
+- A browser page can call it only from a local origin (`http://` or
+  `https://` on `localhost`, `127.0.0.1` or `[::1]`, any port) or from an
+  editor's own pages (`vscode-webview://`, `vscode-file://`, `app://`,
+  `tauri://`). Other origins get 403, and so do `null`, `file:`, `data:`,
+  `blob:` and peer-to-peer schemes such as `hyper:` and `ipfs:`, even when
+  they are listed as allowed. An app can allow more origins with the
+  `origins` option of `createHttpServer` and `createNodeMesh`, where `*`
+  stands for any run of characters (`chrome-extension://*`).
+  `createHttpServer` also takes `denyOrigins`, for local servers that show
+  pages the app does not trust.
+- A key can be required with the `apiKey` option. Clients send it as
+  `Authorization: Bearer <key>` or `X-Api-Key: <key>`; `/` and `/health`
+  stay open. The CLI has no option for it.
+
+Any program on this computer can use the API unless a key is set, other
+accounts on a shared computer included. See [security.md](security.md).
