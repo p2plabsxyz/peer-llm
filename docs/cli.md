@@ -78,9 +78,32 @@ ai-mesh node 5b407a71dc33 "Studio"
   in mesh Home
 ```
 
-After that it prints a line when the connected peers change (`peers:
-Laptop (LAN), Desktop`) and when it splits a model across devices. Warnings
-go to stderr, the same one at most once a minute. A second Ctrl-C stops it
+With `--no-lend` the third line says `not lending`.
+
+After that it prints the list of peers whenever it changes:
+
+```
+peers:
+  Desktop  internet  not lending  38 ms  no models
+  Laptop   LAN       lends 12 GB   2 ms  qwen3.5-0.8b:q4_0, gemma-3-1b:q4_0
+  2 devices, 35 GB together
+```
+
+Each of your devices gets a line: its name (or the start of its id),
+whether it is on the LAN or reached over the internet, the memory it lends
+or `not lending`, the round trip once one is measured, and its first three
+models. The last line adds up this device and the peers that lend. With
+`--public`, the public mesh gets one line, how many devices and what they
+lend, and does not count in the total. `peers: none` means the last one
+left.
+
+Round trips and free memory move a little with every advert, so the list
+keeps a figure it showed until a round trip moves by more than half and
+more than 3 ms, or lent memory by more than a tenth and more than 0.5 GB.
+The list prints again only when it reads differently.
+
+It also prints a line when it splits a model across devices. Warnings go to
+stderr, the same one at most once a minute. A second Ctrl-C stops it
 without waiting for a slow close.
 
 ### models
@@ -203,6 +226,14 @@ the same device to the mesh. Ask a running node through its
 | --- | --- |
 | `HF_TOKEN` | Hugging Face token, for gated models. It is sent to the Hub (or the mirror in `HF_ENDPOINT`) only, never to the servers downloads are redirected to. |
 | `HF_ENDPOINT` | A Hugging Face mirror |
+| `NO_COLOR` | Any value but an empty one: no colors |
+| `FORCE_COLOR` | `1` (or `2`, `3`, `true`, empty): colors even into a pipe or a file. Any other value, such as `0`, turns them off. It comes before `NO_COLOR`, the way Node reads the two. |
+
+On a terminal the output has colors: what went right in green, the `serve`
+banner in blue, warnings and notes in yellow, errors in red, and commands
+to run in cyan. stdout and stderr are each checked on their own, so
+`ai-mesh serve > log.txt` writes plain text to the file and still shows
+warnings in color.
 
 llama.cpp reads options from `LLAMA_*` variables, so ai-mesh starts its
 llama.cpp programs without any of them, except `LLAMA_CACHE`, which it sets

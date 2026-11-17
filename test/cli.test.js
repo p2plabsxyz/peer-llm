@@ -43,10 +43,10 @@ async function tmpdir (t, prefix = 'ai-mesh-cli-') {
   return dir
 }
 
-// No caller variables that would change what the CLI does.
+// No caller variables that would change what the CLI does, colors included.
 function cleanEnv (extra = {}) {
   const env = { ...process.env }
-  for (const key of Object.keys(env)) if (/^(HF_|LLAMA_|AI_MESH_)/.test(key)) delete env[key]
+  for (const key of Object.keys(env)) if (/^(HF_|LLAMA_|AI_MESH_)|^(NO_COLOR|FORCE_COLOR)$/.test(key)) delete env[key]
   return { ...env, ...extra }
 }
 
@@ -240,6 +240,36 @@ test('create, meshes, invite, join and leave', async (t) => {
   assert.match(still.stdout, new RegExp(`^${id}  Home`, 'm'))
 })
 
+test('colors with FORCE_COLOR, none into a pipe, with FORCE_COLOR=0 or with NO_COLOR', async (t) => {
+  const dir = await tmpdir(t)
+  const empty = await tmpdir(t)
+  const ESC = '\x1b['
+
+  // Piped, as here, the words come out plain.
+  const plain = await run(['meshes', '--dir', empty])
+  assert.equal(plain.stderr, 'Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`\n')
+
+  const created = await run(['create', 'Home', '--dir', dir], { env: { FORCE_COLOR: '1' } })
+  assert.equal(created.code, 0, created.stderr)
+  assert.match(created.stdout, /^\x1b\[32mmesh [0-9a-f]{12} created\.\x1b\[39m Add a device/) // eslint-disable-line no-control-regex
+
+  // A note in yellow, with the commands in it standing out.
+  const none = await run(['meshes', '--dir', empty], { env: { FORCE_COLOR: '1' } })
+  assert.equal(none.stderr, '\x1b[33mNot in a mesh yet: run \x1b[36m`ai-mesh create`\x1b[39m\x1b[33m or \x1b[36m`ai-mesh join <code>`\x1b[39m\x1b[33m\x1b[39m\n')
+
+  // An error in red.
+  const wrong = await run(['frobnicate', '--dir', empty], { env: { FORCE_COLOR: '1' } })
+  assert.equal(wrong.code, 1)
+  assert.ok(wrong.stderr.startsWith('\x1b[31mUnknown command: frobnicate\x1b[39m\n'), wrong.stderr)
+
+  for (const env of [{ FORCE_COLOR: '0' }, { NO_COLOR: '1' }]) {
+    const quiet = await run(['meshes', '--dir', dir], { env })
+    assert.equal(quiet.code, 0)
+    assert.ok(!quiet.stdout.includes(ESC), `no colors with ${JSON.stringify(env)}`)
+    assert.match(quiet.stdout, /^[0-9a-f]{12} {2}Home {2}joined/)
+  }
+})
+
 test('models: list, search, files, pull, import and rm', async (t) => {
   const tiny = buildModel({ name: 'Tiny', blocks: 4, ff: 512, fileType: 2, seed: 21 })
   const hub = await startFakeHF({
@@ -364,12 +394,20 @@ test('two devices in one mesh find each other', { timeout: 120_000 }, async (t) 
   const common = ['--port', '0', '--no-lan', '--llama', llama, ...bootstrap()]
   const a = start(t, ['serve', '--dir', studio, '--name', 'Studio', ...common])
   await a.waitFor(/in mesh Home/)
-  const b = start(t, ['serve', '--dir', laptop, '--name', 'Laptop', ...common])
-  await b.waitFor(/peers: Studio/)
-  await a.waitFor(/peers: Laptop/)
+  assert.match(a.stdout(), /^ {2}lending \d+(\.\d)? GB, 0 model\(s\) here$/m)
+  // The laptop uses the mesh without lending.
+  const b = start(t, ['serve', '--dir', laptop, '--name', 'Laptop', '--no-lend', ...common])
+  await b.waitFor(/^ {2}not lending, 0 model\(s\) here$/m)
+
+  // Each lists the other, with what it lends, and the total. The round trip
+  // shows once a ping has come back.
+  await b.waitFor(/^peers:\n {2}Studio {2}internet {2}lends \d+(\.\d)? GB( {2}\d+ ms)? {2}no models\n {2}2 devices, \d+(\.\d)? GB together$/m)
+  await a.waitFor(/^peers:\n {2}Laptop {2}internet {2}not lending( {2}\d+ ms)? {2}no models\n {2}1 device, \d+(\.\d)? GB$/m)
+  // Without a terminal, no colors.
+  assert.ok(!(a.stdout() + b.stdout()).includes('\x1b['))
 
   assert.equal((await b.stop()).code, 0)
-  await a.waitFor(/peers: none/, 40_000)
+  await a.waitFor(/^peers: none$/m, 40_000)
   assert.equal((await a.stop()).code, 0)
   assert.deepEqual(await leftovers(studio), [])
   assert.deepEqual(await leftovers(laptop), [])
