@@ -355,7 +355,9 @@ async function setup (t, { models = null, storeDir, Engine = LlamaEngine, ...opt
   const binDir = await fakeLlama(path.join(dir, 'bin'))
   const cacheDir = path.join(dir, 'cache')
   const list = models || [{ id: modelId('a'), path: await scenario(dir, 'a', {}) }]
-  const engine = new Engine({ binDir, cacheDir, store: fakeStore(list, { dir: storeDir }), contextLength: 4096, parallel: 2, ...opts })
+  // RAM free as on a 32 GB machine at rest: a placement worked out in a test
+  // and the one the engine works out a moment later see the same memory.
+  const engine = new Engine({ binDir, cacheDir, store: fakeStore(list, { dir: storeDir }), contextLength: 4096, parallel: 2, freeMemory: () => 24 * GiB, ...opts })
   const events = []
   engine.on('instance', (e) => events.push(e))
   t.after(async () => {
@@ -1191,7 +1193,8 @@ test('a pipeline head keeps the experts of its own blocks in CPU memory, and the
 
   // With 40 GiB the experts of its last two blocks fit: the first 54 of its
   // own, blocks 8 to 61, go to CPU memory.
-  const big = await withEnv('FAKE_DEVICES', 'Available devices:\n  MTL0: Apple M5 (40960 MiB, 40960 MiB free)\n', () => setup(t, { models }))
+  // A machine whose GPU can take 40 GiB has that much RAM free too.
+  const big = await withEnv('FAKE_DEVICES', 'Available devices:\n  MTL0: Apple M5 (40960 MiB, 40960 MiB free)\n', () => setup(t, { models, freeMemory: () => 48 * GiB }))
   await collect(big.engine.run(modelId('e'), chat('hello'), { layout: { ...layout, key: 'moe-2' } }))
   const [two] = await readRecords(big.cacheDir, 'fake-server.jsonl')
   const some = Array.from({ length: 54 }, (_, i) => 8 + i).join('|')

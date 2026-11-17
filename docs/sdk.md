@@ -469,6 +469,10 @@ excludes none of its devices.
 | `scheduler.constraints.maxStages` | 12 | Devices in one pipeline, the head included |
 | `scheduler.constraints.allowStorage` | unset | Plans that read a mixture of experts' experts from disk: unset, only when no plan in memory exists; `true`, whenever they cost less; `false`, never |
 
+A device that runs the model now, whole, gets a request for it before any
+other plan, whatever memory it has left: its memory went to that model, and
+another plan would load a second copy (`running` in its advert).
+
 The round trips the scheduler plans with are the smallest each device
 measured in the last minute, or the moving average when none is that
 recent, so a device whose pings wait behind a large transfer on the same
@@ -570,8 +574,10 @@ the KV cache and the buffers always stay in fast memory, and the stages of a
 pipeline keep their blocks in their own memory as before.
 
 - **RAM** counts as memory, so a plan uses it whenever the model needs it.
-  On unified memory (Apple silicon) and on GPUs built into the processor,
-  that RAM is the fast pool already, and a computer without a GPU keeps
+  On unified memory (Apple silicon), the GPU may use only a share of the
+  RAM, so the free RAM past that share is the RAM tier: a model a little
+  larger than the share still runs in memory. A GPU built into another
+  processor uses system RAM already, and a computer without a GPU keeps
   everything in RAM, so they have no RAM tier.
 - **The disk** is slow: a token may read gigabytes from it. A plan that
   reads experts from disk is picked only when no plan in memory exists,
@@ -675,7 +681,7 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | Method | What it returns |
 | --- | --- |
 | `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
-| `async capabilities()` | `{ platform, memory: { total, free, usable, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }` |
+| `async capabilities()` | `{ platform, memory: { total, free, usable, rest, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into now, `rest` what it can count on when the machine is not busy (for choosing what to download) |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes }]`, where `id` is 64 hex characters |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
 | `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |

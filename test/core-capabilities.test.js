@@ -277,6 +277,7 @@ test('a node record joins the advert with what this device measured', () => {
     reliability: 0.9,
     trust: 1,
     models: [MODEL],
+    running: [],
     roles: { delegate: true, stage: true },
     engine: { name: 'llama.cpp', build: 12063, rpc: '8.0.1' },
     gpu: true,
@@ -286,6 +287,11 @@ test('a node record joins the advert with what this device measured', () => {
   })
   // A link to a peer this device does not know is left out.
   assert.deepEqual(nodeRecord({ id: peer, scope: 'private', advert: clean, rtt: 1, reliability: 1, trust: 1 }, [peer]).links, {})
+  // A model running there now counts from the person's own devices only.
+  const base = advert()
+  const live = validateAdvert({ ...base, storage: { ...base.storage, models: base.storage.models.map((m) => ({ ...m, running: true })) } })
+  assert.deepEqual(nodeRecord({ id: peer, scope: 'private', advert: live, rtt: 1, reliability: 1, trust: 1 }, [peer]).running, [MODEL])
+  assert.deepEqual(nodeRecord({ id: peer, scope: 'public', advert: live, rtt: 1, reliability: 1, trust: 0 }, [peer]).running, [])
   // This device: no round trip, and it trusts itself.
   const self = nodeRecord({ id: peer, scope: 'private', advert: clean, rtt: 99, reliability: 0.1, trust: 1, self: true })
   assert.equal(self.rtt, 0)

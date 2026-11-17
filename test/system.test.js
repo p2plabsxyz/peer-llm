@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parseDevices, describeSystem, usableMemory, pickGpu, listDevices, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
+import { parseDevices, describeSystem, usableMemory, restMemory, pickGpu, listDevices, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { tempDir, fakeLlama } from './helpers/engine-fixture.js'
 
@@ -42,14 +42,26 @@ test('parseDevices keeps accelerators and skips CPU, BLAS, RPC and software driv
 
 test('usable memory: unified pool, discrete GPU, CPU only', () => {
   const gpu = { kind: 'gpu', api: 'metal', name: 'Apple M5', memory: 25559 * MiB, free: 25558 * MiB }
-  // Unified: the GPU's share less min(2 GiB, 15%).
-  assert.equal(usableMemory({ unified: true, gpu, free: 10 * GiB }), Math.floor(25558 * MiB - 2 * GiB))
+  // Unified: the GPU's share less min(2 GiB, 15%), with 28 GiB of RAM free.
+  assert.equal(usableMemory({ unified: true, gpu, free: 28 * GiB }), Math.floor(25558 * MiB - 2 * GiB))
+  // With other apps using the RAM, only what is free: the GPU's share alone
+  // would promise memory the machine does not have.
+  assert.equal(usableMemory({ unified: true, gpu, free: 10 * GiB }), Math.floor(10 * GiB - 1.5 * GiB))
+  // What it holds when not busy: the GPU's share, whatever is free now.
+  assert.equal(restMemory({ unified: true, gpu, free: 10 * GiB }), Math.floor(25558 * MiB - 2 * GiB))
+  assert.equal(restMemory({ unified: false, gpu: { ...gpu, api: 'cuda', free: 20 * GiB }, free: 60 * GiB }), 20 * GiB)
+  assert.equal(restMemory({ free: 10 * GiB }), Math.floor(10 * GiB * 0.85))
+  // An 8 GB Mac with 3.5 GiB free keeps at least 1 GiB for itself.
+  assert.equal(usableMemory({ unified: true, gpu: { ...gpu, free: 5.3 * GiB }, free: 3.5 * GiB }), Math.floor(2.5 * GiB))
   const small = { ...gpu, free: 8 * GiB }
+  // Free RAM not known: the GPU's share.
   assert.equal(usableMemory({ unified: true, gpu: small, free: 0 }), Math.floor(8 * GiB * 0.85))
   // Discrete: that GPU's memory, nothing from RAM.
   assert.equal(usableMemory({ unified: false, gpu: { ...gpu, api: 'cuda', free: 20 * GiB }, free: 60 * GiB }), 20 * GiB)
-  // CPU only: free RAM less the margin.
-  assert.equal(usableMemory({ free: 4 * GiB }), Math.floor(4 * GiB * 0.85))
+  // CPU only: free RAM less the margin, at least 1 GiB.
+  assert.equal(usableMemory({ free: 4 * GiB }), 3 * GiB)
+  assert.equal(usableMemory({ free: 10 * GiB }), Math.floor(10 * GiB * 0.85))
+  assert.equal(usableMemory({ free: 0.5 * GiB }), 0)
   assert.equal(usableMemory({ free: 0 }), 0)
   assert.equal(usableMemory(), 0)
   assert.equal(pickGpu([{ kind: 'gpu', free: 1 }, { kind: 'gpu', free: 10 }], 5).free, 10)
@@ -65,7 +77,9 @@ test('describeSystem gives the capabilities shape', () => {
   assert.deepEqual(mac, {
     platform: 'darwin-arm64',
     // One pool: no RAM beside it for experts.
-    memory: { total: 32 * GiB, free: 12 * GiB, usable: Math.floor(25558 * MiB - 2 * GiB), unified: true, ram: 0 },
+    // 12 GiB free of 32: the pool is what is free, not the GPU's 25 GiB share.
+    // Not busy, the share is what a model can count on.
+    memory: { total: 32 * GiB, free: 12 * GiB, usable: Math.floor(12 * GiB * 0.85), rest: Math.floor(25558 * MiB - 2 * GiB), unified: true, ram: 0 },
     devices: [
       { kind: 'gpu', api: 'metal', name: 'Apple M5', memory: 25559 * MiB, free: 25558 * MiB },
       { kind: 'cpu', api: 'cpu', name: 'Apple M5', memory: 32 * GiB, free: 12 * GiB }
@@ -145,14 +159,21 @@ test('probeSystem describes this machine', { skip: fakeSkip }, async (t) => {
   assert.equal(bare.memory.usable, usableMemory({ free: bare.memory.free }))
 })
 
-test('RAM for experts: only beside a GPU with memory of its own', () => {
+test('RAM for experts: beside a GPU with memory of its own, and past the GPU share of a unified pool', () => {
   const free = 60 * GiB
   const rtx = { kind: 'gpu', api: 'cuda', name: 'NVIDIA GeForce RTX 4060', memory: 8 * GiB, free: 7.5 * GiB }
   // A discrete GPU: free RAM less the margin kept for everything else.
   assert.equal(ramForExperts({ unified: false, gpu: rtx, free }), Math.floor(free - 2 * GiB))
-  assert.equal(ramForExperts({ unified: false, gpu: rtx, free: 4 * GiB }), Math.floor(4 * GiB * 0.85))
-  // One pool, a GPU in the processor, or no GPU: the RAM is counted already.
-  assert.equal(ramForExperts({ unified: true, gpu: { ...rtx, api: 'metal', name: 'Apple M5' }, free }), 0)
+  assert.equal(ramForExperts({ unified: false, gpu: rtx, free: 4 * GiB }), 3 * GiB)
+  // A 32 GB Mac: macOS lets the GPU use 25 GiB; with 28 GiB free, the 3 GiB
+  // past that share less the margin hold experts, so a model a little larger
+  // than the GPU share runs here in memory.
+  const m5 = { kind: 'gpu', api: 'metal', name: 'Apple M5', memory: 25 * GiB, free: 25 * GiB }
+  assert.equal(ramForExperts({ unified: true, gpu: m5, free: 28 * GiB }), Math.floor(28 * GiB - 2 * GiB - (25 * GiB - 2 * GiB)))
+  // Busy: no RAM past the GPU share is free, and the pool itself is smaller.
+  assert.equal(ramForExperts({ unified: true, gpu: m5, free: 13 * GiB }), 0)
+  assert.equal(ramForExperts({ unified: true, gpu: m5, free: 0 }), 0)
+  // A GPU in the processor, or no GPU: the RAM is counted already.
   assert.equal(ramForExperts({ unified: false, gpu: { ...rtx, api: 'vulkan', name: 'AMD Radeon 780M Graphics' }, free }), 0)
   assert.equal(ramForExperts({ unified: false, gpu: null, free }), 0)
   assert.equal(ramForExperts(), 0)

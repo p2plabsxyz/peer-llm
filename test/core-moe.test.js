@@ -254,7 +254,9 @@ test('an 8 GB GPU with 64 GB of RAM runs a 30B-A3B model, its experts in RAM', (
 
 test('a 64 GB Mac runs a 380 GB mixture of experts from its disk, only when nothing else can', (t) => {
   assert.equal(MAC.memory.unified, true)
-  assert.equal(MAC.memory.ram, 0)
+  // The free RAM past its 48 GiB GPU share, less the margin: 2 GiB more for
+  // experts, small against this model.
+  assert.equal(MAC.memory.ram, 2 * GiB)
   const mac = (id, models = []) => device(id, MAC, { models, rtt: id === 'self' ? 0 : 2 })
   const alone = { self: 'self', nodes: [mac('self', ['m'])] }
 

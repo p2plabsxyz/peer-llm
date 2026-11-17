@@ -136,6 +136,10 @@ export class FakeEngine extends EventEmitter {
     // Usable memory is free memory, less what running stages hold: a
     // machine without a GPU, where loaded layers use the free memory.
     liveFree = false,
+    // RAM free now, when other apps took some of `memory`.
+    free = null,
+    // Models loaded and running here now, whole.
+    loaded = [],
     build = 12063,
     rpc = '8.0.1'
   } = {}) {
@@ -159,6 +163,8 @@ export class FakeEngine extends EventEmitter {
     this.stageStartDelay = stageStartDelay
     this.releaseDelay = releaseDelay
     this.liveFree = liveFree
+    this.free = free
+    this.loaded = loaded
     this.build = build
     this.rpc = rpc
     this.calls = []
@@ -172,7 +178,7 @@ export class FakeEngine extends EventEmitter {
   }
 
   async capabilities () {
-    let free = this.memory
+    let free = Number.isFinite(this.free) ? this.free : this.memory
     if (this.liveFree) for (const stage of this.stages) if (!stage.stopped) free -= stage.budget
     free = Math.max(0, free)
     const device = this.gpu
@@ -189,6 +195,11 @@ export class FakeEngine extends EventEmitter {
 
   models () {
     return this.list.map(({ plan, ...m }) => ({ ...m }))
+  }
+
+  // The instances running now, as LlamaEngine lists them.
+  running () {
+    return this.loaded.map((model) => ({ model, key: 'local', state: 'ready', port: null, pid: null, active: 0 }))
   }
 
   modelPlan (id) {

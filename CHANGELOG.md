@@ -17,6 +17,14 @@ The first version.
 - **Capability adverts and liveness.** Devices say what memory,
   accelerators and models they have, how busy they are and what they lend,
   and measure round trips to each other.
+- **Memory as it is now.** On a Mac, a device counts the RAM free now, not
+  only the GPU's share of it, and the free RAM past that share holds a
+  mixture of experts' experts, so a model a little larger than the share
+  runs in memory on one device instead of being split. A device that runs a
+  model now gets the requests for it, whatever memory it has left, so no
+  second copy is loaded anywhere. A device takes a part of a split model
+  only with the memory for it when the part is asked for, and the margin it
+  keeps is at least 1 GiB.
 - **The scheduler** from the paper (Algorithm 1). A request runs on one
   device when one can hold the model (delegate), or is split by layers
   across devices (pipeline), with layers assigned by bytes.
