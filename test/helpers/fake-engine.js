@@ -138,6 +138,13 @@ export class FakeEngine extends EventEmitter {
     liveFree = false,
     // RAM free now, when other apps took some of `memory`.
     free = null,
+    // What it lends when the person sets no limit, as LlamaEngine says on
+    // a machine whose models share the RAM with its apps.
+    lend = null,
+    // RAM for a mixture of experts' experts beyond `memory`.
+    ram = null,
+    // memoryPressure()'s answer: 'normal', 'warn', 'critical' or null.
+    pressure = null,
     // Models loaded and running here now, whole.
     loaded = [],
     build = 12063,
@@ -164,6 +171,9 @@ export class FakeEngine extends EventEmitter {
     this.releaseDelay = releaseDelay
     this.liveFree = liveFree
     this.free = free
+    this.lend = lend
+    this.ram = ram
+    this.pressure = pressure
     this.loaded = loaded
     this.build = build
     this.rpc = rpc
@@ -186,7 +196,7 @@ export class FakeEngine extends EventEmitter {
       : { kind: 'cpu', api: 'cpu', name: 'Fake CPU', memory: this.memory, free }
     return {
       platform: 'test-fake',
-      memory: { total: this.memory, free, usable: free, unified: true },
+      memory: { total: this.memory, free, usable: free, ...(Number.isFinite(this.lend) ? { lend: this.lend } : {}), ...(Number.isFinite(this.ram) ? { ram: this.ram } : {}), unified: true },
       devices: [device],
       compute: this.compute,
       load: { utilization: this.utilization, active: 0, queued: 0 }
@@ -195,6 +205,10 @@ export class FakeEngine extends EventEmitter {
 
   models () {
     return this.list.map(({ plan, ...m }) => ({ ...m }))
+  }
+
+  async memoryPressure () {
+    return this.pressure
   }
 
   // The instances running now, as LlamaEngine lists them.
@@ -213,10 +227,10 @@ export class FakeEngine extends EventEmitter {
     gate?.open()
   }
 
-  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null } = {}) {
+  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget } = {}) {
     // release() of its pipeline ends a run, as stopping llama-server does.
     const unload = new AbortController()
-    const call = { modelId, kind, body, layout, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
+    const call = { modelId, kind, body, layout, budget, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
     this.calls.push(call)
     const onabort = () => {
       call.aborted = true

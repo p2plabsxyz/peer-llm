@@ -1,7 +1,8 @@
 // Memory as it is now: a model a device runs already is where requests for
 // it go, whatever memory that device has left, so no second copy is loaded
-// anywhere; and a device takes a part of a split model only when it has the
-// memory for it now, not when it had it at its last advert.
+// anywhere; a device takes a part of a split model only when it has the
+// memory for it now, not when it had it at its last advert; and what a
+// device lends never limits what its own requests can use.
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -86,6 +87,93 @@ test('a device takes a part of a split model only with the memory for it now', a
   assert.equal(await stage.pipelines.canStage(head, { budget: 3 * GiB }), true)
   // A part a little over what is free still fits within the slack.
   assert.equal(await stage.pipelines.canStage(head, { budget: 3.1 * GiB }), true)
+})
+
+test('what a device lends does not limit its own requests, and a limit the person sets is lent as set', async (t) => {
+  // A model that needs about 3 GiB. On its own the device lends 2 GiB of the
+  // 4.3 GiB it can hold, as an 8 GB Mac does, keeping room for its apps.
+  const model = fakeModel({ name: 'Own-3B', layerBytes: 352 * MiB })
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', transport: tcpTransport, scheduler: LOOSE, engine: new FakeEngine({ models: [model], memory: 4.3 * GiB, lend: 2 * GiB }) })
+  const other = await createMesh(t, net.bootstrap, { name: 'Other', transport: tcpTransport, scheduler: LOOSE, engine: new FakeEngine({ memory: GiB }) })
+  t.after(() => Promise.all([mac, other].map((m) => m.engine.close?.())))
+  assert.equal(mac.budget(), 2 * GiB)
+  assert.equal(mac.status().share.budget, 2 * GiB)
+  // Its own request has all 4.3 GiB.
+  const own = mac.plan({ model: model.id })
+  assert.equal(own.ok, true, own.reason)
+  assert.equal(own.executor, mac.id)
+  const { final } = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(final.route.executor, mac.id)
+  assert.equal(mac.engine.calls.at(-1).budget, undefined)
+
+  await link([mac, other])
+  await waitFor(() => other.graph().nodes.some((n) => n.id === mac.id && n.capacity === 2 * GiB), { what: 'the other device to hear what the Mac lends' })
+  assert.equal(other.plan({ model: model.id }).ok, false, 'the Mac does not lend enough for it')
+  // The person lends 4 GiB: more than it lends on its own, and lent as set.
+  await mac.configure({ share: { memoryLimit: 4 * GiB } })
+  assert.equal(mac.budget(), 4 * GiB)
+  await waitFor(() => other.graph().nodes.some((n) => n.id === mac.id && n.capacity === 4 * GiB), { what: 'the other device to hear the new limit' })
+  const plan = other.plan({ model: model.id })
+  assert.equal(plan.ok, true, plan.reason)
+  assert.equal(plan.executor, mac.id)
+  // llama-server started for it is held to the limit.
+  const lent = await collect(other.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(lent.final.route.executor, mac.id)
+  assert.deepEqual(mac.engine.calls.at(-1).budget, { memory: 4 * GiB, ram: 0 })
+  // More than it can hold is lent as all it can hold.
+  await mac.configure({ share: { memoryLimit: 16 * GiB } })
+  assert.equal(mac.budget(), 4.3 * GiB)
+})
+
+// Another device's request, as the router hands it over.
+function serve (mesh, model) {
+  return collect(mesh._serve({ kind: 'chat', model: { id: model.id }, body: { messages: MESSAGES } }, { signal: null, peer: { id: 'b'.repeat(64), scope: 'private' } }))
+}
+
+test('lending on its own, a device keeps its room in RAM for experts too', async (t) => {
+  const model = fakeModel({ name: 'Room-1B' })
+  // 9 GiB for models and 3 GiB of RAM past them, 10 GiB lent in all.
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', engine: new FakeEngine({ models: [model], memory: 9 * GiB, ram: 3 * GiB, lend: 10 * GiB }) })
+  await mac._refreshCapabilities()
+  assert.equal(mac.budget(), 9 * GiB)
+  assert.equal(mac._advert('private').memory.ram, GiB)
+  // Its own requests have all of it.
+  assert.equal(mac._selfNode().capacity, 9 * GiB)
+  assert.equal(mac._selfNode().ram, 3 * GiB)
+  // llama-server started for another device is held to what it lends.
+  await serve(mac, model)
+  assert.deepEqual(mac.engine.calls.at(-1).budget, { memory: 9 * GiB, ram: GiB })
+  // A device that lends all it has tells llama-server nothing.
+  mac.engine.lend = 12 * GiB
+  await mac._refreshCapabilities()
+  await serve(mac, model)
+  assert.equal(mac.engine.calls.at(-1).budget, undefined)
+  // A limit the person sets takes the place of the device's own.
+  await mac.configure({ share: { memoryLimit: 16 * GiB } })
+  assert.equal(mac._advert('private').memory.ram, 3 * GiB)
+  await mac.configure({ share: { memoryLimit: 4 * GiB } })
+  assert.equal(mac.budget(), 4 * GiB)
+  assert.equal(mac._advert('private').memory.ram, 0)
+})
+
+test('a device under memory pressure takes no part of a split, whatever it lends', async (t) => {
+  const stage = await createMesh(t, net.bootstrap, { name: 'Stage', transport: tcpTransport, engine: new FakeEngine({ memory: 8 * GiB, pressure: 'normal' }) })
+  await stage._refreshCapabilities()
+  const head = { id: 'c'.repeat(64), scope: 'private' }
+  assert.equal(await stage.pipelines.canStage(head, { budget: 4 * GiB }), true)
+  // The system says memory is short: a part would push it into swap.
+  stage.engine.pressure = 'warn'
+  assert.equal(await stage.pipelines.canStage(head, { budget: GiB }), false)
+  stage.engine.pressure = 'critical'
+  assert.equal(await stage.pipelines.canStage(head, { budget: GiB }), false)
+  // A system that cannot tell, or a failed check, is judged by memory alone.
+  stage.engine.pressure = null
+  assert.equal(await stage.pipelines.canStage(head, { budget: 4 * GiB }), true)
+  stage.engine.memoryPressure = async () => { throw new Error('no sysctl') }
+  const warnings = []
+  stage.on('warning', (err) => warnings.push(err))
+  assert.equal(await stage.pipelines.canStage(head, { budget: 4 * GiB }), true)
+  assert.equal(warnings.length, 1)
 })
 
 test('a split whose stage cannot lend the planned part now fails as a refusal, not a swap', async (t) => {

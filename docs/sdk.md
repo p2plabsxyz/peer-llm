@@ -128,7 +128,7 @@ await mesh.ready()
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
 | `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. |
 | `lookAgain` | `[3000, 15000]` | When to look a mesh's topic up again after joining it, in ms. Hyperswarm itself looks again only every 10 minutes, and two devices that join at the same moment can each look before the other has announced. |
-| `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent (0: what the device can spare). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. |
+| `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent, up to what the device can hold (0: what the device can spare, which on a machine whose models share the RAM with its apps leaves 6 GiB of the RAM to them). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. |
 | `public` | `DEFAULT_PUBLIC` | The public mesh: `{ enabled: false, serve: false, use: false, topic: '' }`. See [Settings](#settings). |
 | `scheduler` | | `{ mode, weights, constraints, contextLength }`, see [Scheduling](#scheduling) |
 | `trust` | `new Reputation()` | A `Reputation`, or `(node) => number` from 0 to 1 |
@@ -681,7 +681,8 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | Method | What it returns |
 | --- | --- |
 | `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
-| `async capabilities()` | `{ platform, memory: { total, free, usable, rest, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into now, `rest` what it can count on when the machine is not busy (for choosing what to download) |
+| `async capabilities()` | `{ platform, memory: { total, free, usable, lend, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into, `lend` what the device lends in all, memory and RAM for experts together, when the person sets no limit (optional; no limit without it) |
+| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split. |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes }]`, where `id` is 64 hex characters |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
 | `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |
@@ -690,10 +691,10 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 
 The fields for [models bigger than memory](#models-bigger-than-memory) are
 optional, and an engine without them has no RAM or disk tier:
-`memory.ram` is the RAM a computer with a discrete GPU can give experts (0
-on other computers), `storage.free` the free bytes on the disk the models
-are on,
-`storage.read` the GB/s that disk reads a model file at, `params` a model's
+`memory.ram` is the RAM a computer can give experts beyond `usable` (beside
+a discrete GPU, its free RAM; on unified memory, the free RAM past the
+GPU's share; 0 on other computers), `storage.free` the free bytes on the
+disk the models are on, `storage.read` the GB/s that disk reads a model file at, `params` a model's
 parameter count, and `expertBytes` the bytes of a mixture of experts'
 experts. `placement` (`{ cpuMoe, moeCacheMiB, loadMode, repack }`) says
 where a mixture of experts keeps its experts in a run on this device alone;

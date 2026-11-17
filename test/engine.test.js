@@ -9,7 +9,7 @@ import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
   collect as collectLines
 } from '../lib/node/llama/engine.js'
-import { usableMemory, listDevices } from '../lib/node/system.js'
+import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts } from '../lib/layers.js'
 import { LLAMA_BUILD, LLAMA_RPC } from '../lib/node/llama/binaries.js'
@@ -393,6 +393,9 @@ test('ready, info, capabilities, models', { skip: fakeSkip }, async (t) => {
   const unified = process.platform === 'darwin' && process.arch === 'arm64'
   assert.equal(caps.memory.unified, unified)
   assert.equal(caps.memory.usable, usableMemory({ unified, gpu: caps.devices[0], free: caps.memory.free }))
+  assert.equal(caps.memory.lend, lendMemory({ unified, gpu: caps.devices[0], free: caps.memory.free, total: caps.memory.total }))
+  // Asked before a part of a split is taken: the kernel's level on macOS.
+  assert.ok(['normal', 'warn', 'critical', null].includes(await engine.memoryPressure()))
   assert.deepEqual(caps.load, { utilization: caps.load.utilization, active: 0, queued: 0 })
   assert.equal(engine.models().length, 1)
   assert.equal(engine.models()[0].id, modelId('a'))

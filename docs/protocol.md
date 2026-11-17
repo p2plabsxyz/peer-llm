@@ -178,12 +178,15 @@ seconds no longer counts for scheduling.
 ```
 
 - `memory.budget` is the memory the node lends, in bytes, 0 when it lends
-  nothing. On unified memory it is the GPU's share llama.cpp reports, but no
-  more than the RAM free now, less a margin of 15% (at least 1 GiB, at most
-  2 GiB): apps that use the RAM shrink it, and a model it loads does too. `compute.score` is a memory bandwidth class in GB/s. `compute.tps`
-  is the generation speed the node measured per model; a requester that
-  plans a request for that model on that node alone uses it instead of the
-  score.
+  nothing: what a model can use there (a discrete GPU's free memory; on
+  unified memory, the GPU's share llama.cpp reports; without a GPU, the
+  free RAM; the last two less a margin of 15%, at least 1 GiB and at most
+  2 GiB), within a limit. The limit is the person's, or where models share
+  the RAM with the node's apps (unified memory, a GPU built into the
+  processor, no GPU), one that leaves 6 GiB of the RAM to the node.
+  `compute.score` is a memory bandwidth class in GB/s. `compute.tps` is the
+  generation speed the node measured per model; a requester that plans a
+  request for that model on that node alone uses it instead of the score.
 - A model is identified by the SHA-256 of its first GGUF file. `kv` is the
   KV cache in bytes per token of context, all layers together. `active` is
   the bytes one generated token reads: its blocks and the output layer, and
@@ -193,7 +196,8 @@ seconds no longer counts for scheduling.
 - `memory.ram` is the system RAM a node lends for a mixture of experts'
   experts, beyond `memory.budget`: beside a discrete GPU, its free RAM; on
   unified memory, the free RAM past the GPU's share; 0 on a GPU built into
-  another processor and on a node without a GPU.
+  another processor and on a node without a GPU. Both together stay within
+  the limit.
 - `running: true` on a model says the node runs it now, whole (loading
   included). It needs no memory the node has not used already, so a request
   for it goes there before any plan that would load it again, and its
@@ -277,10 +281,11 @@ When a model is split, the **head** (a node with the model file) sends
 STAGE_PREPARE to each stage. A stage that agrees starts llama.cpp's RPC
 server on its loopback interface and answers STAGE_READY. A stage accepts
 only peers of a private mesh, only one head at a time, only while it lends
-memory for stages, only a `budget` (the bytes of its part) it can lend now,
+memory for stages, only a `budget` (the bytes of its part) it lends,
 measured when the request comes rather than at its last advert (5% over is
-let through), and only a head with the same llama.cpp build and RPC
-protocol version (`engine`). Otherwise it answers ERROR with the `session`
+let through), only while its system does not say memory is short (on
+macOS, the kernel's memory pressure at warn or critical), and only a head
+with the same llama.cpp build and RPC protocol version (`engine`). Otherwise it answers ERROR with the `session`
 and a code (`ERR_NOT_ALLOWED`, `ERR_NOT_SERVING`, `ERR_ENGINE_MISMATCH`,
 `ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
 answered within 90 seconds.
