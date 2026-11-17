@@ -775,7 +775,7 @@ What it serves is in [local-api.md](local-api.md).
 | `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. |
 | `store.cancel(repo, quant)` | Stops a download and deletes its parts |
 | `store.downloads()` | Downloads under way |
-| `store.recommended({ memory, contextLength })` | Small starter models that fit in `memory` bytes |
+| `store.recommended({ memory, contextLength })` | Starter models that fit in `memory` bytes, the largest first: from gpt-oss 120B for 96 GB machines down to Qwen3.5 0.8B, one size of each, with what each needs |
 | `store.path(ref)`, `store.plan(ref)` | A model's first file, and its layer plan |
 
 It emits `added`, `removed` and `progress`. `createNodeMesh` tells peers

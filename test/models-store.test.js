@@ -532,11 +532,22 @@ test('recommended starter models fit the memory given, the largest size of each'
   const { store } = await setup(t)
   const all = store.recommended()
   assert.deepEqual(all.map((r) => `${r.repo}:${r.quant}`), [
+    'ggml-org/gpt-oss-120b-GGUF:MXFP4',
+    'ggml-org/Qwen3.6-35B-A3B-GGUF:Q4_K_M',
+    'ggml-org/Qwen3.8-27B-GGUF:Q4_K_M',
+    'ggml-org/gemma-4-26B-A4B-it-GGUF:Q4_0',
+    'ggml-org/gpt-oss-20b-GGUF:MXFP4',
+    'ggml-org/gemma-4-12B-it-GGUF:Q4_0',
     'ggml-org/gemma-4-E4B-it-GGUF:Q4_0',
+    'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M',
     'ggml-org/gemma-4-E2B-it-GGUF:Q4_0',
     'ggml-org/Qwen3-1.7B-GGUF:Q4_K_M',
     'ggml-org/Qwen3.5-0.8B-GGUF:Q8_0'
   ])
+  // A 32 GB laptop with about 20 GB to give a model gets the larger ones too,
+  // and an 8 GB one stops at the small ones.
+  assert.equal(store.recommended({ memory: 20 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.8-27B-GGUF')
+  assert.equal(store.recommended({ memory: 5 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.5-4B-GGUF')
   for (const r of all) {
     const s = STARTERS.find((x) => x.repo === r.repo && x.quant === r.quant)
     assert.deepEqual(Object.keys(r).sort(), ['bytes', 'file', 'installed', 'name', 'need', 'quant', 'repo', 'sha256', 'why'])
