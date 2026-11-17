@@ -77,9 +77,11 @@ test('content is text or parts, with images inline only', () => {
   ])
   // A URL would make the other device fetch it.
   for (const url of ['https://example.com/cat.png', 'http://127.0.0.1:8080/admin', 'file:///etc/passwd', 'data:text/html;base64,PGgxPg==', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png,raw', PNG + '\n']) {
-    refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])), /inline PNG, JPEG, WebP or GIF/)
+    refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])), /inline PNG, JPEG or GIF/)
   }
-  for (const type of ['jpeg', 'jpg', 'webp', 'gif']) {
+  // WebP, which llama.cpp does not read, is refused before any model loads.
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/webp;base64,UklGR' } }] }])), /inline PNG, JPEG or GIF/)
+  for (const type of ['jpeg', 'jpg', 'gif']) {
     const url = `data:image/${type};base64,AAAA`
     assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])).messages[0].content[0].image_url.url, url)
   }

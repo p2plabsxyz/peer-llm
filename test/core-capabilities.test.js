@@ -330,3 +330,18 @@ test('model aliases are family and tag, the way Ollama names models', () => {
   assert.equal(modelAlias(null), 'model:latest')
   assert.match(modelAlias('x'.repeat(200) + '-Q8_0'), /^x{64}:q8_0$/)
 })
+
+test('validateAdvert: a model that reads images, and its projector\'s bytes within bounds', () => {
+  const id = 'c'.repeat(64)
+  const advert = (m) => validateAdvert({ v: 1, memory: {}, storage: { models: [{ id, name: 'Eyes', bytes: 1000, layers: 4, ...m }] } })
+  const seeing = advert({ vision: true, visionBytes: 600 }).storage.models[0]
+  assert.equal(seeing.vision, true)
+  assert.equal(seeing.visionBytes, 600)
+  // Said any other way, it does not.
+  for (const vision of ['yes', 1, 'true', null]) assert.equal(advert({ vision, visionBytes: 600 }).storage.models[0].vision, undefined)
+  assert.equal(advert({ vision: 'yes', visionBytes: 600 }).storage.models[0].visionBytes, undefined)
+  // Bytes that are no number are left out; a huge one is cut to 8 GiB.
+  assert.equal(advert({ vision: true, visionBytes: -1 }).storage.models[0].visionBytes, undefined)
+  assert.equal(advert({ vision: true, visionBytes: 'x' }).storage.models[0].visionBytes, undefined)
+  assert.equal(advert({ vision: true, visionBytes: 2 ** 50 }).storage.models[0].visionBytes, 8 * 1024 ** 3)
+})

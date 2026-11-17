@@ -166,7 +166,7 @@ else there uses it; the CLI uses 49801.
 | `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are disconnected. Resolves to `true`, or `false` for an unknown id. |
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret` |
 | `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. |
-| `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }` |
+| `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes` |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
 | `mesh.chat(request, { signal })` | Runs a chat ([Requests](#requests)) |
@@ -548,9 +548,11 @@ console.log(plan.model.alias, plan.choice)
 
 - **Needs.** A model that is known not to call tools, or whose context is
   shorter than the request needs, is left out while another one fits.
-  Images need a model that says it reads them, and none says so yet, so
-  `'auto'` refuses a request with images: `ERR_NO_ROUTE` with
-  `err.plan.cause` `'vision'`.
+  Images need a model that reads them: one with a vision projector beside
+  it (`vision` in `mesh.models()`). When no model on the person's devices
+  reads them, `'auto'` refuses a request with images: `ERR_NO_ROUTE` with
+  `err.plan.cause` `'vision'`. A model named in the request that does not
+  read them is refused the same way, with `'no-vision'`, before it loads.
 - **Whose devices.** The person's own devices come first across all
   models: a stranger's model runs a request only when none of theirs can,
   not even a smaller one. A device that failed a moment ago sits out while
@@ -681,9 +683,9 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | Method | What it returns |
 | --- | --- |
 | `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
-| `async capabilities()` | `{ platform, memory: { total, free, usable, lend, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into, `lend` what the device lends in all, memory and RAM for experts together, when the person sets no limit (optional; no limit without it) |
-| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split. |
-| `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes }]`, where `id` is 64 hex characters |
+| `async capabilities({ fresh })` | `{ platform, memory: { total, free, usable, lend, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into, `lend` what the device lends in all, memory and RAM for experts together, when the person sets no limit (optional; no limit without it). With `fresh`, memory as it is now: the Mesh asks so before it takes a part of a split, and `LlamaEngine` lists a graphics card again then, since other programs may have taken its memory. |
+| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split. `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
+| `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
 | `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |
 | `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
@@ -777,12 +779,14 @@ What it serves is in [local-api.md](local-api.md).
 | --- | --- |
 | `store.list()` | This device's models: id, name, alias, files, sizes, `parameters`, and `expertBytes` for a mixture of experts |
 | `store.get(ref)` | One by id or alias, or `null` |
-| `await store.add({ repo, quant }, { onprogress, signal })` | Downloads from Hugging Face, checks every file against the SHA-256 the Hub lists for it, and resolves to the model. `quant` matches in any case; without it, a repository with one model gives that one, and one with several gives its `Q4_K_M`. `files` in place of `quant` picks files by path; `revision` picks a branch or commit. |
+| `await store.add({ repo, quant }, { onprogress, signal })` | Downloads from Hugging Face, checks every file against the SHA-256 the Hub lists for it, and resolves to the model. `quant` matches in any case; without it, a repository with one model gives that one, and one with several gives its `Q4_K_M`. The repository's vision projector comes along (F16, else Q8_0, BF16, F32), so the model reads images; `vision: false` leaves it. `files` in place of `quant` picks files by path; `revision` picks a branch or commit. A model the store has already gets only what it lacks. |
+| `await store.projector(ref)` | The vision projector a model here could add, as `{ path, bytes }`, or `null`: it has one, its repository has none, or it came from no repository. The repository is asked once per model, and the answer kept. |
+| `await store.addProjector(ref, { onprogress, signal })` | Downloads that projector and nothing else, into the model. A model that runs then starts again with it on its next request. |
 | `await store.importFile(file, { onprogress, signal })` | Uses a GGUF file where it is, hashed for its id. For a split model, the first file. |
 | `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. |
 | `store.cancel(repo, quant)` | Stops a download and deletes its parts |
 | `store.downloads()` | Downloads under way |
-| `store.recommended({ memory, contextLength })` | Starter models that fit in `memory` bytes, the largest first: from gpt-oss 120B for 96 GB machines down to Qwen3.5 0.8B, one size of each, with what each needs |
+| `store.recommended({ memory, contextLength })` | Starter models that fit in `memory` bytes, the largest first: from gpt-oss 120B for 96 GB machines down to Qwen3.5 0.8B, one size of each, with what each needs, its vision projector (`projector`, bytes) included |
 | `store.path(ref)`, `store.plan(ref)` | A model's first file, and its layer plan |
 
 It emits `added`, `removed` and `progress`. `createNodeMesh` tells peers

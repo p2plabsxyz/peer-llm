@@ -198,6 +198,9 @@ seconds no longer counts for scheduling.
   unified memory, the free RAM past the GPU's share; 0 on a GPU built into
   another processor and on a node without a GPU. Both together stay within
   the limit.
+- `vision: true` on a model says it reads images: it has a vision
+  projector of `visionBytes` (at most 8 GiB), which loads on the node that
+  runs it, so a requester counts it in what that node needs.
 - `running: true` on a model says the node runs it now, whole (loading
   included). It needs no memory the node has not used already, so a request
   for it goes there before any plan that would load it again, and its
@@ -231,7 +234,7 @@ The requester sends REQUEST with a fresh `id` to one executor. `kind` is
 192 KiB of JSON goes as the frame's raw bytes instead, so a request can be
 at most 4 MiB. The executor keeps only known fields within limits
 (`lib/body.js`): messages with roles `system`, `user`, `assistant` and
-`tool`, text and inline images (`data:` URLs of PNG, JPEG, WebP or GIF
+`tool`, text and inline images (`data:` URLs of PNG, JPEG or GIF
 only), sampling fields, `max_tokens`, `stop`, `tools`, `tool_choice`,
 `response_format`, `chat_template_kwargs.enable_thinking` and
 `reasoning_effort`. By default `max_tokens` is 2048 when the body does not
@@ -284,8 +287,11 @@ only peers of a private mesh, only one head at a time, only while it lends
 memory for stages, only a `budget` (the bytes of its part) it lends,
 measured when the request comes rather than at its last advert (5% over is
 let through), only while its system does not say memory is short (on
-macOS, the kernel's memory pressure at warn or critical), and only a head
-with the same llama.cpp build and RPC protocol version (`engine`). Otherwise it answers ERROR with the `session`
+macOS, the kernel's memory pressure at warn or critical; on Linux, tasks
+waiting for memory a tenth of the time, or free memory below the margin;
+on Windows, free memory below the margin), and only a head with the same
+llama.cpp build and RPC protocol version (`engine`). It measures a
+graphics card's free memory again for the part. Otherwise it answers ERROR with the `session`
 and a code (`ERR_NOT_ALLOWED`, `ERR_NOT_SERVING`, `ERR_ENGINE_MISMATCH`,
 `ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
 answered within 90 seconds.

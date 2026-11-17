@@ -11,7 +11,7 @@ import {
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
-import { placeExperts } from '../lib/layers.js'
+import { placeExperts, projectorNeed } from '../lib/layers.js'
 import { LLAMA_BUILD, LLAMA_RPC } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 
@@ -48,6 +48,21 @@ test('serverArgs: a GPU head goes last and keeps the output layer', () => {
   ])
   assert.ok(!args.includes('--sleep-idle-seconds'))
   assert.throws(() => serverArgs({ model: 'm', port: 1, keyFile: 'k', alias: 'a', layout, gpu: null, blockCount: 24 }), { code: 'ERR_BAD_LAYOUT' })
+})
+
+test('serverArgs: a vision projector loads with the model, and stays on a pipeline head', () => {
+  const base = { model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', mmproj: '/p.gguf' }
+  const alone = serverArgs(base)
+  assert.deepEqual(alone.slice(alone.indexOf('--jinja') + 1, alone.indexOf('--jinja') + 3), ['--mmproj', '/p.gguf'])
+  assert.ok(!alone.includes('--mmproj-device') && !alone.includes('--no-mmproj-offload'))
+  // A GPU head keeps it on its GPU, not on the first --device, a stage.
+  const gpuHead = serverArgs({ ...base, layout: { key: 'k', rpc: ['127.0.0.1:2001'], split: [8, 16], head: 1 }, gpu: 'MTL0', blockCount: 24 })
+  assert.deepEqual(gpuHead.slice(gpuHead.indexOf('--mmproj'), gpuHead.indexOf('--mmproj') + 4), ['--mmproj', '/p.gguf', '--mmproj-device', 'MTL0'])
+  // A CPU head keeps it in its own memory.
+  const cpuHead = serverArgs({ ...base, layout: { key: 'k', rpc: ['127.0.0.1:2001'], split: [8, 16], head: 0 }, blockCount: 24 })
+  assert.deepEqual(cpuHead.slice(cpuHead.indexOf('--mmproj'), cpuHead.indexOf('--mmproj') + 3), ['--mmproj', '/p.gguf', '--no-mmproj-offload'])
+  // A model without one reads text only.
+  assert.ok(!serverArgs({ ...base, mmproj: null }).includes('--mmproj'))
 })
 
 test('serverArgs: a CPU head goes first and keeps the first blocks', () => {
@@ -427,6 +442,44 @@ test('models() passes on what the mesh advertises and nothing else', async (t) =
   assert.deepEqual(new LlamaEngine({ cacheDir: '/x' }).models(), [])
   assert.deepEqual(new LlamaEngine({ cacheDir: '/x', store: { list: () => [null, { name: 'no id' }] } }).models(), [])
   assert.throws(() => new LlamaEngine({}), TypeError)
+})
+
+test('a model with a vision projector says it reads images, counts its memory and loads it', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-vision')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const projector = path.join(dir, 'mmproj-F16.gguf')
+  await fs.writeFile(projector, 'x')
+  const models = [
+    { id: modelId('a'), path: await scenario(dir, 'a', {}), mmproj: { path: projector, bytes: 600 * MiB } },
+    { id: modelId('b'), path: await scenario(dir, 'b', {}) }
+  ]
+  const { engine, cacheDir } = await setup(t, { models })
+  const [seeing, plain] = engine.models()
+  assert.equal(seeing.vision, true)
+  assert.equal(seeing.visionBytes, 600 * MiB)
+  assert.equal(plain.vision, undefined)
+  assert.equal(plain.visionBytes, undefined)
+  assert.ok(!JSON.stringify(engine.models()).includes(dir), 'no file paths')
+  // Its memory counts with what the device that runs it holds besides the
+  // blocks.
+  assert.equal(engine.modelPlan(modelId('a')).otherBytes, projectorNeed(600 * MiB))
+  assert.equal(engine.modelPlan(modelId('b')).otherBytes, undefined)
+
+  await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawned.argv[spawned.argv.indexOf('--mmproj') + 1], projector)
+  await engine.release(modelId('a'), 'local', { now: true })
+  await collect(engine.run(modelId('b'), chat('hello', { max_tokens: 5 })))
+  let records = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.ok(!records.at(-1).argv.includes('--mmproj'))
+  // A projector downloaded for it while it runs: the next request starts it
+  // again with the projector.
+  await collect(engine.run(modelId('b'), chat('hello', { max_tokens: 5 })))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, records.length, 'running as it was')
+  models[1].mmproj = { path: projector, bytes: 600 * MiB }
+  await collect(engine.run(modelId('b'), chat('hello', { max_tokens: 5 })))
+  records = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(records.at(-1).argv[records.at(-1).argv.indexOf('--mmproj') + 1], projector)
 })
 
 test('a chat streams deltas and returns the totals', { skip: fakeSkip }, async (t) => {
@@ -999,6 +1052,30 @@ async function moeModels (dir, behaviour = {}) {
     { id: modelId('d'), path: await scenario(dir, 'd', {}) }
   ]
 }
+
+test('memory as it is now lists a graphics card again, but not Metal, whose share does not move', async (t) => {
+  const card = (free) => `Available devices:\n  CUDA0: NVIDIA GeForce RTX 4070 (12282 MiB, ${free} MiB free)\n`
+  const { engine } = await withEnv('FAKE_DEVICES', card(11000), () => setup(t))
+  await engine.ready()
+  assert.equal((await engine.capabilities()).devices[0].free, 11000 * MiB)
+  // A game takes most of the card's memory.
+  engine.env.FAKE_DEVICES = card(1500)
+  assert.equal((await engine.capabilities()).devices[0].free, 11000 * MiB, 'the first answer is kept')
+  assert.equal((await engine.capabilities({ fresh: true })).devices[0].free, 1500 * MiB)
+  // And kept from then on, so adverts say so too.
+  assert.equal((await engine.capabilities()).devices[0].free, 1500 * MiB)
+  // A burst of asks lists the devices once: within 5 seconds the last
+  // answer stands.
+  engine.env.FAKE_DEVICES = card(9000)
+  assert.equal((await engine.capabilities({ fresh: true })).devices[0].free, 1500 * MiB)
+  engine.listedAt -= 5000
+  assert.equal((await engine.capabilities({ fresh: true })).devices[0].free, 9000 * MiB)
+
+  const mac = await withEnv('FAKE_DEVICES', 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 25558 MiB free)\n', () => setup(t))
+  await mac.engine.ready()
+  mac.engine.env.FAKE_DEVICES = 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 100 MiB free)\n'
+  assert.equal((await mac.engine.capabilities({ fresh: true })).devices[0].free, 25558 * MiB)
+})
 
 const SMALL_GPU = 'Available devices:\n  MTL0: Apple M5 (4096 MiB, 4096 MiB free)\n'
 const after = (args, flag) => args.slice(args.indexOf(flag) + 1)

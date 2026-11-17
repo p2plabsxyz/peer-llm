@@ -57,7 +57,8 @@ export function fakeStore (models, { dir } = {}) {
       repo: 'test/fake-GGUF',
       revision: null,
       files: [{ path: m.path ?? null, bytes: m.bytes ?? 1000, sha256: m.id }],
-      extras: [],
+      // mmproj: { path, bytes } for a model that reads images.
+      extras: m.mmproj ? [{ kind: 'mmproj', path: m.mmproj.path, bytes: m.mmproj.bytes, sha256: null }] : [],
       bytes: m.bytes ?? 1000,
       quant: 'Q4_0',
       arch: 'fake',
@@ -70,6 +71,10 @@ export function fakeStore (models, { dir } = {}) {
       ...(m.expertBytes !== undefined ? { expertBytes: m.expertBytes } : {})
     })),
     path: (id) => models.find((m) => m.id === id)?.path ?? null,
+    extraPath: (id, kind = 'mmproj') => (kind === 'mmproj' ? models.find((m) => m.id === id)?.mmproj?.path ?? null : null),
+    get (id) {
+      return this.list().find((m) => m.id === id) || null
+    },
     plan: (id) => {
       const m = models.find((m) => m.id === id)
       if (!m) return null

@@ -187,7 +187,8 @@ export class FakeEngine extends EventEmitter {
     return { name: 'llama.cpp', build: this.build, rpc: this.rpc }
   }
 
-  async capabilities () {
+  async capabilities (opts) {
+    this.asked = [...(this.asked || []), opts || {}]
     let free = Number.isFinite(this.free) ? this.free : this.memory
     if (this.liveFree) for (const stage of this.stages) if (!stage.stopped) free -= stage.budget
     free = Math.max(0, free)

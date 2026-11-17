@@ -162,6 +162,8 @@ test('a device under memory pressure takes no part of a split, whatever it lends
   const head = { id: 'c'.repeat(64), scope: 'private' }
   assert.equal(await stage.pipelines.canStage(head, { budget: 4 * GiB }), true)
   // The system says memory is short: a part would push it into swap.
+  // Its memory was measured again for the part, a graphics card's too.
+  assert.equal(stage.engine.asked.at(-1).fresh, true)
   stage.engine.pressure = 'warn'
   assert.equal(await stage.pipelines.canStage(head, { budget: GiB }), false)
   stage.engine.pressure = 'critical'

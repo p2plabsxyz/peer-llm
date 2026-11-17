@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parseDevices, describeSystem, usableMemory, lendMemory, memoryPressure, KEEP, pickGpu, listDevices, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
+import { parseDevices, describeSystem, usableMemory, lendMemory, memoryPressure, pressureByFree, parseStall, pressureByStall, KEEP, pickGpu, listDevices, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { tempDir, fakeLlama } from './helpers/engine-fixture.js'
 
@@ -102,22 +102,71 @@ test('what a machine lends on its own: all it can hold, less room for its apps w
   assert.equal(lendMemory(), 0)
 })
 
-test('memory pressure: what the kernel says on macOS, nothing elsewhere', async () => {
+test('memory pressure on macOS: what the kernel says', async () => {
   const answer = (stdout, err = null) => (file, args, opts, cb) => {
     assert.equal(file, '/usr/sbin/sysctl')
     assert.deepEqual(args, ['-n', 'kern.memorystatus_vm_pressure_level'])
     cb(err, stdout)
   }
-  assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('1\n') }), 'normal')
+  // Free memory says nothing on a Mac: the kernel's level alone counts.
+  const free = () => 10 * MiB
+  const total = () => 8 * GiB
+  assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('1\n'), free, total }), 'normal')
   assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('2\n') }), 'warn')
   assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('4\n') }), 'critical')
   assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('7\n') }), null)
   assert.equal(await memoryPressure({ platform: 'darwin', exec: answer('', new Error('no sysctl')) }), null)
   assert.equal(await memoryPressure({ platform: 'darwin', exec: () => { throw new Error('spawn failed') } }), null)
-  assert.equal(await memoryPressure({ platform: 'linux', exec: () => assert.fail('not asked') }), null)
   // This machine's own answer, whatever it is.
-  if (process.platform === 'darwin') assert.ok(['normal', 'warn', 'critical'].includes(await memoryPressure()))
-  else assert.equal(await memoryPressure(), null)
+  assert.ok(['normal', 'warn', 'critical'].includes(await memoryPressure()))
+})
+
+test('memory pressure on Linux and Windows: stalls and free memory', async () => {
+  // Short below the margin a machine keeps (1 to 2 GiB), very short below
+  // half of it.
+  assert.equal(pressureByFree(2 * GiB, 8 * GiB), 'normal')
+  assert.equal(pressureByFree(GiB, 8 * GiB), 'warn')
+  assert.equal(pressureByFree(0.5 * GiB, 8 * GiB), 'critical')
+  assert.equal(pressureByFree(2.5 * GiB, 64 * GiB), 'normal')
+  assert.equal(pressureByFree(1.5 * GiB, 64 * GiB), 'warn')
+  assert.equal(pressureByFree(0.9 * GiB, 64 * GiB), 'critical')
+  assert.equal(pressureByFree(GiB, 0), null)
+  assert.equal(pressureByFree(NaN, 8 * GiB), null)
+
+  const calm = 'some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n'
+  const busy = 'some avg10=12.50 avg60=4.00 avg300=1.00 total=99\nfull avg10=2.00 avg60=0.50 avg300=0.10 total=9\n'
+  const stuck = 'some avg10=60.00 avg60=20.00 avg300=5.00 total=999\nfull avg10=15.00 avg60=4.00 avg300=1.00 total=99\n'
+  assert.deepEqual(parseStall(calm), { some: 0, full: 0 })
+  assert.deepEqual(parseStall(busy), { some: 12.5, full: 2 })
+  assert.equal(parseStall('nonsense'), null)
+  assert.equal(parseStall(''), null)
+  assert.equal(pressureByStall(parseStall(calm)), 'normal')
+  assert.equal(pressureByStall(parseStall(busy)), 'warn')
+  assert.equal(pressureByStall(parseStall(stuck)), 'critical')
+  assert.equal(pressureByStall(null), null)
+
+  const read = (text) => async (file) => {
+    assert.equal(file, '/proc/pressure/memory')
+    return text
+  }
+  const roomy = { free: () => 6 * GiB, total: () => 16 * GiB }
+  const tight = { free: () => 0.4 * GiB, total: () => 16 * GiB }
+  // Linux: the worse of the two.
+  assert.equal(await memoryPressure({ platform: 'linux', read: read(calm), ...roomy }), 'normal')
+  assert.equal(await memoryPressure({ platform: 'linux', read: read(busy), ...roomy }), 'warn')
+  assert.equal(await memoryPressure({ platform: 'linux', read: read(stuck), ...roomy }), 'critical')
+  assert.equal(await memoryPressure({ platform: 'linux', read: read(calm), ...tight }), 'critical')
+  // A kernel without pressure stall information: free memory alone.
+  const none = async () => { throw Object.assign(new Error('no such file'), { code: 'ENOENT' }) }
+  assert.equal(await memoryPressure({ platform: 'linux', read: none, ...roomy }), 'normal')
+  assert.equal(await memoryPressure({ platform: 'linux', read: none, ...tight }), 'critical')
+  // Windows: free memory, which counts the standby list; no file is read.
+  const unread = async () => assert.fail('not read')
+  assert.equal(await memoryPressure({ platform: 'win32', read: unread, ...roomy }), 'normal')
+  assert.equal(await memoryPressure({ platform: 'win32', read: unread, free: () => 1.5 * GiB, total: () => 16 * GiB }), 'warn')
+  assert.equal(await memoryPressure({ platform: 'win32', read: unread, ...tight }), 'critical')
+  // Nothing known: no level.
+  assert.equal(await memoryPressure({ platform: 'win32', free: () => 0, total: () => 0 }), null)
 })
 
 test('describeSystem gives the capabilities shape', () => {

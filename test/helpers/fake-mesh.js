@@ -69,7 +69,7 @@ const LIMITS = { maxTokens: 32768, defaultMaxTokens: 2048 }
 // it. A field past these, such as the store's addedAt or a parameter count,
 // reaches the API only when a test names it in `extra`, the way a mesh that
 // passed it on would.
-const MESH_FIELDS = ['id', 'name', 'alias', 'bytes', 'layers', 'arch', 'quant', 'ctx', 'kv', 'active', 'local']
+const MESH_FIELDS = ['id', 'name', 'alias', 'bytes', 'layers', 'arch', 'quant', 'ctx', 'kv', 'active', 'local', 'vision', 'visionBytes']
 
 function stopped () {
   const err = new Error('Stopped')

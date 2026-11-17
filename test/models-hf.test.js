@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HFClient, groupFiles } from '../lib/node/models/hf.js'
+import { HFClient, groupFiles, pickProjector } from '../lib/node/models/hf.js'
 import { parseGGUF, modelPlan } from '../lib/gguf.js'
 import { startFakeHF, buildModel, buildSplitModel, buildGGUF, modelTensors, sha256 } from './helpers/fake-hf.js'
 
@@ -422,4 +422,20 @@ test('a download whose file changed size since the listing fails', async (t) => 
   assert.ok((await whole.next()).value.byteLength > 0)
   await whole.return()
   assert.ok(fake.requests({ server: 'cdn' }).every((r) => uncompressed(r)))
+})
+
+test('pickProjector: F16, then Q8_0, BF16 and F32, then the smallest', () => {
+  const f = (path, bytes) => ({ path, bytes, sha256: 'a'.repeat(64), quant: groupFiles([{ path, bytes }]).extras.mmproj[0].quant })
+  const unsloth = [f('mmproj-BF16.gguf', 198), f('mmproj-F16.gguf', 195), f('mmproj-F32.gguf', 384)]
+  assert.deepEqual(pickProjector(unsloth), { path: 'mmproj-F16.gguf', bytes: 195, sha256: 'a'.repeat(64) })
+  // ggml-org ships BF16 and Q8_0: Q8_0 runs on every backend and is smaller.
+  assert.equal(pickProjector([f('mmproj-Model-BF16.gguf', 931), f('mmproj-Model-Q8_0.gguf', 629)]).path, 'mmproj-Model-Q8_0.gguf')
+  // Names in any case.
+  assert.equal(pickProjector([f('mmproj-SmolVLM-f16.gguf', 181), f('mmproj-SmolVLM-Q8_0.gguf', 99)]).path, 'mmproj-SmolVLM-f16.gguf')
+  assert.equal(pickProjector([f('mmproj-Model-BF16.gguf', 931), f('mmproj-Model-F32.gguf', 1800)]).path, 'mmproj-Model-BF16.gguf')
+  // No label it knows: the smallest.
+  assert.equal(pickProjector([{ path: 'mmproj-b.gguf', bytes: 9 }, { path: 'mmproj-a.gguf', bytes: 5 }]).path, 'mmproj-a.gguf')
+  assert.equal(pickProjector([]), null)
+  assert.equal(pickProjector(null), null)
+  assert.equal(pickProjector([{ path: 'mmproj-a.gguf', bytes: 0 }, { bytes: 9 }]), null)
 })

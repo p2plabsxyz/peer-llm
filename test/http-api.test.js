@@ -115,6 +115,14 @@ test('/api/tags lists every reachable model in the shape strict clients need', a
   assert.equal(llama.details.quantization_level, 'Q4_K_M')
   assert.deepEqual(llama.capabilities, ['completion', 'tools'])
 
+  // A model that reads images says so, as Ollama does for apps that offer
+  // attachments.
+  const eyes = await start(t, {}, new FakeMesh({ models: [{ ...LLAMA, vision: true, visionBytes: 600 }] }))
+  const seeing = (await request(eyes.url, { path: '/api/tags' })).json.models[0]
+  assert.deepEqual(seeing.capabilities, ['completion', 'tools', 'vision'])
+  const shown = await request(eyes.url, { method: 'POST', path: '/api/show', body: { model: seeing.name } })
+  assert.ok(shown.json.capabilities.includes('vision'))
+
   const head = await request(url, { method: 'HEAD', path: '/api/tags' })
   assert.equal(head.status, 200)
   assert.equal(head.text, '')

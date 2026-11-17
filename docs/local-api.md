@@ -123,8 +123,11 @@ curl http://127.0.0.1:11435/api/chat \
   `/v1/completions`, which also takes one text prompt only.
 - **Tools and images.** Tool calls work on both APIs. Ollama routes send
   the calls whole at the end of the answer, with their arguments as an
-  object. Images must be inline (Ollama's base64 `images`, or OpenAI
-  `data:` URLs of PNG, JPEG, WebP or GIF); the mesh never fetches a URL.
+  object. Images go to a model that reads them (one with a vision
+  projector, `vision` in its `capabilities` on `/api/tags` and
+  `/api/show`), and must be inline: Ollama's base64 `images`, or OpenAI
+  `data:` URLs of PNG, JPEG or GIF (llama.cpp does not read WebP). The
+  mesh never fetches a URL.
 - **Limits.** A body may be at most 32 MiB. At most 16 chats and completions
   run at once; more get 429 with `Retry-After: 1`.
 - **Answers that move.** When the device running an answer fails part way,

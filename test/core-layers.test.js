@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assignLayers, memoryNeed, tensorSplit, placeExperts, hasExperts, minExpertCache, DEFAULTS } from '../lib/layers.js'
+import { assignLayers, memoryNeed, tensorSplit, placeExperts, hasExperts, minExpertCache, projectorNeed, DEFAULTS } from '../lib/layers.js'
 
 const MiB = 1024 ** 2
 const GiB = 1024 ** 3
@@ -409,4 +409,13 @@ test('a head with RAM or the model file holds what the stages cannot', () => {
   // In memory, the split is the one it always was.
   const roomy = [{ id: 's0', capacity: need }, { id: 'h', capacity: need, ram: 64 * GiB, storage: true }]
   assert.deepEqual(assignLayers(m, roomy, { head: 1 }), assignLayers(m, roomy.map(({ id, capacity }) => ({ id, capacity })), { head: 1 }))
+})
+
+test('projectorNeed: a vision projector and the buffers it encodes images with', () => {
+  // Qwen3.5 0.8B's 195 MiB projector: llama.cpp reserved 186 MiB of buffers.
+  assert.equal(projectorNeed(195 * MiB), 195 * MiB + 256 * MiB)
+  assert.ok(projectorNeed(195 * MiB) - 195 * MiB >= 186 * MiB)
+  // A larger one: half of it again.
+  assert.equal(projectorNeed(860 * MiB), 860 * MiB + 430 * MiB)
+  for (const bytes of [0, -1, NaN, undefined, null, 'x']) assert.equal(projectorNeed(bytes), 0)
 })

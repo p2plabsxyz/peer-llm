@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
-import { HFClient } from '../lib/node/models/hf.js'
+import { HFClient, groupFiles, pickProjector } from '../lib/node/models/hf.js'
 import { STARTERS } from '../lib/node/models/store.js'
 import { readGGUF, modelPlan } from '../lib/gguf.js'
 
@@ -112,9 +112,14 @@ test('live: a 32-shard model is listed as one quantization and planned from 32 s
 test('live: the starter models are where the store expects them', { skip }, async () => {
   const hf = new HFClient({ token: process.env.HF_TOKEN || null })
   for (const s of STARTERS) {
-    const file = (await hf.tree(s.repo)).find((f) => f.path === s.file)
+    const tree = await hf.tree(s.repo)
+    const file = tree.find((f) => f.path === s.file)
     assert.ok(file, `${s.repo} has ${s.file}`)
     assert.equal(file.bytes, s.bytes, s.file)
     assert.equal(file.sha256, s.sha256, s.file)
+    // The vision projector a download brings along is the one the list
+    // counts, and a model without one in its repo lists none.
+    const picked = pickProjector(groupFiles(tree).extras.mmproj)
+    assert.deepEqual(picked && { file: picked.path, bytes: picked.bytes }, s.mmproj ?? null, s.repo)
   }
 })

@@ -25,8 +25,20 @@ The first version.
   whose models share the RAM with its apps keeps 6 GiB of it for them, and
   a limit the person sets is lent as set. A device takes a part of a split
   model only while it lends that much and its system does not say memory
-  is short when the part is asked for. Its own requests can always use all
-  the memory it has. The margin it keeps is at least 1 GiB.
+  is short when the part is asked for: on macOS by the kernel's memory
+  pressure, on Linux by how long tasks wait for memory and how much is
+  free, on Windows by how much is free; a graphics card's free memory is
+  measured again then. Its own requests can always use all the memory it
+  has. The margin it keeps is at least 1 GiB.
+- **Models that read images.** A download brings its repository's vision
+  projector along, and a model here can add it later (`projector`,
+  `addProjector`, asking the repository once). llama.cpp starts with it,
+  on a pipeline head too, where it stays on the head. Devices say which
+  models read images, a request with images goes to one of them, and the
+  projector's memory counts where it runs. A named model that does not
+  read images refuses them before it loads, and WebP, which llama.cpp does
+  not read, is refused as the request comes. The local API lists `vision`
+  among a model's capabilities.
 - **The scheduler** from the paper (Algorithm 1). A request runs on one
   device when one can hold the model (delegate), or is split by layers
   across devices (pipeline), with layers assigned by bytes.

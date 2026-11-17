@@ -111,7 +111,7 @@ test('add downloads, verifies and indexes a model', async (t) => {
   store.on('added', (e) => added.push(e))
 
   const started = Date.now()
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => progress.push(e) })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => progress.push(e) })
   const elapsed = Date.now() - started
 
   const id = sha256(q4)
@@ -162,14 +162,14 @@ test('add downloads, verifies and indexes a model', async (t) => {
 
   // Adding it again fetches nothing but the listing.
   const before = fake.log.length
-  assert.deepEqual(await store.add({ repo: REPO, quant: 'q4_0' }), entry)
+  assert.deepEqual(await store.add({ repo: REPO, quant: 'q4_0', vision: false }), entry)
   assert.ok(fake.log.slice(before).every((r) => r.server === 'hub'))
 })
 
 test('a cut connection resumes with a Range request', async (t) => {
   const { fake, store } = await setup(t)
   fake.cutOnce(REPO, 'Tiny-Q4_0.gguf', 700_000)
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.ok((await fs.readFile(store.path(entry.id))).equals(q4))
   const requests = gets(fake, 'Tiny-Q4_0.gguf')
   assert.equal(requests.length, 2)
@@ -183,7 +183,7 @@ test('a part left by an earlier run is hashed again and resumed', async (t) => {
   const id = sha256(q4)
   await fs.mkdir(path.join(dir, id))
   await fs.writeFile(path.join(dir, id, 'Tiny-Q4_0.gguf.part'), q4.subarray(0, 500_000))
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.equal(entry.id, id)
   assert.deepEqual(gets(fake, 'Tiny-Q4_0.gguf').map((r) => r.range), ['bytes=500000-'])
   assert.ok((await fs.readFile(store.path(id))).equals(q4))
@@ -196,18 +196,18 @@ test('a part with bad bytes fails the checksum and is deleted', async (t) => {
   bad[1000] ^= 0xff
   await fs.mkdir(path.join(dir, id))
   await fs.writeFile(path.join(dir, id, 'Tiny-Q4_0.gguf.part'), bad)
-  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0' }), { code: 'ERR_CHECKSUM' })
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0', vision: false }), { code: 'ERR_CHECKSUM' })
   assert.equal(await exists(path.join(dir, id, 'Tiny-Q4_0.gguf.part')), false)
   assert.equal(await exists(path.join(dir, id, 'Tiny-Q4_0.gguf')), false)
   assert.deepEqual(store.list(), [])
   // The next try starts over.
-  assert.equal((await store.add({ repo: REPO, quant: 'Q4_0' })).id, id)
+  assert.equal((await store.add({ repo: REPO, quant: 'Q4_0', vision: false })).id, id)
 })
 
 test('a download that does not match its checksum is deleted with an error', async (t) => {
   const { fake, dir, store } = await setup(t)
   fake.corrupt(REPO, 'Tiny-Q4_0.gguf')
-  const err = await store.add({ repo: REPO, quant: 'Q4_0' }).catch((e) => e)
+  const err = await store.add({ repo: REPO, quant: 'Q4_0', vision: false }).catch((e) => e)
   assert.equal(err.code, 'ERR_CHECKSUM')
   assert.equal(err.expected, sha256(q4))
   assert.notEqual(err.actual, sha256(q4))
@@ -222,7 +222,7 @@ test('cancel stops a download and deletes its parts', async (t) => {
   fake.options.delay = 20
   let started
   const first = new Promise((resolve) => { started = resolve })
-  const pending = store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => e.received > 0 && started() })
+  const pending = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => e.received > 0 && started() })
   await first
   assert.equal(store.cancel('test-org/Other-GGUF'), false)
   assert.equal(store.cancel(REPO, 'Q8_0'), false)
@@ -237,14 +237,14 @@ test('an aborted add keeps its part, and the next add resumes it', async (t) => 
   const { fake, dir, store } = await setup(t)
   fake.options.delay = 20
   const controller = new AbortController()
-  const pending = store.add({ repo: REPO, quant: 'Q4_0' }, { signal: controller.signal, onprogress: (e) => e.received > 0 && controller.abort() })
+  const pending = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { signal: controller.signal, onprogress: (e) => e.received > 0 && controller.abort() })
   await assert.rejects(pending, { code: 'ERR_ABORTED', name: 'AbortError' })
   await settled(store)
   const part = await fs.stat(path.join(dir, sha256(q4), 'Tiny-Q4_0.gguf.part'))
   assert.ok(part.size > 0 && part.size < q4.byteLength, `part of ${part.size} bytes`)
 
   fake.options.delay = 0
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').at(-1).range, `bytes=${part.size}-`)
   assert.ok((await fs.readFile(store.path(entry.id))).equals(q4))
 })
@@ -255,8 +255,8 @@ test('adds of the same model at once share one download', async (t) => {
   const a = []
   const b = []
   const [x, y] = await Promise.all([
-    store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => a.push(e) }),
-    store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => b.push(e) })
+    store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => a.push(e) }),
+    store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => b.push(e) })
   ])
   assert.deepEqual(x, y)
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').length, 1)
@@ -274,8 +274,8 @@ test('one add giving up does not stop another waiting for the same download', as
   const { fake, store } = await setup(t)
   fake.options.delay = 10
   const controller = new AbortController()
-  const quitter = store.add({ repo: REPO, quant: 'Q4_0' }, { signal: controller.signal })
-  const stayer = store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => e.received > 0 && controller.abort() })
+  const quitter = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { signal: controller.signal })
+  const stayer = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => e.received > 0 && controller.abort() })
   await assert.rejects(quitter, { code: 'ERR_ABORTED' })
   const entry = await stayer
   assert.ok((await fs.readFile(store.path(entry.id))).equals(q4))
@@ -286,7 +286,7 @@ test('refuses a download the disk has no room for', async (t) => {
   const asked = []
   const free = { bavail: 1000, bsize: 4096 }
   const { fake, dir, store } = await setup(t, { store: { statfs: async (p) => { asked.push(p); return free } } })
-  const err = await store.add({ repo: REPO, quant: 'Q4_0' }).catch((e) => e)
+  const err = await store.add({ repo: REPO, quant: 'Q4_0', vision: false }).catch((e) => e)
   assert.equal(err.code, 'ERR_NO_SPACE')
   assert.equal(err.need, q4.byteLength + 1024 ** 3)
   assert.equal(err.free, 4096 * 1000)
@@ -296,12 +296,12 @@ test('refuses a download the disk has no room for', async (t) => {
 
   // Enough for the model and the gigabyte to spare.
   free.bavail = Math.ceil((q4.byteLength + 1024 ** 3) / 4096)
-  assert.equal((await store.add({ repo: REPO, quant: 'Q4_0' })).id, sha256(q4))
+  assert.equal((await store.add({ repo: REPO, quant: 'Q4_0', vision: false })).id, sha256(q4))
 })
 
 test('aliases are unique in the store', async (t) => {
   const { store } = await setup(t)
-  const a = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const a = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const b = await store.add({ repo: 'test-org/Copy-GGUF', quant: 'Q4_0' })
   assert.notEqual(a.id, b.id)
   assert.equal(a.alias, 'tiny:q4_0')
@@ -316,7 +316,7 @@ test('aliases are unique in the store', async (t) => {
 
 test('choosing what to download', async (t) => {
   const { store } = await setup(t)
-  await assert.rejects(store.add({ repo: REPO, quant: 'Q2_K' }), (err) => err.code === 'ERR_HF_NOT_FOUND' && /Q4_0/.test(err.message))
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q2_K', vision: false }), (err) => err.code === 'ERR_HF_NOT_FOUND' && /Q4_0/.test(err.message))
   await assert.rejects(store.add({ repo: REPO, files: ['Missing-Q4_0.gguf'] }), { code: 'ERR_HF_NOT_FOUND' })
   await assert.rejects(store.add({ repo: REPO, files: ['mmproj-Tiny-F16.gguf'] }), { code: 'ERR_BAD_PATH' })
   await assert.rejects(store.add({ repo: REPO, files: ['Tiny-Q4_0.gguf', 'Tiny-Q8_0.gguf'] }), { code: 'ERR_BAD_PATH' })
@@ -333,7 +333,7 @@ test('paths that would leave the model folder are refused', async (t) => {
   await assert.rejects(store.add({ repo: REPO, files: ['/etc/passwd.gguf'] }), { code: 'ERR_BAD_PATH' })
   await assert.rejects(store.add({ repo: REPO, files: ['sub\\..\\..\\x.gguf'] }), { code: 'ERR_BAD_PATH' })
   await assert.rejects(store.add({ repo: '../x', quant: 'Q4_0' }), { code: 'ERR_BAD_REPO' })
-  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0', revision: '../../x' }), { code: 'ERR_BAD_REVISION' })
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0', vision: false, revision: '../../x' }), { code: 'ERR_BAD_REVISION' })
 
   // An index entry pointing outside the store is dropped when it opens.
   const id = 'a'.repeat(64)
@@ -411,8 +411,8 @@ test('importFile registers a local GGUF without copying it', async (t) => {
 
 test('opening drops models whose files are gone, and old parts', async (t) => {
   const { store, dir } = await setup(t)
-  const kept = await store.add({ repo: REPO, quant: 'Q4_0' })
-  const lost = await store.add({ repo: REPO, quant: 'Q8_0' })
+  const kept = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
+  const lost = await store.add({ repo: REPO, quant: 'Q8_0', vision: false })
   await fs.rm(store.path(lost.id))
 
   const old = new Date(Date.now() - 8 * DAY)
@@ -455,13 +455,89 @@ test('a vision projector comes with its model, or later', async (t) => {
   assert.equal(entry.bytes, q4.byteLength)
   assert.equal(store.plan(entry.id).blockCount, 4)
 
-  const plain = await store.add({ repo: REPO, quant: 'Q8_0' })
+  const plain = await store.add({ repo: REPO, quant: 'Q8_0', vision: false })
   assert.deepEqual(plain.extras, [])
   const withProjector = await store.add({ repo: REPO, files: ['Tiny-Q8_0.gguf', 'mmproj-Tiny-F16.gguf'] })
   assert.equal(gets(fake, 'Tiny-Q8_0.gguf').length, 1, 'the model is not fetched twice')
   assert.equal(withProjector.extras.length, 1)
   assert.deepEqual(store.get(plain.id).extras, withProjector.extras)
   assert.ok((await fs.readFile(store.extraPath(plain.id))).equals(projector))
+})
+
+test('a quantization brings its repo\'s vision projector along, unless asked not to', async (t) => {
+  const { fake, store } = await setup(t)
+  const VISION = 'test-org/Vision-GGUF'
+  // F16 over BF16.
+  const entry = await store.add({ repo: VISION, quant: 'Q4_0' })
+  assert.deepEqual(entry.extras, [{ kind: 'mmproj', path: 'mmproj-Vision-F16.gguf', bytes: projF16.byteLength, sha256: sha256(projF16) }])
+  assert.ok((await fs.readFile(store.extraPath(entry.id))).equals(projF16))
+  assert.equal(gets(fake, 'mmproj-Vision-BF16.gguf', VISION).length, 0)
+  // It has one: nothing to add.
+  assert.equal(await store.projector(entry.id), null)
+  // A repo without one: the model alone.
+  const moe = await store.add({ repo: 'test-org/Moe-GGUF', quant: 'Q4_0' })
+  assert.deepEqual(moe.extras, [])
+})
+
+test('a model downloaded without its projector gets only the projector later, and the repo is asked once', async (t) => {
+  const { fake, store, dir } = await setup(t)
+  const VISION = 'test-org/Vision-GGUF'
+  const entry = await store.add({ repo: VISION, quant: 'Q4_0', vision: false })
+  assert.deepEqual(entry.extras, [])
+  const listings = () => fake.requests({ server: 'hub' }).filter((r) => r.path.includes('/tree/')).length
+  const before = listings()
+  assert.deepEqual(await store.projector(entry.id), { path: 'mmproj-Vision-F16.gguf', bytes: projF16.byteLength })
+  assert.deepEqual(await store.projector(entry.id), { path: 'mmproj-Vision-F16.gguf', bytes: projF16.byteLength })
+  assert.equal(listings(), before + 1, 'asked once')
+  // Kept in the index, so a store opened later asks nothing.
+  const again = new ModelStore({ dir, hf: store.hf, retryDelay: 10 })
+  t.after(() => again.close())
+  await again.ready()
+  assert.deepEqual(await again.projector(entry.id), { path: 'mmproj-Vision-F16.gguf', bytes: projF16.byteLength })
+  assert.equal(listings(), before + 1)
+  await again.close()
+
+  // Adding it fetches the projector and not the model again.
+  const added = await store.addProjector(entry.id)
+  assert.equal(added.id, entry.id)
+  assert.equal(gets(fake, 'Vision-Q4_0.gguf', VISION).length, 1)
+  assert.equal(gets(fake, 'mmproj-Vision-F16.gguf', VISION).length, 1)
+  assert.deepEqual(added.extras.map((x) => x.path), ['mmproj-Vision-F16.gguf'])
+  assert.equal(await store.projector(entry.id), null)
+
+  // A repo without one says so once too; a model from no repo has none.
+  const moe = await store.add({ repo: 'test-org/Moe-GGUF', quant: 'Q4_0' })
+  assert.equal(await store.projector(moe.id), null)
+  const n = listings()
+  assert.equal(await store.projector(moe.id), null)
+  assert.equal(listings(), n)
+  assert.equal(store.get(moe.id).projector, false)
+  assert.equal(await store.projector('no-such-model'), null)
+  await assert.rejects(store.addProjector(moe.id), { code: 'ERR_NO_PROJECTOR' })
+  await assert.rejects(store.addProjector(added.id), { code: 'ERR_NO_PROJECTOR' })
+})
+
+test('a projector note from a hand-edited index is checked as it loads', async (t) => {
+  const { store, dir } = await setup(t)
+  const entry = await store.add({ repo: 'test-org/Moe-GGUF', quant: 'Q4_0' })
+  await store.close()
+  const file = path.join(dir, 'index.json')
+  const index = JSON.parse(await fs.readFile(file, 'utf8'))
+  const opened = async (projector) => {
+    index.models[0].projector = projector
+    await fs.writeFile(file, JSON.stringify(index))
+    const again = new ModelStore({ dir, hf: store.hf, retryDelay: 10 })
+    await again.ready()
+    const kept = again.get(entry.id).projector
+    await again.close()
+    return kept
+  }
+  assert.equal(await opened({ bytes: 5, path: '../../etc/passwd.gguf' }), undefined)
+  assert.equal(await opened({ bytes: -5, path: 'mmproj-F16.gguf' }), undefined)
+  assert.equal(await opened({ bytes: 5, path: '/etc/mmproj.gguf' }), undefined)
+  assert.equal(await opened('yes'), undefined)
+  assert.equal(await opened(false), false)
+  assert.deepEqual(await opened({ bytes: 5, path: 'mmproj-F16.gguf', extra: 1 }), { path: 'mmproj-F16.gguf', bytes: 5 })
 })
 
 test('a split model downloads every shard into one folder', async (t) => {
@@ -504,7 +580,7 @@ test('a download that is not GGUF is refused and removed', async (t) => {
 test('a stalled download times out and resumes', async (t) => {
   const { fake, store } = await setup(t, { client: { idleTimeout: 400 } })
   fake.stallOnce(REPO, 'Tiny-Q4_0.gguf', 300_000)
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const requests = gets(fake, 'Tiny-Q4_0.gguf')
   assert.equal(requests.length, 2)
   const from = Number(/^bytes=(\d+)-$/.exec(requests[1].range)?.[1])
@@ -514,7 +590,7 @@ test('a stalled download times out and resumes', async (t) => {
 
 test('remove deletes a downloaded model', async (t) => {
   const { store, dir } = await setup(t)
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const removed = []
   store.on('removed', (e) => removed.push(e))
   assert.equal(await store.remove('tiny:q4_0'), true)
@@ -544,13 +620,23 @@ test('recommended starter models fit the memory given, the largest size of each'
     'ggml-org/Qwen3-1.7B-GGUF:Q4_K_M',
     'ggml-org/Qwen3.5-0.8B-GGUF:Q8_0'
   ])
-  // A 32 GB laptop with about 20 GB to give a model gets the larger ones too,
+  // A 32 GB Mac with about 23 GB to give a model gets the larger ones too,
   // and an 8 GB one stops at the small ones.
-  assert.equal(store.recommended({ memory: 20 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.8-27B-GGUF')
+  assert.equal(store.recommended({ memory: 23 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.6-35B-A3B-GGUF')
+  assert.equal(store.recommended({ memory: 20.5 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.8-27B-GGUF')
   assert.equal(store.recommended({ memory: 5 * 1024 ** 3 })[0].repo, 'ggml-org/Qwen3.5-4B-GGUF')
   for (const r of all) {
     const s = STARTERS.find((x) => x.repo === r.repo && x.quant === r.quant)
-    assert.deepEqual(Object.keys(r).sort(), ['bytes', 'file', 'installed', 'name', 'need', 'quant', 'repo', 'sha256', 'why'])
+    // A model that reads images says how large its vision projector is, and
+    // needs the memory for it too.
+    const keys = ['bytes', 'file', 'installed', 'name', 'need', 'quant', 'repo', 'sha256', 'why']
+    assert.deepEqual(Object.keys(r).sort(), (s.mmproj ? [...keys, 'projector'] : keys).sort())
+    if (s.mmproj) {
+      assert.equal(r.projector, s.mmproj.bytes)
+      assert.match(s.mmproj.file, /^mmproj-.*-Q8_0\.gguf$/)
+      const without = store.recommended({ memory: r.need - 1 }).find((x) => x.repo === r.repo && x.quant === r.quant)
+      assert.equal(without, undefined, 'the projector counts in what it needs')
+    }
     assert.equal(r.bytes, s.bytes)
     assert.equal(r.file, s.file)
     assert.equal(r.sha256, s.sha256)
@@ -576,7 +662,7 @@ test('a split model is one download with one total, indexed only once every shar
   fake.corrupt(REPO, UD[2])
   const events = []
   let during = null
-  const err = await store.add({ repo: REPO, quant: 'ud-q4_k_xl' }, {
+  const err = await store.add({ repo: REPO, quant: 'ud-q4_k_xl', vision: false }, {
     onprogress: (e) => {
       events.push(e)
       during = during || store.downloads()
@@ -614,7 +700,7 @@ test('a split model is one download with one total, indexed only once every shar
   fake.repair(REPO, UD[2])
   fake.cutOnce(REPO, UD[2], 300_000)
   const before = [gets(fake, UD[0]).length, gets(fake, UD[1]).length]
-  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL' })
+  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false })
   assert.deepEqual([gets(fake, UD[0]).length, gets(fake, UD[1]).length], before, 'finished shards are not fetched again')
   const third = gets(fake, UD[2]).slice(1).map((r) => r.range)
   assert.equal(third[0], null)
@@ -645,7 +731,7 @@ test('finished shards from an earlier run are trusted only with a matching check
   await fs.writeFile(path.join(folder, base(UD[1])), old)
   await fs.writeFile(path.join(folder, '.verified.json'), JSON.stringify({ [base(UD[1])]: { sha256: sha256(old), bytes: old.byteLength } }))
 
-  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL' })
+  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false })
   assert.equal(gets(fake, UD[0]).length, 0, 'shard 1 was checked, not fetched')
   assert.equal(gets(fake, UD[1]).length, 1, 'the old shard 2 was fetched again')
   assert.ok((await fs.readFile(path.join(folder, base(UD[1])))).equals(ud[1]))
@@ -659,7 +745,7 @@ test('the disk must hold the whole split model, less what is already here', asyn
   const { fake, dir, store } = await setup(t, { store: { statfs: async () => free } })
   // Room for a gigabyte and most of the model, not all of it.
   free.bavail = Math.floor((1024 ** 3 + UD_BYTES - 8192) / 4096)
-  const err = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL' }).catch((e) => e)
+  const err = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false }).catch((e) => e)
   assert.equal(err.code, 'ERR_NO_SPACE')
   assert.equal(err.need, UD_BYTES + 1024 ** 3)
   assert.equal(fake.requests({ server: 'cdn' }).length, 0, 'refused before the first shard')
@@ -670,14 +756,14 @@ test('the disk must hold the whole split model, less what is already here', asyn
   await fs.mkdir(folder)
   await fs.writeFile(path.join(folder, base(UD[0])), ud[0])
   await fs.writeFile(path.join(folder, base(UD[1])), ud[1])
-  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL' })
+  const entry = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false })
   assert.equal(entry.id, sha256(ud[0]))
   assert.deepEqual(fake.requests({ server: 'cdn' }).map((r) => r.path), gets(fake, UD[2]).map((r) => r.path))
 })
 
 test('active: what one token reads, all of a dense model and the routed experts of a MoE', async (t) => {
   const { dir, store } = await setup(t)
-  const dense = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const dense = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const densePlan = store.plan(dense.id)
   assert.equal(dense.active, densePlan.layerBytes.reduce((a, b) => a + b, 0) + densePlan.outputBytes)
   assert.ok(dense.active < dense.bytes)
@@ -717,7 +803,7 @@ test('active: what one token reads, all of a dense model and the routed experts 
 
 test('expertBytes: a mixture of experts keeps the size of its experts, a dense model has none', async (t) => {
   const { dir, store } = await setup(t)
-  const dense = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const dense = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.equal(Object.hasOwn(dense, 'expertBytes'), false)
   const entry = await store.add({ repo: 'test-org/Moe-GGUF', quant: 'Q4_0' })
   // Every routed expert tensor: not the router, the shared expert or the
@@ -752,7 +838,7 @@ test('downloads lists what is coming in until it is done or cancelled', async (t
   assert.deepEqual(store.downloads(), [])
   let started
   const first = new Promise((resolve) => { started = resolve })
-  const pending = store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => e.received > 0 && started() })
+  const pending = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => e.received > 0 && started() })
   await first
   const now = store.downloads()
   assert.equal(now.length, 1)
@@ -766,7 +852,7 @@ test('downloads lists what is coming in until it is done or cancelled', async (t
   assert.deepEqual(store.downloads(), [], 'a cancelled download leaves the list at once')
   await assert.rejects(pending, { code: 'ERR_CANCELLED' })
   fake.options.delay = 0
-  await store.add({ repo: REPO, quant: 'Q8_0' })
+  await store.add({ repo: REPO, quant: 'Q8_0', vision: false })
   assert.deepEqual(store.downloads(), [])
 })
 
@@ -791,7 +877,7 @@ test('a file that is not the size the listing said fails, and its part goes', as
   const { fake, dir } = await setup(t)
   const store = new ModelStore({ dir: path.join(dir, 'other'), hf: new Stale({ endpoint: fake.endpoint }), retryDelay: 10 })
   t.after(() => store.close())
-  await assert.rejects(store.add({ repo: REPO, quant: 'Q8_0' }), { code: 'ERR_SIZE' })
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q8_0', vision: false }), { code: 'ERR_SIZE' })
   assert.deepEqual(store.list(), [])
   const left = await fs.readdir(path.join(dir, 'other', sha256(q8))).catch(() => [])
   assert.deepEqual(left, [])
@@ -802,11 +888,11 @@ test('an add after close is refused, and close keeps the parts', async (t) => {
   fake.options.delay = 20
   let started
   const first = new Promise((resolve) => { started = resolve })
-  const pending = store.add({ repo: REPO, quant: 'Q4_0' }, { onprogress: (e) => e.received > 0 && started() })
+  const pending = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { onprogress: (e) => e.received > 0 && started() })
   await first
   await store.close()
   await assert.rejects(pending, { code: 'ERR_ABORTED' })
-  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0' }), { code: 'ERR_CLOSED' })
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0', vision: false }), { code: 'ERR_CLOSED' })
   const part = await fs.stat(path.join(dir, sha256(q4), 'Tiny-Q4_0.gguf.part'))
   assert.ok(part.size > 0)
 })
@@ -827,7 +913,7 @@ async function until (check) {
 
 test('a model whose index entry was lost is listed again, not deleted', async (t) => {
   const { dir, store } = await setup(t)
-  const split = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL' })
+  const split = await store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false })
   const single = await store.add({ repo: REPO, files: ['Tiny-Q4_0.gguf', 'mmproj-Tiny-F16.gguf'] })
   const plans = { [split.id]: store.plan(split.id), [single.id]: store.plan(single.id) }
   await store.close()
@@ -872,9 +958,9 @@ test('a model another store on the folder saved over is found again', async (t) 
   const { dir, store: node } = await setup(t)
   // The command line pulls a model while the node runs on the same folder.
   const cli = new ModelStore({ dir, hf: node.hf })
-  const pulled = await cli.add({ repo: REPO, quant: 'Q8_0' })
+  const pulled = await cli.add({ repo: REPO, quant: 'Q8_0', vision: false })
   await cli.close()
-  const own = await node.add({ repo: REPO, quant: 'Q4_0' })
+  const own = await node.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const index = JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8'))
   assert.deepEqual(index.models.map((m) => m.id), [own.id], 'the node saved over the pulled model')
   await node.close()
@@ -888,7 +974,7 @@ test('a model another store on the folder saved over is found again', async (t) 
 
 test('a removed model whose files could not be deleted yet is not listed again', async (t) => {
   const { dir, store } = await setup(t)
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const folder = path.join(dir, entry.id)
   // As on Windows while llama.cpp still has the file open.
   const rm = fs.rm
@@ -912,7 +998,7 @@ test('a removed model whose files could not be deleted yet is not listed again',
 
 test('a leftover that cannot be deleted yet does not stop the store opening', { skip: (process.platform === 'win32' || process.getuid?.() === 0) && 'needs a folder this user cannot write in' }, async (t) => {
   const { dir, store } = await setup(t)
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   await store.close()
   // As a file another program still holds open on Windows.
   const leftover = path.join(dir, 'e'.repeat(64))
@@ -986,7 +1072,7 @@ test('a model with the same first file but other weights does not pass for the o
   fake.options.delay = 10
   let started
   const downloading = new Promise((resolve) => { started = resolve })
-  const pending = store.add({ repo: REPO, quant: 'UD-Q4_K_XL' }, { onprogress: (e) => e.received > 0 && started() })
+  const pending = store.add({ repo: REPO, quant: 'UD-Q4_K_XL', vision: false }, { onprogress: (e) => e.received > 0 && started() })
   await downloading
   await assert.rejects(store.add({ repo: 'test-org/Fixed-GGUF', quant: 'UD-Q4_K_XL' }), (err) => err.code === 'ERR_CONFLICT' && /downloading now/.test(err.message))
   fake.options.delay = 0
@@ -1041,7 +1127,7 @@ test('a listener that throws fails no download and no removal', async (t) => {
   const logged = []
   const { store } = await setup(t, { store: { log: (line) => logged.push(line) } })
   for (const name of ['progress', 'added', 'removed']) store.on(name, () => { throw new Error('the channel is closed') })
-  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.ok((await fs.readFile(store.path(entry.id))).equals(q4))
   assert.deepEqual(store.list(), [entry])
   assert.equal(await store.remove(entry.id), true)
@@ -1084,11 +1170,11 @@ test('an add that wants a projector gets it, though another add started the down
   const controller = new AbortController()
   let started
   const downloading = new Promise((resolve) => { started = resolve })
-  const first = store.add({ repo: REPO, quant: 'Q4_0' }, { signal: controller.signal, onprogress: (e) => e.received > 0 && started() })
+  const first = store.add({ repo: REPO, quant: 'Q4_0', vision: false }, { signal: controller.signal, onprogress: (e) => e.received > 0 && started() })
   await until(() => hf.gates.length === 1)
   hf.gates.shift()()
   await downloading
-  const plain = store.add({ repo: REPO, quant: 'Q4_0' })
+  const plain = store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   const withProjector = store.add({ repo: REPO, files: ['Tiny-Q4_0.gguf', 'mmproj-Tiny-F16.gguf'] })
   await until(() => hf.gates.length === 2)
   // Both find the first download let go of and still on its way down; the
@@ -1115,7 +1201,7 @@ test('a server that ignores Range and keeps breaking off is given up on', async 
     fake.cutOnce(repo, file, n++ % 2 ? 600_000 : 300_000)
     return download(repo, file, opts)
   }
-  const err = await store.add({ repo: REPO, quant: 'Q4_0' }).catch((e) => e)
+  const err = await store.add({ repo: REPO, quant: 'Q4_0', vision: false }).catch((e) => e)
   assert.equal(err.code, 'ERR_NETWORK')
   // Two tries that went further than any before, then the 5 retries.
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').length, 7)
@@ -1128,7 +1214,7 @@ test('a part file that cannot be made lets go of the connection', { skip: (proce
   await fs.mkdir(folder)
   await fs.chmod(folder, 0o555)
   try {
-    await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0' }), { code: 'EACCES' })
+    await assert.rejects(store.add({ repo: REPO, quant: 'Q4_0', vision: false }), { code: 'EACCES' })
   } finally {
     await fs.chmod(folder, 0o755)
   }
