@@ -823,8 +823,8 @@ own skips the web without asking the model. DuckDuckGo finds pages, this
 device reads the best four, and the chat comes back ready for the model to
 answer with sources like [1]: the rules in the system message, the pages'
 text in the question's own turn, marked as text from web pages, never in the
-system message. Only the queries and the page requests leave the
-device. It is plain JavaScript with no dependencies, for Node, Bare and
+system message. Only the question, the queries and the page requests
+leave the device, and only when the model says the web helps. It is plain JavaScript with no dependencies, for Node, Bare and
 React Native.
 
 ```js

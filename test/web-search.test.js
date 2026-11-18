@@ -254,10 +254,11 @@ test('searches for each query, reads the top pages and answers from them with nu
   const out = await webSearch({ messages: [{ role: 'user', content: 'What are the fastest animals?' }], chat, fetchText, onStep: (s) => steps.push(s.step), date: new Date('2026-11-17') })
 
   assert.equal(chats.length, 1)
-  assert.equal(chats[0].opts.maxTokens, 96)
+  assert.equal(chats[0].opts.maxTokens, 64)
+  assert.equal(chats[0].opts.temperature, 0)
   // The question itself first, then the model's.
   assert.deepEqual(out.queries, ['What are the fastest animals?', 'fastest animals', 'fastest animals speed'])
-  // One search at a time, then the pages.
+  // The searches, then the pages.
   assert.deepEqual(calls.slice(0, 3).map((c) => [c.url, c.method]), [[DUCKDUCKGO_URL, 'POST'], [DUCKDUCKGO_URL, 'POST'], [DUCKDUCKGO_URL, 'POST']])
   assert.deepEqual(calls.slice(3).map((c) => c.url).sort(), ['https://animals.example.com/fastest', 'https://birds.example.org/falcon', 'https://fish.example.net/sailfish'])
   assert.deepEqual(out.sources, [
@@ -272,7 +273,7 @@ test('searches for each query, reads the top pages and answers from them with nu
   assert.match(asked, /\[1\] Cheetah page\nhttps:\/\/animals\.example\.com\/fastest\nCheetah facts\./)
   assert.match(asked, /\[2\] Peregrine falcon\nhttps:\/\/birds\.example\.org\/falcon\nPlain text about falcons\./)
   assert.ok(asked.endsWith('\n\nQuestion: What are the fastest animals?'))
-  assert.ok(asked.length < 12000 + 2000)
+  assert.ok(asked.length < 8000 + 2000)
   assert.deepEqual(steps, ['queries', 'searching', 'searched', 'searched', 'searched', 'reading', 'answering'])
 })
 
@@ -334,6 +335,24 @@ test('Stop ends a search at once', async () => {
   const controller = new AbortController()
   const chat = async () => { controller.abort(); return 'q' }
   await assert.rejects(webSearch({ messages: [{ role: 'user', content: 'x' }], chat, fetchText: network().fetchText, signal: controller.signal }), (err) => err.code === 'ERR_ABORTED' || err.name === 'AbortError')
+})
+
+test('the searches run at once, not one after another', async () => {
+  let open = 0
+  let most = 0
+  const fetchText = async (url) => {
+    if (url !== DUCKDUCKGO_URL) return { status: 200, url, type: 'text/plain', text: 'Words.' }
+    open++
+    most = Math.max(most, open)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    open--
+    return { status: 200, url, type: 'text/html', text: RESULTS }
+  }
+  const start = Date.now()
+  const out = await webSearch({ messages: [{ role: 'user', content: 'fastest animals?' }], chat: async () => 'fastest animals\nfastest animal speed', fetchText })
+  assert.equal(out.queries.length, 3)
+  assert.equal(most, 3)
+  assert.ok(Date.now() - start < 400, `took ${Date.now() - start} ms`)
 })
 
 test('a slow page is given up on, and the others still answer', async () => {

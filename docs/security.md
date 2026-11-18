@@ -206,9 +206,11 @@ still show, and so does the size of a request.
 
 ## Web search
 
-`@p2plabs/ai-mesh/web` sends the model's search queries to DuckDuckGo and
-opens the pages it finds. The question, the answer and the rest of the chat
-stay with the person's own model. Search results come from anyone, so a
+`@p2plabs/ai-mesh/web` asks the model first whether the web helps; a
+greeting, a thanks or a chat that needs no web never leaves. When it does,
+the question and the model's search queries go to DuckDuckGo, and the pages
+it finds are opened. The rest of the chat and the answer stay with the
+person's own model. Search results come from anyone, so a
 result could point at this device or the local network:
 
 - Only `http` and `https` addresses on the default ports, with no login in
