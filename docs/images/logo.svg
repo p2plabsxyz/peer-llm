@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="t">
+  <title id="t">ai-mesh: your devices joined into one AI computer</title>
+  <defs>
+    <linearGradient id="mesh" gradientUnits="userSpaceOnUse" x1="14" y1="10" x2="114" y2="118">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#14b8d4"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#mesh)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 20 L106 93 L22 93 Z" opacity="0.45"/>
+    <path d="M64 20 L64 47 M106 93 L80 76 M22 93 L48 76"/>
+  </g>
+  <g fill="url(#mesh)">
+    <circle cx="64" cy="20" r="12"/>
+    <circle cx="106" cy="93" r="12"/>
+    <circle cx="22" cy="93" r="12"/>
+    <path d="M64 44 C66.4 57.6 69.4 60.6 83 63 C69.4 65.4 66.4 68.4 64 82 C61.6 68.4 58.6 65.4 45 63 C58.6 60.6 61.6 57.6 64 44 Z"/>
+  </g>
+</svg>
