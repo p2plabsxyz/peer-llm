@@ -137,6 +137,8 @@ More, including what is not protected, in [docs/security.md](docs/security.md).
 - Every device in a split runs the same llama.cpp RPC protocol, so ai-mesh
   pins one llama.cpp build (b12063).
 - By default a model is only split across devices within a 25 ms round trip.
+- Phones run whole models only (in PeerSky's phone app, through llama.rn),
+  and never hold part of a split model.
 - An answer carries on after a device fails at most twice. One that sent a
   tool call ends with the error instead.
 - Model `auto` judges questions with a fixed heuristic. On 107 held-out

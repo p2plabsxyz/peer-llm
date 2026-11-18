@@ -67,7 +67,7 @@
     <rect x="760" y="236" width="120" height="100" rx="14" fill="#ffffff" stroke="url(#mesh)" stroke-width="3"/>
     <text x="820" y="276" font-size="17" font-weight="700" fill="#111827">Phone</text>
     <text x="820" y="300">8 GB</text>
-    <text x="820" y="320" font-size="13" fill="#6b7280">asks the others</text>
+    <text x="820" y="320" font-size="13" fill="#6b7280">runs small models</text>
   </g>
   <text x="480" y="404" font-size="14" fill="#4b5563" text-anchor="middle">They find each other over Hyperswarm, or the local network with no internet,</text>
   <text x="480" y="424" font-size="14" fill="#4b5563" text-anchor="middle">and talk over encrypted connections. Only devices with your mesh's code can join.</text>
