@@ -7,7 +7,7 @@ import b4a from 'b4a'
 import { PeerManager } from '../lib/peer-manager.js'
 import { Router, MeshError, MAX_REPLY_TEXT } from '../lib/router.js'
 import { createKeyPair, createSecret, deriveMesh } from '../lib/secret.js'
-import { TYPES } from '../lib/protocol.js'
+import { TYPES, PAD_BLOCK } from '../lib/protocol.js'
 import { pair, waitFor, collect, failure, sleep } from './helpers/net.js'
 
 const MODEL = 'ab'.repeat(32)
@@ -88,6 +88,27 @@ test('a request streams its chunks in order and ends with the result', async (t)
   assert.equal(request.body.cache_prompt, undefined)
   assert.equal(b.router.running, 0)
   assert.equal(a.router.outgoing.size, 0)
+})
+
+test('answer chunks are padded, so their sizes do not show how long each token is', async (t) => {
+  const mesh = meshOf()
+  const tokens = ['a', ' hello', ' 日本語', ' world!', 'x'.repeat(70), '']
+  const a = node(t, { meshes: [mesh] })
+  const b = node(t, { meshes: [mesh], executor: executor({ tokens }) })
+  await connect(a, b)
+  const sizes = []
+  const onframe = a.router.onframe.bind(a.router)
+  a.router.onframe = (peer, type, json, raw, conn) => {
+    if (type === TYPES.CHUNK) sizes.push(b4a.byteLength(JSON.stringify(json)))
+    return onframe(peer, type, json, raw, conn)
+  }
+  const { events } = await collect(a.router.remote(b.id, { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }))
+  // The padding never reaches the caller.
+  assert.deepEqual(events.map((e) => e.delta), [{ role: 'assistant' }, ...tokens.map((content) => ({ content }))])
+  assert.ok(sizes.length >= 5)
+  for (const size of sizes) assert.equal(size % PAD_BLOCK, 0, `a chunk of ${size} bytes`)
+  // Short tokens of different lengths all look the same.
+  assert.equal(new Set(sizes.slice(0, 5)).size, 1)
 })
 
 test('a body too big for the control part goes as the raw part; one too big for a frame is refused', async (t) => {

@@ -85,7 +85,38 @@ entered by hand.
 
 **Continue**: add a model with `provider: ollama` and
 `apiBase: http://127.0.0.1:11435`, or `provider: openai` and
-`apiBase: http://127.0.0.1:11435/v1`.
+`apiBase: http://127.0.0.1:11435/v1`. Chat works as it is. For edits, a
+thinking model can spend the edit's whole token budget thinking, so turn
+thinking off for the edit model. For autocomplete with a Qwen model, set its
+fill-in-the-middle template, since Continue's default one is for other models:
+
+```yaml
+models:
+  - name: Edits
+    provider: openai
+    apiBase: http://127.0.0.1:11435/v1
+    model: qwen3.5-0.8b:q4_k_m
+    useLegacyCompletionsEndpoint: false
+    requestOptions:
+      extraBodyProperties:
+        reasoning_effort: none
+    roles: [edit, apply]
+  - name: Qwen autocomplete
+    provider: openai
+    apiBase: http://127.0.0.1:11435/v1
+    model: qwen3.5-0.8b:q4_k_m
+    roles: [autocomplete]
+    promptTemplates:
+      autocomplete: "<|fim_prefix|>{{{prefix}}}<|fim_suffix|>{{{suffix}}}<|fim_middle|>"
+```
+
+**aider**: `--openai-api-base http://127.0.0.1:11435/v1 --model openai/<model>`,
+with `reasoning_effort: none` in a model settings file for a thinking model.
+
+**Chatbox** and other chat apps: an "OpenAI API compatible" provider with
+the `/v1` address. Turn off extra requests the app makes beside each
+chat (titles, agent checks) on a small model: they share its memory with
+the chat (see Requests).
 
 **Open WebUI**: add an Ollama connection to `http://127.0.0.1:11435`. From a
 container in Docker Desktop, use `http://host.docker.internal:11435`.
@@ -105,8 +136,15 @@ curl http://127.0.0.1:11435/api/chat \
   that has sent nothing for 15 seconds gets a `: ping` comment. An NDJSON
   stream still waiting for its first token after a minute gets its headers.
 - **Length.** Without `max_tokens` (or `max_completion_tokens`; Ollama:
-  `options.num_predict`), an answer runs until the model stops, up to the
-  mesh's own limit (32768 tokens by default).
+  `options.num_predict`), an answer runs until the model stops or fills the
+  context (8192 tokens in PeerSky), up to the mesh's own limit (32768
+  tokens by default).
+- **Two at once.** The requests one model runs share its context. A request
+  starts when its prompt and its `max_tokens` fit beside the ones running;
+  otherwise it waits its turn. A request without `max_tokens` may need the
+  whole context, so it runs alone. Setting `max_tokens` lets short requests
+  run side by side.
+- **One choice.** `n` must be 1 (or left out).
 - **Thinking.** On `/v1/chat/completions`, `reasoning_effort: "none"` (or
   `reasoning: { "effort": "none" }`) turns thinking off, as does
   `chat_template_kwargs: { "enable_thinking": false }`. On Ollama routes,
@@ -121,7 +159,9 @@ curl http://127.0.0.1:11435/api/chat \
   turn under the model's template; `raw: true` sends the prompt as it is.
   `suffix` (fill in the middle) is refused, and so is `suffix` on
   `/v1/completions`, which also takes one text prompt only.
-- **Tools and images.** Tool calls work on both APIs. Ollama routes send
+- **Tools and images.** Tool calls work on both APIs. Whether a model
+  follows `tool_choice: "required"` or a named function is up to the model
+  and llama.cpp: with thinking off, small models sometimes answer in text. Ollama routes send
   the calls whole at the end of the answer, with their arguments as an
   object. Images go to a model that reads them (one with a vision
   projector, `vision` in its `capabilities` on `/api/tags` and

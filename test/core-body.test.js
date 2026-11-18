@@ -92,9 +92,16 @@ test('content is text or parts, with images inline only', () => {
   assert.equal(cleanChatBody(chat({}, [{ role: 'user' }])).messages[0].content, '')
   refused(() => cleanChatBody(chat({}, [{ role: 'user', content: { text: 'x' } }])), /text or a list of parts/)
   refused(() => cleanChatBody(chat({}, [{ role: 'user', content: 42 }])), /text or a list of parts/)
-  // At most 64 parts are read.
-  const many = Array.from({ length: 100 }, (_, i) => ({ type: 'text', text: String(i) }))
-  assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: many }])).messages[0].content.length, 64)
+  // At most 256 parts are read: a message may carry many pictures or files.
+  const many = Array.from({ length: 300 }, (_, i) => ({ type: 'text', text: String(i) }))
+  const read = cleanChatBody(chat({}, [{ role: 'user', content: many }])).messages[0].content
+  assert.equal(read.length, 256)
+  assert.equal(read[255].text, '255')
+  const pictures = Array.from({ length: 200 }, () => ({ type: 'image_url', image_url: { url: PNG } }))
+  assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'text', text: 'Compare these' }, ...pictures] }])).messages[0].content.length, 201)
+  // Many parts still fit the request's whole budget, or are refused.
+  const heavy = Array.from({ length: 100 }, () => ({ type: 'image_url', image_url: { url: 'data:image/png;base64,' + 'A'.repeat(300 * 1024) } }))
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: heavy }])), /too large/)
 })
 
 test('text is bounded per message and for the whole request', () => {

@@ -195,6 +195,35 @@ in it, so use models from publishers you trust. Over the mesh, the models in
 a peer's advert are only its word: any member, and any public peer, can
 answer with another model than the one it names.
 
+## Answer sizes
+
+An answer streams back one CHUNK frame per token or so. Encryption hides
+the words but not each frame's size, and sizes that follow token lengths
+let a watcher on the path rebuild much of an answer (Weiss et al., USENIX
+Security 2024). Each CHUNK is padded to a multiple of 64 bytes of JSON, so
+most tokens look the same size. The number of frames and their timing
+still show, and so does the size of a request.
+
+## Web search
+
+`@p2plabs/ai-mesh/web` sends the model's search queries to DuckDuckGo and
+opens the pages it finds. The question, the answer and the rest of the chat
+stay with the person's own model. Search results come from anyone, so a
+result could point at this device or the local network:
+
+- Only `http` and `https` addresses on the default ports, with no login in
+  them and no local name (`localhost`, `.local`, a single word) or local,
+  private or reserved address, IPv4 or IPv6, are opened (`isPublicHttpUrl`).
+- The app's network checks that the name resolves only to public addresses
+  and checks every redirect again before following it. PeerSky's does both,
+  sends no cookies and stores none, and reads at most 1.5 MB of a page.
+- A page is read as text only: no scripts run, and a hostile page costs one
+  pass over its first 2 MB.
+
+DuckDuckGo sees the queries and the device's address, as it would for any
+search. A name could resolve to a public address when checked and to a
+local one a moment later; the check narrows this but cannot rule it out.
+
 ## What is not protected
 
 - Results from public peers are unverified, and they read the prompts they

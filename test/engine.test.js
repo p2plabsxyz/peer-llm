@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
-  collect as collectLines
+  reservation, collect as collectLines
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
@@ -623,6 +623,61 @@ test('abort and early return stop llama-server generating', { skip: fakeSkip }, 
   await assert.rejects(collect(engine.run(modelId('a'), chat('hello'), { signal: AbortSignal.abort() })), { code: 'ERR_ABORTED' })
   assert.equal(engine.running()[0].state, 'ready')
   assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+})
+
+test('a request reserves its prompt and its answer of the shared context', () => {
+  assert.equal(reservation('chat', { messages: [{ role: 'user', content: 'x'.repeat(300) }], max_tokens: 200 }, 8192), 300)
+  // No max_tokens: the whole context.
+  assert.equal(reservation('chat', { messages: [{ role: 'user', content: 'hi' }] }, 8192), 8192)
+  // Pictures, tools and earlier turns count; never more than the context.
+  const picture = { role: 'user', content: [{ type: 'text', text: 'abc' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }
+  assert.equal(reservation('chat', { messages: [picture], max_tokens: 10 }, 8192), 1 + 1024 + 10)
+  // 60 characters of turns and 21 of tools: 27 tokens, and one to write.
+  assert.equal(reservation('chat', { messages: [{ role: 'assistant', content: 'a'.repeat(30), reasoning_content: 'b'.repeat(30) }], tools: [{ type: 'function' }], max_tokens: 1 }, 8192), 28)
+  assert.equal(reservation('completion', { prompt: 'x'.repeat(30), max_tokens: 5 }, 8192), 15)
+  assert.equal(reservation('chat', { messages: [{ role: 'user', content: 'x'.repeat(90000) }], max_tokens: 100 }, 8192), 8192)
+  assert.equal(reservation('chat', {}, 8192), 8192)
+})
+
+test('requests that fit the shared context together run together; one that does not waits its turn', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const sent = async () => (await readRecords(cacheDir, 'fake-requests.jsonl')).length
+  // Two short answers fit the 4096 tokens together.
+  const a = engine.run(modelId('a'), chat('slow', { max_tokens: 500 }))
+  const b = engine.run(modelId('a'), chat('slow', { max_tokens: 500 }))
+  assert.deepEqual((await a.next()).value, { delta: { content: 't0 ' } })
+  assert.deepEqual((await b.next()).value, { delta: { content: 't0 ' } })
+  assert.equal((await engine.capabilities()).load.active, 2)
+
+  // One with no limit may need all of it: it waits, unsent, and is counted
+  // as waiting.
+  const big = engine.run(modelId('a'), chat('hello'))
+  const bigDone = collect(big)
+  await sleep(300)
+  assert.equal(await sent(), 2)
+  assert.equal((await engine.capabilities()).load.queued, 1)
+  // Later small ones queue behind it rather than pass it.
+  const small = engine.run(modelId('a'), chat('hello', { max_tokens: 10 }))
+  const smallDone = collect(small)
+  await sleep(100)
+  assert.equal(await sent(), 2)
+
+  // A waiting request can be stopped, and leaves the line.
+  const stopped = new AbortController()
+  const gone = collect(engine.run(modelId('a'), chat('hello', { max_tokens: 10 }), { signal: stopped.signal }))
+  stopped.abort()
+  await assert.rejects(gone, { code: 'ERR_ABORTED' })
+
+  // The running ones end: the big one goes, then the small one after it.
+  await a.return()
+  await b.return()
+  const { deltas } = await bigDone
+  assert.equal(deltas.map((d) => d.content).join(''), 'Hello!')
+  await smallDone
+  assert.equal(await sent(), 4)
+  const caps = await engine.capabilities()
+  assert.equal(caps.load.active, 0)
+  assert.equal(caps.load.queued, 0)
 })
 
 test('a crash mid-stream is reported and the next run starts again', { skip: fakeSkip }, async (t) => {

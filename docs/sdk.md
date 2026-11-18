@@ -684,7 +684,7 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | --- | --- |
 | `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
 | `async capabilities({ fresh })` | `{ platform, memory: { total, free, usable, lend, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into, `lend` what the device lends in all, memory and RAM for experts together, when the person sets no limit (optional; no limit without it). With `fresh`, memory as it is now: the Mesh asks so before it takes a part of a split, and `LlamaEngine` lists a graphics card again then, since other programs may have taken its memory. |
-| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split. `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
+| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split, and loads no model to answer another device (one it runs already still answers). `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
 | `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |
@@ -813,6 +813,62 @@ const need = memoryNeed(plan, { contextLength: 8192 })
 console.log(`${plan.blockCount} blocks, ${(need.total / 2 ** 30).toFixed(1)} GiB at an 8K context`)
 ```
 
+## Web search
+
+`@p2plabs/ai-mesh/web` answers a question from the web with your own model.
+The model writes search queries (or none, when the web would not help), and
+the question itself is searched too, since a small model may answer it
+instead of writing queries; up to three in all. A greeting or a thanks on its
+own skips the web without asking the model. DuckDuckGo finds pages, this
+device reads the best four, and the chat comes back ready for the model to
+answer with sources like [1]: the rules in the system message, the pages'
+text in the question's own turn, marked as text from web pages, never in the
+system message. Only the queries and the page requests leave the
+device. It is plain JavaScript with no dependencies, for Node, Bare and
+React Native.
+
+```js
+import { webSearch } from '@p2plabs/ai-mesh/web'
+
+const result = await webSearch({
+  messages: [{ role: 'user', content: 'What are the fastest animals?' }],
+  // The whole reply of one chat, as text.
+  chat: async (messages, { maxTokens, temperature, signal }) => askYourModel(messages),
+  // The network, with your own limits (see below).
+  fetchText: async (url, { method, headers, body, signal }) => ({ status, url, type, text }),
+  onStep: (step) => console.log(step.step)
+})
+// result: { searched, queries, sources: [{ n, title, url }], messages, reason }
+// Stream the answer from result.messages as usual.
+```
+
+`searched` is false when the model said no search would help; `messages` is
+then the chat as it came. `reason` says why there are no sources:
+`'blocked'` (DuckDuckGo asked to prove a person is searching), `'offline'`
+or `'no-results'`; the chat then tells the model to answer from what it
+knows and say so.
+
+Steps, in order: `queries`, `searching` `{ queries }`, `searched`
+`{ query, count }` for each query, `reading` `{ sources }`, `answering`
+`{ sources }`.
+
+`fetchText` is yours, so the network follows your app's rules. Search
+results come from anyone, so it should:
+
+- open only `isPublicHttpUrl(url)`: http or https, the default port, no
+  login in the address, and no local name or address;
+- check that the host name resolves only to public addresses
+  (`isPublicAddress`), and check every redirect the same way before
+  following it;
+- send no cookies, and read at most a megabyte or two.
+
+Options: `results` (8), `pages` (4), `maxChars` for all the page text
+together (12000), `pageTimeout` (8000 ms), `searchTimeout` (10000 ms),
+`date` (today, for the model). The pieces are exported too:
+`duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
+`parseQueries`, `searchQueries`, `isSmallTalk`, `withSources`,
+`isPublicHttpUrl`, `isPublicAddress`.
+
 ## Everything exported
 
 From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
@@ -826,3 +882,9 @@ From `@p2plabs/ai-mesh/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
 `createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
 `ASSETS`.
+
+From `@p2plabs/ai-mesh/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
+`duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,
+`pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
+`queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
+`withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`.

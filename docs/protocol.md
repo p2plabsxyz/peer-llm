@@ -241,10 +241,15 @@ only), sampling fields, `max_tokens`, `stop`, `tools`, `tool_choice`,
 set it, and at most 32768 for private peers and 2048 for public ones.
 
 The executor streams CHUNK frames with OpenAI-style deltas (`content`,
-`reasoning_content`, `tool_calls`, `role`) and ends with RESULT, or with
+`reasoning_content`, `tool_calls`, `role`), each with a `pad` of spaces that
+brings its JSON to a multiple of 64 bytes, so frame sizes do not show how
+long each token is; a receiver ignores `pad`. It ends with RESULT, or with
 ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
 `ERR_NO_ROUTE`, `ERR_TIMEOUT` or `ERR_BAD_REQUEST`. RESULT's `route` says how
-the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`.
+the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. An
+executor whose system says memory is short answers `ERR_BUSY` instead of
+loading the model, unless it runs that model already; busy is not a
+failure, and the requester asks another device.
 
 - Only the peer a request was sent to may answer it, on the connection it
   went out on, and only the sender may cancel it (CANCEL).

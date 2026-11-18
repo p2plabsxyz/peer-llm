@@ -4,6 +4,13 @@
 
 The first version.
 
+- **Answer sizes hidden.** Each streamed answer frame is padded to a
+  multiple of 64 bytes, so its size on an encrypted connection no longer
+  shows how long each token is.
+- **Web search with your own model** (`@p2plabs/ai-mesh/web`). The model
+  writes the search queries, DuckDuckGo finds pages, the device reads them,
+  and the model answers with numbered sources. It opens only public web
+  pages on the usual ports, and the app's network checks every redirect.
 - **Private meshes.** Create one, join it with a code from another device,
   leave it. Every connection proves membership with tokens bound to its
   Noise handshake, and every device signs its node key into the same
@@ -28,8 +35,10 @@ The first version.
   is short when the part is asked for: on macOS by the kernel's memory
   pressure, on Linux by how long tasks wait for memory and how much is
   free, on Windows by how much is free; a graphics card's free memory is
-  measured again then. Its own requests can always use all the memory it
-  has. The margin it keeps is at least 1 GiB.
+  measured again then. Short of memory, it also loads no model to answer
+  another device, which hears it is busy and asks elsewhere; a model that
+  runs there already still answers. Its own requests can always use all
+  the memory it has. The margin it keeps is at least 1 GiB.
 - **Models that read images.** A download brings its repository's vision
   projector along, and a model here can add it later (`projector`,
   `addProjector`, asking the repository once). llama.cpp starts with it,

@@ -178,6 +178,36 @@ test('a device under memory pressure takes no part of a split, whatever it lends
   assert.equal(warnings.length, 1)
 })
 
+test('a device under memory pressure loads no model for another device, but answers with one it runs already', async (t) => {
+  const model = fakeModel({ name: 'Pressed-1B' })
+  const lender = await createMesh(t, net.bootstrap, { name: 'Lender', transport: tcpTransport, scheduler: LOOSE, engine: new FakeEngine({ models: [model], memory: 4 * GiB, pressure: 'warn' }) })
+  const asker = await createMesh(t, net.bootstrap, { name: 'Asker', transport: tcpTransport, scheduler: LOOSE, engine: new FakeEngine({ memory: 512 * MiB }) })
+  t.after(() => Promise.all([lender, asker].map((m) => m.engine.close?.())))
+  await link([lender, asker])
+  await waitFor(() => asker.models().some((m) => m.id === model.id), { what: 'the asker to hear of the model' })
+
+  // Loading it would push the lender into swap: it says it is busy, which
+  // is not held against it, and nothing was started.
+  const err = await collect(asker.chat({ model: model.id, messages: MESSAGES })).then(() => null, (e) => e)
+  assert.ok(err, 'the chat fails with nowhere else to go')
+  assert.equal(lender.engine.calls.length, 0)
+  assert.equal(asker.cooldowns.has(lender.id), false)
+
+  // Once the model runs there, it costs no more memory to answer with it.
+  lender.engine.loaded = [model.id]
+  lender._broadcastSoon?.()
+  await waitFor(() => runsHere(asker, lender, model.id), { what: 'the asker to hear the model runs on the lender' })
+  const { final } = await collect(asker.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(final.route.executor, lender.id)
+  assert.equal(lender.engine.calls.length, 1)
+
+  // With the pressure gone, a stopped model loads again.
+  lender.engine.loaded = []
+  lender.engine.pressure = 'normal'
+  const again = await collect(asker.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(again.final.route.executor, lender.id)
+})
+
 test('a split whose stage cannot lend the planned part now fails as a refusal, not a swap', async (t) => {
   const model = fakeModel({ name: 'Split-1B' })
   // The head holds the model but not alone; the stage lends what is left.

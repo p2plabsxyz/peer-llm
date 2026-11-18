@@ -623,6 +623,21 @@ test('reasoning effort and token limits reach the mesh as llama-server takes the
   assert.equal(unlimited.max_tokens, 32768)
 })
 
+test('more than one choice is refused, not quietly answered with one', async (t) => {
+  const { url, mesh } = await start(t)
+  for (const route of ['/v1/chat/completions', '/v1/completions']) {
+    const body = route.endsWith('chat/completions') ? { model: 'qwen3.5:0.8b', messages: user('hi') } : { model: 'qwen3.5:0.8b', prompt: 'hi' }
+    for (const n of [2, 0, '2']) {
+      const res = await post(url, route, { ...body, n })
+      assert.equal(res.status, 400, `${route} n=${n}`)
+      assert.equal(res.json.error.message, 'Only one choice is supported: n must be 1')
+    }
+    assert.equal((await post(url, route, { ...body, n: 1 })).status, 200)
+    assert.equal((await post(url, route, { ...body, n: null })).status, 200)
+  }
+  assert.equal(mesh.calls.length, 4)
+})
+
 test('/v1/completions streams text_completion chunks and answers whole without stream', async (t) => {
   const { url, mesh } = await start(t)
   const res = await post(url, '/v1/completions', { model: 'qwen3.5:0.8b', prompt: ['Once'], stream: true, stream_options: { include_usage: true } })
