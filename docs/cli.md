@@ -1,8 +1,10 @@
 # The ai-mesh command
 
 `ai-mesh` runs a node from a terminal: on a home server, a spare laptop, or
-any computer with Node.js. It manages meshes and models and can ask the mesh
-something. The code is `bin/ai-mesh.js`.
+any computer with Node.js. In a terminal it is a chat with your mesh, with
+commands for models, meshes and sharing. It also manages meshes and models
+and asks the mesh from scripts. The code is `bin/ai-mesh.js` and, for the
+chat, `lib/cli/`.
 
 ```sh
 npm install -g @p2plabs/ai-mesh   # then: ai-mesh <command>
@@ -14,14 +16,162 @@ node bin/ai-mesh.js <command>     # from a clone of this repo
 ai-mesh [command] [options]
 ```
 
-With no command it runs `serve`. Options may come before or after the
-command.
+With no command it opens [the chat](#the-chat) when it runs in a terminal,
+and runs `serve` otherwise: from a script, a pipe or a service manager it
+does what it always did. Options may come before or after the command.
+
+## The chat
+
+```
+ ai-mesh  Studio                                              Home · 2 devices online
+ this device lends 23 GB · 537 MB in use · model qwen3.5-0.8b:q4_0 · pipeline · no th…
+ ● qwen3.5-0.8b:q4_0 on Laptop 566 MB, Studio 1.5 GB · 75.8 tok/s · 68 tokens
+──────────────────────────────────────────────────────────────────────────────────────
+› In a short paragraph, how can computers at home share one AI model?
+
+  Split qwen3.5-0.8b:q4_0 across 2 devices.
+● You can share one AI model at home by establishing a clear version control and
+  branching system, which allows users to independently copy, train, and deploy
+  different AI models without risk of conflict. For instance, you can create a root
+  directory named ai_models/ and organize models into separate subfolders based on
+  their purpose (e.g., generative/,
+
+──────────────────────────────────────────────────────────────────────────────────────
+› Esc stops it. You can type your next message meanwhile.
+ Esc stops the answer
+```
+
+Two computers in one mesh, with a small model split across them, while the
+answer is being written. In a terminal the name and the brand are in
+PeerSky's blues, and a small PeerSky bird opens the conversation.
+
+Run `ai-mesh` in a terminal and the node starts in the same process: it
+joins your meshes, lends this device as set, and serves the local API when
+its port is free (when it is not, say because PeerSky has it, the chat says
+so and goes on without it). Then it opens a chat with the mesh.
+
+The top stays put while the conversation scrolls under it. It shows your
+meshes and how many of your devices are online, what this device lends and
+how much the models loaded here take, and the answer being written: the
+model, each device running it with the memory it holds, and tokens per
+second. When the answer waits for another one to finish first, it says so
+there. What the mesh notes in passing, such as a device on the local
+network it could not reach, stays out of the conversation: the top counts
+it (`2 notes, /log`) and `/log` shows it. What needs you, such as a port in
+use or a download that failed, shows in the conversation. A terminal smaller
+than 60 by 16 gets one line instead.
+
+Answers are drawn as Markdown for a terminal: bold, italics, code, lists,
+quotes, tables, and links as their text with the address after it. A model
+that thinks first shows one line, `Thinking… <model>`, until its answer
+starts; the thinking itself stays hidden. Under each answer: the model, the
+devices, tokens per second and the number of tokens.
+
+### Keys
+
+| Key | What it does |
+| --- | --- |
+| Enter | Send |
+| Shift+Enter, Alt+Enter, Ctrl+J, or `\` at the end of a line | A new line |
+| Up, Down | Move between lines, then through what you sent before |
+| Tab | Complete a command, a model, a mesh or a file name |
+| Esc or Ctrl+C | Stop the answer or the download |
+| Ctrl+C twice, Ctrl+D on an empty line, or `/exit` | Quit |
+| PageUp, PageDown | Scroll back through the conversation, and forward |
+| Ctrl+L | Draw the screen again |
+
+Shift+Enter works in terminals that send it apart from Enter (iTerm2,
+kitty, WezTerm, Ghostty and others with that setting); Alt+Enter, Ctrl+J and
+the backslash work everywhere.
+
+### Commands
+
+Type `/` to see them, with a line on each; `/help` lists them all.
+
+| Command | What it does |
+| --- | --- |
+| `/model [name\|auto]` | Chat with this model, or `auto` to let the mesh pick the smallest one up to each question. Alone, it lists the models you can pick |
+| `/think on\|off` | Let models that reason think before they answer |
+| `/web on\|off` | Web search, below |
+| `/attach <file>` | Attach a file to the next message, as dropping it does |
+| `/new` | A new conversation: the model forgets this one |
+| `/models [all]` | Models that suit this device, as PeerSky's AI settings show them |
+| `/search <words>` | Search Hugging Face for GGUF models |
+| `/files <repo\|#>` | A repository's quantizations, their sizes and how each fits here |
+| `/pull <repo> <type>` or `/pull <#>` | Download a model, checked against its SHA-256 |
+| `/rm <model>`, `/import <file.gguf>` | Remove a model, or use a GGUF file already on this device |
+| `/mesh`, `/devices` | Your meshes; the devices you reach, with their memory, models and round trip |
+| `/create [name]`, `/join <code>`, `/invite`, `/leave <mesh>` | As the commands of the same names |
+| `/lend on\|off`, `/memory <GB\|auto>` | Run your other devices' requests here, and with how much memory |
+| `/public on\|off` | Join the public mesh and see its devices. Nothing goes to them and nothing of theirs runs here unless one of the next two is on |
+| `/use-public on\|off` | When none of your devices can run a prompt, send it to a stranger's device, which sees it |
+| `/serve-public on\|off` | Run strangers' prompts on this device. It asks first |
+| `/mode auto\|delegate\|pipeline` | One device per answer, a model split across devices, or either |
+| `/ctx <tokens>` | Context length, from the next start |
+| `/settings` | Every option, what it is now, and how to change it |
+| `/log [n]` | What the mesh noted in passing, the last 30 or `n` |
+| `/clear` | Clear the screen; the conversation goes on |
+
+A number after `/files` or `/pull` is a row of the last table: `/search
+smollm2`, then `/files 1`, then `/pull 16`.
+
+In `/models` and `/files`, each model says how it fits, the way PeerSky's
+desktop app does: `Runs well here` (it needs at most 65% of the memory
+this device has for models), `Runs here` (90%), `Tight fit here`, `Needs
+your mesh` (only split across your devices), or `Too big`.
+
+### Files
+
+Drop a file on the terminal window. The terminal types its path, and the
+chat attaches the file instead: it shows above the input, and goes with the
+next message. Backspace on an empty input takes the last one off. Several
+files at once work too, up to 8.
+
+- Text and code files up to 256 KB go into the message, each in a code
+  block under its name.
+- PNG, JPEG and GIF pictures up to 9 MB go to a model that reads pictures.
+  With one that does not, the message is not sent, and the chat says which
+  models do.
+- PDF, Word and other documents, WebP and HEIC pictures, audio, video and
+  archives are not read, and the chat says what to do instead.
+
+Only the files you name are read, and only regular files: never a folder or
+a pipe.
+
+### Web search
+
+With `/web on`, a question the web helps with is searched first, the way
+PeerSky's AI Chat does it: the model writes up to three searches (or says
+none would help), DuckDuckGo finds pages, this device reads up to four of
+them, and the model answers from them, with the sources listed under the
+answer. Small talk, writing, math and code are never searched. Only the
+searches and the page requests leave this device.
+
+Pages are fetched by Node with the same rules as the SDK's web module: public
+web pages only, on the usual ports, with every address a name resolves to
+checked, and checked again at each redirect (at most 3); no cookies and no
+logins; at most 1.5 MB of a page, and only text.
+
+### Settings and safety
+
+What you set with commands is kept in `cli.json` in the data folder and used
+the next time. Options on the command line, such as `--model` or `--no-think`,
+win for that run and are not saved. The conversation is kept in memory only.
+
+Model answers, device names, Hugging Face results, web pages and file names
+are printed without any escape sequence or control character, so nothing
+another device or a model sends can write your clipboard, change the window
+title or move the cursor.
+
+The colors are PeerSky's blues, in true color where the terminal shows it
+and the nearest of 256 colors where it does not. `NO_COLOR` leaves them out.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `serve` | Join your meshes, lend this device and serve the local API (the default) |
+| (none) | In a terminal, [the chat](#the-chat); otherwise `serve` |
+| `serve` | Join your meshes, lend this device and serve the local API |
 | `create [name]` | Create a private mesh and print its code |
 | `join <code> [name]` | Join a private mesh with a code from another device |
 | `meshes` | List the meshes this device is in |
@@ -33,7 +183,7 @@ command.
 | `models import <file>` | Use a GGUF file already on this device |
 | `models list` | List this device's models (also plain `models`) |
 | `models rm <id>` | Remove a model; an imported file stays where it is |
-| `chat <prompt>` | Ask the mesh, print the answer and where it ran |
+| `chat <prompt>` | Ask the mesh, print the answer and where it ran. With no prompt, in a terminal: the chat |
 | `help` | Show the help |
 
 ### Meshes
@@ -176,8 +326,8 @@ the same device to the mesh. Ask a running node through its
 | --- | --- | --- | --- |
 | `--dir <path>` | `~/.ai-mesh` | all | The data folder |
 | `--name <name>` | host name | serve, chat | How this device shows to your meshes |
-| `--port <n>` | 11435 | serve | Local API port; 0 takes any free port |
-| `--no-api` | | serve | Do not serve the local API |
+| `--port <n>` | 11435 | serve, chat | Local API port; 0 takes any free port |
+| `--no-api` | | serve, chat | Do not serve the local API |
 | `--lan-port <n>` | 49801 | serve, chat | UDP port of the LAN DHT |
 | `--no-lan` | | serve, chat | Find peers over the internet only |
 | `--bootstrap <host:port,...>` | public DHT | serve, chat | DHT bootstrap nodes, for a network of your own |
@@ -189,7 +339,7 @@ the same device to the mesh. Ask a running node through its
 | `--use-public` | | serve, chat | Send requests to public peers when your own devices cannot run them (implies `--public`) |
 | `--mode <m>` | `auto` | serve, chat | `auto`, `delegate` (one device) or `pipeline` (split) |
 | `--ctx <n>` | 8192 | serve, chat | Context length, at least 512 |
-| `--model <name>` | this device's first model | chat | The model to ask: its alias, name or id, or `auto` for the smallest one up to the prompt |
+| `--model <name>` | this device's first model (`auto` in the chat) | chat | The model to ask: its alias, name or id, or `auto` for the smallest one up to the prompt |
 | `--max-tokens <n>` | | chat | Longest answer |
 | `--no-think` | | chat | Ask models that reason to answer straight away |
 | `--llama <dir>` | the pinned download | serve, chat | A llama.cpp build to use instead |
@@ -245,6 +395,7 @@ to its own cache folder.
 | --- | --- |
 | `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `reputation.json` (scores of public peers). The folder is readable by this user only. |
 | `models/` | `index.json` and one folder per downloaded model, named by its id |
+| `cli.json` | What the chat keeps between runs: the model and the options set with its commands |
 | `cache/llama/` | The pinned llama.cpp build, in `b12063/` |
 | `cache/run/` | The running llama.cpp programs and llama-server's keys, so the next start can stop programs a crash left behind |
 | `cache/rpc/` | Model tensors another device sent while this one lent it memory |
@@ -256,6 +407,6 @@ folder private and out of backups you share.
 
 | Code | When |
 | --- | --- |
-| 0 | Done, or `serve` stopped with Ctrl-C |
+| 0 | Done, `serve` stopped with Ctrl-C, or the chat closed |
 | 1 | An error; the message is on stderr |
 | 130 | `chat` stopped with Ctrl-C, or `serve` stopped with a second Ctrl-C |

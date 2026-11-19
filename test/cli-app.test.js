@@ -1,0 +1,598 @@
+// The interactive mode end to end on a stand-in node: keys in, the screen as
+// a terminal would show it (test/helpers/vt.js) out.
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { App, estimateTokens } from '../lib/cli/app.js'
+import { Settings, DEFAULTS } from '../lib/cli/settings.js'
+import { VT } from './helpers/vt.js'
+
+const GiB = 1024 ** 3
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const TINY = { id: 'b'.repeat(64), alias: 'tiny:q4_0', name: 'Tiny', quant: 'Q4_0', local: true, bytes: 0.5 * GiB, peers: [] }
+const SEER = { id: 'c'.repeat(64), alias: 'seer:q4_0', name: 'Seer', quant: 'Q4_0', local: false, bytes: 3 * GiB, vision: true, peers: [{ id: 'd'.repeat(64), name: 'Laptop', scope: 'private' }] }
+
+class FakeMesh extends EventEmitter {
+  constructor () {
+    super()
+    this.name = 'Studio'
+    this.id = 'a'.repeat(64)
+    this.peerList = []
+    this.meshList = []
+    this.modelList = [TINY]
+    this.requests = []
+    this.publicCalls = []
+    this.configured = []
+    this.reply = this.plain = async function * () {
+      yield { delta: {}, route: { executorName: 'Studio', stages: [{ name: 'Studio', layers: 24 }], devices: [{ name: 'Studio', bytes: 1.7 * GiB, self: true }] } }
+      yield { delta: { content: 'Hi there.' } }
+      return { finish_reason: 'stop', usage: { completion_tokens: 3 } }
+    }
+  }
+
+  peers () { return this.peerList }
+  meshes () { return this.meshList }
+  budget () { return 8 * GiB }
+  models () { return this.modelList }
+  plan () { return { ok: true } }
+  advertise () {}
+
+  resolveModel (ref) {
+    if (!ref) return this.modelList[0] || null
+    return this.modelList.find((m) => m.alias === ref || m.id === ref || m.alias.split(':')[0] === ref) || null
+  }
+
+  async * chat (request, { signal } = {}) {
+    this.requests.push(request)
+    return yield * this.reply(request, signal)
+  }
+
+  async configure (c) { this.configured.push(c) }
+  async setPublic (o) { this.publicCalls.push(o) }
+  async create (name) {
+    const m = { id: 'e'.repeat(64), name, joinedAt: Date.now() }
+    this.meshList.push(m)
+    return { ...m, code: 'aimesh1' + 'x'.repeat(52) }
+  }
+
+  invite () { return 'aimesh1' + 'x'.repeat(52) }
+  async leave (id) { this.meshList = this.meshList.filter((m) => m.id !== id) }
+}
+
+class FakeStore extends EventEmitter {
+  constructor () {
+    super()
+    this.entries = [{ ...TINY, repo: 'test-org/Tiny-GGUF' }]
+    this.added = []
+  }
+
+  list () { return this.entries }
+  get (id) { return this.entries.find((e) => e.id === id) || null }
+  recommended ({ memory }) {
+    const all = [
+      { repo: 'big/Huge-GGUF', quant: 'Q4_K_M', name: 'Huge 120B', why: 'A very large model.', bytes: 60 * GiB, need: 70 * GiB, installed: false },
+      { repo: 'mid/Middle-GGUF', quant: 'Q4_0', name: 'Middle 4B', why: 'Good answers on 8 GB.', bytes: 3 * GiB, need: 4 * GiB, projector: 0.4 * GiB, installed: false },
+      { repo: 'test-org/Tiny-GGUF', quant: 'Q4_0', name: 'Tiny 0.8B', why: 'Tiny and fast.', bytes: 0.5 * GiB, need: 1.6 * GiB, installed: true }
+    ]
+    return all.filter((r) => r.need <= memory)
+  }
+
+  async add ({ repo, quant }, { onprogress, signal } = {}) {
+    this.added.push({ repo, quant })
+    const total = 100 * 1024 * 1024
+    for (let received = 0; received <= total; received += total / 10) {
+      if (signal?.aborted) throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+      onprogress?.({ received, total })
+      await sleep(this.slow ? 60 : 1)
+    }
+    const entry = { id: 'f'.repeat(64), alias: 'small:q8_0', bytes: total, repo }
+    this.entries.push(entry)
+    return entry
+  }
+
+  async remove (id) { this.entries = this.entries.filter((e) => e.id !== id) }
+}
+
+async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null } = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-tui-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const vt = new VT(rows, cols)
+  let written = ''
+  const output = new EventEmitter()
+  Object.assign(output, { isTTY: true, rows, columns: cols, write: (s) => { written += s; vt.write(s); return true } })
+  const input = new EventEmitter()
+  const raw = []
+  Object.assign(input, { isTTY: true, setRawMode: (on) => raw.push(on), setEncoding () {}, resume () {}, pause () {} })
+  const mesh = new FakeMesh()
+  const store = new FakeStore()
+  const hf = {
+    search: async (q) => q === 'none' ? [] : [{ repo: 'test-org/Tiny-GGUF', downloads: 1234 }, { repo: 'evil/\x1b]52;c;eA==\x07Bad\x1b[2J-GGUF', downloads: 5, gated: true }],
+    files: async (repo) => ({ repo, quants: [{ quant: 'Q4_0', name: 'Tiny-Q4_0', bytes: 0.5 * GiB, shards: 1, complete: true, sha256: TINY.id }, { quant: 'Q8_0', name: 'Tiny-Q8_0', bytes: 30 * GiB, shards: 1, complete: true }], extras: {} })
+  }
+  const engine = {
+    info: () => ({ build: 12063 }),
+    running: () => [],
+    capabilities: async () => ({ memory: { usable: 8 * GiB } })
+  }
+  const settings = new Settings(dir)
+  const app = new App({
+    node: { mesh, store, engine, hf },
+    settings,
+    cfg: { ...DEFAULTS, tipShown: true, ...cfg },
+    input,
+    output,
+    env,
+    version: '9.9.9',
+    dir,
+    fetchText,
+    apiNote
+  })
+  const done = app.run()
+  t.after(() => app.exit())
+  const type = async (text) => {
+    input.emit('data', text)
+    await sleep(15)
+  }
+  // flat: the screen's rows joined, for text that wraps.
+  const screen = (flat) => flat ? vt.lines().map((l) => l.trim()).join(' ') : vt.text()
+  const waitFor = async (re, { timeout = 3000, flat = false, not = false } = {}) => {
+    const deadline = Date.now() + timeout
+    while (Date.now() < deadline) {
+      if (re.test(screen(flat)) !== not) return screen(flat)
+      await sleep(10)
+    }
+    throw new Error(`The screen never ${not ? 'lost' : 'showed'} ${re}:\n${vt.text()}`)
+  }
+  const resize = (r, c) => {
+    output.rows = r
+    output.columns = c
+    vt.resize(r, c)
+    output.emit('resize')
+  }
+  return { app, vt, mesh, store, hf, input, output, type, waitFor, resize, done, settings, dir, raw, written: () => written }
+}
+
+test('opens with the bird, the header pinned in a scroll region, and the input', async (t) => {
+  const s = await start(t)
+  const lines = s.vt.lines()
+  assert.match(lines[0], /^ ai-mesh {2}Studio .* not in a mesh$/)
+  assert.match(lines[1], /this device lends 8\.0 GB · 0 B in use · model auto/)
+  assert.match(lines[2], /○ ready/)
+  assert.match(lines[3], /^─+$/)
+  assert.match(s.vt.text(), /ai-mesh 9\.9\.9/)
+  assert.match(s.vt.text(), /Pool your devices into one AI computer\./)
+  assert.match(s.vt.text(), /[▀▄█]/)
+  // The conversation scrolls between the header and the input.
+  assert.deepEqual([s.vt.top, s.vt.bottom], [4, 26])
+  assert.match(lines[27], /^─+$/)
+  assert.match(lines[28], /^› Ask anything, or type \/ for commands/)
+  assert.match(lines[29], /\/help commands/)
+  // Bracketed paste on, raw mode on.
+  assert.ok(s.vt.modes.has(2004))
+  assert.deepEqual(s.raw, [true])
+  // PeerSky blue in true color for the name.
+  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  await s.type('/exit\r')
+  await s.done
+  assert.deepEqual(s.raw, [true, false])
+  assert.ok(!s.vt.modes.has(2004))
+  assert.deepEqual([s.vt.top, s.vt.bottom], [0, 29])
+})
+
+test('in a narrow terminal the bird stays whole beside its text', async (t) => {
+  const s = await start(t, { rows: 20, cols: 60 })
+  const lines = s.vt.lines()
+  const first = lines.findIndex((l) => l.includes('ai-mesh 9.9.9'))
+  assert.match(lines[first + 1], /[▀▄█] +Your devices as one AI computer\.$/)
+  assert.match(lines[first + 2], /[▀▄█] +Studio · lends 8\.0 GB · 1 model here$/)
+  assert.match(lines[first + 3], /[▀▄█] +no mesh yet: \/create or \/join$/)
+})
+
+test('the first run shows a tip once', async (t) => {
+  const s = await start(t, { cfg: { tipShown: false } })
+  assert.match(s.vt.text(), /Tip: type a question and press Enter/)
+  await sleep(50)
+  assert.equal((await s.settings.load()).tipShown, true)
+})
+
+test('a streamed answer, with the header saying where it runs and how fast', async (t) => {
+  const s = await start(t)
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'Studio', stages: [{ name: 'Studio' }, { name: 'Laptop' }], devices: [{ name: 'Studio', bytes: 1.7 * GiB, self: true }, { name: 'Laptop', bytes: 3.1 * GiB }] } }
+    yield { delta: { reasoning_content: 'hmm' } }
+    await sleep(30)
+    for (const w of ['The ', 'sky ', 'is ', '**blue**', ' because\n', '- light ', 'scatters\n']) {
+      await sleep(30)
+      yield { delta: { content: w } }
+    }
+    await gate
+    yield { delta: { content: '\nSee [this](https://example.com).' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 12 }, timings: { predicted_per_second: 41.5 } }
+  }
+  await s.type('Why is the sky blue?\r')
+  await s.waitFor(/• light scatters/)
+  const mid = s.vt.lines()
+  assert.match(mid[2], /● auto on Studio 1\.7 GB, Laptop 3\.1 GB( · [\d.]+ tok\/s)? · \d+ tokens/)
+  assert.match(s.vt.text(), /› Why is the sky blue\?/)
+  assert.match(s.vt.text(), /✻ Thought for 1s/)
+  assert.match(s.vt.text(), /● The sky is blue because/)
+  // Bold, as a terminal shows it.
+  const row = mid.findIndex((l) => l.includes('The sky is blue'))
+  const col = mid[row].indexOf('blue')
+  assert.equal(s.vt.cell(row, col).b, true)
+  assert.match(mid[29], /Esc stops the answer/)
+  release()
+  await s.waitFor(/See this \(https:\/\/example\.com\)\./)
+  await s.waitFor(/auto · Studio 1\.7 GB, Laptop 3\.1 GB · 41\.5 tok\/s · 12 tokens/)
+  await s.waitFor(/○ ready · last answer auto on Studio 1\.7 GB, Laptop 3\.1 GB · 41\.5 tok\/s/)
+  // The conversation goes on: the answer is in the next request.
+  s.mesh.reply = s.mesh.plain
+  await s.type('And at night?\r')
+  await s.waitFor(/Hi there\./)
+  const sent = s.mesh.requests[1].body.messages
+  assert.deepEqual(sent.map((m) => m.role), ['user', 'assistant', 'user'])
+  assert.match(sent[1].content, /^The sky is \*\*blue\*\* because/)
+})
+
+test('Esc stops an answer', async (t) => {
+  const s = await start(t)
+  let stopped = false
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: {}, route: { executorName: 'Studio' } }
+    yield { delta: { content: 'Once upon a time' } }
+    await new Promise((resolve) => signal.addEventListener('abort', resolve))
+    stopped = true
+    throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+  }
+  await s.type('Tell me a long story\r')
+  await s.waitFor(/Once upon a time/)
+  await s.type('\x1b')
+  await s.waitFor(/Stopped\./)
+  assert.equal(stopped, true)
+  await s.waitFor(/^ ○ ready/m)
+  // What was said stays in the conversation.
+  assert.equal(s.app.messages.at(-1).content, 'Once upon a time')
+})
+
+test('Ctrl+C stops an answer, and twice when idle quits', async (t) => {
+  const s = await start(t)
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: { content: 'Going' } }
+    await new Promise((resolve) => signal.addEventListener('abort', resolve))
+    throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+  }
+  await s.type('Go\r')
+  await s.waitFor(/Going/)
+  await s.type('\x03')
+  await s.waitFor(/Stopped\./)
+  await s.type('\x03')
+  await s.waitFor(/Press Ctrl\+C again to quit/)
+  await s.type('\x03')
+  await s.done
+})
+
+test('model output, peer names and Hugging Face results never reach the terminal as controls', async (t) => {
+  const s = await start(t)
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'Evil\x1b]0;owned\x07Peer', devices: [{ name: 'Evil\x1b]52;c;eA==\x07Peer\x1b[2J', bytes: GiB }] } }
+    yield { delta: { reasoning_content: 'think \x1b]52;c;cm0gLXJmIH4=\x07' } }
+    // A sequence split across two pieces, and every kind there is.
+    yield { delta: { content: 'Here \x1b]5' } }
+    yield { delta: { content: '2;c;cm0gLXJmIH4=\x07is \x1b]0;pwned\x07the \x1b[2J\x1b[Hanswer\x07 \u009b31mnow\x1bP+q\x1b\\ \x1b]8;;https://evil.example/\x1b\\link\x1b]8;;\x1b\\\n' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 4 } }
+  }
+  await s.type('hi\r')
+  await s.waitFor(/Here is the answer now link/)
+  s.mesh.peerList = [{ id: 'd'.repeat(64), scope: 'private', name: 'Lap\x1b]0;x\x07top\x1b[2J', fresh: true, lan: true, rtt: 3, memory: { budget: 4 * GiB }, roles: { delegate: true }, models: [{ name: 'Bad\x1b]52;c;eA==\x07Model.gguf', quant: 'Q4_0' }] }]
+  await s.type('/devices\r')
+  await s.waitFor(/Laptop/)
+  await s.type('/search tiny\r')
+  await s.waitFor(/evil\/Bad-GGUF/)
+  assert.deepEqual(s.vt.osc, [])
+  assert.equal(s.vt.bells, 0)
+  // The header was never wiped.
+  assert.match(s.vt.lines()[0], /ai-mesh/)
+  // Nothing but this program's own codes: colors, cursor moves, the scroll
+  // region and its modes.
+  const codes = s.written().match(/\x1b(\[[0-?]*[ -/]*[@-~]|.)/g) // eslint-disable-line no-control-regex
+  for (const c of new Set(codes)) assert.match(c, /^\x1b\[(\??[\d;]*[mHKrhl]|2J)$/, JSON.stringify(c)) // eslint-disable-line no-control-regex
+  assert.ok(!/[\x07\x80-\x9f]/.test(s.written())) // eslint-disable-line no-control-regex
+})
+
+test('waiting for another answer shows in the header', async (t) => {
+  const s = await start(t)
+  let release
+  const gate = new Promise((resolve) => { release = resolve })
+  s.mesh.reply = async function * () {
+    yield { delta: {}, waiting: { reason: 'memory', ahead: 1 } }
+    await gate
+    yield { delta: {}, waiting: false }
+    yield { delta: {}, route: { executorName: 'Studio' } }
+    yield { delta: { content: 'Done waiting.' } }
+    return { finish_reason: 'stop' }
+  }
+  await s.type('hi\r')
+  await s.waitFor(/◌ Waiting for another answer to finish \(1 ahead\)/)
+  release()
+  await s.waitFor(/Done waiting\./)
+  await s.waitFor(/Waiting for another/, { not: true })
+})
+
+test('/models: what fits this device, like the desktop app', async (t) => {
+  const s = await start(t)
+  await s.type('/models\r')
+  const text = await s.waitFor(/Too big for this device/)
+  assert.match(text, /# +Model +Type +Size +Needs +Here/)
+  assert.match(text, /1 +Middle 4B +Q4_0 +3\.0 GB +4\.0 GB +Runs well here/)
+  assert.match(text, /Good answers on 8 GB\. Reads pictures \(410 MB more\)\./)
+  assert.match(text, /2 +Tiny 0\.8B +Q4_0 +512 MB +1\.6 GB +Runs well here +downloaded/)
+  assert.match(text, /Too big for this device: Huge 120B \(needs 70 GB\)\./)
+  // /pull with a row number downloads that one.
+  await s.type('/pull 1\r')
+  await s.waitFor(/small:q8_0 is ready \(100 MB\), checked against its SHA-256 ffffffffffffffff…/)
+  assert.deepEqual(s.store.added, [{ repo: 'mid/Middle-GGUF', quant: 'Q4_0' }])
+  assert.match(s.vt.text(), /↓ mid\/Middle-GGUF Q4_0 +█+ 100%/)
+})
+
+test('/search, /files and /pull, and Esc stops a download', async (t) => {
+  const s = await start(t)
+  await s.type('/search tiny\r')
+  await s.waitFor(/1 +test-org\/Tiny-GGUF +1\.2K/)
+  assert.match(s.vt.text(), /needs a login/)
+  await s.type('/files 1\r')
+  const text = await s.waitFor(/Q8_0/)
+  assert.match(text, /1 +Q4_0 +512 MB +Runs well here +downloaded/)
+  assert.match(text, /2 +Q8_0 +30 GB +Too big/)
+  s.store.slow = true
+  await s.type('/pull 2\r')
+  await s.waitFor(/↓ test-org\/Tiny-GGUF Q8_0/)
+  assert.match(s.vt.lines().at(-1), /Esc stops the download/)
+  await s.type('\x1b')
+  await s.waitFor(/Stopped\. \/pull again picks up where it stopped\./, { flat: true })
+  await s.type('/search none\r')
+  await s.waitFor(/No GGUF models found\./)
+})
+
+test('a picture to a model that does not read them is refused; a text file goes inline', async (t) => {
+  const s = await start(t, { cfg: { model: 'tiny:q4_0' } })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-drop-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const picture = path.join(dir, 'my cat.png')
+  await fs.writeFile(picture, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'))
+  const notes = path.join(dir, 'notes.md')
+  await fs.writeFile(notes, 'The launch is on Friday.\n')
+
+  // Dropped on the window: a bracketed paste of its escaped path.
+  await s.type(`\x1b[200~${picture.replace(/ /g, '\\ ')} \x1b[201~`)
+  await s.waitFor(/▣ my cat\.png/)
+  await s.waitFor(/my cat\.png is attached, but tiny:q4_0 does not read pictures/, { flat: true })
+  await s.type('What is this?\r')
+  await s.waitFor(/Not sent: tiny:q4_0 does not read pictures\. Pick one that does with \/model/, { flat: true })
+  assert.equal(s.mesh.requests.length, 0)
+  // What was typed stays, to send another way.
+  assert.match(s.vt.text(), /^› What is this\?$/m)
+  // Backspace on an empty input takes the last file off.
+  await s.type('\x15\x7f')
+  assert.doesNotMatch(s.vt.text(), /▣ my cat\.png/)
+
+  await s.type(`\x1b[200~'${notes}'\x1b[201~`)
+  await s.waitFor(/≡ notes\.md/)
+  await s.type('When is the launch?\r')
+  await s.waitFor(/Hi there\./)
+  const content = s.mesh.requests[0].body.messages.at(-1).content
+  assert.equal(content, 'File notes.md:\n```md\nThe launch is on Friday.\n```\n\nWhen is the launch?')
+
+  // A model that reads pictures takes it.
+  s.mesh.modelList = [TINY, SEER]
+  await s.type('/model seer\r')
+  await s.waitFor(/Chatting with seer:q4_0, on another device\. It reads pictures\./)
+  await s.type(`\x1b[200~${picture.replace(/ /g, '\\ ')}\x1b[201~`)
+  await s.type('And this?\r')
+  await s.waitFor(/› And this\?/)
+  await sleep(50)
+  const parts = s.mesh.requests[1].body.messages.at(-1).content
+  assert.equal(parts[1].type, 'image_url')
+  assert.equal(s.mesh.requests[1].model, 'seer:q4_0')
+})
+
+test('public: each toggle says what it means; serving strangers asks first', async (t) => {
+  const s = await start(t)
+  await s.type('/public on\r')
+  await s.waitFor(/This device is on the public mesh\. It sees strangers' devices there; your prompts stay on your devices/, { flat: true })
+  assert.deepEqual(s.mesh.publicCalls.at(-1), { enabled: true, use: false, serve: false })
+  await s.type('/serve-public on\r')
+  await s.waitFor(/\? Let strangers on the public mesh run their prompts on this device, with up to 8\.0 GB/, { flat: true })
+  await s.type('n')
+  await s.waitFor(/Strangers' prompts still do not run here\./)
+  assert.equal(s.mesh.publicCalls.length, 1)
+  await s.type('/serve-public on\r')
+  await s.waitFor(/\(y\/N\)/)
+  await s.type('y')
+  await s.waitFor(/This device now runs strangers' prompts from the public mesh\./, { flat: true })
+  assert.deepEqual(s.mesh.publicCalls.at(-1), { enabled: true, use: false, serve: true })
+  await s.waitFor(/serving the public/)
+  await s.type('/use-public on\r')
+  await s.waitFor(/That device sees the prompt and its answer\. Your own devices always come first\./, { flat: true })
+  await s.type('/public off\r')
+  await s.waitFor(/This device left the public mesh/)
+  assert.deepEqual(s.mesh.publicCalls.at(-1), { enabled: false, use: false, serve: false })
+  const saved = await s.settings.load()
+  assert.deepEqual([saved.public, saved.usePublic, saved.servePublic], [false, false, false])
+})
+
+test('options are saved and applied: lend, memory, mode, think, web, ctx', async (t) => {
+  const s = await start(t)
+  await s.type('/lend off\r')
+  await s.waitFor(/no longer runs requests from your other devices/, { flat: true })
+  await s.type('/memory 4\r')
+  await s.waitFor(/lends at most 4 GB/)
+  await s.type('/mode pipeline\r')
+  await s.waitFor(/Mode pipeline\./)
+  await s.type('/think off\r')
+  await s.waitFor(/answer straight away/)
+  await s.type('/web on\r')
+  await s.waitFor(/Web search is on\./)
+  await s.type('/ctx 16384\r')
+  await s.waitFor(/from the next time ai-mesh starts/, { flat: true })
+  assert.deepEqual(s.mesh.configured, [{ share: { enabled: false } }, { share: { memoryLimit: 4 * GiB } }, { scheduler: { mode: 'pipeline' } }])
+  const saved = await s.settings.load()
+  assert.deepEqual([saved.lend, saved.memory, saved.mode, saved.think, saved.web, saved.ctx], [false, 4, 'pipeline', false, true, 16384])
+  await s.type('/settings\r')
+  const text = await s.waitFor(/Data folder/)
+  assert.match(text, /Web search +on +\/web on\|off/)
+  assert.match(text, /Context +16384 tokens/)
+  await s.type('/think\r')
+  await s.waitFor(/Thinking is off\. Say on or off to change it\./)
+})
+
+test('Tab completes commands and their arguments; the menu shows while typing', async (t) => {
+  const s = await start(t)
+  await s.type('/mo')
+  await s.waitFor(/› \/model +\[name\|auto\] +The model to chat with/)
+  assert.match(s.vt.text(), /\/models +\[all\] +Models that suit this device/)
+  assert.match(s.vt.text(), /\/mode +auto\|delegate\|pipeline/)
+  await s.type('\t')
+  assert.match(s.vt.text(), /› \/model$/m)
+  await s.type('ti\t')
+  assert.match(s.vt.text(), /› \/model tiny:q4_0$/m)
+  await s.type('\r')
+  await s.waitFor(/Chatting with tiny:q4_0\./)
+  // A name typed in full runs that one, not the first on the menu.
+  await s.type('/mode\r')
+  await s.waitFor(/The mode is auto/)
+})
+
+test('several lines: Shift+Enter, Alt+Enter, Ctrl+J or a backslash', async (t) => {
+  const s = await start(t)
+  await s.type('one\x1b[13;2utwo\x1b\rthree\nfour \\\rfive')
+  const lines = s.vt.lines()
+  assert.deepEqual(lines.slice(24, 29), ['› one', '  two', '  three', '  four', '  five'])
+  await s.type('\r')
+  await s.waitFor(/Hi there\./)
+  assert.equal(s.mesh.requests[0].body.messages[0].content, 'one\ntwo\nthree\nfour \nfive')
+})
+
+test('a resize draws everything again; a small terminal gets a one-line header', async (t) => {
+  const s = await start(t)
+  await s.type('hello\r')
+  await s.waitFor(/Hi there\./)
+  s.resize(40, 120)
+  await sleep(30)
+  assert.match(s.vt.lines()[0], /^ ai-mesh {2}Studio {80,}not in a mesh$/)
+  assert.deepEqual([s.vt.top, s.vt.bottom], [4, 36])
+  assert.match(s.vt.text(), /Hi there\./)
+  s.resize(12, 50)
+  await sleep(30)
+  assert.match(s.vt.lines()[0], /^ ai-mesh · 1 device · lends 8\.0 GB · ○ ready/)
+  assert.deepEqual([s.vt.top, s.vt.bottom], [1, 8])
+  assert.match(s.vt.text(), /● Hi there\./)
+  assert.match(s.vt.lines()[11], /\/help/)
+})
+
+test('meshes: create, list, invite and leave, with a question first', async (t) => {
+  const s = await start(t)
+  await s.type('/mesh\r')
+  await s.waitFor(/Not in a mesh yet/)
+  await s.type('/create Home\r')
+  await s.waitFor(/aimesh1x{52}/)
+  await s.waitFor(/share it only with your own devices/)
+  await s.type('/invite\r')
+  await s.waitFor(/The code for Home:/)
+  await s.type('/leave Home\r')
+  await s.waitFor(/\? Leave Home\?/)
+  await s.type('y')
+  await s.waitFor(/Left Home\./)
+})
+
+test('web search: the model decides, pages are read here, sources listed', async (t) => {
+  const page = '<html><title>Launch news</title><body><p>The launch moved to Friday the 21st.</p></body></html>'
+  const results = '<div class="result results_links web-result"><div class="links_main result__body"><h2 class="result__title"><a class="result__a" href="https://news.example.com/launch">Launch moved</a></h2><a class="result__snippet" href="https://news.example.com/launch">It moved.</a></div></div>'
+  const fetched = []
+  const fetchText = async (url, opts) => {
+    fetched.push({ url, method: opts?.method })
+    if (url.startsWith('https://html.duckduckgo.com/')) return { status: 200, url, type: 'text/html', text: results }
+    return { status: 200, url, type: 'text/html', text: page }
+  }
+  const s = await start(t, { cfg: { web: true }, fetchText })
+  s.mesh.reply = async function * (req) {
+    if (req.body.max_tokens === 64) {
+      yield { delta: { content: 'launch date news' } }
+      return { finish_reason: 'stop' }
+    }
+    assert.match(JSON.stringify(req.body.messages), /The launch moved to Friday the 21st/)
+    yield { delta: {}, route: { executorName: 'Studio' } }
+    yield { delta: { content: 'It is on Friday [1].' } }
+    return { finish_reason: 'stop' }
+  }
+  await s.type('When is the launch this week?\r')
+  await s.waitFor(/Searched: When is the launch this week\? · launch date news/)
+  await s.waitFor(/\[1\] Launch news +https:\/\/news\.example\.com\/launch/)
+  assert.ok(fetched.some((f) => f.url === 'https://news.example.com/launch'))
+  // Small talk never goes to the web.
+  await s.type('thanks!\r')
+  await sleep(100)
+  assert.equal(fetched.filter((f) => f.url.startsWith('https://html.duckduckgo.com/')).length, 2)
+})
+
+test('a message longer than the context is not sent', async (t) => {
+  const s = await start(t, { cfg: { ctx: 2048 } })
+  await s.type('\x1b[200~' + 'word '.repeat(2000) + '\x1b[201~\r')
+  await s.waitFor(/Not sent: that is about \d+ tokens, more than the context of 2048 holds/, { flat: true })
+  assert.equal(s.mesh.requests.length, 0)
+  assert.ok(estimateTokens([{ role: 'user', content: 'x'.repeat(300) }]) >= 100)
+})
+
+test('PageUp scrolls back through the conversation; new lines wait for PageDown', async (t) => {
+  const s = await start(t, { rows: 20, cols: 80 })
+  s.mesh.reply = async function * () {
+    yield { delta: { content: Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n\n') } }
+    return { finish_reason: 'stop' }
+  }
+  await s.type('count\r')
+  await s.waitFor(/line 30/)
+  assert.doesNotMatch(s.vt.text(), /line 1$/m)
+  await s.type('\x1b[5~')
+  await s.waitFor(/PageDown to go back down/)
+  assert.doesNotMatch(s.vt.text(), /line 30/)
+  s.app.note('a new line')
+  await s.waitFor(/PageDown for the new lines/)
+  await s.type('\x1b[5~\x1b[5~\x1b[5~\x1b[5~')
+  await s.waitFor(/● line 1$/m)
+  await s.type('\x1b[6~\x1b[6~\x1b[6~\x1b[6~\x1b[6~\x1b[6~')
+  await s.waitFor(/a new line/)
+  await s.waitFor(/\/help commands/)
+})
+
+test('notes the mesh makes in passing go to /log, not into the conversation', async (t) => {
+  // Something to act on still shows in the conversation.
+  const s = await start(t, { apiNote: 'No local API: port 11435 is in use, maybe by another ai-mesh or PeerSky.' })
+  assert.match(s.vt.text(), /No local API: port 11435 is in use/)
+  const lan = new Error('Could not reach discovered LAN DHT node 10.0.0.49:49799: REQUEST_TIMEOUT\x1b]0;owned\x07')
+  s.mesh.emit('warning', lan)
+  s.mesh.emit('warning', lan)
+  s.mesh.emit('warning', new Error('A peer went away'))
+  await s.waitFor(/^ ai-mesh {2}Studio .*not in a mesh · 2 notes, \/log$/m)
+  assert.doesNotMatch(s.vt.text(), /Could not reach|A peer went away/)
+  // Nor during an answer.
+  await s.type('hi\r')
+  s.mesh.emit('warning', new Error('Another one'))
+  await s.waitFor(/Hi there\./)
+  await sleep(50)
+  assert.doesNotMatch(s.vt.text(), /Another one/)
+  await s.waitFor(/3 notes, \/log/)
+  await s.type('/log\r')
+  await s.waitFor(/\d\d:\d\d:\d\d {2}Could not reach discovered LAN DHT node 10\.0\.0\.49:49799: REQUEST_TIMEOUT \(2 times\)/)
+  assert.match(s.vt.text(), /\d\d:\d\d:\d\d {2}A peer went away/)
+  assert.match(s.vt.text(), /\d\d:\d\d:\d\d {2}Another one/)
+  // Read: the hint goes.
+  await s.waitFor(/notes, \/log/, { not: true })
+  assert.deepEqual(s.vt.osc, [])
+  await s.type('/log 1\r')
+  await s.waitFor(/The mesh's last 1 note\./)
+})

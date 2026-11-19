@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// ai-mesh from a terminal: run a node on a home server, manage meshes and
-// models, or ask the mesh something.
+// ai-mesh from a terminal: chat with your mesh, run a node on a home server,
+// manage meshes and models, or ask the mesh something.
 
 import path from 'node:path'
 import os from 'node:os'
@@ -14,7 +14,9 @@ import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } fr
 const HELP = `Usage: ai-mesh [command] [options]
 
 Commands:
-  serve                       Join your meshes, lend this device and serve the local API (default)
+  (none)                      In a terminal: chat with your mesh, with /commands for
+                              models, meshes and options. Otherwise: serve
+  serve                       Join your meshes, lend this device and serve the local API
   create [name]               Create a private mesh and print its code
   join <code> [name]          Join a private mesh with a code from another device
   meshes                      List the meshes this device is in
@@ -27,6 +29,7 @@ Commands:
   models list                 List this device's models
   models rm <id>              Remove a model (an imported file stays where it is)
   chat <prompt>               Ask the mesh, print the answer and where it ran
+                              (no prompt, in a terminal: the chat)
   help                        Show this help
 
 Options:
@@ -166,21 +169,21 @@ function hf () {
   return { endpoint: process.env.HF_ENDPOINT || undefined, token: process.env.HF_TOKEN || null }
 }
 
-function meshOptions () {
-  const usePublic = !!opts['use-public']
-  const servePublic = !!opts['serve-public']
+// cfg: the interactive mode's options (its saved settings with the command
+// line's on top) instead of the command line alone.
+function meshOptions (cfg = null) {
+  const usePublic = cfg ? cfg.usePublic : !!opts['use-public']
+  const servePublic = cfg ? cfg.servePublic : !!opts['serve-public']
   return {
     name: opts.name || hostName(),
     app: 'ai-mesh-cli',
     bootstrap: bootstrap(),
     lan: opts['no-lan'] ? false : { port: number(opts['lan-port'], 49801, 'lan-port', { min: 1, integer: true }) },
-    share: {
-      enabled: !opts['no-lend'],
-      stage: !opts['no-stage'],
-      memoryLimit: number(opts.memory, 0, 'memory') * GiB
-    },
-    public: { enabled: !!(opts.public || usePublic || servePublic), use: usePublic, serve: servePublic },
-    scheduler: { mode: mode(), contextLength: contextLength() }
+    share: cfg
+      ? { enabled: cfg.lend, stage: cfg.stage, memoryLimit: cfg.memory * GiB }
+      : { enabled: !opts['no-lend'], stage: !opts['no-stage'], memoryLimit: number(opts.memory, 0, 'memory') * GiB },
+    public: { enabled: !!((cfg ? cfg.public : opts.public) || usePublic || servePublic), use: usePublic, serve: servePublic },
+    scheduler: { mode: cfg ? cfg.mode : mode(), contextLength: cfg ? cfg.ctx : contextLength() }
   }
 }
 
@@ -203,22 +206,94 @@ async function llamaDir () {
   return got.dir
 }
 
-async function fullNode ({ api = true } = {}) {
+// soft: a port in use leaves the node without the local API, and says so in
+// node.apiNote, instead of stopping.
+async function fullNode ({ api = true, cfg = null, soft = false } = {}) {
   const port = number(opts.port, DEFAULT_PORT, 'port', { integer: true })
   if (port > 65535) fail('--port needs a port number')
-  const options = meshOptions()
+  const options = meshOptions(cfg)
   const binDir = await llamaDir()
+  const start = (http) => createNodeMesh({
+    dir,
+    llama: { binDir, contextLength: cfg ? cfg.ctx : contextLength() },
+    http,
+    hf: hf(),
+    ...options
+  })
+  const http = api && !opts['no-api'] ? { port } : false
   try {
-    return await createNodeMesh({
-      dir,
-      llama: { binDir, contextLength: contextLength() },
-      http: api && !opts['no-api'] ? { port } : false,
-      hf: hf(),
-      ...options
-    })
+    return await start(http)
   } catch (err) {
-    if (err.code === 'EADDRINUSE') fail(`Port ${port} is in use, maybe by another ai-mesh. Pick another with \`--port\` (0 takes any free one).`)
+    if (err.code !== 'EADDRINUSE') throw err
+    if (!soft) fail(`Port ${port} is in use, maybe by another ai-mesh. Pick another with \`--port\` (0 takes any free one).`)
+    const node = await start(false)
+    node.apiNote = `No local API: port ${port} is in use, maybe by another ai-mesh or PeerSky. \`--port <n>\` picks another.`
+    return node
+  }
+}
+
+// Whether this is a person at a terminal: input and output both are one.
+function atTerminal () {
+  return !!(process.stdin.isTTY && process.stdout.isTTY)
+}
+
+// The chat in the terminal (lib/cli). Its options are the saved ones, with
+// those on the command line on top for this run.
+async function interactive () {
+  const { Settings, cleanSettings } = await import('../lib/cli/settings.js')
+  const settings = new Settings(dir)
+  const saved = await settings.load()
+  const flags = {}
+  if (opts.model !== undefined) flags.model = model()
+  if (opts.mode !== undefined) flags.mode = mode()
+  if (opts.ctx !== undefined) flags.ctx = contextLength()
+  if (opts.memory !== undefined) flags.memory = number(opts.memory, 0, 'memory')
+  if (opts['no-lend']) flags.lend = false
+  if (opts['no-stage']) flags.stage = false
+  if (opts['no-think']) flags.think = false
+  if (opts.public) flags.public = true
+  if (opts['use-public']) flags.usePublic = true
+  if (opts['serve-public']) flags.servePublic = true
+  const cfg = cleanSettings({ ...saved, ...flags })
+  process.stdout.write(ink.out.blue('starting ai-mesh…') + '\n')
+  const node = await fullNode({ cfg, soft: true })
+  const { App } = await import('../lib/cli/app.js')
+  const app = new App({
+    node,
+    settings,
+    cfg,
+    fromFlags: new Set(Object.keys(flags)),
+    input: process.stdin,
+    output: process.stdout,
+    version: version(),
+    dir,
+    api: node.server ? `${node.server.url}/v1` : null,
+    apiNote: node.apiNote || null,
+    maxTokens: number(opts['max-tokens'], null, 'max-tokens', { min: 1, integer: true })
+  })
+  // The terminal is put back however the process ends.
+  const restore = () => app.exit()
+  process.on('exit', restore)
+  let stopping = false
+  const stop = () => {
+    if (stopping) process.exit(130)
+    stopping = true
+    app.exit()
+  }
+  process.on('SIGTERM', stop)
+  process.on('SIGHUP', stop)
+  process.on('SIGINT', stop)
+  try {
+    await app.run()
+  } catch (err) {
+    app.exit()
     throw err
+  }
+  process.stdout.write(ink.out.dim('stopping') + '\n')
+  try {
+    await node.close()
+  } finally {
+    process.exit(0)
   }
 }
 
@@ -451,7 +526,10 @@ function version () {
 async function main () {
   if (opts.help) return console.log(HELP)
   if (opts.version) return console.log(version())
-  const [command = 'serve', ...args] = positionals
+  const [command, ...args] = positionals
+  // No command: the chat for a person at a terminal, serve for anything
+  // else (a service, a script, a pipe).
+  if (command === undefined) return atTerminal() ? interactive() : serve()
   const c = ink.out
   switch (command) {
     case 'help': return console.log(HELP)
@@ -497,7 +575,7 @@ async function main () {
       return
     }
     case 'models': return models(args[0], args.slice(1))
-    case 'chat': return chat(args.join(' '))
+    case 'chat': return !args.length && atTerminal() ? interactive() : chat(args.join(' '))
     default: fail(`Unknown command: ${command}\n\n${HELP}`)
   }
 }

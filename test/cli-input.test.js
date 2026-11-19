@@ -1,0 +1,197 @@
+// The interactive mode's input: keys from a terminal, the line editor, and
+// files dropped on the window.
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { KeyParser } from '../lib/cli/keys.js'
+import { Editor } from '../lib/cli/editor.js'
+import { parsePaths, allFiles, readAttachment, userMessage, kindOf, MAX_TEXT_FILE } from '../lib/cli/attach.js'
+import { cleanSettings, Settings, DEFAULTS } from '../lib/cli/settings.js'
+
+function keys (...chunks) {
+  const out = []
+  const p = new KeyParser((k) => out.push(k), { wait: 5 })
+  for (const c of chunks) p.push(c)
+  p.flush()
+  return out.map((k) => k.name === 'text' || k.name === 'paste' ? `${k.name}:${k.text}` : `${k.ctrl ? 'C-' : ''}${k.meta ? 'M-' : ''}${k.shift ? 'S-' : ''}${k.name}`)
+}
+
+test('keys: text, controls, arrows and modifiers', () => {
+  assert.deepEqual(keys('hi\r'), ['text:hi', 'return'])
+  assert.deepEqual(keys('\x1b[A\x1b[B\x1b[1;5C\x1b[1;3D'), ['up', 'down', 'C-right', 'M-left'])
+  assert.deepEqual(keys('\x03\x04\x7f\t'), ['C-c', 'C-d', 'backspace', 'tab'])
+  assert.deepEqual(keys('\x1b[5~\x1b[6~\x1b[3~'), ['pageup', 'pagedown', 'delete'])
+  assert.deepEqual(keys('\x1bOH\x1bOF'), ['home', 'end'])
+  // Shift+Enter as kitty, iTerm2 and xterm send it, Alt+Enter and Ctrl+J.
+  assert.deepEqual(keys('\x1b[13;2u', '\x1b[27;2;13~', '\x1b\r', '\n'), ['S-return', 'S-return', 'M-return', 'C-enter'])
+  // Alt with a letter.
+  assert.deepEqual(keys('\x1bb'), ['M-b'])
+  // A lone Escape, told apart by the wait.
+  assert.deepEqual(keys('\x1b'), ['escape'])
+  // A sequence split across two reads.
+  assert.deepEqual(keys('\x1b[', '1;5D'), ['C-left'])
+  // Mouse and focus reports are not keys.
+  assert.deepEqual(keys('\x1b[<0;10;5M\x1b[I'), [])
+  assert.deepEqual(keys('é日👍'), ['text:é日👍'])
+})
+
+test('keys: a bracketed paste comes whole, in pieces too', () => {
+  assert.deepEqual(keys('\x1b[200~/Users/me/My\\ File.png\x1b[201~'), ['paste:/Users/me/My\\ File.png'])
+  assert.deepEqual(keys('\x1b[200~line one\rline', ' two\x1b[2', '01~x'), ['paste:line one\rline two', 'text:x'])
+  // Escape sequences inside a paste are part of it, not keys.
+  assert.deepEqual(keys('\x1b[200~a\x1b[Ab\x1b[201~'), ['paste:a\x1b[Ab'])
+})
+
+test('editor: editing, words, lines and history', () => {
+  const e = new Editor()
+  e.insert('hello world')
+  e.wordLeft()
+  e.insert('big ')
+  assert.equal(e.text, 'hello big world')
+  e.end()
+  e.killWord()
+  assert.equal(e.text, 'hello big ')
+  e.backspace()
+  e.home()
+  e.del()
+  assert.equal(e.text, 'ello big')
+  e.set('')
+  e.insert('日本👍')
+  e.backspace()
+  assert.equal(e.text, '日本')
+  e.left()
+  e.insert('x')
+  assert.equal(e.text, '日x本')
+
+  // A backslash at the end of the line makes a new line.
+  e.set('first \\')
+  assert.equal(e.enter(), 'newline')
+  assert.equal(e.text, 'first \n')
+  e.insert('second')
+  assert.equal(e.enter(), 'send')
+  // Up and down move between the lines before they go through history.
+  e.up()
+  assert.equal(e.cursor, 'first '.length)
+
+  e.remember('one')
+  e.remember('two')
+  e.clear()
+  e.insert('draft')
+  assert.equal(e.up(), true)
+  assert.equal(e.text, 'two')
+  e.up()
+  assert.equal(e.text, 'one')
+  assert.equal(e.up(), false)
+  e.down()
+  e.down()
+  assert.equal(e.text, 'draft')
+})
+
+test('editor: lays itself out for a width, with the cursor', () => {
+  const e = new Editor()
+  e.insert('abcdefghij')
+  const lay = e.layout(9, 2)
+  assert.deepEqual(lay.rows, ['abcdef', 'ghij'])
+  assert.deepEqual([lay.row, lay.col], [1, 4])
+  e.set('ab\ncd', 4)
+  const two = e.layout(40, 2)
+  assert.deepEqual(two.rows, ['ab', 'cd'])
+  assert.deepEqual([two.row, two.col], [1, 1])
+})
+
+test('dropped paths: escaped, quoted, several, file:// and ~', () => {
+  const home = '/Users/me'
+  assert.deepEqual(parsePaths('/Users/me/My\\ Photo.png ', { home }), ['/Users/me/My Photo.png'])
+  assert.deepEqual(parsePaths("'/Users/me/My Photo.png' '/tmp/a b.txt'", { home }), ['/Users/me/My Photo.png', '/tmp/a b.txt'])
+  assert.deepEqual(parsePaths('"/tmp/say \\"hi\\".md"', { home }), ['/tmp/say "hi".md'])
+  assert.deepEqual(parsePaths('file:///tmp/a%20b.txt', { home }), ['/tmp/a b.txt'])
+  assert.deepEqual(parsePaths('~/notes.md', { home }), ['/Users/me/notes.md'])
+  // Not paths: text, relative names, several lines.
+  assert.equal(parsePaths('hello world', { home }), null)
+  assert.equal(parsePaths('notes.md', { home }), null)
+  assert.equal(parsePaths('/a\n/b', { home }), null)
+  assert.equal(parsePaths("'/unclosed", { home }), null)
+})
+
+test('attachments: text and pictures read, the rest refused with a reason', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-attach-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const note = path.join(dir, 'my notes.md')
+  await fs.writeFile(note, '# Plan\nship it\n```js\nx\n```\n')
+  const png = path.join(dir, 'dot.png')
+  await fs.writeFile(png, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'))
+  const fake = path.join(dir, 'fake.png')
+  await fs.writeFile(fake, 'not a picture')
+  const bin = path.join(dir, 'data.txt')
+  await fs.writeFile(bin, Buffer.from([0, 1, 2, 3]))
+  const big = path.join(dir, 'big.txt')
+  await fs.writeFile(big, 'a'.repeat(MAX_TEXT_FILE + 1))
+  const webp = path.join(dir, 'cat.webp')
+  await fs.writeFile(webp, 'RIFF')
+  const pdf = path.join(dir, 'paper.pdf')
+  await fs.writeFile(pdf, '%PDF')
+
+  assert.equal(await allFiles([note, png]), true)
+  assert.equal(await allFiles([note, dir]), false)
+  assert.equal(await allFiles([path.join(dir, 'missing.txt')]), false)
+
+  const text = await readAttachment(note)
+  assert.equal(text.kind, 'text')
+  assert.equal(text.name, 'my notes.md')
+  const picture = await readAttachment(png)
+  assert.equal(picture.kind, 'picture')
+  assert.equal(picture.mime, 'image/png')
+
+  await assert.rejects(readAttachment(fake), /not a PNG picture/)
+  await assert.rejects(readAttachment(bin), /not a text file/)
+  await assert.rejects(readAttachment(big), /too big/)
+  await assert.rejects(readAttachment(webp), /WEBP pictures are not read: models here read PNG, JPEG and GIF/)
+  await assert.rejects(readAttachment(pdf), /PDF files are not read yet/)
+  await assert.rejects(readAttachment(dir), /is a folder/)
+  assert.deepEqual(kindOf('model.gguf'), { refuse: 'Model files are not read as attachments: /import adds a GGUF model.' })
+
+  // A pipe would wait forever: it is refused at once.
+  if (process.platform !== 'win32') {
+    const fifo = path.join(dir, 'pipe.txt')
+    execFileSync('mkfifo', [fifo])
+    await assert.rejects(readAttachment(fifo), /not a regular file/)
+  }
+
+  // Text files go inline before the prompt, in a fence longer than any in
+  // them; pictures as image parts.
+  const plain = userMessage('What next?', [text])
+  assert.equal(typeof plain.content, 'string')
+  assert.match(plain.content, /^File my notes\.md:\n````md\n# Plan\nship it\n```js\nx\n```\n````\n\nWhat next\?$/)
+  const both = userMessage('Describe it', [text, picture])
+  assert.equal(both.content[0].type, 'text')
+  assert.match(both.content[1].image_url.url, /^data:image\/png;base64,iVBORw0KGgo/)
+})
+
+test('settings: only known keys of the right kind, saved privately', async (t) => {
+  assert.deepEqual(cleanSettings(null), { ...DEFAULTS })
+  const odd = cleanSettings({ model: 42, mode: 'fastest', ctx: 100, memory: -1, web: 'yes', extra: true, servePublic: true })
+  assert.equal(odd.model, 'auto')
+  assert.equal(odd.mode, 'auto')
+  assert.equal(odd.ctx, 8192)
+  assert.equal(odd.memory, 0)
+  assert.equal(odd.web, false)
+  assert.equal(odd.extra, undefined)
+  // Serving the public means being on it.
+  assert.equal(odd.public, true)
+
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-settings-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const s = new Settings(dir)
+  assert.deepEqual(await s.load(), { ...DEFAULTS })
+  await s.save({ web: true, model: 'qwen3.5-0.8b:q4_0' })
+  await s.save({ think: false })
+  const again = await new Settings(dir).load()
+  assert.equal(again.web, true)
+  assert.equal(again.think, false)
+  assert.equal(again.model, 'qwen3.5-0.8b:q4_0')
+  if (process.platform !== 'win32') assert.equal((await fs.stat(path.join(dir, 'cli.json'))).mode & 0o077, 0)
+})

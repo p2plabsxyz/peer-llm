@@ -129,6 +129,7 @@ test('help, version and mistakes', async (t) => {
     const { code, stdout } = await run(args)
     assert.equal(code, 0)
     assert.match(stdout, /^Usage: ai-mesh/)
+    assert.match(stdout, /^ {2}\(none\) +In a terminal: chat with your mesh/m)
     for (const command of ['serve', 'create', 'join', 'meshes', 'invite', 'leave', 'models pull', 'models import', 'chat']) {
       assert.ok(stdout.includes(`  ${command}`), `help lists ${command}`)
     }
@@ -358,6 +359,81 @@ test('serve answers the local API on its port and stops on SIGINT', { timeout: 1
   assert.equal(code, 0)
   assert.match(node.stdout(), /stopping/)
   await assert.rejects(fetch(url + '/api/version'))
+  assert.deepEqual(await leftovers(dir), [])
+})
+
+test('with no command and no terminal it serves, as before', { timeout: 60_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  const node = start(t, ['--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
+  await node.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
+  assert.match(node.stdout(), /^ai-mesh node [0-9a-f]{12} "Studio"$/m)
+  assert.equal((await node.stop()).code, 0)
+  // Nothing of the chat: no settings saved, no escape codes.
+  await assert.rejects(fs.access(path.join(dir, 'cli.json')))
+  assert.ok(!node.stdout().includes('\x1b'))
+  assert.deepEqual(await leftovers(dir), [])
+})
+
+// The chat in a pseudo-terminal, as a person at a terminal runs it: Python's
+// pty module types for it and reads the screen.
+const PTY = String.raw`
+import os, pty, sys, select, time, json
+args = json.loads(sys.argv[1])
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(args[0], args)
+out = b''
+def read(seconds, until=None):
+    global out
+    end = time.time() + seconds
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.05)
+        if r:
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                return
+            if not data:
+                return
+            out += data
+            if until and until in out:
+                return
+read(30, b'Ask anything')
+os.write(fd, b'/settings\r')
+read(5, b'Data folder')
+os.write(fd, b'\x03')
+read(1)
+os.write(fd, b'\x03')
+read(15)
+_, status = os.waitpid(pid, 0)
+sys.stdout.write(json.dumps({ 'status': os.waitstatus_to_exitcode(status), 'out': out.decode('utf8', 'replace') }))
+`
+
+test('in a terminal with no command: the chat, and the terminal back as it was', { timeout: 90_000, skip: process.platform === 'win32' && 'no pty on Windows' }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  const args = [process.execPath, CLI, '--dir', dir, '--no-api', '--no-lan', '--llama', llama, '--name', 'Studio', ...bootstrap()]
+  const got = await new Promise((resolve, reject) => {
+    execFile('python3', ['-I', '-c', PTY, JSON.stringify(args)], { env: cleanEnv({ TERM: 'xterm-256color', COLUMNS: '100', LINES: '30' }), timeout: 80_000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => err ? reject(err) : resolve(JSON.parse(stdout)))
+  }).catch((err) => {
+    if (err.code === 'ENOENT') return null
+    throw err
+  })
+  if (!got) return t.skip('python3 is not here')
+  assert.equal(got.status, 0, got.out)
+  const plain = got.out.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '') // eslint-disable-line no-control-regex
+  assert.match(plain, /ai-mesh/)
+  assert.match(plain, /Pool your devices into one AI computer\./)
+  assert.match(plain, /Tip: type a question and press Enter/)
+  assert.match(plain, /Data folder/)
+  assert.match(plain, /Press Ctrl\+C again to quit/)
+  // A scroll region and bracketed paste while it ran, both off at the end.
+  assert.match(got.out, /\x1b\[5;\d+r/) // eslint-disable-line no-control-regex
+  assert.match(got.out, /\x1b\[\?2004h/) // eslint-disable-line no-control-regex
+  assert.match(got.out, /\x1b\[\?2004l\x1b\[r[\s\S]*stopping/) // eslint-disable-line no-control-regex
+  // The first-run tip shows once: it is saved.
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'cli.json'), 'utf8')).tipShown, true)
   assert.deepEqual(await leftovers(dir), [])
 })
 
