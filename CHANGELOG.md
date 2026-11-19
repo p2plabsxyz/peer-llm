@@ -26,6 +26,9 @@ The first version.
   request that every device turns away as busy waits and asks again until
   its time runs out. The route names the devices that run a request and the memory each holds
   (`route.devices`).
+- **Why a device lends nothing.** Its adverts tell your other devices why:
+  turned off, on battery, Low Power Mode, too warm, the app not open, memory
+  short, no model or no engine (`share.why`, `peers()[].why`).
 - **Pictures from your other devices.** `mesh.image()` makes a picture on
   this device or another of your own devices, never a stranger's, with
   progress as it goes and the PNG checked on both sides. A device lists its

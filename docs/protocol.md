@@ -211,6 +211,12 @@ seconds no longer counts for scheduling.
   that does not send `read` never reads experts from disk in a plan.
 - `roles.delegate` says the node runs requests for peers of this scope.
   `roles.stage` says it lends memory to pipelines.
+- `share: { why }`, in private adverts only, says why a node that lends
+  nothing does not: one of `off`, `battery`, `low-power`, `hot`, `closed`,
+  `memory`, `no-model` or `no-engine`. Anything else, and a `why` from a
+  node whose roles say it lends, is dropped. Older nodes ignore it.
+- `images: [{ id, name }]`, in private adverts only, lists the picture
+  models a node makes pictures with ([Pictures](#pictures)).
 - `links` are the path round trips this node measured to its peers, in ms
   (see [Liveness](#liveness)), which let another device plan a pipeline
   that this node heads.

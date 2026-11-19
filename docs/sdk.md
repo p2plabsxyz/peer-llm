@@ -129,7 +129,7 @@ await mesh.ready()
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
 | `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. |
 | `lookAgain` | `[3000, 15000]` | When to look a mesh's topic up again after joining it, in ms. Hyperswarm itself looks again only every 10 minutes, and two devices that join at the same moment can each look before the other has announced. |
-| `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent, up to what the device can hold (0: what the device can spare, which on a machine whose models share the RAM with its apps leaves 6 GiB of the RAM to them). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. |
+| `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent, up to what the device can hold (0: what the device can spare, which on a machine whose models share the RAM with its apps leaves 6 GiB of the RAM to them). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. With `enabled: false`, `why` says why to the person's other devices: one of `LEND_WHY`, `'off'` when left out ([Settings](#settings)). |
 | `public` | `DEFAULT_PUBLIC` | The public mesh: `{ enabled: false, serve: false, use: false, topic: '' }`. See [Settings](#settings). |
 | `scheduler` | | `{ mode, weights, constraints, contextLength }`, see [Scheduling](#scheduling) |
 | `trust` | `new Reputation()` | A `Reputation`, or `(node) => number` from 0 to 1 |
@@ -167,7 +167,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.invite(id)` | The code of a mesh this device is in |
 | `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are disconnected. Resolves to `true`, or `false` for an unknown id. |
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret` |
-| `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. |
+| `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes` |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
@@ -188,6 +188,16 @@ else there uses it; the CLI uses 49801.
 | `await mesh.setNetwork(enabled)` | Turns every network on or off. Off keeps the meshes and settings, ends pipelines and requests in flight on other devices, and closes every socket this mesh opened. |
 | `await mesh.setPublic({ enabled, serve, use, topic })` | `enabled` joins the public mesh; `serve` runs requests from public peers on this device; `use` sends this device's requests to public peers when its own devices cannot run them; `topic` names another public mesh. Resolves to the new settings. |
 | `await mesh.configure({ name, share, scheduler, limits })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. |
+
+A device that lends nothing tells the person's other devices why, so they
+can say so ("Not lending: on battery"): `share.why`, one of `LEND_WHY` from
+`lib/protocol.js`: `'off'` (turned off, the default), `'battery'`,
+`'low-power'` (Low Power Mode), `'hot'`, `'closed'` (the app is not open; a
+phone's `'background'` counts as this), `'memory'`, `'no-model'` and
+`'no-engine'` (a device with sharing on but no engine says this on its
+own). Each `configure({ share })` sets the reason anew, so pass it every
+time lending stops. Strangers never hear it, and a device that lends sends
+none. In `peers()` it is `why`.
 
 With `use` on, a request is planned on this device and its private meshes
 first, and on public peers only when that finds nothing; when neither can

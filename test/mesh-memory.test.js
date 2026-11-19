@@ -8,6 +8,7 @@ import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, collect, tcpTransport } from './helpers/net.js'
+import { validateAdvert } from '../lib/capabilities.js'
 
 let net
 before(async () => { net = await testnet(27640) })
@@ -224,4 +225,37 @@ test('a split whose stage cannot lend the planned part now fails as a refusal, n
   const err = await collect(h.chat({ model: model.id, messages: MESSAGES })).then(() => null, (e) => e)
   assert.ok(err, 'the chat fails')
   assert.deepEqual(s.engine.stages, [], 'the stage started nothing')
+})
+
+test('a device that lends nothing says why to the person\'s own devices, and to no one else', async (t) => {
+  const phone = await createMesh(t, net.bootstrap, { name: 'iPhone', transport: tcpTransport, engine: new FakeEngine({ models: [fakeModel({ name: 'Why-1B' })] }), share: { enabled: false, why: 'low-power' } })
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', transport: tcpTransport, engine: new FakeEngine() })
+  t.after(() => Promise.all([phone, mac].map((m) => m.engine.close?.())))
+  await link([phone, mac])
+  const seen = () => mac.peers().find((p) => p.id === phone.id)
+  await waitFor(() => seen()?.why === 'low-power', { what: 'the Mac to hear why the phone lends nothing' })
+  assert.equal(seen().roles.delegate, false)
+  assert.deepEqual(phone.status().share, { enabled: false, stage: true, memoryLimit: 0, why: 'low-power', budget: phone.budget() })
+
+  // On the charger again: it lends, and there is no reason.
+  await phone.configure({ share: { enabled: true } })
+  phone.advertise()
+  await waitFor(() => seen()?.roles.delegate === true, { what: 'the phone to lend' })
+  assert.equal(seen().why, null)
+  // Turned off without a reason: off. The phone's 'background' is 'closed',
+  // and a word outside the list is no reason.
+  await phone.configure({ share: { enabled: false } })
+  phone.advertise()
+  await waitFor(() => seen()?.why === 'off', { what: 'off' })
+  await phone.configure({ share: { enabled: false, why: 'background' } })
+  phone.advertise()
+  await waitFor(() => seen()?.why === 'closed', { what: 'closed' })
+  await phone.configure({ share: { enabled: false, why: '<b>on fire</b>' } })
+  phone.advertise()
+  await waitFor(() => seen()?.why === 'off', { what: 'off again' })
+
+  // Strangers hear no reason, and a device that lends ignores one it is sent.
+  assert.equal(validateAdvert({ v: 1, share: { why: 'battery' } }, { scope: 'public' }).share, undefined)
+  assert.equal(validateAdvert({ v: 1, roles: { delegate: true }, share: { why: 'battery' } }, { scope: 'private' }).share, undefined)
+  assert.deepEqual(validateAdvert({ v: 1, share: { why: 'hot' } }, { scope: 'private' }).share, { why: 'hot' })
 })
