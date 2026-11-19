@@ -187,9 +187,10 @@ test('a device under memory pressure loads no model for another device, but answ
   await waitFor(() => asker.models().some((m) => m.id === model.id), { what: 'the asker to hear of the model' })
 
   // Loading it would push the lender into swap: it says it is busy, which
-  // is not held against it, and nothing was started.
-  const err = await collect(asker.chat({ model: model.id, messages: MESSAGES })).then(() => null, (e) => e)
-  assert.ok(err, 'the chat fails with nowhere else to go')
+  // is not held against it, and nothing was started. With nowhere else to
+  // go the asker waits and asks again, and fails busy once its time is up.
+  const err = await collect(asker.chat({ model: model.id, messages: MESSAGES, timeout: 3000 })).then(() => null, (e) => e)
+  assert.equal(err?.code, 'ERR_BUSY')
   assert.equal(lender.engine.calls.length, 0)
   assert.equal(asker.cooldowns.has(lender.id), false)
 

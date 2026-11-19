@@ -147,6 +147,11 @@ export class FakeEngine extends EventEmitter {
     pressure = null,
     // Models loaded and running here now, whole.
     loaded = [],
+    // Before its first token a run says it waits for room, as LlamaEngine
+    // does: { waiting } for each of these, `waitDelay` ms apart, then
+    // { waiting: false }.
+    waits = [],
+    waitDelay = 50,
     build = 12063,
     rpc = '8.0.1'
   } = {}) {
@@ -175,6 +180,8 @@ export class FakeEngine extends EventEmitter {
     this.ram = ram
     this.pressure = pressure
     this.loaded = loaded
+    this.waits = waits
+    this.waitDelay = waitDelay
     this.build = build
     this.rpc = rpc
     this.calls = []
@@ -228,10 +235,10 @@ export class FakeEngine extends EventEmitter {
     gate?.open()
   }
 
-  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget } = {}) {
+  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget, timeout } = {}) {
     // release() of its pipeline ends a run, as stopping llama-server does.
     const unload = new AbortController()
-    const call = { modelId, kind, body, layout, budget, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
+    const call = { modelId, kind, body, layout, budget, timeout, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
     this.calls.push(call)
     const onabort = () => {
       call.aborted = true
@@ -242,6 +249,13 @@ export class FakeEngine extends EventEmitter {
     this.emit('run', call)
     const stop = signal ? AbortSignal.any([signal, unload.signal]) : unload.signal
     try {
+      if (this.waits.length) {
+        for (const waiting of this.waits) {
+          yield { waiting: { ...waiting } }
+          await wait(this.waitDelay, stop)
+        }
+        yield { waiting: false }
+      }
       yield * this._tokens(call, modelId, layout, stop)
       call.done = true
       // Returned, not yielded, as the engine contract says.

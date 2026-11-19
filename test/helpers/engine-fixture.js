@@ -108,12 +108,15 @@ export function alive (pid) {
   }
 }
 
-// Every event of a run: the deltas it yielded and what it returned.
+// Every event of a run: the deltas it yielded, what it said while it waited
+// for room, and what it returned.
 export async function collect (iterator) {
   const deltas = []
+  const waits = []
   for (;;) {
     const { value, done } = await iterator.next()
-    if (done) return { deltas, final: value }
-    deltas.push(value.delta)
+    if (done) return { deltas, waits, final: value }
+    if (value.waiting !== undefined) waits.push(value.waiting)
+    else deltas.push(value.delta)
   }
 }

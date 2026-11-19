@@ -680,6 +680,32 @@ test('requests that fit the shared context together run together; one that does 
   assert.equal(caps.load.queued, 0)
 })
 
+test('a run for a model that answers all it can at once waits its turn and says so', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t, { parallel: 1 })
+  const sent = async () => (await readRecords(cacheDir, 'fake-requests.jsonl')).length
+  // Short enough that the context holds them all: only the one slot is taken.
+  const first = engine.run(modelId('a'), chat('slow', { max_tokens: 50 }))
+  assert.deepEqual((await first.next()).value, { delta: { content: 't0 ' } })
+  const second = engine.run(modelId('a'), chat('slow', { max_tokens: 50 }))
+  assert.deepEqual((await second.next()).value, { waiting: { reason: 'busy', ahead: 0 } })
+  const third = engine.run(modelId('a'), chat('hello', { max_tokens: 50 }))
+  assert.deepEqual((await third.next()).value, { waiting: { reason: 'busy', ahead: 1 } })
+  // Held here, not sent to llama-server to wait there unseen.
+  assert.equal(await sent(), 1)
+  assert.equal((await engine.capabilities()).load.queued, 2)
+
+  // The first ends: the second's turn, and the third is next.
+  await first.return()
+  assert.deepEqual((await second.next()).value, { waiting: false })
+  assert.deepEqual((await second.next()).value, { delta: { content: 't0 ' } })
+  assert.deepEqual((await third.next()).value, { waiting: { reason: 'busy', ahead: 0 } })
+  await second.return()
+  const rest = await collect(third)
+  assert.deepEqual(rest.waits, [false])
+  assert.equal(rest.deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.equal(await sent(), 3)
+})
+
 test('a crash mid-stream is reported and the next run starts again', { skip: fakeSkip }, async (t) => {
   const { engine, cacheDir, events } = await setup(t)
   const seen = []
@@ -756,16 +782,166 @@ test('at most maxLoaded models stay loaded, least recently used goes first', { s
   assert.equal(alive(pidB), false, 'b was stopped before c loaded')
   assert.deepEqual(events.filter((e) => e.state === 'stopped').map((e) => e.model), [modelId('b')])
 
-  // A model that is answering is not stopped for another one.
+  // A model that is answering is not stopped for another one: the other
+  // waits until one of them is done.
   const slow = engine.run(modelId('a'), chat('slow'))
   await slow.next()
   const slow2 = engine.run(modelId('c'), chat('slow'))
   await slow2.next()
-  await assert.rejects(collect(engine.run(modelId('b'), chat('hello'))), { code: 'ERR_BUSY' })
+  const waiting = collect(engine.run(modelId('b'), chat('hello')))
+  await sleep(300)
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('a'), modelId('c')])
   await slow.return()
+  const { deltas, waits } = await waiting
+  assert.equal(deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.deepEqual(waits, [{ reason: 'memory', ahead: 0 }, false])
   await slow2.return()
-  await collect(engine.run(modelId('b'), chat('hello')))
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('b'), modelId('c')])
+})
+
+// Models a, b and c, each a scenario file.
+async function threeModels (t, extra = {}) {
+  const { dir } = await tempDir('engine-room')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = ['a', 'b', 'c'].map((c) => ({ id: modelId(c), name: 'Model ' + c, ...extra }))
+  for (const m of models) m.path = await scenario(dir, m.id.slice(0, 1), {})
+  return models
+}
+
+test('a run for another model waits for room, says so, then answers; runs in line go in turn', { skip: fakeSkip }, async (t) => {
+  const models = await threeModels(t)
+  const { engine, cacheDir } = await setup(t, { models, maxLoaded: 1 })
+  // Short enough to share a's context with the run for a below.
+  const slow = engine.run(modelId('a'), chat('slow', { max_tokens: 500 }))
+  assert.deepEqual((await slow.next()).value, { delta: { content: 't0 ' } })
+  const pidA = engine.running()[0].pid
+
+  // b needs the memory a holds while a answers.
+  const b = engine.run(modelId('b'), chat('hello'))
+  assert.deepEqual((await b.next()).value, { waiting: { reason: 'memory', ahead: 0 } })
+  const caps = await engine.capabilities()
+  assert.equal(caps.load.queued, 1)
+  // c comes after it.
+  const c = engine.run(modelId('c'), chat('hello'))
+  assert.deepEqual((await c.next()).value, { waiting: { reason: 'memory', ahead: 1 } })
+
+  // A run for the model that is loaded needs no room, and does not wait
+  // behind them: they wait for a, and a for nothing.
+  const more = await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 10 })))
+  assert.equal(more.deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.deepEqual(more.waits, [])
+
+  // a ends: b loads in its place and answers, c moves up.
+  const cDone = collect(c)
+  await slow.return()
+  const bDone = await collect(b)
+  assert.deepEqual(bDone.waits, [false])
+  assert.equal(bDone.deltas.map((d) => d.content).join(''), 'Hello!')
+  assert.equal(alive(pidA), false, 'a was stopped for b')
+  const cEnd = await cDone
+  assert.deepEqual(cEnd.waits, [{ reason: 'memory', ahead: 0 }, false])
+  assert.equal(cEnd.final.finish_reason, 'stop')
+  // One model at a time, in the order they came.
+  const starts = (await readRecords(cacheDir, 'fake-server.jsonl')).map((r) => path.basename(r.argv[r.argv.indexOf('-m') + 1]))
+  assert.deepEqual(starts, ['a.gguf', 'b.gguf', 'c.gguf'])
+  assert.equal((await engine.capabilities()).load.queued, 0)
+})
+
+test('a run waiting for room can be stopped, and gives up at its timeout', { skip: fakeSkip }, async (t) => {
+  const models = await threeModels(t)
+  const { engine, cacheDir } = await setup(t, { models, maxLoaded: 1 })
+  const slow = engine.run(modelId('a'), chat('slow'))
+  await slow.next()
+
+  const stop = new AbortController()
+  const stopped = engine.run(modelId('b'), chat('hello'), { signal: stop.signal })
+  assert.deepEqual((await stopped.next()).value, { waiting: { reason: 'memory', ahead: 0 } })
+  const next = stopped.next()
+  stop.abort()
+  await assert.rejects(next, { code: 'ERR_ABORTED' })
+  assert.equal((await engine.capabilities()).load.queued, 0)
+
+  const started = Date.now()
+  await assert.rejects(collect(engine.run(modelId('b'), chat('hello'), { timeout: 400 })), (err) => {
+    assert.equal(err.code, 'ERR_TIMEOUT')
+    assert.match(err.message, /no room/)
+    return true
+  })
+  assert.ok(Date.now() - started < 2000, `gave up after ${Date.now() - started} ms`)
+  assert.equal((await engine.capabilities()).load.queued, 0)
+  // a went on answering the whole time, and b never loaded.
+  assert.ok((await slow.next()).value.delta.content)
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('a')])
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+  await slow.return()
+  // The line is empty: b loads at once now.
+  const done = await collect(engine.run(modelId('b'), chat('hello')))
+  assert.deepEqual(done.waits, [])
+})
+
+test('a model loads beside one that answers only while memory clearly holds it', { skip: fakeSkip }, async (t) => {
+  // About 8.4 GiB each at this context, of the 23 to 25 GiB the fake GPU
+  // offers: two fit together, three do not.
+  const plan = { blockCount: 8, layerBytes: new Array(8).fill(GiB), totalBytes: 8 * GiB }
+  const models = await threeModels(t, { plan })
+  let free = 24 * GiB
+  let level = 'normal'
+  const { engine } = await setup(t, { models, freeMemory: () => free, pressure: () => level })
+  const a = engine.run(modelId('a'), chat('slow'))
+  await a.next()
+
+  // The system says memory is short: b waits.
+  level = 'warn'
+  const short = new AbortController()
+  const b1 = engine.run(modelId('b'), chat('hello'), { signal: short.signal })
+  assert.deepEqual((await b1.next()).value, { waiting: { reason: 'memory', ahead: 0 } })
+  short.abort()
+  await assert.rejects(b1.next(), { code: 'ERR_ABORTED' })
+
+  // Too little RAM free for b and 2 GiB to spare: it waits.
+  level = 'normal'
+  free = 9 * GiB
+  const low = new AbortController()
+  const b2 = engine.run(modelId('b'), chat('hello'), { signal: low.signal })
+  assert.deepEqual((await b2.next()).value, { waiting: { reason: 'memory', ahead: 0 } })
+  low.abort()
+  await assert.rejects(b2.next(), { code: 'ERR_ABORTED' })
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('a')])
+
+  // With room it loads beside a at once, without waiting.
+  free = 24 * GiB
+  const b = engine.run(modelId('b'), chat('slow'))
+  assert.deepEqual((await b.next()).value, { delta: { content: 't0 ' } })
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('a'), modelId('b')])
+
+  // A third would not fit beside them: it waits for one to end, which then
+  // makes way for it.
+  const c = collect(engine.run(modelId('c'), chat('hello')))
+  await sleep(300)
   assert.equal(engine.running().length, 2)
+  await a.return()
+  const { waits, final } = await c
+  assert.deepEqual(waits, [{ reason: 'memory', ahead: 0 }, false])
+  assert.equal(final.finish_reason, 'stop')
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('b'), modelId('c')])
+  await b.return()
+})
+
+test('nothing loads beside a pipeline this device lends memory to', { skip: fakeSkip }, async (t) => {
+  const models = await threeModels(t)
+  const { engine } = await setup(t, { models, pressure: () => 'normal' })
+  const a = engine.run(modelId('a'), chat('slow'))
+  await a.next()
+  const stage = await engine.startStage()
+  const b = collect(engine.run(modelId('b'), chat('hello')))
+  await sleep(300)
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('a')])
+  // The stage goes: b may load beside a now.
+  await stage.stop()
+  const { waits } = await b
+  assert.deepEqual(waits, [{ reason: 'memory', ahead: 0 }, false])
+  assert.deepEqual(engine.running().map((r) => r.model).sort(), [modelId('a'), modelId('b')])
+  await a.return()
 })
 
 test('runs that arrive together share one start', { skip: fakeSkip }, async (t) => {

@@ -97,8 +97,8 @@ do not count against the rate.
 | 3 | PING | `{ seq }` | |
 | 4 | PONG | `{ seq }` | |
 | 5 | REQUEST | `{ id, kind, model: { id }, body, timeout }` | the body as JSON, when it is over 192 KiB |
-| 6 | CHUNK | `{ id, delta }` | |
-| 7 | RESULT | `{ id, finish_reason, usage, timings, route }` | output of a stage chain |
+| 6 | CHUNK | `{ id, delta }`, `{ id, waiting }` before the answer, or `{ id, progress }` for a picture | |
+| 7 | RESULT | `{ id, finish_reason, usage, timings, route }`, or `{ id, finish_reason, image }` for a picture | output of a stage chain, or a picture's PNG |
 | 8 | ERROR | `{ id, code, message, peer, stall }` (the last two optional), or `{ session, code, message }` for a stage | |
 | 9 | CANCEL | `{ id }` | |
 | 10 | STAGE_PREPARE | `{ session, model: { id, bytes }, engine: { build, rpc }, budget }` | |
@@ -249,7 +249,52 @@ ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
 the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. An
 executor whose system says memory is short answers `ERR_BUSY` instead of
 loading the model, unless it runs that model already; busy is not a
-failure, and the requester asks another device.
+failure, and the requester asks another device. When no other device can
+run it, the requester waits and sends the request again after 2 seconds,
+twice as long each time up to 15 seconds, until its `timeout` runs out.
+
+An executor that has the model but no room for it yet, because the models
+it has loaded are all answering, or the model's context is full of other
+answers, holds the request until it has room, first come first served,
+instead of refusing it. Meanwhile it sends CHUNK frames with no `delta` and
+a `waiting` field: `{ reason: 'memory', ahead }`, where `ahead` is how many
+requests wait before it there, when it starts waiting, when that number
+changes and every 15 seconds; then `waiting: false` once it waits no more,
+before the first delta. These frames are padded too. They keep the request
+from timing out as silent, and the requester passes them on to its caller.
+The requester keeps only the latest one until its caller reads it, so they
+never pile up. A device without this field in its CHUNK frames reads them
+as empty deltas and drops them. `reason` may also be `'busy'` in what a
+requester tells its own caller, never on the wire. The wait ends with the
+request's `timeout`, as `ERR_TIMEOUT`. A request for a model that is loaded
+but answers as many requests as it runs at once waits the same way, with
+`reason: 'busy'` and `ahead` the requests before it on that model.
+
+### Pictures
+
+A REQUEST of `kind: 'image'` asks for a picture: `{ id, kind: 'image', body:
+{ prompt, negativePrompt?, width?, height?, steps?, seed?, model? }, timeout }`,
+inline, with no `model` field outside the body (`model` there is a picture
+model's id such as `sdxs-512`). The executor checks the body as
+`cleanImageBody` does and refuses anything out of bounds with
+`ERR_BAD_REQUEST`.
+
+- Only private peers: a picture request from a public peer is refused with
+  `ERR_NOT_SERVING` before anything else, and a device lists its picture
+  models (`images: [{ id, name }]` in its ADVERT, at most 8) to private
+  peers only, while it lends. A device that does not know the kind refuses
+  it with `ERR_BAD_REQUEST` ("Unknown request kind").
+- The executor sends CHUNK frames with `progress: { phase, step, steps,
+  seed, width, height, ms }`, padded like answer frames. Each one counts as
+  activity for the idle timers on both sides; the requester keeps only the
+  latest until its caller reads it.
+- It ends with RESULT `{ id, finish_reason: 'stop', image: { mime:
+  'image/png', width, height, seed, steps, model, ms, bytes } }` and the PNG
+  as the frame's raw payload, at most 4 MiB. The executor checks the PNG
+  before it sends it, and the requester checks it again: the signature, the
+  IHDR header, and the width and height the result says. A picture that
+  fails either check ends the request with `ERR_BAD_OUTPUT`.
+- A device makes one picture at a time and answers `ERR_BUSY` to another.
 
 - Only the peer a request was sent to may answer it, on the connection it
   went out on, and only the sender may cancel it (CANCEL).

@@ -168,8 +168,13 @@ test('a device at its limit says it is busy, and the request goes elsewhere or f
   await first.next()
   await paused
   assert.equal(b.router.running, 1)
-  // Nobody else has the model: busy is the answer.
-  await assert.rejects(collect(c.chat({ messages: MESSAGES })), { code: 'ERR_BUSY' })
+  // Nobody else has the model: it waits and asks b again, and when its time
+  // runs out, busy is the answer.
+  const started = Date.now()
+  const { error, events } = await failure(c.chat({ messages: MESSAGES, timeout: 3000 }))
+  assert.equal(error.code, 'ERR_BUSY')
+  assert.deepEqual(events, [{ delta: {}, waiting: { reason: 'busy', ahead: 0 } }])
+  assert.ok(Date.now() - started >= 2000, 'it asked again after a wait')
   // Busy is not a failure: b does not sit out.
   assert.equal(c.peers().find((p) => p.id === b.id).cooldown, 0)
 
@@ -331,7 +336,9 @@ test('status() says what this device is, has and sees', async (t) => {
   const created = await link([a, b])
 
   const status = a.status()
-  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'local', 'meshes', 'models', 'name', 'network', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'local', 'meshes', 'models', 'name', 'network', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  // No picture models anywhere here.
+  assert.deepEqual(status.images, [])
   assert.equal(status.id, a.id)
   assert.equal(status.name, 'A')
   assert.equal(status.network, true)
