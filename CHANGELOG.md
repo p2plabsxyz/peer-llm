@@ -4,6 +4,33 @@
 
 The first version.
 
+- **A chat in the terminal.** `ai-mesh` with no command, in a terminal,
+  runs the node and opens a chat with the mesh: answers stream in as
+  Markdown, with the mesh, this device and the answer being written (the
+  model, each device and its memory, tokens per second, a wait for another
+  answer) pinned at the top. Slash commands pick and find models (the
+  starter models that fit, Hugging Face search, quantizations with their
+  fit, downloads with progress), manage meshes and devices, and set
+  lending, the public mesh, the mode, thinking and web search, kept in
+  `cli.json`. Files dropped on the window are attached: text inline,
+  pictures for a model that reads them. Whatever other devices, models and
+  pages send is printed without escape sequences. Without a terminal,
+  `ai-mesh` serves as before.
+- **Requests wait for room instead of failing.** A device runs as many
+  requests at once as its memory holds. One with no room for another holds
+  it, first come first served, and the chat says so with
+  `{ delta: {}, waiting: { reason, ahead } }` and then `{ waiting: false }`,
+  on this device and across devices. A model loads beside others only while
+  memory clearly holds it (up to 3, `llama.maxLoaded`). A request for a
+  model that answers all it can at once waits its turn and says so. A
+  request that every device turns away as busy waits and asks again until
+  its time runs out. The route names the devices that run a request and the memory each holds
+  (`route.devices`).
+- **Pictures from your other devices.** `mesh.image()` makes a picture on
+  this device or another of your own devices, never a stranger's, with
+  progress as it goes and the PNG checked on both sides. A device lists its
+  picture models apart from its text models and makes one at a time
+  (`images` option, `imageModels()`).
 - **Answer sizes hidden.** Each streamed answer frame is padded to a
   multiple of 64 bytes, so its size on an encrypted connection no longer
   shows how long each token is.
@@ -11,6 +38,15 @@ The first version.
   writes the search queries, DuckDuckGo finds pages, the device reads them,
   and the model answers with numbered sources. It opens only public web
   pages on the usual ports, and the app's network checks every redirect.
+- **Web search when it is needed, maps, site icons and asks to make
+  things.** `webSearch({ strict: true })` searches a question only when it
+  needs the web (`webNeed` reads its words, the model decides the rest).
+  `askedToMake` tells an ask for a picture or audio from a question about
+  one, in English and fourteen other languages; `picturePrompt`,
+  `audioKind` and `speechText` say what to draw or read aloud. `askedForPlace`,
+  `nominatimRequest`, `parseNominatim`, `mapTiles` and `duckDuckGoMapsUrl`
+  draw a small OpenStreetMap map for a place question, and `faviconUrl` with
+  `imageDataUrl` shows each source's site icon, raster pictures only.
 - **Private meshes.** Create one, join it with a code from another device,
   leave it. Every connection proves membership with tokens bound to its
   Noise handshake, and every device signs its node key into the same

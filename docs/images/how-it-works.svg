@@ -1,74 +1,91 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="title">How ai-mesh runs a request</title>
   <desc id="desc">An app asks; the scheduler picks the fewest devices that can hold the model; one device runs it or several each run some of its layers; the answer streams back. Your devices find each other over Hyperswarm or the local network and talk over encrypted connections.</desc>
+  <!-- Drawn like the logo: the brand blues, light blue fills and an ink
+       outline, on a white card so it reads on light and dark pages. -->
   <defs>
-    <linearGradient id="mesh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="960" y2="440">
-      <stop offset="0" stop-color="#7c5cff"/>
-      <stop offset="1" stop-color="#14b8d4"/>
+    <linearGradient id="device" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34acff"/>
+      <stop offset="1" stop-color="#1595ed"/>
     </linearGradient>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 Z" fill="#6b7280"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#0d0d0d"/>
     </marker>
   </defs>
-  <rect x="1" y="1" width="958" height="438" rx="18" fill="#ffffff" stroke="#e5e7eb" stroke-width="2"/>
+  <rect x="1.5" y="1.5" width="957" height="437" rx="18" fill="#ffffff" stroke="#0d0d0d" stroke-width="3"/>
 
   <!-- The four steps -->
-  <g font-size="15" fill="#374151">
-    <g>
-      <rect x="32" y="36" width="190" height="112" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
-      <text x="52" y="68" font-size="18" font-weight="700" fill="#4c1d95">1  Ask</text>
-      <text x="52" y="96">An app, the CLI or the</text>
-      <text x="52" y="118">local API sends a chat.</text>
-    </g>
-    <g>
-      <rect x="262" y="36" width="190" height="112" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
-      <text x="282" y="68" font-size="18" font-weight="700" fill="#4c1d95">2  Plan</text>
-      <text x="282" y="96">Pick the fewest devices</text>
-      <text x="282" y="118">that can hold the model.</text>
-    </g>
-    <g>
-      <rect x="492" y="36" width="210" height="112" rx="12" fill="#ecfeff" stroke="#67e8f9" stroke-width="2"/>
-      <text x="512" y="68" font-size="18" font-weight="700" fill="#155e75">3  Run</text>
-      <text x="512" y="96">One device runs it, or</text>
-      <text x="512" y="118">each runs some layers.</text>
-    </g>
-    <g>
-      <rect x="742" y="36" width="186" height="112" rx="12" fill="#ecfeff" stroke="#67e8f9" stroke-width="2"/>
-      <text x="762" y="68" font-size="18" font-weight="700" fill="#155e75">4  Answer</text>
-      <text x="762" y="96">Words stream back.</text>
-      <text x="762" y="118">A dropped device is</text>
-      <text x="762" y="138" font-size="15">covered by another.</text>
-    </g>
+  <g stroke="#0d0d0d" stroke-width="2.5" fill="#ecf6ff">
+    <rect x="32" y="36" width="190" height="122" rx="12"/>
+    <rect x="262" y="36" width="190" height="122" rx="12"/>
+    <rect x="492" y="36" width="210" height="122" rx="12"/>
+    <rect x="742" y="36" width="186" height="122" rx="12"/>
   </g>
-  <g stroke="#6b7280" stroke-width="2" marker-end="url(#arrow)">
-    <line x1="224" y1="92" x2="258" y2="92"/>
-    <line x1="454" y1="92" x2="488" y2="92"/>
-    <line x1="704" y1="92" x2="738" y2="92"/>
+  <g stroke="#0d0d0d" stroke-width="2.5" fill="url(#device)">
+    <circle cx="62" cy="63" r="13"/>
+    <circle cx="292" cy="63" r="13"/>
+    <circle cx="522" cy="63" r="13"/>
+    <circle cx="772" cy="63" r="13"/>
+  </g>
+  <g font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">
+    <text x="62" y="68">1</text>
+    <text x="292" y="68">2</text>
+    <text x="522" y="68">3</text>
+    <text x="772" y="68">4</text>
+  </g>
+  <g font-size="18" font-weight="700" fill="#0d0d0d">
+    <text x="84" y="69">Ask</text>
+    <text x="314" y="69">Plan</text>
+    <text x="544" y="69">Run</text>
+    <text x="794" y="69">Answer</text>
+  </g>
+  <g font-size="15" fill="#2b3540">
+    <text x="50" y="102">An app, the CLI or the</text>
+    <text x="50" y="124">local API sends a chat.</text>
+    <text x="280" y="102">Pick the fewest devices</text>
+    <text x="280" y="124">that can hold the model.</text>
+    <text x="510" y="102">One device runs it, or</text>
+    <text x="510" y="124">each runs some layers.</text>
+    <text x="760" y="102">Words stream back. A</text>
+    <text x="760" y="124">dropped device is</text>
+    <text x="760" y="144" font-size="15">covered by another.</text>
+  </g>
+  <g stroke="#0d0d0d" stroke-width="2.5" marker-end="url(#arrow)">
+    <line x1="224" y1="97" x2="257" y2="97"/>
+    <line x1="454" y1="97" x2="487" y2="97"/>
+    <line x1="704" y1="97" x2="737" y2="97"/>
   </g>
 
   <!-- Your devices -->
-  <text x="32" y="198" font-size="16" font-weight="700" fill="#111827">Your devices, one mesh</text>
-  <g stroke="url(#mesh)" stroke-width="4" stroke-linecap="round" fill="none">
-    <path d="M200 286 L420 286" stroke-dasharray="2 10"/>
-    <path d="M540 286 L760 286" stroke-dasharray="2 10"/>
-    <path d="M140 316 C 300 400, 660 400, 820 316" stroke-dasharray="2 10"/>
+  <text x="32" y="204" font-size="16" font-weight="700" fill="#0d0d0d">Your devices, one mesh</text>
+  <g stroke="#2778bf" stroke-width="3.5" stroke-linecap="round" fill="none" stroke-dasharray="2 10">
+    <path d="M200 286 L420 286"/>
+    <path d="M540 286 L760 286"/>
+    <path d="M140 338 C 300 400, 660 400, 820 338"/>
   </g>
-  <g font-size="15" fill="#374151" text-anchor="middle">
-    <rect x="80" y="236" width="120" height="100" rx="14" fill="#ffffff" stroke="url(#mesh)" stroke-width="3"/>
-    <text x="140" y="276" font-size="17" font-weight="700" fill="#111827">Laptop</text>
-    <text x="140" y="300">16 GB</text>
-    <text x="140" y="320" font-size="13" fill="#6b7280">layers 1 to 12</text>
-
-    <rect x="420" y="236" width="120" height="100" rx="14" fill="#ffffff" stroke="url(#mesh)" stroke-width="3"/>
-    <text x="480" y="276" font-size="17" font-weight="700" fill="#111827">Desktop</text>
-    <text x="480" y="300">32 GB + GPU</text>
-    <text x="480" y="320" font-size="13" fill="#6b7280">layers 13 to 40</text>
-
-    <rect x="760" y="236" width="120" height="100" rx="14" fill="#ffffff" stroke="url(#mesh)" stroke-width="3"/>
-    <text x="820" y="276" font-size="17" font-weight="700" fill="#111827">Phone</text>
-    <text x="820" y="300">8 GB</text>
-    <text x="820" y="320" font-size="13" fill="#6b7280">runs small models</text>
+  <g stroke="#0d0d0d" stroke-width="2.5" fill="#ecf6ff">
+    <rect x="80" y="226" width="120" height="112" rx="14"/>
+    <rect x="420" y="226" width="120" height="112" rx="14"/>
+    <rect x="760" y="226" width="120" height="112" rx="14"/>
   </g>
-  <text x="480" y="404" font-size="14" fill="#4b5563" text-anchor="middle">They find each other over Hyperswarm, or the local network with no internet,</text>
-  <text x="480" y="424" font-size="14" fill="#4b5563" text-anchor="middle">and talk over encrypted connections. Only devices with your mesh's code can join.</text>
+  <g stroke="#0d0d0d" stroke-width="2.5" fill="url(#device)">
+    <rect x="129" y="238" width="22" height="22" rx="5"/>
+    <rect x="469" y="238" width="22" height="22" rx="5"/>
+    <rect x="809" y="238" width="22" height="22" rx="5"/>
+  </g>
+  <g font-size="15" fill="#2b3540" text-anchor="middle">
+    <text x="140" y="284" font-size="17" font-weight="700" fill="#0d0d0d">Laptop</text>
+    <text x="140" y="306">16 GB</text>
+    <text x="140" y="326" font-size="13">layers 1 to 12</text>
+
+    <text x="480" y="284" font-size="17" font-weight="700" fill="#0d0d0d">Desktop</text>
+    <text x="480" y="306">32 GB + GPU</text>
+    <text x="480" y="326" font-size="13">layers 13 to 40</text>
+
+    <text x="820" y="284" font-size="17" font-weight="700" fill="#0d0d0d">Phone</text>
+    <text x="820" y="306">8 GB</text>
+    <text x="820" y="326" font-size="13">runs small models</text>
+  </g>
+  <text x="480" y="406" font-size="14" fill="#2b3540" text-anchor="middle">They find each other over Hyperswarm, or the local network with no internet,</text>
+  <text x="480" y="426" font-size="14" fill="#2b3540" text-anchor="middle">and talk over encrypted connections. Only devices with your mesh's code can join.</text>
 </svg>

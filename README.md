@@ -1,4 +1,10 @@
-<p align="center"><img src="docs/images/logo.svg" width="112" height="112" alt=""></p>
+<p align="center">
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/logo.svg">
+        <img src="docs/images/logo.svg" width="120" height="120" alt="">
+    </picture>
+</p>
 
 <h1 align="center">ai-mesh</h1>
 
@@ -71,6 +77,8 @@ each file. Every command is in [docs/cli.md](docs/cli.md).
    with the model file leads, and the others each hold some of its layers
    over llama.cpp's RPC backend, tunnelled through the encrypted connection.
    Splitting needs close devices: every word waits on a round trip.
+   A device runs as many requests at once as its memory holds; one that
+   has no room for another holds it until it has, and says it is waiting.
 5. **Answer.** Words stream back. If a device drops out mid-answer, another
    carries on from where it stopped.
 

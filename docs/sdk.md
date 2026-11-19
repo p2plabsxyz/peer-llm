@@ -42,6 +42,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.binDir` | `null` | A folder with an unpacked llama.cpp release (`llama-server` and `ggml-rpc-server` in it, or one or two folders down). `null` downloads the pinned build. |
 | `llama.contextLength` | 8192 | The context llama-server runs with. Set `scheduler.contextLength` to the same value, as the CLI's `--ctx` does. |
 | `llama.parallel` | 2 | Requests one llama-server runs at once |
+| `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
 | `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |
 | `log` | `null` | A function that gets one line at a time from the engine, the model store and the local API. Lines never hold a prompt. |
@@ -135,6 +136,7 @@ await mesh.ready()
 | `limits` | `DEFAULT_LIMITS` | Limits for requests this device runs for others, see [Limits](#limits) |
 | `peerOptions` | | Connection settings, see below |
 | `stages` | `null` | A backend for the generic stage chain ([protocol](protocol.md#stage-chain-partial-backends)) |
+| `images` | `null` | Makes pictures for this device and, while it lends, for the person's other devices ([Pictures](#pictures)): `{ models(), generate(body, { signal, onProgress, timeout }) }` |
 
 `lan: true` uses hyperdht-mdns's default UDP port, 49799. Each LAN instance
 on one computer needs a port of its own, so pass `{ port }` when something
@@ -171,8 +173,10 @@ else there uses it; the CLI uses 49801.
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
 | `mesh.chat(request, { signal })` | Runs a chat ([Requests](#requests)) |
 | `mesh.complete(request, { signal })` | Runs a text completion |
+| `mesh.image(request, { signal })` | Makes a picture on this device or another of the person's own devices ([Pictures](#pictures)) |
+| `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, models, pipelines }` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, models, pipelines, images }`, where `images` is `imageModels()` |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
 | `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
@@ -247,12 +251,30 @@ is 2048 when the body does not set it, and at most
 the route, then each event carries a delta:
 
 ```js
-{ delta: {}, route: { mode, executor, executorName, local, public, stages: [{ id, name, layers }] } }
+{ delta: {}, route: { mode, executor, executorName, local, public, stages: [{ id, name, layers }], devices: [{ id, name, bytes, self }] } }
 { delta: { reasoning_content: '...' } }
 { delta: { content: '...' } }
 { delta: { tool_calls: [...] } }
 { delta: {}, recovered: { from, fromName, to, toName, afterTokens, code } }
 ```
+
+A request that has to wait before its answer starts says so first, with
+events of their own ([Waiting for room](#waiting-for-room)):
+
+```js
+{ delta: {}, waiting: { reason: 'memory', ahead: 1 } }
+{ delta: {}, waiting: false }
+```
+
+`route.devices` names the devices that run the request, in device order,
+with the memory each one holds for it in bytes, as the planner counts it:
+its layers, their part of the KV cache and the room llama.cpp keeps, and
+for a mixture of experts the experts it keeps in RAM. `self` is `true` for
+this device. One device for a request that runs here alone or on another
+device, one per stage for a split. When the other device splits it with
+devices of its own, the route only knows that device, and `route.served`
+in the final event says it ran as a pipeline. An app can show it as
+"MacBook 3.1 GB · Studio 5.2 GB".
 
 `route.local` says this device runs it, and `route.public` that a stranger's
 device does. `route.storage` is `true` when the device reads experts from
@@ -293,6 +315,66 @@ try {
 }
 ```
 
+### Waiting for room
+
+A device runs as many requests at once as its memory holds. One that has
+no room for another right now holds it until it has, and says so:
+
+```js
+{ delta: {}, waiting: { reason: 'memory', ahead: 0 } }   // waits; none before it
+{ delta: {}, waiting: { reason: 'memory', ahead: 0 } }   // still waits (every 15 s)
+{ delta: {}, waiting: false }                            // waits no more
+{ delta: {}, route: { ... } }                            // the answer starts
+{ delta: { content: 'Hello' } }
+```
+
+`reason` is `'memory'` when the device that runs it waits for room: the
+models loaded there are all answering and its memory does not hold one
+more, or the context of the model it needs is full of other answers. It
+waits for them to end, first come first served, and `ahead` is how many
+requests wait before it there. A request for a model that is loaded
+already never waits for room to load it, so it cannot get stuck behind a
+request that waits for that model to be let go.
+
+`reason` is `'busy'` when the model it needs is loaded but answers as many
+requests at once as it runs (`llama.parallel`, 2): the request waits for one
+of them to end, first come first served, and `ahead` is how many wait
+before it. llama-server would hold it too, but with nothing to say so. It
+is also `'busy'` when every device that can run it said no for now:
+one runs all the requests it takes for others, or the system says its
+memory is short and it would have to load the model. A device short of
+memory loads no model for another device (one it runs already still
+answers), since that could push it into swap, and a shortage may last as
+long as the person's other apps hold the memory. So the request goes to
+another device that can run it, and when there is none, it waits here and
+asks again after 2 seconds, twice as long each time up to 15 seconds.
+`ahead` is then 0.
+
+Each `{ waiting }` event before the answer is followed by
+`{ waiting: false }`, which comes before the route. The wait ends with the
+request's `timeout` (10 minutes when it sets none), with `ERR_TIMEOUT` when
+it waited for memory and `ERR_BUSY` when the devices stayed busy. A stop
+ends it at once. Like the route's, the delta is empty, so a loop that
+writes out `delta.content` needs nothing new.
+
+A model loads beside others only when memory clearly holds it, so a device
+never swaps or runs out of memory for it. `LlamaEngine` loads a model beside
+the ones loaded already only when all of these hold, and when they do not,
+lets the models that are not answering go, least recently used first, until
+they do or none is left beside it:
+
+- fewer than `maxLoaded` models (3) would be loaded;
+- no pipeline runs on the device, as its head or as a stage;
+- what the planner says each model needs at the context length, for the
+  ones loaded, the ones still being let go and the new one, adds up to no
+  more than the memory llama.cpp can use there (`capabilities().memory.usable`:
+  on a Mac the GPU's share less 1 to 2 GiB);
+- the RAM free now holds the new model with 2 GiB to spare;
+- the system does not say memory is short.
+
+Otherwise the request waits. While it waits, the device looks again every
+15 seconds and whenever another request ends.
+
 ### Errors
 
 Errors are `MeshError`s with a `code`:
@@ -303,10 +385,10 @@ Errors are `MeshError`s with a `code`:
 | `ERR_BAD_REQUEST` | The body is not one the mesh accepts |
 | `ERR_TOO_LARGE` | The body is too large to send to another device (over 4 MiB) |
 | `ERR_ABORTED` | The signal was aborted |
-| `ERR_BUSY` | The device is running all it will run for others |
+| `ERR_BUSY` | Every device that can run it is busy: running all it will run for others, or short of memory with the model not loaded. The request waits and asks again until its time runs out ([Waiting for room](#waiting-for-room)). |
 | `ERR_NO_MODEL`, `ERR_NOT_SERVING`, `ERR_NO_ENGINE` | The device does not have the model, does not lend, or runs no models |
 | `ERR_PEER_GONE`, `ERR_NOT_CONNECTED` | The device went away |
-| `ERR_TIMEOUT` | The device stopped answering, or the request ran too long. `err.stall` is `true` when it stopped after its first token. |
+| `ERR_TIMEOUT` | The device stopped answering, the request ran too long, or it waited for room past its time. `err.stall` is `true` when it stopped after its first token. |
 | `ERR_TOO_LONG` | The device sent a longer answer than was asked for, or more than 32 MiB of text in UTF-8 |
 | `ERR_CONTEXT` | The prompt is longer than the context; the message is llama.cpp's own |
 | `ERR_ENGINE`, `ERR_ENGINE_START`, `ERR_ENGINE_CRASHED` | llama.cpp failed, did not start, or stopped |
@@ -646,6 +728,87 @@ the answer ([When a device fails](#when-a-device-fails)). Runs on this
 device stop after `stallTimeout` without a token too. A `stallTimeout` of 0
 turns the stall limit off.
 
+## Pictures
+
+A device that can make pictures makes them for itself and, while it lends
+(`share.enabled`), for the person's other devices: a phone asks a desktop.
+Pictures go between the person's own devices only. A device never lists
+its picture models to strangers, never asks one, and refuses a picture
+request that comes over the public mesh before anything runs. An older
+device that knows no pictures refuses the request as `ERR_BAD_REQUEST`, and
+never lists any to be asked.
+
+The app gives the mesh what makes them:
+
+```js
+const mesh = new Mesh({
+  images: {
+    // The picture models it has now, [{ id, name }], at most 8. Read for
+    // every advert; call mesh.advertise() when they change.
+    models: () => [{ id: 'sdxs-512', name: 'SDXS 512' }],
+    // body: { prompt, negativePrompt?, width?, height?, steps?, seed?, model? },
+    // checked. Resolves to the PNG bytes, or { png, model }. onProgress takes
+    // { phase, step, steps, seed, width, height, ms } as it goes.
+    async generate (body, { signal, onProgress, timeout }) { /* ... */ }
+  }
+})
+```
+
+Picture models are not text models. They travel in a field of their own in
+adverts, so no chat plan, `models()` or model `auto` ever counts them.
+
+To make one:
+
+```js
+const job = mesh.image({ prompt: 'a red fox in snow', width: 512, height: 512 }, { signal })
+for (;;) {
+  const { value, done } = await job.next()
+  if (done) {
+    // { png, mime: 'image/png', width, height, seed, steps, model, ms, bytes, route }
+    await fs.writeFile('fox.png', value.png)
+    break
+  }
+  if (value.route) console.log('made on', value.route.executorName)
+  if (value.progress) console.log(value.progress.phase, value.progress.step, value.progress.steps)
+  if (value.waiting) console.log('waiting: the devices that make pictures are busy')
+}
+```
+
+The request (`cleanImageBody`) has a `prompt` of up to 2000 characters, an
+optional `negativePrompt` of up to 1000, `width` and `height` from 64 to
+2048, `steps` from 1 to 64, a `seed` from 0 to 2^31 - 1, and a `model` id
+such as `'sdxs-512'`; anything else is dropped, and a field of the wrong type
+or out of bounds is refused with `ERR_BAD_REQUEST`. The device that makes it
+brings the size and steps within what its model can do. `timeout` (ms,
+10 minutes when left out) bounds the whole job.
+
+The events, in order:
+
+| Event | When |
+| --- | --- |
+| `{ route: { mode: 'image', executor, executorName, local } }` | A device starts on it |
+| `{ progress: { phase, step, steps, ... } }` | As it goes: `phase` is `start` (with `seed`, `width`, `height`, `steps`), `load`, `steps`, `decode`, `save` or `done` (with `ms`). Only the latest is kept until it is read. |
+| `{ waiting: { reason: 'busy', ahead: 0 } }`, then `{ waiting: false }` | Every device that makes it was busy; it asks again after 2 s, twice as long each time up to 15 s, until its time runs out |
+
+This device makes it when it can, else the nearest of the person's other
+devices that has the model (any picture model when the request names
+none), and the device picks its own model then. A device makes one picture
+at a time and turns others away as busy. One that fails before it starts
+is left out and another is asked, 3 tries in all; once a picture has
+begun, a failure ends the job. A stop ends it on both devices.
+
+The PNG comes back as one frame's raw payload, at most 4 MiB. Both sides
+check it: the PNG signature and header, and the size the result says. One
+that fails is refused with `ERR_BAD_OUTPUT`. Progress counts as activity,
+so a job that keeps reporting never times out as silent, and one that says
+nothing for 2 minutes does.
+
+Errors: `ERR_NO_ROUTE` when none of the person's devices can make it
+(`err.plan.cause === 'no-images'`), `ERR_BUSY` when they stayed busy,
+`ERR_NOT_SERVING`, `ERR_BAD_REQUEST`, `ERR_BAD_OUTPUT`, `ERR_TIMEOUT`,
+`ERR_ABORTED`, and the picture engine's own codes (such as `ERR_MEMORY`)
+as it gives them.
+
 ## Storage
 
 A storage is any object with two methods: `get(name)` resolves to the value
@@ -684,10 +847,10 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | --- | --- |
 | `info()` | `{ name: 'llama.cpp', build, rpc }`, or `null` when the device runs no models |
 | `async capabilities({ fresh })` | `{ platform, memory: { total, free, usable, lend, unified, ram }, devices: [{ kind, api, name, memory, free }], compute, storage: { free, read }, load: { utilization, active, queued } }`: `usable` is what a model can load into, `lend` what the device lends in all, memory and RAM for experts together, when the person sets no limit (optional; no limit without it). With `fresh`, memory as it is now: the Mesh asks so before it takes a part of a split, and `LlamaEngine` lists a graphics card again then, since other programs may have taken its memory. |
-| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split, and loads no model to answer another device (one it runs already still answers). `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
+| `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split, loads no model to answer another device (one it runs already still answers), and loads no model beside others. `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
-| `run(modelId, { kind, body }, { signal, layout, placement, budget })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. |
+| `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. |
 | `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
 | `async startStage({ budget })` | Starts a stage for another device's pipeline and resolves to `{ port, stop() }` (optional; needed to lend memory) |
 
@@ -863,11 +1026,105 @@ results come from anyone, so it should:
 - send no cookies, and read at most a megabyte or two.
 
 Options: `results` (8), `pages` (4), `maxChars` for all the page text
-together (12000), `pageTimeout` (8000 ms), `searchTimeout` (10000 ms),
-`date` (today, for the model). The pieces are exported too:
-`duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
+together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
+`date` (today, for the model), `strict` (below). The pieces are exported
+too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `parseQueries`, `searchQueries`, `isSmallTalk`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`.
+
+### Searching only when it is needed
+
+`strict: true` is for a question the person did not send as a search, for
+example with web search turned off. It searches only when the question
+needs the web. `webNeed(question, { date })` reads its words first:
+
+- `'yes'`: it asks to search, names a website, or asks for something that
+  changes (news, weather, prices, scores, opening hours, places near by, or
+  "today", "latest" and the like in a question). It is searched, with the
+  question itself when the model writes no queries.
+- `'no'`: small talk, writing, translation, math or code. No model, no
+  network.
+- `'maybe'`: the model decides, asked to reply NONE unless the question
+  needs live or current information, a specific website, or a search. A
+  reply that reads as an answer counts as NONE.
+
+`searched` in the result says what was decided. An app can turn web search
+on when it is true.
+
+### Asks to make a picture or audio
+
+```js
+import { askedToMake } from '@p2plabs/ai-mesh/web' // or '@p2plabs/ai-mesh/intent'
+
+askedToMake('draw a cat') // 'image'
+askedToMake('make a song about rain') // 'audio'
+askedToMake('describe this image') // null
+```
+
+It returns `'image'`, `'audio'` or `null`, for English and the usual ways to
+ask in Spanish, Portuguese, French, German, Italian, Russian, Turkish,
+Indonesian, Vietnamese, Arabic, Hindi, Chinese, Japanese and Korean.
+Questions about pictures or sound, lyrics ("write a song"), edits ("make
+the logo bigger") and code are not asks. A text model can't make either, so
+an app can answer an ask itself, or send it to a picture or voice model.
+`MAKE_KINDS` lists the kinds.
+
+For an ask it can make:
+
+- `picturePrompt(text)`: what to draw, the person's words without the ask:
+  "draw a cat in the snow" gives "a cat in the snow". Asks in other languages
+  are given whole.
+- `audioKind(text)`: `'music'` (a song, a tune, which a voice model cannot
+  make) or `'speech'` (reading words aloud).
+- `speechText(text)`: the words to read aloud when the ask gives them (after a
+  colon, in quotes, or "say ... out loud"), else `null` for what came before
+  ("read this aloud").
+
+### Maps
+
+For a question about a place, a small map with a pin. All pure; the app
+fetches, with the same network rules as the search, and must follow
+OpenStreetMap's usage policies: an identifying User-Agent, at most one
+Nominatim request a second (`oneAtATime`), no search as you type, results
+cached, and `OSM_ATTRIBUTION` ("© OpenStreetMap contributors") shown on the
+map.
+
+```js
+import { askedForPlace, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/ai-mesh/web'
+
+const asked = askedForPlace('cafes near Shibuya')
+// { place: 'Shibuya', search: 'cafes near Shibuya' }, or null
+const find = oneAtATime((url) => fetchText(url)) // one a second
+const { url } = nominatimRequest(asked.place)
+const spot = parseNominatim((await find(url)).text)
+// { lat, lon, name, label, bbox: [south, north, west, east] | null }
+const map = mapTiles(spot, { width: 400, height: 200 })
+// { zoom, width, height, pin: { left, top },
+//   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
+const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
+// https://duckduckgo.com/?q=cafes%20near%20Shibuya&iaxm=maps
+// For a plain place, mapsSearch adds its area and country from Nominatim
+// ("Central Park, New York, United States"), so the full map opens on the
+// place found, not one of that name near the person.
+```
+
+`askedForPlace` fires on "where is ..." with a name, "directions to ...",
+"map of ...", "the address of ...", "cafes near ..." and the like, and on
+"where is" in Spanish, French, German, Portuguese and Italian; never on
+"where is my ...", files, buttons, "near me" or a kind of place on its own.
+Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; each tile's
+`left` and `top` place it in the map, the pin at its middle.
+
+### Site icons
+
+`faviconUrl(host)` gives `https://icons.duckduckgo.com/ip3/<host>.ico`, or
+null for a host that is not a public site. DuckDuckGo returned these sites
+as results already, so it learns nothing new. `imageDataUrl(type, bytes,
+{ types, maxBytes })` turns what came back into a data: URL only when both
+the type the server gave and the bytes themselves are raster (`ICON_TYPES`:
+PNG, ICO, GIF, JPEG, WebP; never SVG) and within `maxBytes`
+(`MAX_ICON_BYTES`, 32 KB). Map tiles use it too, with `types:
+['image/png']`.
 
 ## Everything exported
 
@@ -876,7 +1133,8 @@ From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `assignLayers`, `memoryNeed`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
 `assessRequest`, `modelTier`, `AUTO`, `encodeInvite`, `decodeInvite`,
-`TYPES`, `PROTOCOL`.
+`TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,
+`MAX_IMAGE_BYTES`.
 
 From `@p2plabs/ai-mesh/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
@@ -887,4 +1145,13 @@ From `@p2plabs/ai-mesh/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,
 `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
-`withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`.
+`withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`, `webNeed`,
+`askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `nominatimRequest`,
+`parseNominatim`, `mapTiles`, `worldPixel`, `tileUrl`, `duckDuckGoMapsUrl`,
+`mapsSearch`, `oneAtATime`, `NOMINATIM_INTERVAL`, `PLACE_KINDS`, `NOMINATIM_URL`,
+`OSM_TILE_URL`, `OSM_ATTRIBUTION`, `OSM_COPYRIGHT_URL`, `TILE_SIZE`,
+`MAX_TILES`, `faviconUrl`, `imageType`, `imageDataUrl`, `toBase64`,
+`ICON_SERVICE`, `ICON_TYPES`, `MAX_ICON_BYTES`.
+
+From `@p2plabs/ai-mesh/intent`: `askedToMake`, `picturePrompt`, `audioKind`,
+`speechText`, `MAKE_KINDS`.
