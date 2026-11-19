@@ -375,3 +375,73 @@ test('needs chat and fetchText, and passes a chat with no question through', asy
   const out = await webSearch({ messages: [{ role: 'system', content: 'x' }], chat: async () => 'q', fetchText: network().fetchText })
   assert.equal(out.searched, false)
 })
+
+// A question sent with web search off (strict): searched only when it needs
+// the web.
+test('strict: writing, math, code and small talk never reach the model or the network', async () => {
+  const { calls, fetchText } = network()
+  let asked = 0
+  for (const q of ['Write a haiku about snow.', 'what is 15% of 80?', 'Write a JavaScript function that removes duplicates.', 'how are you today?', 'Translate "good night" into French.']) {
+    const out = await webSearch({ messages: [{ role: 'user', content: q }], chat: async () => { asked++; return 'q' }, fetchText, strict: true })
+    assert.equal(out.searched, false, q)
+  }
+  assert.equal(asked, 0)
+  assert.equal(calls.length, 0)
+})
+
+test('strict: a question that clearly needs the web searches, whatever a small model says', async () => {
+  const { calls, fetchText } = network()
+  const chats = []
+  const out = await webSearch({
+    messages: [{ role: 'user', content: 'What is the weather in Paris tomorrow?' }],
+    chat: async (messages) => { chats.push(messages); return 'NONE' },
+    fetchText,
+    strict: true,
+    date: new Date('2026-11-18')
+  })
+  // Asked with the usual prompt, and NONE still searches the question.
+  assert.equal(chats.length, 1)
+  assert.doesNotMatch(chats[0][0].content, /You decide whether/)
+  assert.equal(out.searched, true)
+  assert.deepEqual(out.queries, ['What is the weather in Paris tomorrow?'])
+  assert.equal(calls[0].url, DUCKDUCKGO_URL)
+  const searched = await webSearch({ messages: [{ role: 'user', content: 'latest news about the Mars mission' }], chat: async () => 'Mars mission news', fetchText, strict: true })
+  assert.equal(searched.searched, true)
+  assert.deepEqual(searched.queries, ['latest news about the Mars mission', 'Mars mission news'])
+})
+
+test('strict: a question its words leave open goes to the model, which must say it needs live information', async () => {
+  const { calls, fetchText } = network()
+  const chats = []
+  const ask = (reply) => webSearch({
+    messages: [{ role: 'user', content: 'What is the capital of France?' }],
+    chat: async (messages) => { chats.push(messages); return reply },
+    fetchText,
+    strict: true
+  })
+  // The strict prompt.
+  assert.equal((await ask('NONE')).searched, false)
+  assert.match(chats[0][0].content, /^You decide whether a question needs a web search/)
+  assert.match(chats[0][0].content, /live or current information/)
+  // A small model that answers instead of deciding does not search.
+  assert.equal((await ask('The capital of France is Paris, a city on the Seine.')).searched, false)
+  assert.equal((await ask('')).searched, false)
+  assert.equal(calls.length, 0)
+  // Queries do.
+  const out = await ask('France capital city')
+  assert.equal(out.searched, true)
+  assert.deepEqual(out.queries, ['What is the capital of France?', 'France capital city'])
+})
+
+test('strict parsing: no question fallback, and answers are not queries', () => {
+  assert.deepEqual(parseQueries('', 'What is new?', { strict: true }), [])
+  assert.deepEqual(parseQueries('None needed.', 'q', { strict: true }), [])
+  assert.deepEqual(parseQueries('It is Paris, the capital and largest city of France.', 'q', { strict: true }), [])
+  assert.deepEqual(parseQueries('gold price today\nPrice of gold is high.', 'q', { strict: true }), ['gold price today'])
+  // A reply that loops, or has no words, is not a query either.
+  assert.deepEqual(parseQueries('Sure! ' + '😂'.repeat(300), 'q', { strict: true }), [])
+  assert.deepEqual(parseQueries('😂😂😂', 'q', { strict: true }), [])
+  // Without strict, as before.
+  assert.deepEqual(parseQueries('', 'What is new?'), ['What is new?'])
+  assert.deepEqual(queryMessages([{ role: 'user', content: 'x' }], { strict: true })[0].content.includes('NONE'), true)
+})

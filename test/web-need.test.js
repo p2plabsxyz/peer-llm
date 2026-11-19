@@ -1,0 +1,43 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { webNeed } from '../lib/web/index.js'
+
+const date = new Date('2026-11-18')
+
+test('a question that clearly needs the web: a search ask, a website, news, weather, prices, scores, hours, now', () => {
+  for (const q of [
+    'search for vegan recipes', 'look up the population of Tokyo', 'Can you search the web for cheap flights to Rome?',
+    'what does example.com sell?', 'summarize https://example.com/post', 'What is the weather in Paris tomorrow?',
+    'latest news about the Mars mission', 'What is the price of bitcoin?', 'who won the match last night?',
+    'What are the opening hours of the British Museum?', 'Is the Louvre open on Monday?', 'cafes near Shibuya',
+    'directions to Central Park', 'What is the latest version of Node.js?', 'What movies are out this week?',
+    'when does the new Zelda come out?', 'hi, what is the weather like in London?', 'Who is the current prime minister of the UK?',
+    'what are the best phones in 2026?'
+  ]) assert.equal(webNeed(q, { date }), 'yes', q)
+})
+
+test('one that clearly does not: small talk, writing, translation, math and code', () => {
+  for (const q of [
+    'hi', 'Hello there!', 'thanks', 'how are you today?', 'Write a haiku about the first snow of winter.',
+    'Translate "Where is the train station?" into Spanish, French and Japanese.',
+    'Rewrite this to sound kinder: "You missed the deadline again."',
+    'Help me write a short, friendly email asking to move a meeting to next week.',
+    'Plan five simple vegetarian dinners for a week, with one shopping list.',
+    'Suggest ten names for a small community library.', 'Make a packing checklist for a three-day hiking trip.',
+    'Write a JavaScript function that removes duplicate items from an array, and explain it.',
+    '12 * 7', 'what is 15% of 80?', 'solve x^2 - 4 = 0', 'fix this python bug: TypeError',
+    'Turn this into a table: Alice 30 Paris, Bob 25 Berlin, Chen 35 Tokyo.', ''
+  ]) assert.equal(webNeed(q, { date }), 'no', q)
+})
+
+test('everything else is for the model to decide', () => {
+  for (const q of [
+    'What is the capital of France?', 'Explain how public-key encryption works, in simple words.', 'Who wrote Dune?',
+    'Where is the Eiffel Tower?', 'How do I make slides in P2PMD?', 'tips for better sleep',
+    // A word for now outside a question says nothing.
+    'I feel sad today, any advice?'
+  ]) assert.equal(webNeed(q, { date }), 'maybe', q)
+  // Years count from last year on.
+  assert.equal(webNeed('what happened in 2025?', { date }), 'yes')
+  assert.equal(webNeed('what happened in 2008?', { date }), 'maybe')
+})
