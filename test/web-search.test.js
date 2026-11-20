@@ -288,6 +288,20 @@ test('a greeting or a thanks never searches, and never asks the model', async ()
   assert.equal(calls.length, 0)
 })
 
+test('a reply naming a place is searched when it answers an ask about going out, with web search off', async () => {
+  const { fetchText } = network()
+  const messages = [{ role: 'user', content: 'Plan a day hike for me.' }, { role: 'assistant', content: 'Where are you, and when?' }, { role: 'user', content: 'Near Pune, this Sunday' }]
+  const steps = []
+  let asked = 0
+  const chat = async () => { asked++; return 'NONE' }
+  // On its own the reply is for the model, which says none here.
+  assert.equal((await webSearch({ messages, chat, fetchText, strict: true })).searched, false)
+  // As the reply to that ask, its words are reason enough.
+  await webSearch({ messages, chat, fetchText, strict: true, about: 'Plan a day hike for me.', onStep: (s) => steps.push(s.step) })
+  assert.equal(steps.includes('searching'), true)
+  assert.equal(asked, 2)
+})
+
 test('no search when the model says none would help', async () => {
   const { calls, fetchText } = network()
   const messages = [{ role: 'user', content: 'Hi there!' }]

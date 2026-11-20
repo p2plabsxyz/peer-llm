@@ -40,6 +40,20 @@ test('a question about a place needs the web: where it is, the way there, what t
   for (const q of ['plan a birthday party', 'Plan five simple vegetarian dinners for a week', 'write a poem about my trip to Paris']) assert.equal(webNeed(q, { date }), 'no', q)
 })
 
+test('a reply that names a place needs the web when it answers an ask about going out or away', () => {
+  const about = 'Plan a day hike for me.'
+  for (const q of ['Near Pune, this Sunday, I am a beginner', 'near pune this sunday', 'Pune', 'somewhere near Manali']) {
+    assert.equal(webNeed(q, { date, about }), 'yes', q)
+    // On its own it is for the model to decide.
+    assert.equal(webNeed(q, { date }), 'maybe', q)
+  }
+  // No place in the reply, or an ask that is not about going anywhere.
+  for (const q of ['Yes', 'Tomorrow', 'two people, beginner', 'I am a beginner']) assert.equal(webNeed(q, { date, about }), 'maybe', q)
+  assert.equal(webNeed('Pune', { date, about: 'Recommend a laptop for me' }), 'maybe')
+  assert.equal(webNeed('good pizza in Brooklyn', { date }), 'yes')
+  assert.equal(webNeed('tell me about Mumbai', { date }), 'maybe')
+})
+
 test('everything else is for the model to decide', () => {
   for (const q of [
     'What is the capital of France?', 'Explain how public-key encryption works, in simple words.', 'Who wrote Dune?',

@@ -64,6 +64,43 @@ test('finds the place in the ways people ask every day', () => {
   assert.equal(askedForPlace('a road trip from Mumbai to Goa in December').search, 'Mumbai to Goa')
 })
 
+test('finds a place named after what is wanted, before "location", and in "from ... to ..." and "tell me about ..."', () => {
+  assert.deepEqual(askedForPlace('good pizza in Brooklyn'), { place: 'Brooklyn', search: 'Brooklyn', min: 0.2, sure: true })
+  assert.equal(askedForPlace('the best street food in Bangkok').place, 'Bangkok')
+  assert.deepEqual(askedForPlace('Taj Mahal location'), { place: 'Taj Mahal', search: 'Taj Mahal', min: 0, sure: true })
+  assert.equal(askedForPlace('Eiffel Tower address').place, 'Eiffel Tower')
+  assert.deepEqual(askedForPlace('how do I get from Pune to Mumbai'), { place: 'Mumbai', search: 'Pune to Mumbai', min: 0.2, sure: true })
+  // In small letters they may be anything: not searched for, and a map
+  // only for a well-known place.
+  for (const q of ['good pizza in brooklyn', 'taj mahal location', 'how do i get from pune to mumbai', 'how to go from beginner to expert']) {
+    assert.equal(askedForPlace(q).sure, false, q)
+    assert.equal(askedForPlace(q).min, 0.4, q)
+  }
+  // "tell me about Mumbai": never a reason to search, and a map only for a
+  // well-known town, region or country of that name.
+  const about = askedForPlace('tell me about Mumbai')
+  assert.deepEqual(about, { place: 'Mumbai', search: 'Mumbai', min: 0.5, sure: false, area: true })
+  assert.equal(placeFits(about, { importance: 0.715, category: 'place' }), true)
+  assert.equal(placeFits(askedForPlace('tell me about Amazon'), { importance: 0.677, category: 'building' }), false)
+  assert.equal(placeFits(askedForPlace('tell me about Apple'), { importance: 0.705, category: 'office' }), false)
+  assert.equal(placeFits(askedForPlace('tell me about Einstein'), { importance: 0.38, category: 'railway' }), false)
+  assert.equal(placeFits(askedForPlace('history of Rome'), { importance: 0.856, category: 'boundary' }), true)
+  for (const q of ['best practices in React', 'good books in English', 'best movies in 2024', 'good luck in life', 'file location', 'current location',
+    'ip address', 'email address', 'home address', 'server location', 'what is my location', 'tell me about Python', 'tell me about yourself',
+    'tell me about the weather', 'tell me a joke', 'tell me about mumbai', 'history of the internet', 'best way to get from A to B']) assert.equal(askedForPlace(q), null, q)
+})
+
+test('a reply to "where are you?" names a place in small letters or on its own', () => {
+  assert.deepEqual(askedForPlace('near pune this sunday', { reply: true }), { place: 'pune', search: 'pune', min: 0.4, sure: false })
+  assert.deepEqual(askedForPlace('Pune', { reply: true }), { place: 'Pune', search: 'Pune', min: 0.2, sure: false })
+  assert.equal(askedForPlace('somewhere near Manali', { reply: true }).place, 'Manali')
+  assert.equal(askedForPlace('Bandra, this weekend', { reply: true }).place, 'Bandra')
+  for (const q of ['Yes', 'Tomorrow', 'pune', 'two people, beginner', 'around 30000 rupees, good camera', 'I am a beginner', 'Surprise me']) assert.equal(askedForPlace(q, { reply: true }), null, q)
+  // Not as a question of its own.
+  assert.equal(askedForPlace('Pune'), null)
+  assert.equal(askedForPlace('near pune this sunday'), null)
+})
+
 test('a name that may be any word shows a map only for a well-known place', () => {
   // With a capital in a question about going somewhere: likely a place.
   assert.equal(askedForPlace('things to do in Lisbon').min, 0.2)
@@ -103,7 +140,7 @@ test('never fires on questions that are not about a place', () => {
     'restaurants in town', 'Where is the file saved?', 'where is it', 'where is the city', 'trip to the city', 'Where is P2PMD?', 'how far is it to the moon',
     'Write a poem about Paris', 'plan a trip', 'plan a hike trip', 'plan a birthday party', 'things to do when bored',
     'what to do in case of fire', 'how do I stay in shape', 'trip to the dentist tips', 'visit me in my dreams', 'best practices in React',
-    'how far is the sun from earth', 'convert from celsius to fahrenheit', 'how to go from beginner to expert', 'directions from my house to the airport',
+    'how far is the sun from earth', 'convert from celsius to fahrenheit', 'directions from my house to the airport',
     'best hikes in the world', 'the best way to learn guitar', 'What is the weather in Pune', 'hotel california lyrics', 'tour of the codebase', '', null
   ]) assert.equal(askedForPlace(q), null, String(q))
 })
@@ -116,8 +153,11 @@ test('asks Nominatim for one result and reads it, refusing anything malformed', 
   })
   const reply = JSON.stringify([{ lat: '48.8582599', lon: '2.2945006', name: 'Tour Eiffel', display_name: 'Tour Eiffel,\u0007 Paris, France', boundingbox: ['48.8574753', '48.8590453', '2.2933119', '2.2956897'] }])
   assert.deepEqual(parseNominatim(reply), {
-    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0
+    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: ''
   })
+  // What kind of thing it is, as OpenStreetMap files it.
+  assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', category: 'boundary' }])).category, 'boundary')
+  assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', category: '<b>x</b>' }])).category, '')
   // How well known the place is, when Nominatim says.
   assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', importance: 0.62 }])).importance, 0.62)
   assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', importance: 'high' }])).importance, 0)

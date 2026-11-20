@@ -1107,7 +1107,7 @@ const asked = askedForPlace('cafes near Shibuya')
 const find = oneAtATime((url) => fetchText(url)) // one a second
 const { url } = nominatimRequest(asked.place)
 const spot = parseNominatim((await find(url)).text)
-// { lat, lon, name, label, bbox: [south, north, west, east] | null, importance }
+// { lat, lon, name, label, bbox: [south, north, west, east] | null, importance, category }
 if (!placeFits(asked, spot)) return // a name that may be any word, and no well-known place has it
 const map = mapTiles(spot, { width: 400, height: 200 })
 // { zoom, width, height, pin: { left, top },
@@ -1133,7 +1133,20 @@ Nominatim finds must be (its `importance`, 0 to 1) for the map to show:
 0 for a name asked for outright, 0.2 for a name with a capital in a question
 about going somewhere, 0.4 for one in small letters or words that may not be
 a place at all ("where is the remote", `sure: false`). `placeFits(asked,
-found)` checks it.
+found)` checks it. It also finds "good pizza in Brooklyn", "Taj Mahal
+location", "how do I get from Pune to Mumbai" and "tell me about Mumbai";
+the last comes with `area: true` and `min: 0.5`, so a map shows only for a
+well-known town, region or country (`parseNominatim` gives `category`, and
+`placeFits` wants 'place' or 'boundary'), never for a company or a person
+of that name.
+
+When an app answers a short ask with a question of its own ("Plan a day
+hike for me." "Where are you?"), the reply is the place:
+`askedForPlace(reply, { reply: true })` takes "near pune this sunday" or
+just "Pune", and `webNeed(reply, { about: firstQuestion })` (or `webSearch({
+strict: true, about })`) says 'yes' when that first question was about
+going out or away and the reply names a place, so web search turns on for
+it as it would have for "plan a day hike near Pune".
 Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; each tile's
 `left` and `top` place it in the map, the pin at its middle.
 
