@@ -30,10 +30,20 @@ test('one that clearly does not: small talk, writing, translation, math and code
   ]) assert.equal(webNeed(q, { date }), 'no', q)
 })
 
+test('a question about a place needs the web: where it is, the way there, what to do there', () => {
+  for (const q of [
+    'Where is the Eiffel Tower?', 'where is pune', 'show me Tokyo on a map', 'directions from Pune to Mumbai',
+    'plan a hike near Seattle', 'Plan a 3 day trip to Goa', 'what to see in Kyoto', 'I am visiting Barcelona next week, what should I see?',
+    'where should I eat in Rome', 'best time to visit Ladakh'
+  ]) assert.equal(webNeed(q, { date }), 'yes', q)
+  // A plan for nowhere in particular is the model's own work.
+  for (const q of ['plan a birthday party', 'Plan five simple vegetarian dinners for a week', 'write a poem about my trip to Paris']) assert.equal(webNeed(q, { date }), 'no', q)
+})
+
 test('everything else is for the model to decide', () => {
   for (const q of [
     'What is the capital of France?', 'Explain how public-key encryption works, in simple words.', 'Who wrote Dune?',
-    'Where is the Eiffel Tower?', 'How do I make slides in P2PMD?', 'tips for better sleep',
+    'How do I make slides in P2PMD?', 'tips for better sleep', 'where is the remote',
     // A word for now outside a question says nothing.
     'I feel sad today, any advice?'
   ]) assert.equal(webNeed(q, { date }), 'maybe', q)

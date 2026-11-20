@@ -1100,14 +1100,15 @@ cached, and `OSM_ATTRIBUTION` ("© OpenStreetMap contributors") shown on the
 map.
 
 ```js
-import { askedForPlace, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/ai-mesh/web'
+import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/ai-mesh/web'
 
 const asked = askedForPlace('cafes near Shibuya')
-// { place: 'Shibuya', search: 'cafes near Shibuya' }, or null
+// { place: 'Shibuya', search: 'cafes near Shibuya', min: 0, sure: true }, or null
 const find = oneAtATime((url) => fetchText(url)) // one a second
 const { url } = nominatimRequest(asked.place)
 const spot = parseNominatim((await find(url)).text)
-// { lat, lon, name, label, bbox: [south, north, west, east] | null }
+// { lat, lon, name, label, bbox: [south, north, west, east] | null, importance }
+if (!placeFits(asked, spot)) return // a name that may be any word, and no well-known place has it
 const map = mapTiles(spot, { width: 400, height: 200 })
 // { zoom, width, height, pin: { left, top },
 //   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
@@ -1118,10 +1119,21 @@ const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
 // place found, not one of that name near the person.
 ```
 
-`askedForPlace` fires on "where is ..." with a name, "directions to ...",
-"map of ...", "the address of ...", "cafes near ..." and the like, and on
-"where is" in Spanish, French, German, Portuguese and Italian; never on
-"where is my ...", files, buttons, "near me" or a kind of place on its own.
+`askedForPlace` fires on the ways people ask about a place: "where is
+pune", "directions to ..." and "directions from Pune to Mumbai" (`search`
+is then "Pune to Mumbai", the way there), "map of ...", "the address of
+...", "best cafes in Pune", "plan a hike near Seattle", "things to do in
+Lisbon this weekend", "I am visiting Barcelona next week, what should I
+see?", and on "where is" in Spanish, French, German, Portuguese and Italian;
+never on "where is my ...", files, buttons, "near me", idioms ("in case of
+fire", "stay in shape") or a kind of place on its own. `sure` says the words
+alone make it a place question; `webNeed` then answers 'yes', so an app
+with web search off turns it on for it. `min` is how well known the place
+Nominatim finds must be (its `importance`, 0 to 1) for the map to show:
+0 for a name asked for outright, 0.2 for a name with a capital in a question
+about going somewhere, 0.4 for one in small letters or words that may not be
+a place at all ("where is the remote", `sure: false`). `placeFits(asked,
+found)` checks it.
 Tiles are `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; each tile's
 `left` and `top` place it in the map, the pin at its middle.
 
