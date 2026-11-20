@@ -1,9 +1,5 @@
 <p align="center">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-        <source media="(prefers-color-scheme: light)" srcset="docs/images/logo.svg">
-        <img src="docs/images/logo.svg" width="120" height="120" alt="">
-    </picture>
+    <img src="docs/images/logo.svg" width="120" height="120" alt="">
 </p>
 
 <h1 align="center">ai-mesh</h1>
@@ -15,7 +11,14 @@ they run AI models together. A model runs on one device when it fits there,
 and is shared out across several when it is too big for any one of them. The
 questions, the answers and the models stay on your devices.
 
-<p align="center"><img src="docs/images/how-it-works.svg" width="860" alt="An app asks; ai-mesh picks the fewest devices that can hold the model; one device runs it, or several each run some of its layers; the answer streams back. Devices find each other over Hyperswarm or the local network and talk over encrypted connections."></p>
+```mermaid
+flowchart LR
+    ask["An app, the CLI or<br>the local API asks"] --> plan["ai-mesh picks the fewest<br>devices that hold the model"]
+    plan -- "it fits on one" --> one["One device runs it"]
+    plan -- "too big for one" --> many["Several devices each<br>run some of its layers"]
+    one --> answer["The answer streams back"]
+    many --> answer
+```
 
 - **Finds your devices anywhere.** Devices meet over
   [Hyperswarm](https://github.com/holepunchto/hyperswarm), which punches

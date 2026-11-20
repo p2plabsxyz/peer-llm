@@ -371,8 +371,9 @@ async function setup (t, { models = null, storeDir, Engine = LlamaEngine, ...opt
   const cacheDir = path.join(dir, 'cache')
   const list = models || [{ id: modelId('a'), path: await scenario(dir, 'a', {}) }]
   // RAM free as on a 32 GB machine at rest: a placement worked out in a test
-  // and the one the engine works out a moment later see the same memory.
-  const engine = new Engine({ binDir, cacheDir, store: fakeStore(list, { dir: storeDir }), contextLength: 4096, parallel: 2, freeMemory: () => 24 * GiB, ...opts })
+  // and the one the engine works out a moment later see the same memory. And
+  // no memory pressure, whatever the machine running the tests is under.
+  const engine = new Engine({ binDir, cacheDir, store: fakeStore(list, { dir: storeDir }), contextLength: 4096, parallel: 2, freeMemory: () => 24 * GiB, pressure: () => 'normal', ...opts })
   const events = []
   engine.on('instance', (e) => events.push(e))
   t.after(async () => {
