@@ -336,13 +336,30 @@ test('draws a map from at most six tiles, with the place in the middle', () => {
 
 test('the map opens DuckDuckGo Maps on the place found, not one of that name near the person', async () => {
   const { mapsSearch } = await import('../lib/web/index.js')
-  const park = { name: 'Central Park', label: 'Central Park, New York County, New York, 11025, United States' }
-  assert.equal(mapsSearch({ place: 'Central Park', search: 'Central Park' }, park), 'Central Park, New York, United States')
-  assert.equal(mapsSearch({ place: 'Eiffel Tower', search: 'Eiffel Tower' }, { label: 'Tour Eiffel, 5, Avenue Anatole France, Quartier du Gros-Caillou, Paris 7e Arrondissement, Paris, Île-de-France, France métropolitaine, 75007, France' }), 'Tour Eiffel, Avenue Anatole France, France')
-  // Places around one keep their words; a place found with no label, its name.
-  assert.equal(mapsSearch({ place: 'Shibuya', search: 'cafes near Shibuya' }, park), 'cafes near Shibuya')
-  assert.equal(mapsSearch({ place: 'Lisbon', search: 'Lisbon' }, null), 'Lisbon')
-  assert.equal(mapsSearch({ place: 'Lisbon', search: 'Lisbon' }, { label: 'Lisboa' }), 'Lisbon')
+  const plain = (place) => ({ place, search: place })
+  // The name and the country: more of the address sends DuckDuckGo Maps
+  // to a shop of that name elsewhere.
+  assert.equal(mapsSearch(plain('hampi'), { name: 'Hampi', label: 'Hampi, Hosapete taluk, Vijayanagara, Karnataka, India' }), 'Hampi, India')
+  assert.equal(mapsSearch(plain('mahabaleshwar'), { name: 'Mahabaleshwar', label: 'Mahabaleshwar, Satara District, Maharashtra, 412806, India' }), 'Mahabaleshwar, India')
+  assert.equal(mapsSearch(plain('Eiffel Tower'), { name: 'Tour Eiffel', label: 'Tour Eiffel, 5, Avenue Anatole France, Quartier du Gros-Caillou, Paris 7e Arrondissement, Paris, Île-de-France, France métropolitaine, 75007, France' }), 'Tour Eiffel, France')
+  // In the United States, the state: "Springfield, United States" is
+  // another Springfield.
+  assert.equal(mapsSearch(plain('Springfield'), { name: 'Springfield', label: 'Springfield, Sangamon County, Illinois, United States' }), 'Springfield, Illinois')
+  assert.equal(mapsSearch(plain('Central Park'), { name: 'Central Park', label: 'Central Park, New York County, New York, 11025, United States' }), 'Central Park, New York')
+  assert.equal(mapsSearch(plain('Illinois'), { name: 'Illinois', label: 'Illinois, United States' }), 'Illinois, United States')
+  // An address with a number first: its name.
+  assert.equal(mapsSearch(plain('10 Downing Street'), { name: '10', label: '10, Downing Street, Westminster, London, England, SW1A 2AA, United Kingdom' }), 'Downing Street, United Kingdom')
+  // Places around one keep their words, with the country; the way from
+  // one place to another stays as asked.
+  const shibuya = { name: 'Shibuya', label: 'Shibuya, Tokyo, Japan' }
+  assert.equal(mapsSearch({ place: 'Shibuya', search: 'cafes near Shibuya' }, shibuya), 'cafes near Shibuya, Japan')
+  assert.equal(mapsSearch({ place: 'Shibuya', search: 'cafes near Shibuya' }, null), 'cafes near Shibuya')
+  assert.equal(mapsSearch({ place: 'Mumbai', search: 'Pune to Mumbai' }, { name: 'Mumbai', label: 'Mumbai, Maharashtra, India' }), 'Pune to Mumbai')
+  // Found with no label, or a country itself: the name.
+  assert.equal(mapsSearch(plain('Lisbon'), null), 'Lisbon')
+  assert.equal(mapsSearch(plain('Lisbon'), { label: 'Lisboa' }), 'Lisbon')
+  assert.equal(mapsSearch(plain('Japan'), { name: 'Japan', label: 'Japan' }), 'Japan')
+  assert.equal(mapsSearch(null, shibuya), '')
 })
 
 test('the map opens DuckDuckGo Maps, and says whose map it is', () => {

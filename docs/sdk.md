@@ -1113,10 +1113,12 @@ const map = mapTiles(spot, { width: 400, height: 200 })
 // { zoom, width, height, pin: { left, top },
 //   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
 const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
-// https://duckduckgo.com/?q=cafes%20near%20Shibuya&iaxm=maps
-// For a plain place, mapsSearch adds its area and country from Nominatim
-// ("Central Park, New York, United States"), so the full map opens on the
-// place found, not one of that name near the person.
+// https://duckduckgo.com/?q=cafes%20near%20Shibuya%2C%20Japan&iaxm=maps
+// For a plain place, mapsSearch gives its name and country from Nominatim
+// ("Hampi, India"), or in the United States its state ("Central Park, New
+// York"), so the full map opens on the place found, not one of that name
+// near the person. Places around one get the country too ("cafes near
+// Shibuya, Japan").
 ```
 
 `askedForPlace` fires on the ways people ask about a place: "where is
