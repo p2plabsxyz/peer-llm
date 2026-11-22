@@ -22,8 +22,8 @@ The first version.
   answer) pinned at the top. Slash commands pick and find models (the
   starter models that fit, Hugging Face search, quantizations with their
   fit, downloads with progress), manage meshes and devices, and set
-  lending, the public mesh, the mode, thinking and web search, kept in
-  `cli.json`. Files dropped on the window are attached: text inline,
+  lending, the public mesh, the mode, thinking, web search and the colors
+  (PeerSky's browser themes), kept in `cli.json`. Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences. Without a terminal,
   `peer-llm` serves as before.

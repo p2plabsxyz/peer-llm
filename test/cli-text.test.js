@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { safe, oneLine, width, truncate, padEnd, padStart, bytes, count } from '../lib/cli/text.js'
 import { render, MarkdownStream, inline } from '../lib/cli/markdown.js'
 import { wrap, indented } from '../lib/cli/lines.js'
-import { seg, colorDepth, to256, makeTheme } from '../lib/cli/style.js'
+import { seg, colorDepth, to256, makeTheme, THEMES, findTheme, COLORS } from '../lib/cli/style.js'
 import { bird, BIRD_WIDTH, BIRD_HEIGHT } from '../lib/cli/bird.js'
 
 // Anything a terminal would act on.
@@ -88,6 +88,77 @@ test('colors: true color, 256, 16 or none, and NO_COLOR', () => {
   assert.equal(makeTheme(256).ansi([seg('x', { fg: 'sky' })]), '\x1b[38;5;75mx\x1b[0m')
   // No colors, but bold stays.
   assert.equal(makeTheme(0).ansi([seg('x', { fg: 'sky', b: true })]), '\x1b[1mx\x1b[0m')
+})
+
+test('themes: PeerSky\'s browser themes by name, Dark for anything else', () => {
+  // As the browser's settings list them.
+  assert.deepEqual(THEMES.map((t) => t.label), ['Transparent', 'Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet'])
+  assert.deepEqual(THEMES.map((t) => t.name), ['transparent', 'light', 'dark', 'green', 'cyan', 'yellow', 'violet'])
+  assert.equal(findTheme('Green').name, 'green')
+  assert.equal(findTheme(' VIOLET ').name, 'violet')
+  for (const bad of ['blue', '', 'dark mode', '__proto__', 'constructor', 'x'.repeat(100), 42, null, undefined, {}, ['dark']]) assert.equal(findTheme(bad), null, String(bad))
+  // Dark is the colors the chat has always had, and the default; a name
+  // it does not know is Dark too.
+  assert.equal(makeTheme(16777216).name, 'dark')
+  assert.equal(makeTheme(16777216, 'neon').name, 'dark')
+  assert.deepEqual({ ...findTheme('dark').colors }, { ...COLORS })
+  assert.equal(COLORS.sky, '#34acff')
+  // Transparent is Dark: no theme paints a background in a terminal.
+  assert.deepEqual(findTheme('transparent').colors, findTheme('dark').colors)
+  assert.deepEqual(findTheme('transparent').basic, findTheme('dark').basic)
+  // Every theme has every color the chat draws with.
+  for (const t of THEMES) assert.deepEqual(Object.keys(t.colors).sort(), Object.keys(COLORS).sort(), t.name)
+})
+
+test('each theme in true color, in 256 colors, in 16, and in none', () => {
+  const x = (depth, name, s) => makeTheme(depth, name).ansi([seg('x', s)])
+  // The brand in each theme's own color.
+  assert.equal(x(16777216, 'green', { fg: 'sky', b: true }), '\x1b[1;38;2;21;128;61mx\x1b[0m')
+  assert.equal(x(16777216, 'violet', { fg: 'sky' }), '\x1b[38;2;124;58;237mx\x1b[0m')
+  assert.equal(x(16777216, 'dark', { fg: 'sky' }), '\x1b[38;2;52;172;255mx\x1b[0m')
+  // 256 colors: the nearest one.
+  assert.equal(x(256, 'cyan', { fg: 'sky' }), `\x1b[38;5;${to256('#00838f')}mx\x1b[0m`)
+  assert.equal(x(256, 'dark', { fg: 'sky' }), '\x1b[38;5;75mx\x1b[0m')
+  assert.notEqual(to256('#00838f'), 75)
+  // 16 colors: the theme's hue, plain for text and bright for the bird.
+  const sixteen = { transparent: 94, light: 34, dark: 94, green: 32, cyan: 36, yellow: 33, violet: 35 }
+  for (const [name, code] of Object.entries(sixteen)) assert.equal(x(16, name, { fg: 'sky' }), `\x1b[${code}mx\x1b[0m`, name)
+  assert.equal(x(16, 'green', { fg: 'body' }), '\x1b[92mx\x1b[0m')
+  assert.equal(x(16, 'green', { fg: 'white', bg: 'deep' }), '\x1b[97;42mx\x1b[0m')
+  // No colors in any theme, but bold stays.
+  for (const t of THEMES) assert.equal(x(0, t.name, { fg: 'sky', bg: 'deep', b: true }), '\x1b[1mx\x1b[0m')
+  // The bird in each theme's highlights.
+  const bird16m = (name) => makeTheme(16777216, name).ansi(bird(16777216).flat())
+  assert.match(bird16m('dark'), /38;2;52;172;255/)
+  assert.match(bird16m('green'), /38;2;34;197;94/)
+  assert.doesNotMatch(bird16m('green'), /52;172;255/)
+  assert.match(bird16m('yellow'), /2;245;158;11/)
+})
+
+// WCAG contrast of two colors.
+function contrast (a, b) {
+  const lum = (hex) => {
+    const n = parseInt(hex.slice(1), 16)
+    const [r, g, bl] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => {
+      v /= 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+test('text reads on the background each theme is for: light ones on white, dark ones on black', () => {
+  for (const t of THEMES) {
+    const back = t.light ? '#ffffff' : '#000000'
+    for (const name of ['sky', 'blue', 'green', 'yellow', 'red', 'grey']) {
+      const ratio = contrast(t.colors[name], back)
+      assert.ok(ratio >= 4.5, `${t.name} ${name} ${t.colors[name]} on ${back}: ${ratio.toFixed(2)}`)
+    }
+    // White on the chips, as the browser puts white on its highlights.
+    assert.ok(contrast('#ffffff', t.colors.deep) >= 3, `${t.name}: white on ${t.colors.deep}`)
+  }
 })
 
 test('the bird fits its box at every color depth', () => {

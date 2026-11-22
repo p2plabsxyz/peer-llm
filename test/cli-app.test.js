@@ -10,6 +10,7 @@ import path from 'node:path'
 import { App, estimateTokens } from '../lib/cli/app.js'
 import { Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { VT } from './helpers/vt.js'
+import { to256 } from '../lib/cli/style.js'
 
 const GiB = 1024 ** 3
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -605,4 +606,109 @@ test('notes the mesh makes in passing go to /log, not into the conversation', as
   assert.deepEqual(s.vt.osc, [])
   await s.type('/log 1\r')
   await s.waitFor(/The mesh's last 1 note\./)
+})
+
+test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept', async (t) => {
+  const s = await start(t)
+  await s.type('/theme\r')
+  let text = await s.waitFor(/Violet/)
+  for (const name of ['Transparent', 'Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet']) assert.match(text, new RegExp(`^ {2}[● ] {2}${name} `, 'm'))
+  assert.match(text, /^ {2}● {2}Dark +██████ +For a dark terminal \(the default\)$/m)
+  assert.match(text, /^ {2} {3}Green +██████ +For a light terminal$/m)
+  // In the colors of each.
+  const row = s.vt.lines().findIndex((l) => /^ {2} {3}Green/.test(l))
+  const swatch = s.vt.lines()[row].indexOf('█')
+  assert.deepEqual([s.vt.cell(row, swatch).fg, s.vt.cell(row, swatch + 2).fg, s.vt.cell(row, swatch + 4).fg], ['#22c55e', '#16a34a', '#15803d'])
+  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+
+  await s.type('/theme Green\r')
+  await s.waitFor(/Theme Green\. It is made for a light terminal\./)
+  // Everything on the screen, drawn again in it: the brand, the rules, the
+  // bird and the conversation.
+  assert.equal(s.vt.cell(0, 1).fg, '#15803d')
+  assert.equal(s.vt.cell(3, 0).fg, '#16a34a')
+  // (But the list of themes, each in its own colors.)
+  const colors = new Set(s.vt.grid.filter((r, i) => !s.vt.lines()[i].includes('██████')).flatMap((r) => r.map((c) => c.fg)))
+  assert.ok(colors.has('#22c55e'), 'the bird is green')
+  for (const blue of ['#34acff', '#1595ed', '#2778bf', '#1f5f99']) assert.ok(!colors.has(blue), `${blue} is still on the screen`)
+  assert.equal((await s.settings.load()).theme, 'green')
+
+  await s.type('/theme\r')
+  await s.waitFor(/^ {2}● {2}Green/m)
+  await s.type('/theme vi\t')
+  assert.match(s.vt.text(), /› \/theme violet$/m)
+  await s.type('\r')
+  await s.waitFor(/Theme Violet\./)
+  assert.equal(s.vt.cell(0, 1).fg, '#7c3aed')
+  await s.type('/theme transparent\r')
+  await s.waitFor(/Theme Transparent: Dark's colors, over the terminal's own background\./)
+  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  await s.type('/theme neon\r')
+  await s.waitFor(/No theme neon\. The themes: Transparent, Light, Dark, Green, Cyan, Yellow and Violet\./)
+  await s.type('/theme yellow\r')
+  await s.waitFor(/Theme Yellow\./)
+  await s.type('/settings\r')
+  text = await s.waitFor(/Data folder/)
+  assert.match(text, /Theme +Yellow +\/theme <name>/)
+
+  // The next start opens in it.
+  const saved = await s.settings.load()
+  assert.equal(saved.theme, 'yellow')
+  const next = await start(t, { cfg: saved })
+  assert.equal(next.vt.cell(0, 1).fg, '#b45309')
+  assert.ok(new Set(next.vt.grid.flatMap((r) => r.map((c) => c.fg))).has('#f59e0b'), 'the bird is amber')
+})
+
+test('/theme in 256 colors, in 16, and with NO_COLOR', async (t) => {
+  const s256 = await start(t, { env: { TERM: 'xterm-256color' } })
+  await s256.type('/theme cyan\r')
+  await s256.waitFor(/Theme Cyan\./)
+  assert.match(s256.written(), new RegExp(`\\x1b\\[1;38;5;${to256('#00838f')}mpeer-llm`))
+  const s16 = await start(t, { env: { TERM: 'xterm' } })
+  await s16.type('/theme violet\r')
+  await s16.waitFor(/Theme Violet\./)
+  assert.match(s16.written(), /\x1b\[1;35mpeer-llm/) // eslint-disable-line no-control-regex
+  // No swatches where a color cannot be shown as it is.
+  await s16.type('/theme\r')
+  await s16.waitFor(/^ {2}● {2}Violet {2,}For a light terminal$/m)
+  const none = await start(t, { env: { NO_COLOR: '1', TERM: 'xterm-256color' } })
+  await none.type('/theme\r')
+  await none.waitFor(/Colors are off here/)
+  await none.type('/theme light\r')
+  await none.waitFor(/Theme Light is saved\. Colors are off here/, { flat: true })
+  // Bold and dim, but no color code.
+  assert.doesNotMatch(none.written(), /\x1b\[[\d;]*(?:3|4|9|10)\d(?:;[\d;]*)?m/) // eslint-disable-line no-control-regex
+  assert.equal((await none.settings.load()).theme, 'light')
+})
+
+test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-theme-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'cli.json')
+  const load = async (data) => {
+    await fs.rm(file, { recursive: true, force: true })
+    if (data !== null) await fs.writeFile(file, data)
+    return new Settings(dir).load()
+  }
+  assert.equal(DEFAULTS.theme, 'dark')
+  assert.equal((await load(JSON.stringify({ theme: 'violet' }))).theme, 'violet')
+  assert.equal((await load(JSON.stringify({ theme: 'VIOLET', web: true }))).theme, 'violet')
+  for (const theme of ['neon', '', 5, true, null, ['green'], { name: 'green' }, '__proto__', 'x'.repeat(1000)]) {
+    const saved = await load(JSON.stringify({ theme, web: true }))
+    assert.equal(saved.theme, 'dark', JSON.stringify(theme).slice(0, 40))
+    // The rest of the file still counts.
+    assert.equal(saved.web, true)
+  }
+  for (const data of ['{"theme": "green"', 'green', '', '[]', 'null', '"green"', '{"__proto__": {"theme": "green"}}', JSON.stringify({ theme: 'green', pad: 'x'.repeat(70 * 1024) })]) {
+    assert.deepEqual(await load(data), { ...DEFAULTS }, data.slice(0, 40))
+  }
+  // Not a file at all.
+  await fs.rm(file, { force: true })
+  await fs.mkdir(file)
+  assert.deepEqual(await new Settings(dir).load(), { ...DEFAULTS })
+  await fs.rm(file, { recursive: true, force: true })
+  assert.deepEqual(await load(null), { ...DEFAULTS })
+  // And the chat opens in Dark with a name it does not know.
+  const s = await start(t, { cfg: { theme: 'neon' } })
+  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
 })

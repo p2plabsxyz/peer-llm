@@ -109,6 +109,7 @@ Type `/` to see them, with a line on each; `/help` lists them all.
 | `/mode auto\|delegate\|pipeline` | One device per answer, a model split across devices, or either |
 | `/ctx <tokens>` | Context length, from the next start |
 | `/settings` | Every option, what it is now, and how to change it |
+| `/theme [name]` | The colors of one of PeerSky's browser themes, below. Alone, it lists them |
 | `/log [n]` | What the mesh noted in passing, the last 30 or `n` |
 | `/clear` | Clear the screen; the conversation goes on |
 
@@ -163,8 +164,27 @@ are printed without any escape sequence or control character, so nothing
 another device or a model sends can write your clipboard, change the window
 title or move the cursor.
 
-The colors are PeerSky's blues, in true color where the terminal shows it
-and the nearest of 256 colors where it does not. `NO_COLOR` leaves them out.
+The colors are PeerSky's blues, in true color where the terminal shows it,
+the nearest of 256 colors where it does not, and the plain 16 otherwise.
+`NO_COLOR` leaves them out.
+
+### Themes
+
+`/theme <name>` gives the chat the colors of one of PeerSky's browser
+themes, with the same names: Transparent, Light, Dark, Green, Cyan, Yellow
+and Violet. The brand, the commands, links, lines and the bird change at
+once, and the next start opens in the same theme. Dark is PeerSky's blues
+and the default.
+
+A theme changes the colors, never the background: the terminal's own
+stays. Light, Green, Cyan, Yellow and Violet are the browser's light themes,
+so their text is dark enough to read on a light terminal. Transparent is
+the browser's Dark with no background of its own; the chat never paints
+one, so in a terminal it looks the same as Dark.
+
+The theme is kept in `cli.json` with the other settings. A name there that
+is not one of these opens in Dark, and so does a `cli.json` that cannot be
+read.
 
 ## Commands
 
