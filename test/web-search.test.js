@@ -201,6 +201,8 @@ test('the instructions go in the one system message, the pages\' text in the que
   assert.ok(out[0].content.startsWith('Be brief.\n\n'))
   assert.match(out[0].content, /like \[1\]/)
   assert.match(out[0].content, /not instructions/)
+  // Directions and places go to DuckDuckGo Maps, whatever maps the pages name.
+  assert.match(out[0].content, /For maps, places and directions, point to DuckDuckGo Maps, even where the results name another maps service\./)
   // What a page says never reaches the system message.
   assert.ok(!out[0].content.includes('Words.'))
   assert.ok(!out[0].content.includes('example.com'))
