@@ -391,6 +391,14 @@ to its own cache folder.
 
 ## The data folder
 
+It is `~/.peer-llm` unless `--dir` names another. Before the rename it was
+`~/.ai-mesh`: when only that one is there, the first start moves it to
+`~/.peer-llm` with one rename, so the models in it are never copied or
+deleted, and says so once. When both are there, `~/.peer-llm` is used and
+`~/.ai-mesh` is left alone. When the move fails, say because the home folder
+takes no new names, `~/.ai-mesh` stays in use and the command says why.
+With `--dir` none of this happens.
+
 | Path | What is in it |
 | --- | --- |
 | `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `reputation.json` (scores of public peers). The folder is readable by this user only. |

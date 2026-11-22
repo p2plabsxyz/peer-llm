@@ -12,7 +12,9 @@ The first version.
   needs this version. Apps that give no name now send `peer-llm`, and the
   CLI `peer-llm-cli`. The local API's route header is `X-Peer-LLM-Route`,
   models are `owned_by: 'peer-llm'`, and the test variables start with
-  `PEER_LLM_`.
+  `PEER_LLM_`. The command's data folder is `~/.peer-llm`. The first start
+  moves `~/.ai-mesh` there with one rename, so no model is copied or lost,
+  and keeps using `~/.ai-mesh` if the move fails.
 - **A chat in the terminal.** `peer-llm` with no command, in a terminal,
   runs the node and opens a chat with the mesh: answers stream in as
   Markdown, with the mesh, this device and the answer being written (the

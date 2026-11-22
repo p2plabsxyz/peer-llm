@@ -97,7 +97,7 @@ class FakeStore extends EventEmitter {
   async remove (id) { this.entries = this.entries.filter((e) => e.id !== id) }
 }
 
-async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null } = {}) {
+async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null, notes = [] } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-tui-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const vt = new VT(rows, cols)
@@ -129,7 +129,8 @@ async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: '
     version: '9.9.9',
     dir,
     fetchText,
-    apiNote
+    apiNote,
+    notes
   })
   const done = app.run()
   t.after(() => app.exit())
@@ -567,6 +568,15 @@ test('PageUp scrolls back through the conversation; new lines wait for PageDown'
   await s.type('\x1b[6~\x1b[6~\x1b[6~\x1b[6~\x1b[6~\x1b[6~')
   await s.waitFor(/a new line/)
   await s.waitFor(/\/help commands/)
+})
+
+test('a moved data folder is said once, under the welcome', async (t) => {
+  const s = await start(t, { notes: [{ text: 'Moved ~/.ai-mesh to ~/.peer-llm, the data folder\'s new name.', kind: 'ok' }] })
+  const lines = s.vt.lines()
+  const at = lines.findIndex((l) => l.includes('Moved ~/.ai-mesh to ~/.peer-llm'))
+  assert.ok(at > lines.findIndex((l) => l.includes('peer-llm 9.9.9')), s.vt.text())
+  assert.match(lines[at], /^ {2}✓ Moved ~\/\.ai-mesh to ~\/\.peer-llm, the data folder's new name\.$/)
+  assert.equal(lines.filter((l) => l.includes('Moved ~/.ai-mesh')).length, 1)
 })
 
 test('notes the mesh makes in passing go to /log, not into the conversation', async (t) => {

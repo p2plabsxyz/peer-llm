@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD } from '../lib/node/index.js'
 import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
+import { dataFolder, folderNote } from './folder.js'
 
 const HELP = `Usage: peer-llm [command] [options]
 
@@ -100,7 +101,10 @@ try {
   fail(`${err.message}\nRun \`peer-llm --help\` to see the options.`)
 }
 
-const dir = path.resolve(opts.dir || path.join(os.homedir(), '.peer-llm'))
+// The data folder: --dir, or ~/.peer-llm, found in main() so help and the
+// version touch nothing. folder is what to say about it, once.
+let dir = opts.dir ? path.resolve(opts.dir) : null
+let folder = null
 const GiB = 1024 ** 3
 
 // The error in red, and any advice on the lines after it in the plain color.
@@ -269,6 +273,7 @@ async function interactive () {
     dir,
     api: node.server ? `${node.server.url}/v1` : null,
     apiNote: node.apiNote || null,
+    notes: folder ? [folder] : [],
     maxTokens: number(opts['max-tokens'], null, 'max-tokens', { min: 1, integer: true })
   })
   // The terminal is put back however the process ends.
@@ -527,12 +532,22 @@ async function main () {
   if (opts.help) return console.log(HELP)
   if (opts.version) return console.log(version())
   const [command, ...args] = positionals
+  if (command === 'help') return console.log(HELP)
+  if (!dir) {
+    const found = dataFolder()
+    dir = found.dir
+    folder = folderNote(found)
+  }
+  // The chat says it on its screen, the rest on stderr.
+  const chatting = (command === undefined || (command === 'chat' && !args.length)) && atTerminal()
+  if (folder && !chatting) {
+    process.stderr.write(folder.kind === 'warn' ? ink.err.yellow(ink.err.hint(folder.text)) + '\n' : ink.err.dim(folder.text) + '\n')
+  }
   // No command: the chat for a person at a terminal, serve for anything
   // else (a service, a script, a pipe).
   if (command === undefined) return atTerminal() ? interactive() : serve()
   const c = ink.out
   switch (command) {
-    case 'help': return console.log(HELP)
     case 'serve': return serve()
     case 'create': {
       const mesh = await offlineMesh()
