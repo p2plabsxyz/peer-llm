@@ -278,8 +278,11 @@ test('asks Nominatim for one result and reads it, refusing anything malformed', 
   })
   const reply = JSON.stringify([{ lat: '48.8582599', lon: '2.2945006', name: 'Tour Eiffel', display_name: 'Tour Eiffel,\u0007 Paris, France', boundingbox: ['48.8574753', '48.8590453', '2.2933119', '2.2956897'] }])
   assert.deepEqual(parseNominatim(reply), {
-    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: '', names: []
+    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: '', rank: 0, names: []
   })
+  // How big a place it is: a state is 8.
+  assert.equal(parseNominatim(JSON.stringify([{ lat: '15.3', lon: '74.08', name: 'Goa', category: 'boundary', place_rank: 8 }])).rank, 8)
+  for (const bad of [-1, 31, 8.5, '8', null]) assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', place_rank: bad }])).rank, 0, String(bad))
   // The other names it goes by, from namedetails: names in any language,
   // other and old names, split at ";". Not codes or short names.
   const named = parseNominatim(JSON.stringify([{
@@ -360,6 +363,42 @@ test('the map opens DuckDuckGo Maps on the place found, not one of that name nea
   assert.equal(mapsSearch(plain('Lisbon'), { label: 'Lisboa' }), 'Lisbon')
   assert.equal(mapsSearch(plain('Japan'), { name: 'Japan', label: 'Japan' }), 'Japan')
   assert.equal(mapsSearch(null, shibuya), '')
+})
+
+// "Show me Goa" sent "Goa, India", and DuckDuckGo Maps opened a restaurant
+// called Bombay to Goa in Sunnyvale; "Kerala, India" a Kerala House in
+// Delhi. By name it ranks shops near the person first; by coordinates it
+// opens that part of the map.
+test('the map opens a country, a state or a region on its middle, by its coordinates', async () => {
+  const { mapsSearch, isRegion, REGION_RANK } = await import('../lib/web/maps.js')
+  const plain = (place) => ({ place, search: place })
+  // As Nominatim gives them (jsonv2, no language asked).
+  const regions = {
+    Goa: [{ name: 'Goa', label: 'Goa, India', category: 'boundary', rank: 8, lat: 15.3004543, lon: 74.0855134 }, '15.30045, 74.08551'],
+    Kerala: [{ name: 'Kerala', label: 'Kerala, India', category: 'boundary', rank: 8, lat: 10.3528744, lon: 76.5120396 }, '10.35287, 76.51204'],
+    Bavaria: [{ name: 'Bayern', label: 'Bayern, Deutschland', category: 'boundary', rank: 8, lat: 48.9467562, lon: 11.4038717 }, '48.94676, 11.40387'],
+    Tuscany: [{ name: 'Toscana', label: 'Toscana, Italia', category: 'boundary', rank: 8, lat: 43.4586541, lon: 11.1389204 }, '43.45865, 11.13892'],
+    California: [{ name: 'California', label: 'California, United States', category: 'boundary', rank: 8, lat: 36.701463, lon: -118.755997 }, '36.70146, -118.75600'],
+    Japan: [{ name: '日本', label: '日本', category: 'boundary', rank: 4, lat: 36.5748441, lon: 139.2394179 }, '36.57484, 139.23942']
+  }
+  for (const [place, [found, search]] of Object.entries(regions)) {
+    assert.equal(isRegion(found), true, place)
+    assert.equal(mapsSearch(plain(place), found), search, place)
+  }
+  assert.equal(REGION_RANK, 12)
+  // Towns and sights keep their name and country.
+  assert.equal(mapsSearch(plain('Hampi'), { name: 'Hampi', label: 'Hampi, Hosapete taluk, Vijayanagara, Karnataka, 583239, India', category: 'place', rank: 19, lat: 15.33, lon: 76.46 }), 'Hampi, India')
+  assert.equal(mapsSearch(plain('Eiffel Tower'), { name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', category: 'man_made', rank: 30, lat: 48.86, lon: 2.29 }), 'Tour Eiffel, France')
+  assert.equal(mapsSearch(plain('Springfield'), { name: 'Springfield', label: 'Springfield, Sangamon County, Illinois, United States', category: 'boundary', rank: 16, lat: 39.8, lon: -89.6 }), 'Springfield, Illinois')
+  // Places around one, and the way from one place to another, stay as asked.
+  const goa = regions.Goa[0]
+  assert.equal(mapsSearch({ place: 'Goa', search: 'beaches near Goa' }, goa), 'beaches near Goa, India')
+  assert.equal(mapsSearch({ place: 'Goa', search: 'Mumbai to Goa' }, goa), 'Mumbai to Goa')
+  // A region with no place to open, or not one OpenStreetMap files as a place, by its name.
+  assert.equal(isRegion({ ...goa, lat: NaN }), false)
+  assert.equal(isRegion({ ...goa, category: 'amenity' }), false)
+  assert.equal(isRegion({ ...goa, rank: 0 }), false)
+  assert.equal(isRegion(null), false)
 })
 
 test('the map opens DuckDuckGo Maps, and says whose map it is', () => {

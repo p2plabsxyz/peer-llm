@@ -1126,7 +1126,10 @@ const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
 // ("Hampi, India"), or in the United States its state ("Central Park, New
 // York"), so the full map opens on the place found, not one of that name
 // near the person. Places around one get the country too ("cafes near
-// Shibuya, Japan").
+// Shibuya, Japan"). A country, a state or a region (Nominatim's place_rank
+// 12 or less, kept as `rank`) opens on its middle by its coordinates
+// ("15.30045, 74.08551" for Goa): by name, DuckDuckGo Maps opened a shop of
+// that name near the person ("Goa, India" a restaurant in Sunnyvale).
 ```
 
 `askedForPlace` fires on the ways people ask about a place: "where is
