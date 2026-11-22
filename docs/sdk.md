@@ -167,6 +167,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.invite(id)` | The code of a mesh this device is in |
 | `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are disconnected. Resolves to `true`, or `false` for an unknown id. |
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret` |
+| `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
 | `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes` |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
@@ -176,7 +177,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.image(request, { signal })` | Makes a picture on this device or another of the person's own devices ([Pictures](#pictures)) |
 | `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, models, pipelines, images }`, where `images` is `imageModels()` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `images` is `imageModels()` |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
 | `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
@@ -840,9 +841,10 @@ await mesh.close()
 console.log([...values.keys()]) // [ 'identity', 'meshes', 'reputation' ]
 ```
 
-The Mesh keeps three values: `identity` (the seeds of its two keys),
-`meshes` (the secret, name and join time of each private mesh) and
-`reputation` (scores of public peers). `MemoryStorage` keeps them in memory
+The Mesh keeps these values: `identity` (the seeds of its two keys),
+`meshes` (the secret, name and join time of each private mesh),
+`reputation` (scores of public peers) and, once it has met another device,
+`devices` (the devices of its meshes it has met, for `offline()`). `MemoryStorage` keeps them in memory
 only. `FileStorage(dir)` from `/node` writes one JSON file per value, whole
 or not at all, readable by this user only. Anyone who can read
 `identity` and `meshes` can join your meshes as this device, so an app with

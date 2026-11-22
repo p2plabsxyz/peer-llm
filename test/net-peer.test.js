@@ -168,9 +168,11 @@ test('leaving a mesh drops the peers only it was shared with, and tells the rest
   await waitFor(() => a.peers.size === 2 && b.peers.get(a.id) && c.peers.get(a.id))
 
   meshesA.splice(1, 1)
-  const gone = new Promise((resolve) => c.once('peer-remove', resolve))
-  a.announceMeshes()
-  await gone
+  const gone = new Promise((resolve) => c.once('peer-remove', (peer, err) => resolve(err)))
+  await a.announceMeshes()
+  // c heard that a left, not only that it went away: it does not keep it
+  // as an offline device of the mesh.
+  assert.equal((await gone)?.code, 'ERR_NO_MESH_IN_COMMON')
   assert.deepEqual([...a.peers.keys()], [b.id])
   await waitFor(() => b.peers.get(a.id).meshes.size === 1, { what: 'b to hear it' })
   assert.deepEqual([...b.peers.get(a.id).meshes], [one.id])
