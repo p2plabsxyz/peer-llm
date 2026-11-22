@@ -117,7 +117,7 @@ test('browser origins: loopback pages and app webviews in, everything else out',
     const res = await request(url, { path: '/api/tags', headers: { Origin: origin } })
     assert.equal(res.status, 200, origin)
     assert.equal(res.headers['access-control-allow-origin'], origin)
-    assert.equal(res.headers['access-control-expose-headers'], 'X-AI-Mesh-Route')
+    assert.equal(res.headers['access-control-expose-headers'], 'X-Peer-LLM-Route')
     assert.match(res.headers.vary, /Origin/)
     assert.equal(res.headers['access-control-allow-credentials'], undefined)
   }
@@ -415,7 +415,7 @@ test('more inference requests than allowed at once get 429; the rest keeps worki
 
 // The route header.
 
-test('X-AI-Mesh-Route stays short ASCII whatever a device calls itself', async (t) => {
+test('X-Peer-LLM-Route stays short ASCII whatever a device calls itself', async (t) => {
   const { url, mesh } = await start(t)
   mesh.route = {
     mode: 'pipeline',
@@ -435,15 +435,15 @@ test('X-AI-Mesh-Route stays short ASCII whatever a device calls itself', async (
   }
   const whole = await post(url, '/api/chat', chat, { Origin: 'vscode-webview://1a2b3c' })
   assert.equal(whole.status, 200)
-  check(whole.headers['x-ai-mesh-route'])
+  check(whole.headers['x-peer-llm-route'])
   assert.equal(whole.headers['set-cookie'], undefined)
   // A page may read it.
-  assert.equal(whole.headers['access-control-expose-headers'], 'X-AI-Mesh-Route')
+  assert.equal(whole.headers['access-control-expose-headers'], 'X-Peer-LLM-Route')
   const stream = await post(url, '/v1/chat/completions', { ...chat, stream: true })
-  check(stream.headers['x-ai-mesh-route'])
+  check(stream.headers['x-peer-llm-route'])
 
   // Odd modes and stage lists are left out, not passed on.
   mesh.route = { mode: 'pipe\r\nline', executorName: 42, stages: 'many' }
   const odd = await post(url, '/api/chat', chat)
-  assert.deepEqual(JSON.parse(odd.headers['x-ai-mesh-route']), { executor: '', mode: '', stages: 0 })
+  assert.deepEqual(JSON.parse(odd.headers['x-peer-llm-route']), { executor: '', mode: '', stages: 0 })
 })

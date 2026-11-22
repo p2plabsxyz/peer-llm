@@ -1,4 +1,4 @@
-// Against the real Hugging Face Hub. Skipped unless AI_MESH_LIVE_HF=1. Reads
+// Against the real Hugging Face Hub. Skipped unless PEER_LLM_LIVE_HF=1. Reads
 // JSON listings and GGUF headers, never a model's weights: about 11 MB for
 // Qwen3.5 0.8B and 15 MB for the 32 headers of a 1.5 TB Kimi K3.
 
@@ -9,7 +9,7 @@ import { HFClient, groupFiles, pickProjector } from '../lib/node/models/hf.js'
 import { STARTERS } from '../lib/node/models/store.js'
 import { readGGUF, modelPlan } from '../lib/gguf.js'
 
-const skip = process.env.AI_MESH_LIVE_HF !== '1' && 'set AI_MESH_LIVE_HF=1 to run against huggingface.co'
+const skip = process.env.PEER_LLM_LIVE_HF !== '1' && 'set PEER_LLM_LIVE_HF=1 to run against huggingface.co'
 const REPO = 'ggml-org/Qwen3.5-0.8B-GGUF'
 const SHA256 = '57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf'
 const KIMI = 'unsloth/Kimi-K3-GGUF'
@@ -57,7 +57,7 @@ test('live: search, list and plan a model from its header alone', { skip }, asyn
   t.diagnostic(`${(read / MiB).toFixed(1)} MiB read in ${asked.length} ranges`)
 
   // The same plan as the local copy, when the test model is around.
-  const local = process.env.AI_MESH_TEST_MODEL
+  const local = process.env.PEER_LLM_TEST_MODEL
   if (local) {
     const fh = await fs.open(local)
     try {

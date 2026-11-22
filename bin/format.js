@@ -1,4 +1,4 @@
-// What the ai-mesh command prints besides its plain messages: colors, sizes,
+// What the peer-llm command prints besides its plain messages: colors, sizes,
 // and the list of peers `serve` shows. Nothing here writes anything.
 
 import { modelAlias } from '../lib/capabilities.js'
@@ -37,7 +37,7 @@ export function palette (on) {
     const end = `\x1b[${close}m`
     c[name] = c.on ? (text) => start + String(text).replaceAll(end, end + start) + end : (text) => String(text)
   }
-  // Commands in backticks, such as `ai-mesh serve`, stand out.
+  // Commands in backticks, such as `peer-llm serve`, stand out.
   c.hint = (text) => c.on ? String(text).replace(/`[^`\n]+`/g, (cmd) => c.cyan(cmd)) : String(text)
   return c
 }

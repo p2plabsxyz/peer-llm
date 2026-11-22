@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ai-mesh from a terminal: chat with your mesh, run a node on a home server,
+// peer-llm from a terminal: chat with your mesh, run a node on a home server,
 // manage meshes and models, or ask the mesh something.
 
 import path from 'node:path'
@@ -11,7 +11,7 @@ import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLl
 import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
 
-const HELP = `Usage: ai-mesh [command] [options]
+const HELP = `Usage: peer-llm [command] [options]
 
 Commands:
   (none)                      In a terminal: chat with your mesh, with /commands for
@@ -33,7 +33,7 @@ Commands:
   help                        Show this help
 
 Options:
-  --dir <path>                Data folder (default ~/.ai-mesh)
+  --dir <path>                Data folder (default ~/.peer-llm)
   --name <name>               How this device shows to your meshes (default: host name)
   --port <n>                  Local API port (default ${DEFAULT_PORT}, 0 for any free port)
   --no-api                    Do not serve the local API
@@ -97,10 +97,10 @@ try {
     }
   }))
 } catch (err) {
-  fail(`${err.message}\nRun \`ai-mesh --help\` to see the options.`)
+  fail(`${err.message}\nRun \`peer-llm --help\` to see the options.`)
 }
 
-const dir = path.resolve(opts.dir || path.join(os.homedir(), '.ai-mesh'))
+const dir = path.resolve(opts.dir || path.join(os.homedir(), '.peer-llm'))
 const GiB = 1024 ** 3
 
 // The error in red, and any advice on the lines after it in the plain color.
@@ -141,7 +141,7 @@ function progress (label) {
 }
 
 function hostName () {
-  return os.hostname().replace(/\.(local|lan|home|localdomain)$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 64) || 'ai-mesh node'
+  return os.hostname().replace(/\.(local|lan|home|localdomain)$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 64) || 'peer-llm node'
 }
 
 function bootstrap () {
@@ -176,7 +176,7 @@ function meshOptions (cfg = null) {
   const servePublic = cfg ? cfg.servePublic : !!opts['serve-public']
   return {
     name: opts.name || hostName(),
-    app: 'ai-mesh-cli',
+    app: 'peer-llm-cli',
     bootstrap: bootstrap(),
     lan: opts['no-lan'] ? false : { port: number(opts['lan-port'], 49801, 'lan-port', { min: 1, integer: true }) },
     share: cfg
@@ -225,9 +225,9 @@ async function fullNode ({ api = true, cfg = null, soft = false } = {}) {
     return await start(http)
   } catch (err) {
     if (err.code !== 'EADDRINUSE') throw err
-    if (!soft) fail(`Port ${port} is in use, maybe by another ai-mesh. Pick another with \`--port\` (0 takes any free one).`)
+    if (!soft) fail(`Port ${port} is in use, maybe by another peer-llm. Pick another with \`--port\` (0 takes any free one).`)
     const node = await start(false)
-    node.apiNote = `No local API: port ${port} is in use, maybe by another ai-mesh or PeerSky. \`--port <n>\` picks another.`
+    node.apiNote = `No local API: port ${port} is in use, maybe by another peer-llm or PeerSky. \`--port <n>\` picks another.`
     return node
   }
 }
@@ -255,7 +255,7 @@ async function interactive () {
   if (opts['use-public']) flags.usePublic = true
   if (opts['serve-public']) flags.servePublic = true
   const cfg = cleanSettings({ ...saved, ...flags })
-  process.stdout.write(ink.out.blue('starting ai-mesh…') + '\n')
+  process.stdout.write(ink.out.blue('starting peer-llm…') + '\n')
   const node = await fullNode({ cfg, soft: true })
   const { App } = await import('../lib/cli/app.js')
   const app = new App({
@@ -308,8 +308,8 @@ async function offlineMesh () {
 // `leave` never picks one by guess.
 function findMesh (mesh, ref) {
   const list = mesh.meshes()
-  if (list.length === 0) fail('Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')
-  if (!ref) fail('Which mesh? Give its id (`ai-mesh meshes` lists them).')
+  if (list.length === 0) fail('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
+  if (!ref) fail('Which mesh? Give its id (`peer-llm meshes` lists them).')
   const byName = list.filter((m) => m.name && m.name === ref)
   const matches = byName.length ? byName : list.filter((m) => m.id.startsWith(ref.toLowerCase()))
   if (matches.length === 0) fail(`No mesh with the id or name ${ref}`)
@@ -343,12 +343,12 @@ async function serve () {
   const caps = mesh.local || {}
   const devices = (caps.devices || []).filter((d) => d.kind !== 'cpu').map((d) => d.name).filter(Boolean)
   const lending = opts['no-lend'] ? c.red('not lending') : `${c.green(`lending ${gb(mesh.budget())}`)}${opts['no-stage'] ? ' for whole models only' : ''}`
-  console.log(c.blue(`${c.bold('ai-mesh node')} ${c.dim(mesh.id.slice(0, 12))} "${mesh.name}"`))
+  console.log(c.blue(`${c.bold('peer-llm node')} ${c.dim(mesh.id.slice(0, 12))} "${mesh.name}"`))
   console.log(c.blue(c.dim(`  llama.cpp b${engine.info()?.build}, ${devices.join(', ') || 'CPU only'}`)))
   console.log(c.blue(`  ${lending}, ${engine.models().length} model(s) here`))
   if (node.server) console.log(c.blue(`  local API: ${node.server.url}/v1 ${c.dim('(OpenAI)')} and ${node.server.url} ${c.dim('(Ollama)')}`))
   const meshes = mesh.meshes()
-  if (meshes.length === 0) console.log(c.yellow(c.hint('  not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')))
+  if (meshes.length === 0) console.log(c.yellow(c.hint('  not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')))
   else console.log(c.blue(`  in ${meshes.length === 1 ? 'mesh' : 'meshes'} ${meshes.map((m) => m.name || m.id.slice(0, 12)).join(', ')}`))
 
   // The peers, printed again only when the list reads differently. Round
@@ -382,7 +382,7 @@ async function models (sub = 'list', args) {
   const c = ink.out
   const client = new HFClient(hf())
   if (sub === 'search') {
-    if (!args.join(' ').trim()) fail('models search needs something to look for, for example: `ai-mesh models search qwen3.5`')
+    if (!args.join(' ').trim()) fail('models search needs something to look for, for example: `peer-llm models search qwen3.5`')
     const results = await client.search(args.join(' '), { limit: 20 })
     for (const r of results) console.log(`${r.repo}  ${c.dim(`(${r.downloads} downloads${r.gated ? ', gated' : ''})`)}`)
     if (results.length === 0) note('No GGUF models found')
@@ -402,7 +402,7 @@ async function models (sub = 'list', args) {
     if (sub === 'list') {
       const list = store.list()
       for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${(m.alias || m.name).padEnd(28)} ${gb(m.bytes).padStart(8)}  ${m.repo || 'local file'}`)
-      if (list.length === 0) note('No models yet. Download one with: `ai-mesh models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0`')
+      if (list.length === 0) note('No models yet. Download one with: `peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0`')
       return
     }
     if (sub === 'pull') {
@@ -422,7 +422,7 @@ async function models (sub = 'list', args) {
     }
     // rm, by id prefix or alias.
     const ref = args[0]
-    if (!ref) fail('models rm needs a model id (`ai-mesh models list` shows them)')
+    if (!ref) fail('models rm needs a model id (`peer-llm models list` shows them)')
     const matches = store.list().filter((m) => m.alias === ref || m.id.startsWith(ref.toLowerCase()))
     if (matches.length === 0) fail(`No model with the id or name ${ref}`)
     if (matches.length > 1) fail(`${ref} fits more than one model: give more of the id`)
@@ -472,7 +472,7 @@ function model () {
 }
 
 async function chat (prompt) {
-  if (!prompt) fail('chat needs a prompt, for example: `ai-mesh chat "Why is the sky blue?"`')
+  if (!prompt) fail('chat needs a prompt, for example: `peer-llm chat "Why is the sky blue?"`')
   const maxTokens = number(opts['max-tokens'], undefined, 'max-tokens', { min: 1, integer: true })
   const request = { model: model(), mode: mode(), body: { messages: [{ role: 'user', content: prompt }] } }
   if (maxTokens) request.body.max_tokens = maxTokens
@@ -542,18 +542,18 @@ async function main () {
       return
     }
     case 'join': {
-      if (!args[0]) fail('join needs a code from `ai-mesh create` or `ai-mesh invite` on another device')
+      if (!args[0]) fail('join needs a code from `peer-llm create` or `peer-llm invite` on another device')
       const mesh = await offlineMesh()
       const joined = await mesh.join(args[0], args.slice(1).join(' '))
       await mesh.close()
-      console.log(c.hint(`${c.green(`joined mesh ${joined.id.slice(0, 12)}.`)} Run \`ai-mesh serve\` to connect (restart it if it runs already).`))
+      console.log(c.hint(`${c.green(`joined mesh ${joined.id.slice(0, 12)}.`)} Run \`peer-llm serve\` to connect (restart it if it runs already).`))
       return
     }
     case 'meshes': {
       const mesh = await offlineMesh()
       const list = mesh.meshes()
       for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${m.name || '(no name)'}  joined ${new Date(m.joinedAt).toLocaleDateString('en-CA')}`)
-      if (list.length === 0) note('Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')
+      if (list.length === 0) note('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
       await mesh.close()
       return
     }

@@ -71,7 +71,7 @@ test('/v1/chat/completions: auto runs the smallest model up to the request, and 
   assert.equal(easy.json.choices[0].message.content, 'Hello, world')
   assert.equal(engine.calls[0].modelId, TINY.id)
   // The route header, as for any model.
-  assert.deepEqual(JSON.parse(easy.headers['x-ai-mesh-route']), { executor: 'Studio', mode: 'delegate', stages: 1 })
+  assert.deepEqual(JSON.parse(easy.headers['x-peer-llm-route']), { executor: 'Studio', mode: 'delegate', stages: 1 })
 
   // Streamed, every chunk names the model that runs it.
   const hard = await post(url, '/v1/chat/completions', { model: 'AUTO', messages: CODE, stream: true, stream_options: { include_usage: true } })
@@ -133,7 +133,7 @@ test('/v1/models lists auto last; /api/tags keeps to real files; show and pull k
   const auto = list.json.data.at(-1)
   assert.equal(auto.object, 'model')
   assert.ok(Number.isInteger(auto.created))
-  assert.equal(auto.owned_by, 'ai-mesh')
+  assert.equal(auto.owned_by, 'peer-llm')
   const one = await request(url, { path: '/v1/models/auto' })
   assert.equal(one.status, 200)
   assert.deepEqual(one.json, auto)
@@ -211,7 +211,7 @@ test('a device that fails before it answers: auto moves the request to another m
   assert.equal(res.status, 200)
   assert.equal(res.json.model, alias(SMALL))
   assert.equal(res.json.choices[0].message.content, 'Hello, world')
-  assert.equal(JSON.parse(res.headers['x-ai-mesh-route']).executor, 'Slow')
+  assert.equal(JSON.parse(res.headers['x-peer-llm-route']).executor, 'Slow')
   assert.equal(fast.engine.calls.length, 1)
   assert.equal(slow.engine.calls.length, 1)
 })

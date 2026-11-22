@@ -12,7 +12,7 @@ export const RESULTS = path.join(here, 'results')
 export const FIGURES = path.join(here, '..', 'paper', 'figures')
 // Quick runs go here unless --out says otherwise, so a smoke test never
 // replaces the paper's numbers.
-export const QUICK = path.join(os.tmpdir(), 'ai-mesh-bench-quick')
+export const QUICK = path.join(os.tmpdir(), 'peer-llm-bench-quick')
 
 // Where results and figures go: { results, figures }.
 export function outputs ({ quick = false, out = null } = {}) {

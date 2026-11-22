@@ -1,18 +1,18 @@
-# Using ai-mesh from code
+# Using peer-llm from code
 
 There are two entry points:
 
 | Import | What it is |
 | --- | --- |
-| `@p2plabs/ai-mesh` | The core: `Mesh`, the scheduler, the protocol. No Node-only code, so it also runs in [Bare](https://github.com/holepunchto/bare). It has no engine of its own. |
-| `@p2plabs/ai-mesh/node` | A full node for Node.js: `createNodeMesh()`, the llama.cpp engine, the model store, the local API, file storage and TCP tunnels. |
+| `@p2plabs/peer-llm` | The core: `Mesh`, the scheduler, the protocol. No Node-only code, so it also runs in [Bare](https://github.com/holepunchto/bare). It has no engine of its own. |
+| `@p2plabs/peer-llm/node` | A full node for Node.js: `createNodeMesh()`, the llama.cpp engine, the model store, the local API, file storage and TCP tunnels. |
 
 Both are ES modules.
 
 ## A node in one call
 
 ```js
-import { createNodeMesh } from '@p2plabs/ai-mesh/node'
+import { createNodeMesh } from '@p2plabs/peer-llm/node'
 
 const node = await createNodeMesh({ dir: './mesh-data', name: 'Studio' })
 if (node.store.list().length === 0) {
@@ -68,12 +68,12 @@ stops whatever it had started.
 
 ### Joining a mesh
 
-A code comes from `mesh.create()` (or `ai-mesh create`) on another device.
+A code comes from `mesh.create()` (or `peer-llm create`) on another device.
 Right after `join`, peers have not connected yet, so wait until the mesh can
 reach a model before asking it something:
 
 ```js
-import { createNodeMesh } from '@p2plabs/ai-mesh/node'
+import { createNodeMesh } from '@p2plabs/peer-llm/node'
 
 // Resolves once the mesh can reach a model, or with false after `ms`.
 function modelReady (mesh, ms = 10_000) {
@@ -111,7 +111,7 @@ The core works with any engine, or none: a device without one asks other
 devices and runs nothing itself (PeerSky's phone app joins this way).
 
 ```js
-import { Mesh } from '@p2plabs/ai-mesh'
+import { Mesh } from '@p2plabs/peer-llm'
 
 const mesh = new Mesh({ name: 'Phone' })
 await mesh.ready()
@@ -121,7 +121,7 @@ await mesh.ready()
 | --- | --- | --- |
 | `storage` | `MemoryStorage` | Keeps keys, meshes and peer scores ([Storage](#storage)). The default keeps nothing between runs. |
 | `name` | `''` | How this device shows to its private meshes, at most 64 characters |
-| `app` | `'ai-mesh'` | The software name sent to peers |
+| `app` | `'peer-llm'` | The software name sent to peers |
 | `engine` | `null` | Runs models ([Engines](#engines)) |
 | `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. |
 | `network` | `true` | `false` opens no socket at all. Meshes can still be created, joined and left, and requests run on this device. |
@@ -598,7 +598,7 @@ are kept for the work that needs them. Leaving `model` out keeps its old
 meaning.
 
 ```js
-import { assessRequest } from '@p2plabs/ai-mesh'
+import { assessRequest } from '@p2plabs/peer-llm'
 
 const ask = (content) => ({ kind: 'chat', body: { messages: [{ role: 'user', content }] } })
 console.log(assessRequest(ask('hi')))
@@ -830,7 +830,7 @@ A storage is any object with two methods: `get(name)` resolves to the value
 put under that name, or `null`, and `put(name, value)` keeps a JSON value.
 
 ```js
-import { Mesh } from '@p2plabs/ai-mesh'
+import { Mesh } from '@p2plabs/peer-llm'
 
 // Any object with get and put will do. This one keeps the values in a Map.
 const values = new Map()
@@ -895,7 +895,7 @@ tells the head that this device's stage died.
 An engine that answers with the last message, word by word:
 
 ```js
-import { Mesh } from '@p2plabs/ai-mesh'
+import { Mesh } from '@p2plabs/peer-llm'
 
 const ECHO = '0'.repeat(63) + '1'
 
@@ -932,7 +932,7 @@ await mesh.close()
 of your own:
 
 ```js
-import { createHttpServer } from '@p2plabs/ai-mesh/node'
+import { createHttpServer } from '@p2plabs/peer-llm/node'
 
 const server = await createHttpServer(mesh, { port: 0, apiKey: 'a long random key' })
 console.log(server.url) // http://127.0.0.1:<port>
@@ -983,8 +983,8 @@ requests, which is enough to tell how much memory it needs before anyone
 downloads it:
 
 ```js
-import { HFClient } from '@p2plabs/ai-mesh/node'
-import { memoryNeed } from '@p2plabs/ai-mesh'
+import { HFClient } from '@p2plabs/peer-llm/node'
+import { memoryNeed } from '@p2plabs/peer-llm'
 
 const hf = new HFClient()
 const repo = 'ggml-org/Qwen3.5-0.8B-GGUF'
@@ -996,7 +996,7 @@ console.log(`${plan.blockCount} blocks, ${(need.total / 2 ** 30).toFixed(1)} GiB
 
 ## Web search
 
-`@p2plabs/ai-mesh/web` answers a question from the web with your own model.
+`@p2plabs/peer-llm/web` answers a question from the web with your own model.
 The model writes search queries (or none, when the web would not help), and
 the question itself is searched too, since a small model may answer it
 instead of writing queries; up to three in all. A greeting or a thanks on its
@@ -1009,7 +1009,7 @@ leave the device, and only when the model says the web helps. It is plain JavaSc
 React Native.
 
 ```js
-import { webSearch } from '@p2plabs/ai-mesh/web'
+import { webSearch } from '@p2plabs/peer-llm/web'
 
 const result = await webSearch({
   messages: [{ role: 'user', content: 'What are the fastest animals?' }],
@@ -1072,7 +1072,7 @@ on when it is true.
 ### Asks to make a picture or audio
 
 ```js
-import { askedToMake } from '@p2plabs/ai-mesh/web' // or '@p2plabs/ai-mesh/intent'
+import { askedToMake } from '@p2plabs/peer-llm/web' // or '@p2plabs/peer-llm/intent'
 
 askedToMake('draw a cat') // 'image'
 askedToMake('make a song about rain') // 'audio'
@@ -1108,7 +1108,7 @@ cached, and `OSM_ATTRIBUTION` ("© OpenStreetMap contributors") shown on the
 map.
 
 ```js
-import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/ai-mesh/web'
+import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/peer-llm/web'
 
 const asked = askedForPlace('cafes near Shibuya')
 // { place: 'Shibuya', search: 'cafes near Shibuya', min: 0, sure: true }, or null
@@ -1217,7 +1217,7 @@ or audio also needs a line in `lib/intent.js`, for how an ask starts there.
 
 ## Everything exported
 
-From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
+From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `schedule`,
 `DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `assignLayers`, `memoryNeed`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
@@ -1225,12 +1225,12 @@ From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,
 `MAX_IMAGE_BYTES`.
 
-From `@p2plabs/ai-mesh/node`: `createNodeMesh`, `DEFAULT_PORT`,
+From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
 `createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
 `ASSETS`.
 
-From `@p2plabs/ai-mesh/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
+From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,
 `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
@@ -1242,5 +1242,5 @@ From `@p2plabs/ai-mesh/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `MAX_TILES`, `faviconUrl`, `imageType`, `imageDataUrl`, `toBase64`,
 `ICON_SERVICE`, `ICON_TYPES`, `MAX_ICON_BYTES`.
 
-From `@p2plabs/ai-mesh/intent`: `askedToMake`, `picturePrompt`, `audioKind`,
+From `@p2plabs/peer-llm/intent`: `askedToMake`, `picturePrompt`, `audioKind`,
 `speechText`, `MAKE_KINDS`.

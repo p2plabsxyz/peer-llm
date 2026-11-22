@@ -1,6 +1,6 @@
 // A real mixture of experts on the real llama.cpp, with its experts kept in
-// CPU memory and on disk. Skipped unless AI_MESH_LLAMA_DIR (an unpacked
-// b12063 release) and AI_MESH_TEST_MOE_MODEL (a small mixture-of-experts
+// CPU memory and on disk. Skipped unless PEER_LLM_LLAMA_DIR (an unpacked
+// b12063 release) and PEER_LLM_TEST_MOE_MODEL (a small mixture-of-experts
 // GGUF; the notes use Granite 3.1 1B-A400M Q4_K_M, 24 blocks of 32 experts)
 // are set. Every process it starts listens on 127.0.0.1 and is stopped when
 // the file ends.
@@ -13,9 +13,9 @@ import { ModelStore } from '../../lib/node/models/store.js'
 import { placeExperts, minExpertCache } from '../../lib/layers.js'
 import { tempDir, collect } from '../helpers/engine-fixture.js'
 
-const binDir = process.env.AI_MESH_LLAMA_DIR
-const modelFile = process.env.AI_MESH_TEST_MOE_MODEL
-const skip = !(binDir && modelFile) && 'set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MOE_MODEL to run a mixture of experts on llama.cpp'
+const binDir = process.env.PEER_LLM_LLAMA_DIR
+const modelFile = process.env.PEER_LLM_TEST_MOE_MODEL
+const skip = !(binDir && modelFile) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MOE_MODEL to run a mixture of experts on llama.cpp'
 
 const MiB = 1024 * 1024
 

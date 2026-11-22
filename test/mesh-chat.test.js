@@ -16,7 +16,7 @@ let topics = 0
 
 // A public mesh of its own for each test.
 function publicTopic () {
-  return `ai-mesh-test-${process.pid}-${++topics}`
+  return `peer-llm-test-${process.pid}-${++topics}`
 }
 
 async function joinMesh (mesh, other) {

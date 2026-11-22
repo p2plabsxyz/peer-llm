@@ -1,5 +1,5 @@
-// The engine against the real llama.cpp. Skipped unless AI_MESH_LLAMA_DIR (an
-// unpacked b12063 release) and AI_MESH_TEST_MODEL (a small chat GGUF; the
+// The engine against the real llama.cpp. Skipped unless PEER_LLM_LLAMA_DIR (an
+// unpacked b12063 release) and PEER_LLM_TEST_MODEL (a small chat GGUF; the
 // notes use Qwen3.5 0.8B Q4_0, 24 blocks) are set. One head engine and two
 // stage engines share this file; every process they start listens on
 // 127.0.0.1 and is stopped when the file ends.
@@ -15,9 +15,9 @@ import { ModelStore } from '../../lib/node/models/store.js'
 import { LLAMA_RPC } from '../../lib/node/llama/binaries.js'
 import { tempDir, collect, until, alive } from '../helpers/engine-fixture.js'
 
-const binDir = process.env.AI_MESH_LLAMA_DIR
-const modelFile = process.env.AI_MESH_TEST_MODEL
-const skip = !(binDir && modelFile) && 'set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL to run against llama.cpp'
+const binDir = process.env.PEER_LLM_LLAMA_DIR
+const modelFile = process.env.PEER_LLM_TEST_MODEL
+const skip = !(binDir && modelFile) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL to run against llama.cpp'
 
 const MiB = 1024 * 1024
 

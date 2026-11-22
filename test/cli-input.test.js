@@ -118,7 +118,7 @@ test('dropped paths: escaped, quoted, several, file:// and ~', () => {
 })
 
 test('attachments: text and pictures read, the rest refused with a reason', async (t) => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-attach-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-attach-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const note = path.join(dir, 'my notes.md')
   await fs.writeFile(note, '# Plan\nship it\n```js\nx\n```\n')
@@ -183,7 +183,7 @@ test('settings: only known keys of the right kind, saved privately', async (t) =
   // Serving the public means being on it.
   assert.equal(odd.public, true)
 
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-settings-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-settings-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const s = new Settings(dir)
   assert.deepEqual(await s.load(), { ...DEFAULTS })

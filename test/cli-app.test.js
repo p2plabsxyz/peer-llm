@@ -98,7 +98,7 @@ class FakeStore extends EventEmitter {
 }
 
 async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null } = {}) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-tui-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-tui-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const vt = new VT(rows, cols)
   let written = ''
@@ -159,11 +159,11 @@ async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: '
 test('opens with the bird, the header pinned in a scroll region, and the input', async (t) => {
   const s = await start(t)
   const lines = s.vt.lines()
-  assert.match(lines[0], /^ ai-mesh {2}Studio .* not in a mesh$/)
+  assert.match(lines[0], /^ peer-llm {2}Studio .* not in a mesh$/)
   assert.match(lines[1], /this device lends 8\.0 GB · 0 B in use · model auto/)
   assert.match(lines[2], /○ ready/)
   assert.match(lines[3], /^─+$/)
-  assert.match(s.vt.text(), /ai-mesh 9\.9\.9/)
+  assert.match(s.vt.text(), /peer-llm 9\.9\.9/)
   assert.match(s.vt.text(), /Pool your devices into one AI computer\./)
   assert.match(s.vt.text(), /[▀▄█]/)
   // The conversation scrolls between the header and the input.
@@ -186,7 +186,7 @@ test('opens with the bird, the header pinned in a scroll region, and the input',
 test('in a narrow terminal the bird stays whole beside its text', async (t) => {
   const s = await start(t, { rows: 20, cols: 60 })
   const lines = s.vt.lines()
-  const first = lines.findIndex((l) => l.includes('ai-mesh 9.9.9'))
+  const first = lines.findIndex((l) => l.includes('peer-llm 9.9.9'))
   assert.match(lines[first + 1], /[▀▄█] +Your devices as one AI computer\.$/)
   assert.match(lines[first + 2], /[▀▄█] +Studio · lends 8\.0 GB · 1 model here$/)
   assert.match(lines[first + 3], /[▀▄█] +no mesh yet: \/create or \/join$/)
@@ -297,7 +297,7 @@ test('model output, peer names and Hugging Face results never reach the terminal
   assert.deepEqual(s.vt.osc, [])
   assert.equal(s.vt.bells, 0)
   // The header was never wiped.
-  assert.match(s.vt.lines()[0], /ai-mesh/)
+  assert.match(s.vt.lines()[0], /peer-llm/)
   // Nothing but this program's own codes: colors, cursor moves, the scroll
   // region and its modes.
   const codes = s.written().match(/\x1b(\[[0-?]*[ -/]*[@-~]|.)/g) // eslint-disable-line no-control-regex
@@ -361,7 +361,7 @@ test('/search, /files and /pull, and Esc stops a download', async (t) => {
 
 test('a picture to a model that does not read them is refused; a text file goes inline', async (t) => {
   const s = await start(t, { cfg: { model: 'tiny:q4_0' } })
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-drop-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-drop-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const picture = path.join(dir, 'my cat.png')
   await fs.writeFile(picture, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'))
@@ -439,7 +439,7 @@ test('options are saved and applied: lend, memory, mode, think, web, ctx', async
   await s.type('/web on\r')
   await s.waitFor(/Web search is on\./)
   await s.type('/ctx 16384\r')
-  await s.waitFor(/from the next time ai-mesh starts/, { flat: true })
+  await s.waitFor(/from the next time peer-llm starts/, { flat: true })
   assert.deepEqual(s.mesh.configured, [{ share: { enabled: false } }, { share: { memoryLimit: 4 * GiB } }, { scheduler: { mode: 'pipeline' } }])
   const saved = await s.settings.load()
   assert.deepEqual([saved.lend, saved.memory, saved.mode, saved.think, saved.web, saved.ctx], [false, 4, 'pipeline', false, true, 16384])
@@ -484,12 +484,12 @@ test('a resize draws everything again; a small terminal gets a one-line header',
   await s.waitFor(/Hi there\./)
   s.resize(40, 120)
   await sleep(30)
-  assert.match(s.vt.lines()[0], /^ ai-mesh {2}Studio {80,}not in a mesh$/)
+  assert.match(s.vt.lines()[0], /^ peer-llm {2}Studio {80,}not in a mesh$/)
   assert.deepEqual([s.vt.top, s.vt.bottom], [4, 36])
   assert.match(s.vt.text(), /Hi there\./)
   s.resize(12, 50)
   await sleep(30)
-  assert.match(s.vt.lines()[0], /^ ai-mesh · 1 device · lends 8\.0 GB · ○ ready/)
+  assert.match(s.vt.lines()[0], /^ peer-llm · 1 device · lends 8\.0 GB · ○ ready/)
   assert.deepEqual([s.vt.top, s.vt.bottom], [1, 8])
   assert.match(s.vt.text(), /● Hi there\./)
   assert.match(s.vt.lines()[11], /\/help/)
@@ -571,13 +571,13 @@ test('PageUp scrolls back through the conversation; new lines wait for PageDown'
 
 test('notes the mesh makes in passing go to /log, not into the conversation', async (t) => {
   // Something to act on still shows in the conversation.
-  const s = await start(t, { apiNote: 'No local API: port 11435 is in use, maybe by another ai-mesh or PeerSky.' })
+  const s = await start(t, { apiNote: 'No local API: port 11435 is in use, maybe by another peer-llm or PeerSky.' })
   assert.match(s.vt.text(), /No local API: port 11435 is in use/)
   const lan = new Error('Could not reach discovered LAN DHT node 10.0.0.49:49799: REQUEST_TIMEOUT\x1b]0;owned\x07')
   s.mesh.emit('warning', lan)
   s.mesh.emit('warning', lan)
   s.mesh.emit('warning', new Error('A peer went away'))
-  await s.waitFor(/^ ai-mesh {2}Studio .*not in a mesh · 2 notes, \/log$/m)
+  await s.waitFor(/^ peer-llm {2}Studio .*not in a mesh · 2 notes, \/log$/m)
   assert.doesNotMatch(s.vt.text(), /Could not reach|A peer went away/)
   // Nor during an answer.
   await s.type('hi\r')

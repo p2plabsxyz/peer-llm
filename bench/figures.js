@@ -97,7 +97,7 @@ export async function draw ({ results = RESULTS, out = FIGURES, log = () => {} }
   if (messages) {
     await write('bench-messages.svg', () => lineChart({
       series: [
-        { name: 'ai-mesh (selective)', points: messages.map((r) => [r.peers, r.selective]) },
+        { name: 'peer-llm (selective)', points: messages.map((r) => [r.peers, r.selective]) },
         { name: 'Broadcast to all peers', points: messages.map((r) => [r.peers, r.broadcast]) }
       ],
       xLabel: 'Peers in the mesh',

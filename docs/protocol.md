@@ -1,6 +1,6 @@
-# The ai-mesh protocol
+# The peer-llm protocol
 
-Version 1. This is what two ai-mesh nodes say to each other. It runs inside a
+Version 1. This is what two peer-llm nodes say to each other. It runs inside a
 [Hyperswarm](https://github.com/holepunchto/hyperswarm) connection, which is
 already encrypted and authenticated with Noise, so nothing here encrypts
 again. It is written down so another implementation can interoperate. The
@@ -28,6 +28,9 @@ is refused as a typo.
 The **public mesh** topic is unkeyed BLAKE2b-256 of `ai-mesh/v1/public`, or
 of `ai-mesh/v1/public/<name>` for a public mesh with a name.
 
+These labels and the `aimesh1` prefix keep the SDK's old name, ai-mesh, so
+meshes and codes made before the rename still work.
+
 A node keeps two long-term ed25519 keys: one for private meshes and one for
 the public mesh, so its public key cannot be tied to its private one. The
 `node` in a hello is the key for that scope; the private one is the node's
@@ -42,12 +45,12 @@ is never on the LAN.
 ## Channel and hello
 
 Each connection carries one [protomux](https://github.com/holepunchto/protomux)
-channel with protocol name `ai-mesh/1` and no id. Both sides open it. The
+channel with protocol name `peer-llm/1` and no id. Both sides open it. The
 channel's open message is the **hello**, a UTF-8 JSON object of at most
 8 KiB:
 
 ```json
-{ "v": 1, "node": "<hex ed25519 public key>", "sig": "<hex signature>", "tokens": ["<hex>"], "app": "ai-mesh-cli", "at": 1793671064000 }
+{ "v": 1, "node": "<hex ed25519 public key>", "sig": "<hex signature>", "tokens": ["<hex>"], "app": "peer-llm-cli", "at": 1793671064000 }
 ```
 
 - `sig` is ed25519 over `ai-mesh/v1/hello` ‖ handshakeHash ‖ the sender's
@@ -160,7 +163,7 @@ seconds no longer counts for scheduling.
   "v": 1,
   "name": "Studio Mac",
   "platform": "darwin-arm64",
-  "app": "ai-mesh-cli",
+  "app": "peer-llm-cli",
   "memory": { "total": 34359738368, "free": 21474836480, "budget": 17179869184, "unified": true, "ram": 0 },
   "devices": [
     { "kind": "gpu", "api": "metal", "name": "Apple M5", "memory": 26800000000, "free": 26800000000 },

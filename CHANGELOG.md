@@ -4,7 +4,16 @@
 
 The first version.
 
-- **A chat in the terminal.** `ai-mesh` with no command, in a terminal,
+- **The name is peer-llm.** The package was `@p2plabs/ai-mesh` and the
+  command `ai-mesh`. They are now `@p2plabs/peer-llm` and `peer-llm`.
+  Meshes made before still work: their topics, ids and proofs come from the
+  same `ai-mesh/v1/...` labels, and `aimesh1` codes still join. The
+  channel's protocol name is now `peer-llm/1`, so every device in a mesh
+  needs this version. Apps that give no name now send `peer-llm`, and the
+  CLI `peer-llm-cli`. The local API's route header is `X-Peer-LLM-Route`,
+  models are `owned_by: 'peer-llm'`, and the test variables start with
+  `PEER_LLM_`.
+- **A chat in the terminal.** `peer-llm` with no command, in a terminal,
   runs the node and opens a chat with the mesh: answers stream in as
   Markdown, with the mesh, this device and the answer being written (the
   model, each device and its memory, tokens per second, a wait for another
@@ -15,7 +24,7 @@ The first version.
   `cli.json`. Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences. Without a terminal,
-  `ai-mesh` serves as before.
+  `peer-llm` serves as before.
 - **Requests wait for room instead of failing.** A device runs as many
   requests at once as its memory holds. One with no room for another holds
   it, first come first served, and the chat says so with
@@ -37,7 +46,7 @@ The first version.
 - **Answer sizes hidden.** Each streamed answer frame is padded to a
   multiple of 64 bytes, so its size on an encrypted connection no longer
   shows how long each token is.
-- **Web search with your own model** (`@p2plabs/ai-mesh/web`). The model
+- **Web search with your own model** (`@p2plabs/peer-llm/web`). The model
   writes the search queries, DuckDuckGo finds pages, the device reads them,
   and the model answers with numbered sources. It opens only public web
   pages on the usual ports, and the app's network checks every redirect.
@@ -109,7 +118,7 @@ The first version.
 - **Model `auto`** picks the smallest model that is up to a request, rated
   from its text with no model (`assessRequest`, levels 1 to 4) and with
   models in four tiers by parameters (`modelTier`). It works in `chat`,
-  `complete`, `plan`, the local API and `ai-mesh chat --model auto`, and the
+  `complete`, `plan`, the local API and `peer-llm chat --model auto`, and the
   route says what was picked and why (`route.choice`). A device that fails
   before it answers can hand the request to another model, in the local API
   too, whose answers then name that model.
@@ -138,11 +147,11 @@ The first version.
 - **The public mesh**, off by default, with an identity of its own and
   smaller limits for strangers' requests. A device that uses it sends a
   request there only when its own devices cannot run it.
-- **`@p2plabs/ai-mesh/node`**: the llama.cpp engine (one pinned build,
+- **`@p2plabs/peer-llm/node`**: the llama.cpp engine (one pinned build,
   b12063, checked against its SHA-256), a model store for Hugging Face
   downloads and imported files, file storage, and a local OpenAI- and
   Ollama-compatible API on `127.0.0.1:11435`.
-- **The `ai-mesh` command** for running a node, managing meshes and models,
+- **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
 - **The core runs in Bare**, so phones can join a mesh and use its models.
 - **Benchmarks** for the paper's evaluation, in `bench/`: the scheduler,

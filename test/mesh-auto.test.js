@@ -228,7 +228,7 @@ test('the person\'s own devices first: a stranger\'s model only when none of the
   const asker = await device(t, { name: 'Asker' })
   const stranger = await device(t, { name: 'Stranger', engine: new FakeEngine({ models: [BIG], memory: 64 * GiB }) })
   await link([own, asker])
-  await linkPublic([stranger, asker], `ai-mesh-auto-${process.pid}`, [{ serve: true }, { use: true }])
+  await linkPublic([stranger, asker], `peer-llm-auto-${process.pid}`, [{ serve: true }, { use: true }])
   await waitFor(() => asker.models().length === 2, { what: 'the asker to see both models' })
 
   // A proof wants the 70B model, but the person's 4B one can run it.

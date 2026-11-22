@@ -73,7 +73,7 @@ async function tmpdir (t, prefix) {
 
 async function setup (t, { store: storeOptions = {}, client = {} } = {}) {
   const fake = await startFakeHF({ repos: repos() })
-  const dir = await tmpdir(t, 'ai-mesh-models-')
+  const dir = await tmpdir(t, 'peer-llm-models-')
   const hf = new HFClient({ endpoint: fake.endpoint, idleTimeout: 2000, ...client })
   const store = new ModelStore({ dir, hf, retryDelay: 10, ...storeOptions })
   t.after(async () => {
@@ -347,7 +347,7 @@ test('paths that would leave the model folder are refused', async (t) => {
 
 test('importFile registers a local GGUF without copying it', async (t) => {
   const { store, dir } = await setup(t)
-  const outside = await tmpdir(t, 'ai-mesh-import-')
+  const outside = await tmpdir(t, 'peer-llm-import-')
   const file = path.join(outside, 'My-Model-Q8_0.gguf')
   await fs.writeFile(file, q8)
   const progress = []
@@ -1022,7 +1022,7 @@ test('a leftover that cannot be deleted yet does not stop the store opening', { 
 
 test('a vision projector for an imported model is kept in the store', async (t) => {
   const { dir, store } = await setup(t)
-  const outside = await tmpdir(t, 'ai-mesh-import-')
+  const outside = await tmpdir(t, 'peer-llm-import-')
   const file = path.join(outside, 'Tiny-Q4_0.gguf')
   await fs.writeFile(file, q4)
   const imported = await store.importFile(file)
@@ -1098,7 +1098,7 @@ test('a download whose headers count more files than came is refused and removed
 
 test('a model in more than 256 files keeps every one of them across a restart', async (t) => {
   const { dir, store } = await setup(t)
-  const outside = await tmpdir(t, 'ai-mesh-import-')
+  const outside = await tmpdir(t, 'peer-llm-import-')
   const count = 257
   const parts = buildSplitModel({ name: 'Wide', blocks: 86, embedding: 32, ff: 32, vocab: 8, fileType: 15, seed: 23 }, count)
   const name = (i) => path.join(outside, `Wide-Q4_K_M-${String(i + 1).padStart(5, '0')}-of-${String(count).padStart(5, '0')}.gguf`)
@@ -1137,7 +1137,7 @@ test('a listener that throws fails no download and no removal', async (t) => {
 
 test('closing the store stops an import that is still hashing', async (t) => {
   const { store } = await setup(t)
-  const outside = await tmpdir(t, 'ai-mesh-import-')
+  const outside = await tmpdir(t, 'peer-llm-import-')
   const file = path.join(outside, 'Big-Q4_0.gguf')
   await fs.writeFile(file, q4)
   // A real header, then 64 MiB of nothing (a sparse file) to hash.

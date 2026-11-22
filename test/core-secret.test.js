@@ -107,6 +107,23 @@ test('a mesh derives its topic, token key and id from the secret alone', () => {
   assert.notEqual(b.id, a.id)
 })
 
+// The values a mesh made under the old name, ai-mesh, got. A change here
+// would cut every saved mesh off from its devices and its codes.
+test('a mesh saved before the rename keeps its code, topic, id and proofs', () => {
+  assert.equal(encodeInvite(SECRET), 'aimesh1bcafk6w9auwohc4axstcx5ytg3pabjqk7hkd1zwdidg9rf3hcgdbmta')
+  const mesh = deriveMesh(SECRET)
+  assert.equal(b4a.toString(mesh.topic, 'hex'), 'aa8ec42e53a73464226084479e743cb203c1f5b52d81cb0914f2a25bb617525a')
+  assert.equal(b4a.toString(mesh.tokenKey, 'hex'), 'd598d29694d12b85f1b80662702cfad10bedbdc98bdc23f6702a57064a3d1784')
+  assert.equal(mesh.id, '5ab8f1c90870419a804c314d4e90ced040f990678d64deb2a7f1a4dd808f0890')
+  assert.equal(b4a.toString(publicTopic(), 'hex'), '4254092e7584dce7217fd96309c9e3abc7f5cbce1f0e06c4ea7132b552f341fd')
+  assert.equal(b4a.toString(publicTopic('home'), 'hex'), 'f5f009db7d337d4430edf5f0811dbb1ed181ba27827fe011789a95458f5510c0')
+  const handshakeHash = b4a.alloc(64, 7)
+  const streamKey = b4a.alloc(32, 9)
+  assert.equal(b4a.toString(membershipToken(mesh.tokenKey, handshakeHash, streamKey), 'hex'), 'fd993cbc3af3ec28f6a03899d7af95ac7dfc476164eda0071fb1338c576c4de9')
+  const keyPair = createKeyPair(b4a.alloc(32, 3))
+  assert.equal(b4a.toString(signHello(keyPair, handshakeHash, streamKey), 'hex'), '2af68b888b44f901bc4730b89b517eec6502b6bcec2c34980183efac2b50bfefa20c074a50e8b999526b516bdf052b7111224b99a9f6ac94c3ee4a6dcc474504')
+})
+
 test('the public topic is fixed, and a named one differs from it', () => {
   assert.deepEqual(publicTopic(), publicTopic(''))
   assert.equal(publicTopic().byteLength, 32)

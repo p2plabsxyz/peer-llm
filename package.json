@@ -1,7 +1,7 @@
 {
-  "name": "@p2plabs/ai-mesh",
+  "name": "@p2plabs/peer-llm",
   "version": "0.1.0",
-  "description": "Pool your devices into one AI computer: peer-to-peer LLM inference over Hyperswarm and llama.cpp",
+  "description": "Run local LLMs from any device by sharing memory and compute, peer to peer.",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -12,7 +12,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "ai-mesh": "bin/ai-mesh.js"
+    "peer-llm": "bin/peer-llm.js"
   },
   "files": [
     "index.js",
@@ -30,20 +30,26 @@
   },
   "keywords": [
     "llm",
+    "local-llm",
     "llama.cpp",
-    "hyperswarm",
+    "peer-to-peer",
     "p2p",
+    "hyperswarm",
+    "mesh",
     "distributed-inference",
-    "local-first"
+    "private",
+    "local-first",
+    "openai-compatible",
+    "ollama"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/p2plabsxyz/ai-mesh.git"
+    "url": "git+https://github.com/p2plabsxyz/peer-llm.git"
   },
   "bugs": {
-    "url": "https://github.com/p2plabsxyz/ai-mesh/issues"
+    "url": "https://github.com/p2plabsxyz/peer-llm/issues"
   },
-  "homepage": "https://github.com/p2plabsxyz/ai-mesh#readme",
+  "homepage": "https://github.com/p2plabsxyz/peer-llm#readme",
   "author": "P2P Labs <contact@p2plabs.xyz>",
   "license": "MIT",
   "publishConfig": {

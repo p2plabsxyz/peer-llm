@@ -1,19 +1,19 @@
-# The ai-mesh command
+# The peer-llm command
 
-`ai-mesh` runs a node from a terminal: on a home server, a spare laptop, or
+`peer-llm` runs a node from a terminal: on a home server, a spare laptop, or
 any computer with Node.js. In a terminal it is a chat with your mesh, with
 commands for models, meshes and sharing. It also manages meshes and models
-and asks the mesh from scripts. The code is `bin/ai-mesh.js` and, for the
+and asks the mesh from scripts. The code is `bin/peer-llm.js` and, for the
 chat, `lib/cli/`.
 
 ```sh
-npm install -g @p2plabs/ai-mesh   # then: ai-mesh <command>
-npx @p2plabs/ai-mesh <command>    # or without installing
-node bin/ai-mesh.js <command>     # from a clone of this repo
+npm install -g @p2plabs/peer-llm   # then: peer-llm <command>
+npx @p2plabs/peer-llm <command>    # or without installing
+node bin/peer-llm.js <command>     # from a clone of this repo
 ```
 
 ```
-ai-mesh [command] [options]
+peer-llm [command] [options]
 ```
 
 With no command it opens [the chat](#the-chat) when it runs in a terminal,
@@ -23,7 +23,7 @@ does what it always did. Options may come before or after the command.
 ## The chat
 
 ```
- ai-mesh  Studio                                              Home · 2 devices online
+ peer-llm  Studio                                             Home · 2 devices online
  this device lends 23 GB · 537 MB in use · model qwen3.5-0.8b:q4_0 · pipeline · no th…
  ● qwen3.5-0.8b:q4_0 on Laptop 566 MB, Studio 1.5 GB · 75.8 tok/s · 68 tokens
 ──────────────────────────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ Two computers in one mesh, with a small model split across them, while the
 answer is being written. In a terminal the name and the brand are in
 PeerSky's blues, and a small PeerSky bird opens the conversation.
 
-Run `ai-mesh` in a terminal and the node starts in the same process: it
+Run `peer-llm` in a terminal and the node starts in the same process: it
 joins your meshes, lends this device as set, and serves the local API when
 its port is free (when it is not, say because PeerSky has it, the chat says
 so and goes on without it). Then it opens a chat with the mesh.
@@ -193,14 +193,14 @@ only and open no network connection. A `serve` that is already running
 picks up a change when it restarts.
 
 ```sh
-$ ai-mesh create Home
+$ peer-llm create Home
 mesh 0ccd38983677 created. Add a device with this code:
 
 aimesh1nhxcwy74f83m3uhxqphpgbe7d9q4rrbzktmchbgrpda6d7c75wcuhua
 
 Whoever has the code can join, so share it only with your own devices.
 
-$ ai-mesh meshes
+$ peer-llm meshes
 0ccd38983677  Home  joined 2026-11-03
 ```
 
@@ -221,7 +221,7 @@ stops and says so; `--llama` can then name a build you already have.
 `chat` gets llama.cpp the same way.
 
 ```
-ai-mesh node 5b407a71dc33 "Studio"
+peer-llm node 5b407a71dc33 "Studio"
   llama.cpp b12063, Apple M5
   lending 23 GB, 1 model(s) here
   local API: http://127.0.0.1:11435/v1 (OpenAI) and http://127.0.0.1:11435 (Ollama)
@@ -259,12 +259,12 @@ without waiting for a slow close.
 ### models
 
 ```sh
-ai-mesh models search qwen3.5
-ai-mesh models files ggml-org/Qwen3.5-0.8B-GGUF
-ai-mesh models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
-ai-mesh models import ~/Downloads/Qwen3.5-0.8B-Q4_0.gguf
-ai-mesh models list
-ai-mesh models rm qwen3.5-0.8b:q4_0
+peer-llm models search qwen3.5
+peer-llm models files ggml-org/Qwen3.5-0.8B-GGUF
+peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
+peer-llm models import ~/Downloads/Qwen3.5-0.8B-Q4_0.gguf
+peer-llm models list
+peer-llm models rm qwen3.5-0.8b:q4_0
 ```
 
 - `search` lists up to 20 repositories, most downloaded first, and says
@@ -286,7 +286,7 @@ ai-mesh models rm qwen3.5-0.8b:q4_0
 ### chat
 
 ```sh
-$ ai-mesh chat "Say hi in three words" --no-think --max-tokens 30
+$ peer-llm chat "Say hi in three words" --no-think --max-tokens 30
 Hello!
 (delegate on Studio)
 ```
@@ -306,7 +306,7 @@ mesh pick the smallest model that is up to the prompt
 ([Model auto](sdk.md#model-auto)), and the line says which one and why:
 
 ```sh
-$ ai-mesh chat "What is the capital of France?" --model auto --no-think --max-tokens 8
+$ peer-llm chat "What is the capital of France?" --model auto --no-think --max-tokens 8
 The capital of France is **Paris**.
 (delegate on Studio, qwen3.5-0.8b:q4_0 picked for a level 1 request: short question)
 ```
@@ -324,7 +324,7 @@ the same device to the mesh. Ask a running node through its
 
 | Option | Default | Used by | What it does |
 | --- | --- | --- | --- |
-| `--dir <path>` | `~/.ai-mesh` | all | The data folder |
+| `--dir <path>` | `~/.peer-llm` | all | The data folder |
 | `--name <name>` | host name | serve, chat | How this device shows to your meshes |
 | `--port <n>` | 11435 | serve, chat | Local API port; 0 takes any free port |
 | `--no-api` | | serve, chat | Do not serve the local API |
@@ -364,7 +364,7 @@ the same device to the mesh. Ask a running node through its
   and for the one `chat` sends.
 - `--ctx` sets both the context llama-server runs with and the one the
   scheduler plans memory for.
-- `--llama` should hold the same build, b12063. ai-mesh reports b12063
+- `--llama` should hold the same build, b12063. peer-llm reports b12063
   whatever the folder holds, and only the RPC protocol version is checked
   when a model is split.
 - There is no option for an API key or for more browser origins on the
@@ -382,10 +382,10 @@ the same device to the mesh. Ask a running node through its
 On a terminal the output has colors: what went right in green, the `serve`
 banner in blue, warnings and notes in yellow, errors in red, and commands
 to run in cyan. stdout and stderr are each checked on their own, so
-`ai-mesh serve > log.txt` writes plain text to the file and still shows
+`peer-llm serve > log.txt` writes plain text to the file and still shows
 warnings in color.
 
-llama.cpp reads options from `LLAMA_*` variables, so ai-mesh starts its
+llama.cpp reads options from `LLAMA_*` variables, so peer-llm starts its
 llama.cpp programs without any of them, except `LLAMA_CACHE`, which it sets
 to its own cache folder.
 

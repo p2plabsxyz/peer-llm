@@ -499,8 +499,8 @@ test('a short source, an empty answer and a size cap end the read with an error'
   assert.ok(sum(reads) <= 64 * 1024, `read ${sum(reads)} bytes`)
 })
 
-test('the real test model: byte totals equal the file data size', { skip: !process.env.AI_MESH_TEST_MODEL && 'set AI_MESH_TEST_MODEL to the Qwen3.5 0.8B Q4_0 file' }, async () => {
-  const fh = await fs.open(process.env.AI_MESH_TEST_MODEL)
+test('the real test model: byte totals equal the file data size', { skip: !process.env.PEER_LLM_TEST_MODEL && 'set PEER_LLM_TEST_MODEL to the Qwen3.5 0.8B Q4_0 file' }, async () => {
+  const fh = await fs.open(process.env.PEER_LLM_TEST_MODEL)
   try {
     const { size } = await fh.stat()
     const read = async (start, end) => {
@@ -688,7 +688,7 @@ test('metadata of the wrong type gives no value, never a borrowed one', () => {
 })
 
 // Against the real Hugging Face Hub: only headers, with Range requests.
-const live = process.env.AI_MESH_LIVE_HF !== '1' && 'set AI_MESH_LIVE_HF=1 to read real headers from huggingface.co'
+const live = process.env.PEER_LLM_LIVE_HF !== '1' && 'set PEER_LLM_LIVE_HF=1 to read real headers from huggingface.co'
 
 test('live: Kimi K3 from its headers alone', { skip: live, timeout: 300_000 }, async () => {
   const repo = 'unsloth/Kimi-K3-GGUF'

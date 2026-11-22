@@ -44,7 +44,7 @@ test('an OpenAI stream goes on across a recovery, and so does a whole answer', a
   const res = await post('/v1/chat/completions', { model: alias, messages: MESSAGES, stream: true, stream_options: { include_usage: true } })
   assert.equal(res.status, 200)
   // Headers go out with the first event, which names the first device.
-  assert.equal(res.headers['x-ai-mesh-route'], '{"executor":"Fast","mode":"delegate","stages":1}')
+  assert.equal(res.headers['x-peer-llm-route'], '{"executor":"Fast","mode":"delegate","stages":1}')
   // openaiStream throws on an error event, as the OpenAI SDKs do.
   const { chunks, done } = openaiStream(res.text)
   assert.ok(done)

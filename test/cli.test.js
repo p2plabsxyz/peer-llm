@@ -1,8 +1,8 @@
 // The command line, run the way a person runs it: every command in its own
 // process with its own data folder. Mesh commands use a local DHT testnet,
 // model commands a stand-in Hub, and serve the fake llama.cpp programs, or a
-// real build when AI_MESH_LLAMA_DIR is set. The chat test needs a real build
-// and model (AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL).
+// real build when PEER_LLM_LLAMA_DIR is set. The chat test needs a real build
+// and model (PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL).
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,9 +19,9 @@ import { LLAMA_BUILD } from '../lib/node/llama/binaries.js'
 const require = createRequire(import.meta.url)
 const createTestnet = require('hyperdht/testnet')
 
-const CLI = fileURLToPath(new URL('../bin/ai-mesh.js', import.meta.url))
-const LLAMA = process.env.AI_MESH_LLAMA_DIR
-const MODEL = process.env.AI_MESH_TEST_MODEL
+const CLI = fileURLToPath(new URL('../bin/peer-llm.js', import.meta.url))
+const LLAMA = process.env.PEER_LLM_LLAMA_DIR
+const MODEL = process.env.PEER_LLM_TEST_MODEL
 const TESTNET_PORT = 29300
 const CODE = /\baimesh1[ybndrfg8ejkmcpqxot1uwisza345h769]{50,}\b/
 
@@ -37,7 +37,7 @@ function bootstrap () {
   return ['--bootstrap', testnet.bootstrap.map((b) => `${b.host}:${b.port}`).join(',')]
 }
 
-async function tmpdir (t, prefix = 'ai-mesh-cli-') {
+async function tmpdir (t, prefix = 'peer-llm-cli-') {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   return dir
@@ -46,7 +46,7 @@ async function tmpdir (t, prefix = 'ai-mesh-cli-') {
 // No caller variables that would change what the CLI does, colors included.
 function cleanEnv (extra = {}) {
   const env = { ...process.env }
-  for (const key of Object.keys(env)) if (/^(HF_|LLAMA_|AI_MESH_)|^(NO_COLOR|FORCE_COLOR)$/.test(key)) delete env[key]
+  for (const key of Object.keys(env)) if (/^(HF_|LLAMA_|PEER_LLM_)|^(NO_COLOR|FORCE_COLOR)$/.test(key)) delete env[key]
   return { ...env, ...extra }
 }
 
@@ -60,7 +60,7 @@ function run (args, { env = {}, timeout = 60_000 } = {}) {
     child.stderr.setEncoding('utf8').on('data', (d) => { stderr += d })
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
-      reject(new Error(`ai-mesh ${args.join(' ')} took too long\n${stdout}\n${stderr}`))
+      reject(new Error(`peer-llm ${args.join(' ')} took too long\n${stdout}\n${stderr}`))
     }, timeout)
     child.on('error', reject)
     child.on('close', (code, signal) => {
@@ -99,8 +99,8 @@ function start (t, args, { env = {} } = {}) {
       for (;;) {
         const m = re.exec(stdout)
         if (m) return m
-        if (!running()) throw new Error(`ai-mesh ${args[0]} exited before printing ${re}\n${stdout}\n${stderr}`)
-        if (Date.now() > deadline) throw new Error(`ai-mesh ${args[0]} did not print ${re}\n${stdout}\n${stderr}`)
+        if (!running()) throw new Error(`peer-llm ${args[0]} exited before printing ${re}\n${stdout}\n${stderr}`)
+        if (Date.now() > deadline) throw new Error(`peer-llm ${args[0]} did not print ${re}\n${stdout}\n${stderr}`)
         await sleep(25)
       }
     },
@@ -120,7 +120,7 @@ function leftovers (dir) {
 
 async function llamaDir (t) {
   if (LLAMA) return LLAMA
-  return fakeLlama(path.join(await tmpdir(t, 'ai-mesh-cli-llama-'), 'bin'))
+  return fakeLlama(path.join(await tmpdir(t, 'peer-llm-cli-llama-'), 'bin'))
 }
 
 test('help, version and mistakes', async (t) => {
@@ -128,7 +128,7 @@ test('help, version and mistakes', async (t) => {
   for (const args of [['help'], ['--help'], ['-h']]) {
     const { code, stdout } = await run(args)
     assert.equal(code, 0)
-    assert.match(stdout, /^Usage: ai-mesh/)
+    assert.match(stdout, /^Usage: peer-llm/)
     assert.match(stdout, /^ {2}\(none\) +In a terminal: chat with your mesh/m)
     for (const command of ['serve', 'create', 'join', 'meshes', 'invite', 'leave', 'models pull', 'models import', 'chat']) {
       assert.ok(stdout.includes(`  ${command}`), `help lists ${command}`)
@@ -248,7 +248,7 @@ test('colors with FORCE_COLOR, none into a pipe, with FORCE_COLOR=0 or with NO_C
 
   // Piped, as here, the words come out plain.
   const plain = await run(['meshes', '--dir', empty])
-  assert.equal(plain.stderr, 'Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`\n')
+  assert.equal(plain.stderr, 'Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`\n')
 
   const created = await run(['create', 'Home', '--dir', dir], { env: { FORCE_COLOR: '1' } })
   assert.equal(created.code, 0, created.stderr)
@@ -256,7 +256,7 @@ test('colors with FORCE_COLOR, none into a pipe, with FORCE_COLOR=0 or with NO_C
 
   // A note in yellow, with the commands in it standing out.
   const none = await run(['meshes', '--dir', empty], { env: { FORCE_COLOR: '1' } })
-  assert.equal(none.stderr, '\x1b[33mNot in a mesh yet: run \x1b[36m`ai-mesh create`\x1b[39m\x1b[33m or \x1b[36m`ai-mesh join <code>`\x1b[39m\x1b[33m\x1b[39m\n')
+  assert.equal(none.stderr, '\x1b[33mNot in a mesh yet: run \x1b[36m`peer-llm create`\x1b[39m\x1b[33m or \x1b[36m`peer-llm join <code>`\x1b[39m\x1b[33m\x1b[39m\n')
 
   // An error in red.
   const wrong = await run(['frobnicate', '--dir', empty], { env: { FORCE_COLOR: '1' } })
@@ -344,7 +344,7 @@ test('serve answers the local API on its port and stops on SIGINT', { timeout: 1
   const llama = await llamaDir(t)
   const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
   const [, url] = await node.waitFor(/local API: (http:\/\/127\.0\.0\.1:\d+)\/v1 /)
-  assert.match(node.stdout(), /ai-mesh node [0-9a-f]{12} "Studio"/)
+  assert.match(node.stdout(), /peer-llm node [0-9a-f]{12} "Studio"/)
   assert.match(node.stdout(), /llama\.cpp b12063/)
   assert.match(node.stdout(), /not in a mesh yet/)
 
@@ -367,7 +367,7 @@ test('with no command and no terminal it serves, as before', { timeout: 60_000 }
   const llama = await llamaDir(t)
   const node = start(t, ['--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
   await node.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
-  assert.match(node.stdout(), /^ai-mesh node [0-9a-f]{12} "Studio"$/m)
+  assert.match(node.stdout(), /^peer-llm node [0-9a-f]{12} "Studio"$/m)
   assert.equal((await node.stop()).code, 0)
   // Nothing of the chat: no settings saved, no escape codes.
   await assert.rejects(fs.access(path.join(dir, 'cli.json')))
@@ -423,7 +423,7 @@ test('in a terminal with no command: the chat, and the terminal back as it was',
   if (!got) return t.skip('python3 is not here')
   assert.equal(got.status, 0, got.out)
   const plain = got.out.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '') // eslint-disable-line no-control-regex
-  assert.match(plain, /ai-mesh/)
+  assert.match(plain, /peer-llm/)
   assert.match(plain, /Pool your devices into one AI computer\./)
   assert.match(plain, /Tip: type a question and press Enter/)
   assert.match(plain, /Data folder/)
@@ -502,7 +502,7 @@ test('chat says so when no model can answer, named or auto', { timeout: 120_000 
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('chat runs on the device that has the model', { timeout: 300_000, skip: !(LLAMA && MODEL) && 'set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL' }, async (t) => {
+test('chat runs on the device that has the model', { timeout: 300_000, skip: !(LLAMA && MODEL) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL' }, async (t) => {
   const studio = await tmpdir(t)
   const laptop = await tmpdir(t)
   const created = await run(['create', 'Home', '--dir', studio, ...bootstrap()])

@@ -283,7 +283,7 @@ export class VT {
   }
 
   // The screen as HTML, for a picture of it.
-  html ({ title = 'ai-mesh', bg = '#0d1117', fg = '#e6edf3', font = 'Menlo, SFMono-Regular, Consolas, monospace' } = {}) {
+  html ({ title = 'peer-llm', bg = '#0d1117', fg = '#e6edf3', font = 'Menlo, SFMono-Regular, Consolas, monospace' } = {}) {
     const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const rows = this.grid.map((line, r) => {
       let out = ''

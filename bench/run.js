@@ -19,8 +19,8 @@
 //            (messages.json)
 // llama      real llama.cpp on a testnet at port 29200: throughput, latency,
 //            failure and recovery (throughput.json, latency.json,
-//            failure.json). Runs only when AI_MESH_LLAMA_DIR and
-//            AI_MESH_TEST_MODEL are set; see bench/llama.js.
+//            failure.json). Runs only when PEER_LLM_LLAMA_DIR and
+//            PEER_LLM_TEST_MODEL are set; see bench/llama.js.
 //
 // On an Apple M5 the full run took eight and a half minutes (llama seven
 // and a half, capacity under a minute on a home connection). The quick run
@@ -104,10 +104,10 @@ export async function bench ({ quick = false, only = BENCHMARKS, out = null, log
     describe('messages', () => messagesLine(rows))
   })
   await step('llama', async () => {
-    const dir = process.env.AI_MESH_LLAMA_DIR
-    const model = process.env.AI_MESH_TEST_MODEL
+    const dir = process.env.PEER_LLM_LLAMA_DIR
+    const model = process.env.PEER_LLM_TEST_MODEL
     if (!dir || !model) {
-      summary.llama = 'skipped: set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL to run it'
+      summary.llama = 'skipped: set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL to run it'
       return log('  ' + summary.llama)
     }
     const results = await llama({ llama: dir, model, ...sizes('llama'), log })

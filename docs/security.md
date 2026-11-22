@@ -1,6 +1,6 @@
 # Security
 
-What ai-mesh protects, how, and what it leaves open. The short version:
+What peer-llm protects, how, and what it leaves open. The short version:
 a private mesh is a closed group of devices that trust each other fully,
 the public mesh is strangers, and the local API is for programs on this
 computer.
@@ -118,7 +118,7 @@ requests there).
 A split model runs llama.cpp's RPC server on each stage. That server trusts
 whoever drives it: the head can make it allocate memory and run any graph,
 and llama.cpp itself warns that it is not secure and must never be exposed
-to an open network. ai-mesh keeps it close:
+to an open network. peer-llm keeps it close:
 
 - It listens on 127.0.0.1, on a free port, and only while this device lends
   memory to a pipeline.
@@ -167,17 +167,17 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
   and other programs out.
 - It starts without the caller's `LLAMA_*` environment variables, which
   llama.cpp would read as options, and never with prompt logging.
-- ai-mesh talks to it with an HTTP agent of its own, so proxy settings in
+- peer-llm talks to it with an HTTP agent of its own, so proxy settings in
   the environment never send prompts or the key anywhere else.
 - Error text that goes to other devices has the folders taken out of file
   paths.
 - A pidfile in `<dir>/cache/run` lets the next start stop llama.cpp
   processes a crash left running, and only processes still running
-  ai-mesh's own llama.cpp programs.
+  peer-llm's own llama.cpp programs.
 
 ## Downloads
 
-- **llama.cpp.** ai-mesh uses one pinned build (b12063). Each platform's
+- **llama.cpp.** peer-llm uses one pinned build (b12063). Each platform's
   archive is checked against a SHA-256 in the code before it is unpacked; a
   mismatch is deleted.
 - **Models.** Every file from Hugging Face is checked against the SHA-256
@@ -206,7 +206,7 @@ still show, and so does the size of a request.
 
 ## Web search
 
-`@p2plabs/ai-mesh/web` asks the model first whether the web helps; a
+`@p2plabs/peer-llm/web` asks the model first whether the web helps; a
 greeting, a thanks or a chat that needs no web never leaves. When it does,
 the question and the model's search queries go to DuckDuckGo, and the pages
 it finds are opened. The rest of the chat and the answer stay with the
@@ -238,6 +238,6 @@ local one a moment later; the check narrows this but cannot rule it out.
 - Peers see each other's addresses, and public adverts describe the
   device's hardware and models.
 - Programs on this computer can use the local API unless it has a key.
-- ai-mesh does not encrypt `<dir>/state` itself.
+- peer-llm does not encrypt `<dir>/state` itself.
 - Limits on requests and frames are basic. A member can keep a device busy
   within them.

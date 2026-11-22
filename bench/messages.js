@@ -1,4 +1,4 @@
-// Frames per request as the network grows (paper Fig. 7): ai-mesh sends a
+// Frames per request as the network grows (paper Fig. 7): peer-llm sends a
 // request only to the device the scheduler picked, while a broadcast scheme
 // sends the same request to every peer.
 //
@@ -54,7 +54,7 @@ function benchModel () {
     splitCount: 1,
     chatTemplate: true
   }
-  const id = createHash('sha256').update('ai-mesh bench model').digest('hex')
+  const id = createHash('sha256').update('peer-llm bench model').digest('hex')
   const entry = { id, name: plan.name, alias: 'bench:1b', bytes: plan.totalBytes, layers, arch: plan.arch, quant: plan.quant, ctx: 8192, kv: 2048 * layers }
   return { id, entry, plan }
 }

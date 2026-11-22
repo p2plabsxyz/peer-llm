@@ -103,7 +103,7 @@ test('/api/chat streams NDJSON lines every Ollama client parses', async (t) => {
   const res = await post(url, '/api/chat', { model: 'qwen3.5:0.8b', messages: user('Weather in Tokyo?') })
   assert.equal(res.status, 200)
   assert.equal(res.headers['content-type'], 'application/x-ndjson')
-  assert.equal(res.headers['x-ai-mesh-route'], ROUTE_HEADER)
+  assert.equal(res.headers['x-peer-llm-route'], ROUTE_HEADER)
   const lines = ndjson(res.text)
   for (const line of lines) {
     chatLine(line)
@@ -160,7 +160,7 @@ test('/api/chat with stream false answers with one object', async (t) => {
   const res = await post(url, '/api/chat', { model: 'qwen3.5:0.8b', messages: user('Weather?'), stream: false })
   assert.equal(res.status, 200)
   assert.match(res.headers['content-type'], /^application\/json/)
-  assert.equal(res.headers['x-ai-mesh-route'], ROUTE_HEADER)
+  assert.equal(res.headers['x-peer-llm-route'], ROUTE_HEADER)
   const body = res.json
   chatLine(body)
   finalLine(body)
@@ -459,7 +459,7 @@ test('/v1/chat/completions streams OpenAI chunks, the finish, usage and [DONE]',
   assert.equal(res.status, 200)
   assert.match(res.headers['content-type'], /^text\/event-stream/)
   assert.equal(res.headers['cache-control'], 'no-cache')
-  assert.equal(res.headers['x-ai-mesh-route'], ROUTE_HEADER)
+  assert.equal(res.headers['x-peer-llm-route'], ROUTE_HEADER)
   // Only data lines: Copilot reads every other line as data too.
   assert.ok(res.text.split('\n').every((l) => l === '' || l.startsWith('data: ')))
   assert.ok(res.text.endsWith('data: [DONE]\n\n'))
@@ -511,7 +511,7 @@ test('/v1/chat/completions without stream answers with one chat.completion', asy
   const res = await post(url, '/v1/chat/completions', { model: 'qwen3.5:0.8b', messages: user('Weather?') })
   assert.equal(res.status, 200)
   assert.match(res.headers['content-type'], /^application\/json/)
-  assert.equal(res.headers['x-ai-mesh-route'], ROUTE_HEADER)
+  assert.equal(res.headers['x-peer-llm-route'], ROUTE_HEADER)
   const body = res.json
   assert.equal(body.object, 'chat.completion')
   assert.match(body.id, /^chatcmpl-/)
@@ -748,7 +748,7 @@ test('a slow first token gets SSE ping comments, which clients skip', async (t) 
   assert.ok(done)
   assert.equal(chunks.map((c) => c.choices[0].delta.content ?? '').join(''), 'Hello there')
   // The headers went with the first ping, before the route was known.
-  assert.equal(res.headers['x-ai-mesh-route'], undefined)
+  assert.equal(res.headers['x-peer-llm-route'], undefined)
 })
 
 test('NDJSON never carries keepalive bytes, but its headers go out while the first token is slow', async (t) => {
@@ -778,7 +778,7 @@ test('a client that leaves mid-stream stops the mesh request', async (t) => {
   const stream = open(url, { path: '/v1/chat/completions', body: { model: 'qwen3.5:0.8b', messages: user('hi'), stream: true } })
   const response = await stream.response
   assert.equal(response.statusCode, 200)
-  assert.equal(response.headers['x-ai-mesh-route'], ROUTE_HEADER)
+  assert.equal(response.headers['x-peer-llm-route'], ROUTE_HEADER)
   await waitFor(() => stream.text().includes('Hello'))
   assert.equal(mesh.active, 1)
   stream.req.destroy()

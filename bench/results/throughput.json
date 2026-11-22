@@ -2,7 +2,7 @@
  "names": [
   "One device",
   "Split over llama.cpp TCP",
-  "Split over ai-mesh tunnels"
+  "Split over peer-llm tunnels"
  ],
  "groups": [
   {
@@ -34,7 +34,7 @@
   "names": [
    "One device",
    "Split over llama.cpp TCP",
-   "Split over ai-mesh tunnels"
+   "Split over peer-llm tunnels"
   ],
   "groups": [
    {
@@ -157,7 +157,7 @@
   {
    "id": "mesh-2",
    "devices": 2,
-   "transport": "ai-mesh",
+   "transport": "peer-llm",
    "split": [
     12,
     12
@@ -267,7 +267,7 @@
   {
    "id": "mesh-3",
    "devices": 3,
-   "transport": "ai-mesh",
+   "transport": "peer-llm",
    "split": [
     8,
     8,

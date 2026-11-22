@@ -199,7 +199,7 @@ test('a socket that never says hello is closed after the hello timeout', async (
   left.on('error', () => {})
   right.on('error', () => {})
   t.after(() => right.destroy())
-  // The other end speaks Noise but not ai-mesh.
+  // The other end speaks Noise but not peer-llm.
   a.attach(left)
   const started = Date.now()
   await waitFor(() => left.destroyed, { timeout: 3000, what: 'the socket to close' })

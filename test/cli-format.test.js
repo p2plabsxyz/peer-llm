@@ -41,7 +41,7 @@ test('colors only on a terminal', () => {
   assert.equal(useColor(tty, { TERM: 'dumb' }), false)
 
   assert.equal(off.green('ready'), 'ready')
-  assert.equal(off.hint('run `ai-mesh serve`'), 'run `ai-mesh serve`')
+  assert.equal(off.hint('run `peer-llm serve`'), 'run `peer-llm serve`')
   assert.equal(on.green('ready'), '\x1b[32mready\x1b[39m')
   assert.equal(on.red('no'), '\x1b[31mno\x1b[39m')
   assert.equal(on.dim('id'), '\x1b[2mid\x1b[22m')
@@ -66,9 +66,9 @@ test('a color inside another gives the outer one back', () => {
   assert.equal(on.blue(`a ${on.green('b')} c`), '\x1b[34ma \x1b[32mb\x1b[39m\x1b[34m c\x1b[39m')
   assert.equal(on.bold(`a ${on.dim('b')} c`), '\x1b[1ma \x1b[2mb\x1b[22m\x1b[1m c\x1b[22m')
   // Commands in backticks stand out, and the words stay the same.
-  const hinted = on.red(on.hint('Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`'))
-  assert.ok(hinted.includes('\x1b[36m`ai-mesh create`\x1b[39m\x1b[31m'), hinted)
-  assert.equal(strip(hinted), 'Not in a mesh yet: run `ai-mesh create` or `ai-mesh join <code>`')
+  const hinted = on.red(on.hint('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`'))
+  assert.ok(hinted.includes('\x1b[36m`peer-llm create`\x1b[39m\x1b[31m'), hinted)
+  assert.equal(strip(hinted), 'Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
 })
 
 test('sizes in GB, and MB under one', () => {

@@ -7,7 +7,7 @@
 // lifted (see LOOSE): on one event loop the measured round trips say more
 // about the benchmark than about the link.
 //
-//   AI_MESH_LLAMA_DIR=<llama.cpp b12063 folder> AI_MESH_TEST_MODEL=<model.gguf> \
+//   PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<model.gguf> \
 //     node bench/llama.js [--quick] [--only throughput,latency,failure]
 //                         [--runs 3] [--tokens 256] [--rtts 0,1,2,5,10,20,50]
 //                         [--failures 3] [--port 29200] [--out <dir>]
@@ -20,7 +20,7 @@
 //
 // (a) throughput.json: generation and prompt tokens/s on one device, split
 //     over 2 and 3 devices through llama.cpp's own TCP (engine.run with the
-//     stages' RPC ports), and split over 2 and 3 devices through ai-mesh
+//     stages' RPC ports), and split over 2 and 3 devices through peer-llm
 //     tunnels (mesh.chat in pipeline mode). The same layer split for both.
 //     { names, groups: [{ label, values }], prompt: { names, groups },
 //       overhead: [{ devices, generation, prompt, firstTokenMs }], configs }
@@ -271,7 +271,7 @@ class Bench {
   }
 
   async open () {
-    this.dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-mesh-bench-'))
+    this.dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-bench-'))
     // A run stopped with Ctrl-C still removes the caches, which hold the
     // stages' copies of the weights.
     const dir = this.dir
@@ -434,15 +434,15 @@ async function throughput (bench) {
 
   for (const count of [2, 3]) {
     const caps = await bench.setSplit(count)
-    // Through ai-mesh: the scheduler plans it, the stages are reached
+    // Through peer-llm: the scheduler plans it, the stages are reached
     // through tunnels over the mesh connections.
-    log(`  ${count} devices through ai-mesh tunnels`)
+    log(`  ${count} devices through peer-llm tunnels`)
     await bench.planned(a.mesh, 'pipeline', count)
     const mesh = await bench.repeat(() => bench.meshRun(a.mesh, 'pipeline'))
     const route = mesh[0].route
     if (route?.mode !== 'pipeline' || route.stages?.length !== count) throw new Error(`Planned ${route?.mode} over ${route?.stages?.length} devices, not a pipeline over ${count}`)
     const split = route.stages.map((s) => s.layers)
-    add(`mesh-${count}`, count, 'ai-mesh', mesh, { split, route: route.stages.map((s) => ({ name: s.name, layers: s.layers })) })
+    add(`mesh-${count}`, count, 'peer-llm', mesh, { split, route: route.stages.map((s) => ({ name: s.name, layers: s.layers })) })
     await bench.reset()
 
     // The same split, in the same device order, straight over llama.cpp's
@@ -466,7 +466,7 @@ async function throughput (bench) {
   const by = (id) => configs.find((x) => x.id === id) || {}
   const value = (id, key) => round(by(id)[key])
   const chart = (key) => ({
-    names: ['One device', 'Split over llama.cpp TCP', 'Split over ai-mesh tunnels'],
+    names: ['One device', 'Split over llama.cpp TCP', 'Split over peer-llm tunnels'],
     groups: [
       { label: '1 device', values: [value('local', key), null, null] },
       { label: '2 devices', values: [null, value('tcp-2', key), value('mesh-2', key)] },
@@ -1069,7 +1069,7 @@ export function summarize (results) {
   if (t) {
     const tps = (id) => round(t.configs.find((c) => c.id === id)?.generation, 0) ?? '?'
     const cost = (n) => t.overhead.find((o) => o.devices === n)?.generation.msPerToken ?? '?'
-    lines.throughput = `one device ${tps('local')} tokens/s; 2 devices ${tps('tcp-2')} over llama.cpp TCP and ${tps('mesh-2')} over ai-mesh tunnels (${cost(2)} ms more per token); 3 devices ${tps('tcp-3')} and ${tps('mesh-3')} (${cost(3)} ms more)`
+    lines.throughput = `one device ${tps('local')} tokens/s; 2 devices ${tps('tcp-2')} over llama.cpp TCP and ${tps('mesh-2')} over peer-llm tunnels (${cost(2)} ms more per token); 3 devices ${tps('tcp-3')} and ${tps('mesh-3')} (${cost(3)} ms more)`
   }
   const l = results.latency
   if (l) {
@@ -1104,10 +1104,10 @@ export function summarize (results) {
 
 if (isMain(import.meta.url)) {
   const opts = args()
-  const llama = process.env.AI_MESH_LLAMA_DIR
-  const model = process.env.AI_MESH_TEST_MODEL
+  const llama = process.env.PEER_LLM_LLAMA_DIR
+  const model = process.env.PEER_LLM_TEST_MODEL
   if (!llama || !model) {
-    console.error('bench/llama.js needs AI_MESH_LLAMA_DIR (a llama.cpp b12063 folder) and AI_MESH_TEST_MODEL (a GGUF file)')
+    console.error('bench/llama.js needs PEER_LLM_LLAMA_DIR (a llama.cpp b12063 folder) and PEER_LLM_TEST_MODEL (a GGUF file)')
     process.exit(1)
   }
   // The engines kill their llama.cpp processes when this one exits.

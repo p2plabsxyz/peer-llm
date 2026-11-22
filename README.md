@@ -2,18 +2,18 @@
     <img src="docs/images/logo.svg" width="120" height="120" alt="">
 </p>
 
-<h1 align="center">ai-mesh</h1>
+<h1 align="center">peer-llm</h1>
 
 <p align="center">Pool your devices into one AI computer.</p>
 
-Your laptop, desktop and phone each have some memory. ai-mesh joins them so
+Your laptop, desktop and phone each have some memory. peer-llm joins them so
 they run AI models together. A model runs on one device when it fits there,
 and is shared out across several when it is too big for any one of them. The
 questions, the answers and the models stay on your devices.
 
 ```mermaid
 flowchart LR
-    ask["An app, the CLI or<br>the local API asks"] --> plan["ai-mesh picks the fewest<br>devices that hold the model"]
+    ask["An app, the CLI or<br>the local API asks"] --> plan["peer-llm picks the fewest<br>devices that hold the model"]
     plan -- "it fits on one" --> one["One device runs it"]
     plan -- "too big for one" --> many["Several devices each<br>run some of its layers"]
     one --> answer["The answer streams back"]
@@ -33,10 +33,10 @@ flowchart LR
 - **Works with your apps.** Each device serves an OpenAI and Ollama compatible
   API on `http://127.0.0.1:11435`, for VS Code, Continue, Open WebUI or any app
   that talks to Ollama.
-- **Searches the web privately.** `@p2plabs/ai-mesh/web` lets your own model
+- **Searches the web privately.** `@p2plabs/peer-llm/web` lets your own model
   search DuckDuckGo, read the pages and answer with sources.
 
-ai-mesh is the prototype of the paper
+peer-llm is the prototype of the paper
 [A Peer-to-Peer Global AI Computer](paper/paper.md). It is built into
 [PeerSky](https://github.com/p2plabsxyz/peersky-browser), and runs on its own
 with Node.js 20 or later on macOS, Linux and Windows, x64 or arm64.
@@ -44,16 +44,16 @@ with Node.js 20 or later on macOS, Linux and Windows, x64 or arm64.
 ## Quick start
 
 ```sh
-npx @p2plabs/ai-mesh models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
-npx @p2plabs/ai-mesh create "Home"
-npx @p2plabs/ai-mesh serve
+npx @p2plabs/peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
+npx @p2plabs/peer-llm create "Home"
+npx @p2plabs/peer-llm serve
 ```
 
 `create` prints a code. On each of your other devices:
 
 ```sh
-npx @p2plabs/ai-mesh join <code>
-npx @p2plabs/ai-mesh serve
+npx @p2plabs/peer-llm join <code>
+npx @p2plabs/peer-llm serve
 ```
 
 Then ask any of them:
@@ -88,7 +88,7 @@ each file. Every command is in [docs/cli.md](docs/cli.md).
 ## Use it from code
 
 ```js
-import { createNodeMesh } from '@p2plabs/ai-mesh/node'
+import { createNodeMesh } from '@p2plabs/peer-llm/node'
 
 const node = await createNodeMesh({ dir: './mesh-data', name: 'Studio' })
 if (node.store.list().length === 0) {
@@ -103,9 +103,9 @@ await node.close()
 
 | Import | What it is |
 | --- | --- |
-| `@p2plabs/ai-mesh` | The core: the mesh, the scheduler and the protocol. It runs in Node and in [Bare](https://github.com/holepunchto/bare), which is how PeerSky's phone app joins. |
-| `@p2plabs/ai-mesh/node` | A full node: the llama.cpp engine, the model store, the local API. |
-| `@p2plabs/ai-mesh/web` | Web search with your own model: DuckDuckGo, page reading, sources. Plain JavaScript for Node, Bare and React Native. |
+| `@p2plabs/peer-llm` | The core: the mesh, the scheduler and the protocol. It runs in Node and in [Bare](https://github.com/holepunchto/bare), which is how PeerSky's phone app joins. |
+| `@p2plabs/peer-llm/node` | A full node: the llama.cpp engine, the model store, the local API. |
+| `@p2plabs/peer-llm/web` | Web search with your own model: DuckDuckGo, page reading, sources. Plain JavaScript for Node, Bare and React Native. |
 
 The whole API is in [docs/sdk.md](docs/sdk.md).
 
@@ -145,7 +145,7 @@ More, including what is not protected, in [docs/security.md](docs/security.md).
 
 - The device that leads a split needs the whole model file. The others get
   their layers from it and keep them on disk for next time.
-- Every device in a split runs the same llama.cpp RPC protocol, so ai-mesh
+- Every device in a split runs the same llama.cpp RPC protocol, so peer-llm
   pins one llama.cpp build (b12063).
 - By default a model is only split across devices within a 25 ms round trip.
 - Phones run whole models only (in PeerSky's phone app, through llama.rn),
@@ -168,10 +168,10 @@ npm run words          # after changing lib/words/*.json
 npm run bench          # writes bench/results and paper/figures
 ```
 
-The tests that need llama.cpp run when `AI_MESH_LLAMA_DIR` names an unpacked
-b12063 release and `AI_MESH_TEST_MODEL` a small GGUF chat model;
-`AI_MESH_TEST_MOE_MODEL` adds a mixture of experts. The ones that read real
-headers from Hugging Face run with `AI_MESH_LIVE_HF=1`. See
+The tests that need llama.cpp run when `PEER_LLM_LLAMA_DIR` names an unpacked
+b12063 release and `PEER_LLM_TEST_MODEL` a small GGUF chat model;
+`PEER_LLM_TEST_MOE_MODEL` adds a mixture of experts. The ones that read real
+headers from Hugging Face run with `PEER_LLM_LIVE_HF=1`. See
 [docs/benchmarks.md](docs/benchmarks.md).
 
 ## License

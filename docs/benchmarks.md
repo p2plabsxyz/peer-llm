@@ -12,7 +12,7 @@ node bench/run.js --only scheduler,messages
 
 `bench/run.js` runs the five benchmarks in turn: `scheduler`, `capacity`,
 `routing`, `messages` and `llama`. `--only` picks some of them. A quick run
-writes to `ai-mesh-bench-quick` in the system's temporary folder unless
+writes to `peer-llm-bench-quick` in the system's temporary folder unless
 `--out <dir>` names another, so it never replaces the results in the repo. A
 benchmark that fails is reported and the others still run; the exit code is
 1 if any failed. The figures are drawn from every result in the results
@@ -27,7 +27,7 @@ full run takes about eight and a half minutes, seven and a half of them in
 | `capacity` | How many devices of 16 to 512 GB each model needs, and for a mixture of experts how many when the head may read experts from its SSD | The internet (Hugging Face) | `capacity.json` |
 | `routing` | How model `auto` rates labelled prompts, how long that takes, and what it saves on a made-up mesh | Nothing | `routing.json` |
 | `messages` | Frames per request as a mesh grows from 2 to 32 devices | Nothing (a local DHT testnet on UDP port 29100) | `messages.json` |
-| `llama` | Throughput, latency, failure and recovery with real llama.cpp | `AI_MESH_LLAMA_DIR` and `AI_MESH_TEST_MODEL`; skipped without them | `throughput.json`, `latency.json`, `failure.json` |
+| `llama` | Throughput, latency, failure and recovery with real llama.cpp | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them | `throughput.json`, `latency.json`, `failure.json` |
 
 A quick run plans networks of up to 10,000 peers, reads three models (one of
 them a mixture of experts), rates each routing prompt 20 times, grows the
@@ -136,14 +136,14 @@ a ping waits behind the other devices' work, and the round trips it measures
 say more about the benchmark than about the link.
 
 ```sh
-AI_MESH_LLAMA_DIR=<llama.cpp b12063 folder> AI_MESH_TEST_MODEL=<model.gguf> \
+PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<model.gguf> \
   node bench/llama.js [--quick] [--only throughput,latency,failure] [--runs 3] \
   [--tokens 256] [--rtts 0,1,2,5,10,20,50] [--failures 3] [--port 29200] [--out <dir>]
 ```
 
 - **throughput** (`throughput.json`): generation and prompt tokens per
   second on one device, then split over 2 and 3 devices, once straight over
-  llama.cpp's own TCP and once through ai-mesh tunnels, with the same layer
+  llama.cpp's own TCP and once through peer-llm tunnels, with the same layer
   split. `configs` has each setup's tokens per second, prompt tokens per
   second and first token, and `overhead` what the tunnels cost over
   llama.cpp's TCP for 2 and 3 devices, in tokens per second, ms per token

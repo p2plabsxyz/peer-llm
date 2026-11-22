@@ -1,6 +1,6 @@
 # The local API
 
-A node started with `ai-mesh serve` or `createNodeMesh()` serves the mesh on
+A node started with `peer-llm serve` or `createNodeMesh()` serves the mesh on
 `http://127.0.0.1:11435` (in PeerSky: Settings > AI / LLMs > Local API). It
 speaks both the OpenAI API and the Ollama API, so anything that can use
 either works without changes. Requests are scheduled like any other: they
@@ -69,7 +69,7 @@ models but none can run the request, a 503 says why.
 ```js
 import OpenAI from 'openai'
 
-const client = new OpenAI({ baseURL: 'http://127.0.0.1:11435/v1', apiKey: 'ai-mesh' })
+const client = new OpenAI({ baseURL: 'http://127.0.0.1:11435/v1', apiKey: 'peer-llm' })
 const stream = await client.chat.completions.create({
   model: 'qwen3.5-0.8b:q4_0',
   messages: [{ role: 'user', content: 'Hi' }],
@@ -176,11 +176,11 @@ curl http://127.0.0.1:11435/api/chat \
   on, and a whole answer comes back whole. Nothing in the answer marks the
   move, and `usage` counts it as one answer.
 
-Every chat and completion answer carries an `X-AI-Mesh-Route` header that
+Every chat and completion answer carries an `X-Peer-LLM-Route` header that
 says where it ran:
 
 ```
-X-AI-Mesh-Route: {"executor":"Studio","mode":"delegate","stages":1}
+X-Peer-LLM-Route: {"executor":"Studio","mode":"delegate","stages":1}
 ```
 
 The header names the device the answer began on: it is sent before the

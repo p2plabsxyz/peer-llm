@@ -246,7 +246,7 @@ test('no picture jobs over the public mesh, and none for a kind a device does no
   const maker = await createMesh(t, net.bootstrap, { name: 'Studio', transport: tcpTransport, engine: new FakeEngine({ models: [fakeModel()] }), images, public: { serve: true } })
   const stranger = await createMesh(t, net.bootstrap, { name: 'Stranger', transport: tcpTransport, engine: new FakeEngine() })
   t.after(() => Promise.all([maker, stranger].map((m) => m.engine.close())))
-  await linkPublic([maker, stranger], 'ai-mesh-test-image-' + randomBytes(4).toString('hex'), [{ serve: true }, { use: true }])
+  await linkPublic([maker, stranger], 'peer-llm-test-image-' + randomBytes(4).toString('hex'), [{ serve: true }, { use: true }])
 
   // The stranger never hears of its picture models, so never asks...
   assert.deepEqual(stranger.imageModels(), [])

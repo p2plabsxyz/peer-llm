@@ -1,6 +1,6 @@
 // An answer that goes on when the device running it is killed part way,
-// against the real llama.cpp. Skipped unless AI_MESH_LLAMA_DIR (an unpacked
-// b12063 release) and AI_MESH_TEST_MODEL (a small chat GGUF; the notes use
+// against the real llama.cpp. Skipped unless PEER_LLM_LLAMA_DIR (an unpacked
+// b12063 release) and PEER_LLM_TEST_MODEL (a small chat GGUF; the notes use
 // Qwen3.5 0.8B Q4_0) are set. In-process meshes on a local DHT: a phone with
 // no model, and three devices whose real engines hold it. Every process the
 // engines start is stopped when the file ends.
@@ -15,9 +15,9 @@ import { MemoryStorage } from '../../lib/storage.js'
 import { tempDir, collect, alive } from '../helpers/engine-fixture.js'
 import { testnet, link } from '../helpers/net.js'
 
-const binDir = process.env.AI_MESH_LLAMA_DIR
-const modelFile = process.env.AI_MESH_TEST_MODEL
-const skip = !(binDir && modelFile) && 'set AI_MESH_LLAMA_DIR and AI_MESH_TEST_MODEL to run against llama.cpp'
+const binDir = process.env.PEER_LLM_LLAMA_DIR
+const modelFile = process.env.PEER_LLM_TEST_MODEL
+const skip = !(binDir && modelFile) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL to run against llama.cpp'
 
 const ASK = { role: 'user', content: 'Count from 1 to 60. Write the numbers separated by commas, on one line, and nothing else.' }
 // Thinking off, and the same answer every time.
