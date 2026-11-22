@@ -1192,6 +1192,26 @@ PNG, ICO, GIF, JPEG, WebP; never SVG) and within `maxBytes`
 (`MAX_ICON_BYTES`, 32 KB). Map tiles use it too, with `types:
 ['image/png']`.
 
+## Words
+
+The words the SDK reads requests with are plain lists, one file per
+language: `lib/words/en.json`, `lib/words/es.json` and so on. They hold the
+kinds of places and the words for small talk, writing, code, maths and the
+news (maps and `webNeed`), the words of an ask for a picture or audio
+(`askedToMake`), and the words that make a request harder or easier
+(`assessRequest`). `npm run words` turns them into the patterns in
+`lib/words/<group>.js`, which the SDK imports, so nothing reads JSON at run
+time and no pattern is built per call. `npm test` fails when those modules
+are out of date.
+
+To add a word, put it in its list in small letters, one word or phrase each
+("cafe" and "cafes" are two), and run `npm run words`. Each word is checked
+(a string of at most 64 characters, no control or hidden characters) and
+escaped, so no word can change what a pattern means. A new language for the
+request levels is a new file with its lists; one for asks to make a picture
+or audio also needs a line in `lib/intent.js`, for how an ask starts there.
+[lib/words/README.md](../lib/words/README.md) says what each list is for.
+
 ## Everything exported
 
 From `@p2plabs/ai-mesh`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
