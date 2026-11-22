@@ -4,12 +4,20 @@
 
 <h1 align="center">peer-llm</h1>
 
-<p align="center">Pool your devices into one AI computer.</p>
+<p align="center">Run local LLMs from any device by sharing memory and compute, peer to peer.</p>
 
-Your laptop, desktop and phone each have some memory. peer-llm joins them so
-they run AI models together. A model runs on one device when it fits there,
-and is shared out across several when it is too big for any one of them. The
-questions, the answers and the models stay on your devices.
+Your laptop, desktop and phone each have some memory. peer-llm joins them
+into a mesh that runs AI models together. A model runs on one device when it
+fits there, and is shared out across several when it is too big for any one
+of them.
+
+**It is private.** Your questions, the answers and the models stay on your
+own devices. They talk to each other directly, over encrypted connections,
+and only devices with your mesh's code can join. There is no account to make
+and no server of ours in between. A question leaves your devices only when
+you ask for that: a web search sends its searches to DuckDuckGo and a place
+name to OpenStreetMap for a map, and the public mesh, off unless you turn it
+on, sends a request to a stranger's device when yours cannot run it.
 
 ```mermaid
 flowchart LR
@@ -25,14 +33,12 @@ flowchart LR
   through home routers for a direct connection, and over the local network
   with [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) when the
   internet is down.
-- **Private by design.** Every connection is end-to-end encrypted, and only
-  devices with your mesh's code can join.
 - **Runs real models.** Models run on
   [llama.cpp](https://github.com/ggml-org/llama.cpp), from Hugging Face. Models
   that read pictures get their picture file too.
 - **Works with your apps.** Each device serves an OpenAI and Ollama compatible
-  API on `http://127.0.0.1:11435`, for VS Code, Continue, Open WebUI or any app
-  that talks to Ollama.
+  API on `http://127.0.0.1:11435`, for any app that talks to Ollama, for
+  example VS Code, Continue or Open WebUI.
 - **Searches the web privately.** `@p2plabs/peer-llm/web` lets your own model
   search DuckDuckGo, read the pages and answer with sources.
 
@@ -44,16 +50,31 @@ with Node.js 20 or later on macOS, Linux and Windows, x64 or arm64.
 ## Quick start
 
 ```sh
-npx @p2plabs/peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
-npx @p2plabs/peer-llm create "Home"
-npx @p2plabs/peer-llm serve
+npm install -g @p2plabs/peer-llm
+peer-llm
 ```
 
-`create` prints a code. On each of your other devices:
+In a terminal, `peer-llm` opens a chat with your devices. `/models` lists
+the models that fit this one and `/pull` downloads one, `/create` makes a
+mesh and shows its code, and `/help` lists the rest.
+
+<p align="center">
+    <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this computer in the mesh Home, and a question answered by Qwen3.5 0.8B">
+</p>
+
+On each of your other devices, join with that code:
 
 ```sh
-npx @p2plabs/peer-llm join <code>
-npx @p2plabs/peer-llm serve
+peer-llm join <code>
+peer-llm serve
+```
+
+The same without the chat, for a home server or a script:
+
+```sh
+peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0
+peer-llm create "Home"
+peer-llm serve
 ```
 
 Then ask any of them:
@@ -63,9 +84,10 @@ curl http://127.0.0.1:11435/v1/chat/completions \
   -d '{"messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-The first `serve` downloads a pinned llama.cpp build (12 to 38 MB) and checks
-its SHA-256. Models are checked against the SHA-256 Hugging Face lists for
-each file. Every command is in [docs/cli.md](docs/cli.md).
+`npx @p2plabs/peer-llm` runs it without installing. The first start downloads
+a pinned llama.cpp build (12 to 38 MB) and checks its SHA-256. Models are
+checked against the SHA-256 Hugging Face lists for each file. Every command
+is in [docs/cli.md](docs/cli.md).
 
 ## How it works
 
