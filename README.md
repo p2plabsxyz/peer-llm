@@ -164,6 +164,7 @@ More, including what is not protected, in [docs/security.md](docs/security.md).
 npm test               # unit and integration tests on a local DHT testnet
 npm run test:e2e       # with a real llama.cpp build and model
 npm run lint
+npm run words          # after changing lib/words/*.json
 npm run bench          # writes bench/results and paper/figures
 ```
 

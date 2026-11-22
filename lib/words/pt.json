@@ -1,0 +1,244 @@
+{
+  "make": {
+    "draw": [
+      "desenhe",
+      "desenha",
+      "desenhe-me",
+      "pinte",
+      "desenhar"
+    ],
+    "make": [
+      "gere",
+      "gera",
+      "crie",
+      "cria",
+      "faça",
+      "faca",
+      "me faça",
+      "me faca",
+      "me crie",
+      "me gere",
+      "produza",
+      "me dê",
+      "me de",
+      "gerar",
+      "criar",
+      "fazer"
+    ],
+    "image": [
+      "imagem",
+      "imagens",
+      "foto",
+      "fotos",
+      "fotografia",
+      "desenho",
+      "desenhos",
+      "ilustração",
+      "ilustracao",
+      "logo",
+      "logotipo",
+      "ícone",
+      "icone",
+      "retrato",
+      "pôster",
+      "poster",
+      "papel de parede"
+    ],
+    "audio": [
+      "música",
+      "musica",
+      "canção",
+      "cancao",
+      "áudio",
+      "audio",
+      "voz",
+      "som",
+      "melodia",
+      "toque",
+      "jingle"
+    ],
+    "sing": [
+      "cante",
+      "canta",
+      "cantar"
+    ],
+    "gapNot": [
+      "da",
+      "do",
+      "das",
+      "dos",
+      "com",
+      "em",
+      "nome",
+      "descrição",
+      "descricao"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "explique",
+      "explica",
+      "descreva",
+      "fale sobre",
+      "me conte sobre",
+      "por que",
+      "por quê",
+      "como funciona*",
+      "como posso",
+      "como faço",
+      "como fazer",
+      "como se faz",
+      "o que causa",
+      "diferença entre",
+      "o que devo fazer",
+      "dicas",
+      "ideias",
+      "recomende",
+      "sugira",
+      "me ajude",
+      "me ajuda",
+      "escreva",
+      "escreve",
+      "redija"
+    ],
+    "whatif": [
+      "o que acontece"
+    ],
+    "analysis": [
+      "compare",
+      "comparar",
+      "comparação",
+      "analise",
+      "analisar",
+      "análise",
+      "vantagens e desvantagens",
+      "vantagens e as desvantagens",
+      "prós e contras",
+      "pontos fortes e fracos"
+    ],
+    "detail": [
+      "passo a passo",
+      "em detalhes",
+      "detalhadamente",
+      "detalhad*",
+      "avalie",
+      "viola*",
+      "conformidade"
+    ],
+    "code": [
+      "função",
+      "funções",
+      "código",
+      "programa",
+      "algoritmo",
+      "banco de dados"
+    ],
+    "fail": [
+      "erro",
+      "erros",
+      "falha",
+      "falhas",
+      "cai",
+      "caiu",
+      "queda"
+    ],
+    "proof": [
+      "demonstre",
+      "demonstrar",
+      "prove que"
+    ],
+    "design": [
+      "projete",
+      "projetar",
+      "arquitetura"
+    ],
+    "scale": [
+      "escalável",
+      "escaláveis",
+      "distribuído*",
+      "por segundo",
+      "milhões",
+      "alta disponibilidade",
+      "replicação",
+      "tolerância a falhas",
+      "consistência",
+      "concorrência"
+    ],
+    "rewrite": [
+      "traduza",
+      "traduz",
+      "traduzir",
+      "tradução",
+      "resuma",
+      "resumir",
+      "resumo",
+      "reescreva",
+      "corrija",
+      "reformule",
+      "conserte"
+    ],
+    "say": [
+      "como se diz",
+      "como se fala"
+    ],
+    "must": [
+      "deve",
+      "devem",
+      "tem que",
+      "pelo menos",
+      "no máximo",
+      "sem usar",
+      "testes",
+      "casos de borda",
+      "casos extremos"
+    ],
+    "basic": [
+      "primo",
+      "primos",
+      "irracional",
+      "par",
+      "ímpar",
+      "ímpares",
+      "divisível",
+      "indução",
+      "triângulo"
+    ],
+    "hard": [
+      "contínua",
+      "converge*",
+      "diverge*",
+      "limitada",
+      "sequência",
+      "série",
+      "grupo finito",
+      "espaço métrico",
+      "compacto",
+      "grafo*"
+    ],
+    "math": [
+      "equação",
+      "equações",
+      "derivada",
+      "integral",
+      "probabilidade",
+      "matriz",
+      "polinômio"
+    ],
+    "quantity": [
+      "quantos",
+      "quantas",
+      "quanto"
+    ],
+    "greetings": [
+      "olá",
+      "oi",
+      "bom dia",
+      "boa tarde",
+      "boa noite",
+      "tudo bem",
+      "obrigado",
+      "obrigada",
+      "valeu"
+    ]
+  }
+}

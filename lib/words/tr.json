@@ -1,0 +1,200 @@
+{
+  "make": {
+    "draw": [
+      "çiz",
+      "çizer misin",
+      "çizebilir misin",
+      "çizin"
+    ],
+    "make": [
+      "oluştur",
+      "olustur",
+      "oluşturur musun",
+      "üret",
+      "uret",
+      "yap",
+      "yapar mısın",
+      "yapabilir misin",
+      "tasarla",
+      "tasarlar mısın"
+    ],
+    "image": [
+      "resim",
+      "resmi",
+      "resmini",
+      "görsel",
+      "görseli",
+      "gorsel",
+      "fotoğraf",
+      "fotoğrafı",
+      "fotograf",
+      "foto",
+      "logo",
+      "logosu",
+      "ikon",
+      "çizim",
+      "illüstrasyon"
+    ],
+    "audio": [
+      "şarkı",
+      "şarkısı",
+      "sarki",
+      "müzik",
+      "muzik",
+      "melodi",
+      "zil sesi"
+    ],
+    "sing": [
+      "şarkı söyle",
+      "sarki soyle"
+    ],
+    "music": [
+      "şarkı",
+      "müzik"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "açıkla*",
+      "anlat*",
+      "neden",
+      "niçin",
+      "niye",
+      "nasıl",
+      "nasıl çalışır",
+      "nasıl çalışıyor",
+      "nasıl yapabilirim",
+      "nasıl yapılır",
+      "sebebi",
+      "arasındaki fark",
+      "farkı nedir",
+      "ne yapmalıyım",
+      "öneriler",
+      "tavsiye*",
+      "yardım et",
+      "yaz",
+      "yazar mısın",
+      "yazabilir misin"
+    ],
+    "whatif": [
+      "ne olur",
+      "ne olacağını",
+      "ne olacağı"
+    ],
+    "analysis": [
+      "karşılaştır*",
+      "analiz*",
+      "avantajlarını ve dezavantajlarını",
+      "avantajları ve dezavantajları",
+      "artıları ve eksileri",
+      "güçlü ve zayıf yönleri"
+    ],
+    "detail": [
+      "adım adım",
+      "ayrıntılı*",
+      "detaylı*",
+      "değerlendir*",
+      "ihlal*"
+    ],
+    "code": [
+      "fonksiyon*",
+      "kod",
+      "kodu",
+      "kodda",
+      "betik",
+      "algoritma*",
+      "veritabanı*",
+      "sorgu*"
+    ],
+    "fail": [
+      "hata",
+      "hatası",
+      "hatalı",
+      "çök*",
+      "arıza*"
+    ],
+    "proof": [
+      "kanıtla*",
+      "ispatla*"
+    ],
+    "design": [
+      "tasarla*",
+      "tasarım*",
+      "mimari*"
+    ],
+    "scale": [
+      "ölçeklenebilir*",
+      "dağıtık",
+      "dağıtılmış",
+      "saniyede",
+      "milyon*",
+      "yüksek erişilebilirlik",
+      "replikasyon*",
+      "hata tolerans*",
+      "tutarlılık*"
+    ],
+    "rewrite": [
+      "çevir*",
+      "tercüme*",
+      "özetle*",
+      "özet",
+      "yeniden yaz",
+      "düzelt*",
+      "kısalt*"
+    ],
+    "say": [
+      "nasıl denir",
+      "nasıl söylenir"
+    ],
+    "must": [
+      "zorunda",
+      "gerekir",
+      "en az",
+      "en fazla",
+      "kullanmadan",
+      "olmalı",
+      "olmalıdır",
+      "birim test*"
+    ],
+    "basic": [
+      "asal sayı*",
+      "irrasyonel",
+      "çift sayı*",
+      "tek sayı*",
+      "bölünür",
+      "bölünebil*",
+      "tümevarım*",
+      "üçgen*"
+    ],
+    "hard": [
+      "sürekli fonksiyon*",
+      "yakınsa*",
+      "ıraksa*",
+      "sınırlı",
+      "dizi",
+      "seri",
+      "grup",
+      "kompakt",
+      "graf"
+    ],
+    "math": [
+      "denklem*",
+      "türev*",
+      "integral*",
+      "olasılık*",
+      "matris*",
+      "polinom*"
+    ],
+    "quantity": [
+      "kaç",
+      "ne kadar"
+    ],
+    "greetings": [
+      "merhaba",
+      "selam",
+      "günaydın",
+      "teşekkürler",
+      "sağ ol"
+    ]
+  }
+}

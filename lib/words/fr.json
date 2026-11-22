@@ -1,0 +1,249 @@
+{
+  "make": {
+    "draw": [
+      "dessine",
+      "dessine-moi",
+      "dessinez",
+      "dessinez-moi",
+      "peins",
+      "peins-moi",
+      "dessiner",
+      "peindre"
+    ],
+    "make": [
+      "génère",
+      "genere",
+      "génère-moi",
+      "genere-moi",
+      "générez",
+      "crée",
+      "cree",
+      "crée-moi",
+      "cree-moi",
+      "créez",
+      "fais",
+      "fais-moi",
+      "faites",
+      "faites-moi",
+      "fabrique",
+      "conçois",
+      "concois",
+      "produis",
+      "donne-moi",
+      "générer",
+      "generer",
+      "créer",
+      "creer",
+      "faire"
+    ],
+    "image": [
+      "image",
+      "images",
+      "photo",
+      "photos",
+      "dessin",
+      "dessins",
+      "illustration",
+      "logo",
+      "icône",
+      "icone",
+      "portrait",
+      "affiche",
+      "fond d'écran"
+    ],
+    "audio": [
+      "chanson",
+      "chansons",
+      "musique",
+      "mélodie",
+      "melodie",
+      "audio",
+      "voix",
+      "son",
+      "sonnerie",
+      "jingle"
+    ],
+    "sing": [
+      "chante",
+      "chante-moi",
+      "chantez",
+      "chanter"
+    ],
+    "gapNot": [
+      "des",
+      "du",
+      "pour",
+      "sur",
+      "avec",
+      "liste",
+      "titre",
+      "nom",
+      "description"
+    ],
+    "music": [
+      "chanson",
+      "musique"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "expliqu*",
+      "décri*",
+      "raconte-moi",
+      "parle-moi",
+      "pourquoi",
+      "comment fonctionne*",
+      "comment marche*",
+      "comment faire",
+      "comment puis-je",
+      "comment je peux",
+      "comment on fait",
+      "qu’est-ce qui cause",
+      "qu’est-ce qui provoque",
+      "différence entre",
+      "que dois-je faire",
+      "conseils",
+      "idées",
+      "recommande*",
+      "suggère*",
+      "aide-moi",
+      "écris",
+      "écrivez",
+      "écrire",
+      "rédige*"
+    ],
+    "whatif": [
+      "que se passe-t-il",
+      "ce qui se passe",
+      "qu’arrive-t-il"
+    ],
+    "analysis": [
+      "compare*",
+      "comparaison",
+      "analyse*",
+      "avantages et inconvénients",
+      "avantages et les inconvénients",
+      "le pour et le contre",
+      "points forts et faibles",
+      "compromis"
+    ],
+    "detail": [
+      "étape par étape",
+      "en détail",
+      "détaillé*",
+      "évalue*",
+      "enfrei*",
+      "conforme à",
+      "conformité"
+    ],
+    "code": [
+      "fonction",
+      "fonctions",
+      "programme",
+      "algorithme",
+      "requête",
+      "base de données"
+    ],
+    "fail": [
+      "erreur",
+      "erreurs",
+      "panne",
+      "pannes",
+      "défaillance*",
+      "échoue",
+      "plante",
+      "tombe"
+    ],
+    "proof": [
+      "démontre*",
+      "démontrer",
+      "démonstration",
+      "prouve*",
+      "prouver"
+    ],
+    "design": [
+      "conçoi*",
+      "concev*",
+      "conception",
+      "architecture"
+    ],
+    "scale": [
+      "évolutif",
+      "évolutive",
+      "distribué*",
+      "par seconde",
+      "millions",
+      "haute disponibilité",
+      "réplication",
+      "tolérance aux pannes",
+      "cohérence",
+      "concurren*"
+    ],
+    "rewrite": [
+      "tradui*",
+      "traduction",
+      "résume*",
+      "résumé",
+      "réécri*",
+      "reformule*",
+      "corrige*",
+      "raccourci*"
+    ],
+    "say": [
+      "comment dit-on",
+      "comment on dit"
+    ],
+    "must": [
+      "doit",
+      "doivent",
+      "il faut",
+      "cas limites",
+      "au moins",
+      "au plus",
+      "sans utiliser"
+    ],
+    "basic": [
+      "nombre premier",
+      "nombres premiers",
+      "irrationnel",
+      "irrationnelle",
+      "pair",
+      "impair",
+      "divisible",
+      "récurrence",
+      "triangle"
+    ],
+    "hard": [
+      "continue",
+      "converge*",
+      "diverge*",
+      "bornée",
+      "suite",
+      "série",
+      "groupe",
+      "anneau",
+      "corps",
+      "espace métrique",
+      "compact*",
+      "graphe*"
+    ],
+    "math": [
+      "équation*",
+      "dérivée",
+      "intégrale",
+      "probabilité",
+      "matrice",
+      "polynôme"
+    ],
+    "quantity": [
+      "combien"
+    ],
+    "greetings": [
+      "bonjour",
+      "bonsoir",
+      "salut",
+      "coucou",
+      "merci"
+    ]
+  }
+}
