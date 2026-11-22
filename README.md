@@ -6,6 +6,10 @@
 
 <p align="center">Run local LLMs from any device by sharing memory and compute, peer to peer.</p>
 
+<p align="center">
+    <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this computer in the mesh Home, and a question answered by Qwen3.5 0.8B">
+</p>
+
 Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs AI models together. A model runs on one device when it
 fits there, and is shared out across several when it is too big for any one
@@ -57,10 +61,6 @@ peer-llm
 In a terminal, `peer-llm` opens a chat with your devices. `/models` lists
 the models that fit this one and `/pull` downloads one, `/create` makes a
 mesh and shows its code, and `/help` lists the rest.
-
-<p align="center">
-    <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this computer in the mesh Home, and a question answered by Qwen3.5 0.8B">
-</p>
 
 On each of your other devices, join with that code:
 
