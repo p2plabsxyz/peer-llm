@@ -1133,12 +1133,17 @@ Nominatim finds must be (its `importance`, 0 to 1) for the map to show:
 0 for a name asked for outright, 0.2 for a name with a capital in a question
 about going somewhere, 0.4 for one in small letters or words that may not be
 a place at all ("where is the remote", `sure: false`). `placeFits(asked,
-found)` checks it. It also finds "good pizza in Brooklyn", "Taj Mahal
+found)` checks it, and lets a town, region or country through at 0.2 when
+the words say it is a place (`sure`): phones leave names in small letters,
+and "where is hampi" finds a village of importance 0.26. It also finds "good pizza in Brooklyn", "Taj Mahal
 location", "how do I get from Pune to Mumbai" and "tell me about Mumbai";
 the last comes with `area: true` and `min: 0.5`, so a map shows only for a
 well-known town, region or country (`parseNominatim` gives `category`, and
 `placeFits` wants 'place' or 'boundary'), never for a company or a person
-of that name.
+of that name. A name on its own, as typed in a search box ("Goa", "Eiffel
+tower", "show me hampi", "Statue of Liberty"), comes with `sight: true`,
+`sure: false` and `min: 0.5`: a map only for a well-known town or sight
+(not a shop, an office or a street of that name), and no reason to search.
 
 When an app answers a short ask with a question of its own ("Plan a day
 hike for me." "Where are you?"), the reply is the place:

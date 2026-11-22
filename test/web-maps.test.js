@@ -96,9 +96,55 @@ test('a reply to "where are you?" names a place in small letters or on its own',
   assert.equal(askedForPlace('somewhere near Manali', { reply: true }).place, 'Manali')
   assert.equal(askedForPlace('Bandra, this weekend', { reply: true }).place, 'Bandra')
   for (const q of ['Yes', 'Tomorrow', 'pune', 'two people, beginner', 'around 30000 rupees, good camera', 'I am a beginner', 'Surprise me']) assert.equal(askedForPlace(q, { reply: true }), null, q)
-  // Not as a question of its own.
-  assert.equal(askedForPlace('Pune'), null)
+  // As a question of its own, a name alone is no reason to search, and
+  // shows a map only for a well-known town or sight (below).
+  assert.deepEqual(askedForPlace('Pune'), { place: 'Pune', search: 'Pune', min: 0.5, sure: false, sight: true })
   assert.equal(askedForPlace('near pune this sunday'), null)
+})
+
+test('a name on its own, as typed in a search box, gets a map of a well-known town or sight', () => {
+  const cases = {
+    'Eiffel tower': 'Eiffel tower',
+    'eiffel tower': 'eiffel tower',
+    'The Eiffel Tower': 'Eiffel Tower',
+    Goa: 'Goa',
+    'Show me Goa': 'Goa',
+    'show me hampi': 'hampi',
+    'Statue of Liberty': 'Statue of Liberty',
+    'Taj Mahal?': 'Taj Mahal'
+  }
+  for (const [q, place] of Object.entries(cases)) {
+    const asked = askedForPlace(q)
+    assert.equal(asked?.place, place, q)
+    assert.equal(asked.sure, false, q)
+    assert.equal(asked.sight, true, q)
+  }
+  assert.equal(askedForPlace('Show me Goa on map').place, 'Goa')
+  for (const q of ['hampi', 'Plan a trip', 'Explain recursion', 'Hello', 'Thanks', 'Yes', 'Python', 'Write a poem', 'chicken curry recipe', 'I am a beginner', 'Show me my bookmarks', 'Hotel California lyrics please']) {
+    assert.equal(askedForPlace(q), null, q)
+  }
+  const goa = askedForPlace('Goa')
+  assert.equal(placeFits(goa, { importance: 0.649, category: 'boundary' }), true)
+  assert.equal(placeFits(askedForPlace('Eiffel tower'), { importance: 0.621, category: 'man_made' }), true)
+  // Not a shop, a street or a little-known town of that name.
+  assert.equal(placeFits(askedForPlace('Apple'), { importance: 0.705, category: 'shop' }), false)
+  assert.equal(placeFits(askedForPlace('Pikachu'), { importance: 0.04, category: 'highway' }), false)
+  assert.equal(placeFits(askedForPlace('Hampi'), { importance: 0.257, category: 'place' }), false)
+})
+
+test('words that say it is a place show a town of that name, well known or not', () => {
+  // Phones leave names in small letters: Nominatim's importance for Hampi
+  // is 0.26, under the bar for a name that may be any word.
+  const hampi = { importance: 0.257, category: 'place' }
+  assert.equal(placeFits(askedForPlace('where is hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace("where's hampi"), hampi), true)
+  assert.equal(placeFits(askedForPlace('things to do in hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace('how far is hampi from pune'), hampi), true)
+  assert.equal(placeFits(askedForPlace('where is mahabaleshwar'), { importance: 0.387, category: 'place' }), true)
+  // Not some other kind of thing of that name, nor a guess the words do not make.
+  assert.equal(placeFits(askedForPlace('where is hampi'), { importance: 0.257, category: 'amenity' }), false)
+  assert.equal(placeFits(askedForPlace('where is the remote'), { importance: 0.308, category: 'place' }), false)
+  assert.equal(placeFits(askedForPlace('where is hampi'), { importance: 0.1, category: 'place' }), false)
 })
 
 test('a name that may be any word shows a map only for a well-known place', () => {
