@@ -1107,8 +1107,8 @@ const asked = askedForPlace('cafes near Shibuya')
 const find = oneAtATime((url) => fetchText(url)) // one a second
 const { url } = nominatimRequest(asked.place)
 const spot = parseNominatim((await find(url)).text)
-// { lat, lon, name, label, bbox: [south, north, west, east] | null, importance, category }
-if (!placeFits(asked, spot)) return // a name that may be any word, and no well-known place has it
+// { lat, lon, name, label, bbox: [south, north, west, east] | null, importance, category, names }
+if (!placeFits(asked, spot)) return // a name that may be any word, and no place known or named so has it
 const map = mapTiles(spot, { width: 400, height: 200 })
 // { zoom, width, height, pin: { left, top },
 //   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
@@ -1135,7 +1135,15 @@ about going somewhere, 0.4 for one in small letters or words that may not be
 a place at all ("where is the remote", `sure: false`). `placeFits(asked,
 found)` checks it, and lets a town, region or country through at 0.2 when
 the words say it is a place (`sure`): phones leave names in small letters,
-and "where is hampi" finds a village of importance 0.26. It also finds "good pizza in Brooklyn", "Taj Mahal
+and "where is hampi" finds a village of importance 0.26. A place called
+just what was asked is enough at 0.15 ("where is alibaug" finds Alibag,
+0.16; "where is lonavala" its station, 0.39), and a sight or area of that
+name ("koregaon park", "sinhagad fort") however little known, but not a
+street: `nominatimRequest` asks for `namedetails`, and `parseNominatim`
+gives the place's other names in `names` ("Alibaug" for Alibag, "Bombay"
+for Mumbai), which `namedAs(asked, found)` compares without case or
+accents. Not for words only a capital would make a place ("where is the
+remote" finds a village called Remote). It also finds "good pizza in Brooklyn", "Taj Mahal
 location", "how do I get from Pune to Mumbai" and "tell me about Mumbai";
 the last comes with `area: true` and `min: 0.5`, so a map shows only for a
 well-known town, region or country (`parseNominatim` gives `category`, and
@@ -1186,7 +1194,7 @@ From `@p2plabs/ai-mesh/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
 `withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`, `webNeed`,
-`askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `nominatimRequest`,
+`askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `placeFits`, `namedAs`, `nominatimRequest`,
 `parseNominatim`, `mapTiles`, `worldPixel`, `tileUrl`, `duckDuckGoMapsUrl`,
 `mapsSearch`, `oneAtATime`, `NOMINATIM_INTERVAL`, `PLACE_KINDS`, `NOMINATIM_URL`,
 `OSM_TILE_URL`, `OSM_ATTRIBUTION`, `OSM_COPYRIGHT_URL`, `TILE_SIZE`,

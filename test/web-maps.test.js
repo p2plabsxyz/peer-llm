@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, worldPixel, tileUrl, duckDuckGoMapsUrl, OSM_ATTRIBUTION, MAX_TILES
+  askedForPlace, placeFits, namedAs, nominatimRequest, parseNominatim, mapTiles, worldPixel, tileUrl, duckDuckGoMapsUrl, OSM_ATTRIBUTION, MAX_TILES
 } from '../lib/web/index.js'
 
 test('finds the place a question asks about', () => {
@@ -177,6 +177,34 @@ test('a name that may be any word shows a map only for a well-known place', () =
   assert.equal(placeFits(null, pune), false)
 })
 
+test('a place with the very name asked for gets its map, in small letters too', () => {
+  // As Nominatim finds them: towns and sights people travel to are known
+  // less than a city.
+  const hampi = { name: 'Hampi', names: ['Hampi', 'Hampe'], importance: 0.257, category: 'place' }
+  const alibag = { name: 'Alibag', names: ['Alibag', 'Alibaug'], importance: 0.16, category: 'place' }
+  const koregaon = { name: 'Koregaon Park', names: ['Koregaon Park'], importance: 0.08, category: 'landuse' }
+  const sinhagad = { name: 'Sinhagad Fort', names: ['Sinhagad Fort'], importance: 0, category: 'historic' }
+  assert.equal(placeFits(askedForPlace("where's hampi"), hampi), true)
+  assert.equal(placeFits(askedForPlace('where is hampi?'), hampi), true)
+  assert.equal(placeFits(askedForPlace('things to do in hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace('Tell me about Hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace('where is alibaug'), alibag), true)
+  assert.equal(placeFits(askedForPlace('where is koregaon park'), koregaon), true)
+  assert.equal(placeFits(askedForPlace('where is sinhagad fort'), sinhagad), true)
+  assert.equal(namedAs({ place: 'Café de Flore' }, { name: 'Cafe de flore' }), true)
+  assert.equal(namedAs({ place: 'the eiffel tower' }, { name: 'Tour Eiffel', names: ['Eiffel Tower'] }), true)
+  // Another name, or one too little known, is still no map.
+  assert.equal(placeFits(askedForPlace('where is bob'), { name: 'Bora Bora Airport', names: ['Bora Bora Airport'], importance: 0.3, category: 'aeroway' }), false)
+  assert.equal(placeFits(askedForPlace('where is john'), { name: 'John', names: ['John'], importance: 0.147, category: 'place' }), false)
+  assert.equal(placeFits(askedForPlace('where is lunch'), { name: 'Lunch', names: ['Lunch'], importance: 0.04, category: 'highway' }), false)
+  assert.equal(placeFits(askedForPlace('where is main road'), { name: 'Main Road', names: ['Main Road'], importance: 0.05, category: 'highway' }), false)
+  // "where is the remote": only its words say it is not a place.
+  assert.equal(placeFits(askedForPlace('where is the remote'), { name: 'Remote', names: ['Remote'], importance: 0.308, category: 'place' }), false)
+  assert.equal(placeFits(askedForPlace('tell me about Hampi'), { ...hampi, category: 'amenity' }), false)
+  assert.equal(namedAs({ place: 'hampi' }, null), false)
+  assert.equal(namedAs(null, hampi), false)
+})
+
 test('never fires on questions that are not about a place', () => {
   for (const q of [
     'Where is the settings page?', 'where are my bookmarks?', 'Where is the bug in this code?', 'where is she from',
@@ -193,14 +221,26 @@ test('never fires on questions that are not about a place', () => {
 
 test('asks Nominatim for one result and reads it, refusing anything malformed', () => {
   assert.deepEqual(nominatimRequest('  Eiffel   Tower '), {
-    url: 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Eiffel%20Tower',
+    url: 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&namedetails=1&q=Eiffel%20Tower',
     method: 'GET',
     headers: { Accept: 'application/json' }
   })
   const reply = JSON.stringify([{ lat: '48.8582599', lon: '2.2945006', name: 'Tour Eiffel', display_name: 'Tour Eiffel,\u0007 Paris, France', boundingbox: ['48.8574753', '48.8590453', '2.2933119', '2.2956897'] }])
   assert.deepEqual(parseNominatim(reply), {
-    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: ''
+    lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: '', names: []
   })
+  // The other names it goes by, from namedetails: names in any language,
+  // other and old names, split at ";". Not codes or short names.
+  const named = parseNominatim(JSON.stringify([{
+    lat: '18.64',
+    lon: '72.87',
+    name: 'Alibag',
+    namedetails: { name: 'Alibag', 'name:mr': 'अलिबाग', alt_name: 'Alibaug;Alibagh', old_name: 'Ali\u0007bag', ref: 'ABG', short_name: 'AB', 'name:en': ' Alibag ', bad: 5 }
+  }]))
+  assert.deepEqual(named.names, ['Alibag', 'अलिबाग', 'Alibaug', 'Alibagh', 'Ali bag'])
+  assert.deepEqual(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', namedetails: ['x'] }])).names, [])
+  const many = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`name:x${String(i).padStart(2, 'a')}`.slice(0, 9), 'n' + i]))
+  assert.ok(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', namedetails: many }])).names.length <= 120)
   // What kind of thing it is, as OpenStreetMap files it.
   assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', category: 'boundary' }])).category, 'boundary')
   assert.equal(parseNominatim(JSON.stringify([{ lat: '1', lon: '2', category: '<b>x</b>' }])).category, '')
