@@ -165,10 +165,14 @@ else there uses it; the CLI uses 49801.
 | `await mesh.join(code, name)` | Joins a mesh with a code. Resolves to `{ id, name }`; a bad code throws with `err.code === 'ERR_BAD_CODE'`. |
 | `await mesh.joinSecret(secret, name)` | Joins with a 32-byte secret the app already has, such as one derived from keys a person's devices share. Not saved: the app passes it on every start. |
 | `mesh.invite(id)` | The code of a mesh this device is in |
-| `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are disconnected. Resolves to `true`, or `false` for an unknown id. |
-| `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret` |
+| `await mesh.leave(id)` | Leaves a mesh. Peers that shared only that mesh are told, then disconnected. The mesh is kept with its secret under `leftMeshes()` to join again without a code (not one joined with `joinSecret`). Resolves to `true`, or `false` for an unknown id. |
+| `await mesh.rename(id, name)` | Names a mesh, joined or left, on this device only. The name is cleaned by `cleanMeshName` (plain text, `MESH_NAME_MAX` = 40 characters, no control, invisible or direction characters). Resolves to `{ id, name }`; `ERR_NO_MESH` for an unknown id. |
+| `await mesh.rejoin(id)` | Joins a left mesh again with the secret it kept. Resolves to `{ id, name }`; `ERR_NO_MESH` when it is not a left one. |
+| `await mesh.forget(id)` | Drops a left mesh and its secret for good: joining it again takes a code. Resolves to `true`, or `false` for an unknown id. |
+| `mesh.leftMeshes()` | `[{ id, name, joinedAt, leftAt }]`, the newest first, at most `MAX_LEFT_MESHES` (32). |
+| `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret`. A device that joins with a code and gives no name learns the name the mesh's creator (or any device that chose one) gave it, sent only to devices that proved they are in that mesh, inside the encrypted connection. A name chosen on a device is never replaced. Older devices ignore the names. |
 | `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
-| `mesh.peers()` | Connected devices: `[{ id, scope, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. |
+| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes` |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
@@ -177,7 +181,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.image(request, { signal })` | Makes a picture on this device or another of the person's own devices ([Pictures](#pictures)) |
 | `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `images` is `imageModels()` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `left` is `leftMeshes()`, where `images` is `imageModels()` |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
 | `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
@@ -843,8 +847,10 @@ console.log([...values.keys()]) // [ 'identity', 'meshes', 'reputation' ]
 
 The Mesh keeps these values: `identity` (the seeds of its two keys),
 `meshes` (the secret, name and join time of each private mesh),
-`reputation` (scores of public peers) and, once it has met another device,
-`devices` (the devices of its meshes it has met, for `offline()`). `MemoryStorage` keeps them in memory
+`reputation` (scores of public peers), once it has met another device
+`devices` (the devices of its meshes it has met, for `offline()`), and once
+it has left a mesh `left` (the secret, name and times of each, for
+`rejoin()`). `left` holds mesh secrets as `meshes` does: keep it as safe. `MemoryStorage` keeps them in memory
 only. `FileStorage(dir)` from `/node` writes one JSON file per value, whole
 or not at all, readable by this user only. Anyone who can read
 `identity` and `meshes` can join your meshes as this device, so an app with

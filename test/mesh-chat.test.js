@@ -336,9 +336,10 @@ test('status() says what this device is, has and sees', async (t) => {
   const created = await link([a, b])
 
   const status = a.status()
-  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'local', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
-  // Both online: none offline.
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  // Both online: none offline, and no mesh left.
   assert.deepEqual(status.offline, [])
+  assert.deepEqual(status.left, [])
   // No picture models anywhere here.
   assert.deepEqual(status.images, [])
   assert.equal(status.id, a.id)
