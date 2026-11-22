@@ -95,10 +95,13 @@ test('a reply to "where are you?" names a place in small letters or on its own',
   assert.deepEqual(askedForPlace('Pune', { reply: true }), { place: 'Pune', search: 'Pune', min: 0.2, sure: false })
   assert.equal(askedForPlace('somewhere near Manali', { reply: true }).place, 'Manali')
   assert.equal(askedForPlace('Bandra, this weekend', { reply: true }).place, 'Bandra')
-  for (const q of ['Yes', 'Tomorrow', 'pune', 'two people, beginner', 'around 30000 rupees, good camera', 'I am a beginner', 'Surprise me']) assert.equal(askedForPlace(q, { reply: true }), null, q)
+  // In small letters on its own: only a town or sight called just that.
+  assert.deepEqual(askedForPlace('pune', { reply: true }), { place: 'pune', search: 'pune', min: 0.4, sure: false, exact: true, sight: true })
+  for (const q of ['Yes', 'Tomorrow', 'sunday', 'friends', 'two people, beginner', 'around 30000 rupees, good camera', 'I am a beginner', 'Surprise me']) assert.equal(askedForPlace(q, { reply: true }), null, q)
   // As a question of its own, a name alone is no reason to search, and
-  // shows a map only for a well-known town or sight (below).
-  assert.deepEqual(askedForPlace('Pune'), { place: 'Pune', search: 'Pune', min: 0.5, sure: false, sight: true })
+  // shows a map only for a well-known town or sight of that very name
+  // (below).
+  assert.deepEqual(askedForPlace('Pune'), { place: 'Pune', search: 'Pune', min: 0.5, sure: false, sight: true, exact: true })
   assert.equal(askedForPlace('near pune this sunday'), null)
 })
 
@@ -108,7 +111,6 @@ test('a name on its own, as typed in a search box, gets a map of a well-known to
     'eiffel tower': 'eiffel tower',
     'The Eiffel Tower': 'Eiffel Tower',
     Goa: 'Goa',
-    'Show me Goa': 'Goa',
     'show me hampi': 'hampi',
     'Statue of Liberty': 'Statue of Liberty',
     'Taj Mahal?': 'Taj Mahal'
@@ -119,13 +121,15 @@ test('a name on its own, as typed in a search box, gets a map of a well-known to
     assert.equal(asked.sure, false, q)
     assert.equal(asked.sight, true, q)
   }
+  // "Show me Goa" with a capital asks to see the place: searched for.
+  assert.equal(askedForPlace('Show me Goa').sure, true)
   assert.equal(askedForPlace('Show me Goa on map').place, 'Goa')
   for (const q of ['hampi', 'Plan a trip', 'Explain recursion', 'Hello', 'Thanks', 'Yes', 'Python', 'Write a poem', 'chicken curry recipe', 'I am a beginner', 'Show me my bookmarks', 'Hotel California lyrics please']) {
     assert.equal(askedForPlace(q), null, q)
   }
   const goa = askedForPlace('Goa')
-  assert.equal(placeFits(goa, { importance: 0.649, category: 'boundary' }), true)
-  assert.equal(placeFits(askedForPlace('Eiffel tower'), { importance: 0.621, category: 'man_made' }), true)
+  assert.equal(placeFits(goa, { name: 'Goa', importance: 0.649, category: 'boundary' }), true)
+  assert.equal(placeFits(askedForPlace('Eiffel tower'), { name: 'Tour Eiffel', names: ['Eiffel Tower'], importance: 0.621, category: 'man_made' }), true)
   // Not a shop, a street or a little-known town of that name.
   assert.equal(placeFits(askedForPlace('Apple'), { importance: 0.705, category: 'shop' }), false)
   assert.equal(placeFits(askedForPlace('Pikachu'), { importance: 0.04, category: 'highway' }), false)
@@ -203,6 +207,53 @@ test('a place with the very name asked for gets its map, in small letters too', 
   assert.equal(placeFits(askedForPlace('tell me about Hampi'), { ...hampi, category: 'amenity' }), false)
   assert.equal(namedAs({ place: 'hampi' }, null), false)
   assert.equal(namedAs(null, hampi), false)
+})
+
+test('a sight on its own, "show me", a trip, "take me to" and "A to B distance" get a map', () => {
+  // A sight as typed in a search box: only a place called just that, and
+  // never a reason to search.
+  assert.deepEqual(askedForPlace('Eiffel tower'), { place: 'Eiffel tower', search: 'Eiffel tower', min: 0.2, sure: false, sight: true, exact: true })
+  assert.deepEqual(askedForPlace('Taj Mahal'), { place: 'Taj Mahal', search: 'Taj Mahal', min: 0.2, sure: false, sight: true, exact: true })
+  assert.equal(askedForPlace('The Statue of Liberty').place, 'Statue of Liberty')
+  assert.equal(askedForPlace('sinhagad fort').place, 'sinhagad fort')
+  // Shown, or a trip.
+  assert.deepEqual(askedForPlace('Show me Goa'), { place: 'Goa', search: 'Goa', min: 0.2, sure: true, sight: true, exact: true })
+  assert.deepEqual(askedForPlace('show me hampi'), { place: 'hampi', search: 'hampi', min: 0.4, sure: false, sight: true, exact: true })
+  assert.equal(askedForPlace('show me the eiffel tower').sure, true)
+  assert.deepEqual(askedForPlace('Goa trip'), { place: 'Goa', search: 'Goa', min: 0.2, sure: true })
+  assert.deepEqual(askedForPlace('hampi itinerary'), { place: 'hampi', search: 'hampi', min: 0.4, sure: false, sight: true, exact: true })
+  // Taken there, or what is around a place.
+  assert.deepEqual(askedForPlace('Take me to Paris'), { place: 'Paris', search: 'Paris', min: 0, sure: true })
+  assert.equal(askedForPlace('navigate to Shaniwar Wada').place, 'Shaniwar Wada')
+  assert.deepEqual(askedForPlace('how to reach hampi'), { place: 'hampi', search: 'hampi', min: 0.2, sure: false, exact: true })
+  assert.equal(askedForPlace('How do I reach Hampi?').sure, true)
+  assert.deepEqual(askedForPlace("What's near the Eiffel Tower?"), { place: 'Eiffel Tower', search: 'things to do near Eiffel Tower', min: 0.2, sure: true })
+  assert.equal(askedForPlace("what's in Lonavala").place, 'Lonavala')
+  // From one place to another in a few words, with a word for the way.
+  assert.deepEqual(askedForPlace('pune to mumbai distance'), { place: 'mumbai', search: 'pune to mumbai', min: 0.4, sure: true })
+  assert.deepEqual(askedForPlace('Mumbai to Pune by train'), { place: 'Pune', search: 'Mumbai to Pune', min: 0.2, sure: true })
+  // A name alone is as often someone or something else: only a
+  // well-known town or sight of that very name.
+  assert.deepEqual(askedForPlace('Jordan'), { place: 'Jordan', search: 'Jordan', min: 0.5, sure: false, sight: true, exact: true })
+  assert.equal(placeFits(askedForPlace('Harry Potter'), { name: 'The Wizarding World of Harry Potter', importance: 0.6, category: 'tourism' }), false)
+  for (const q of ['goa', 'Mumbai to Pune', 'Welcome to Pune', 'Celsius to Fahrenheit', 'JSON to CSV',
+    'tell me a joke', 'a joke', 'thanks', 'continue', 'Explain recursion', 'recursion', 'help', 'ok', 'Hello there', 'Monday to Friday', 'how to cook pasta',
+    'english to hindi', 'usd to inr', 'from beginner to expert', 'take me to the next level', 'navigate to settings', 'how do I get to grips with this',
+    "what's in my bag", 'what is in the box', 'Write a poem', 'how far is it to the moon', 'sunday', 'road trip', 'business trip', 'tower', 'pass']) assert.equal(askedForPlace(q), null, q)
+  assert.equal(askedForPlace('Colosseum').place, 'Colosseum')
+  // Only the place with the very name, known well enough.
+  const goa = { name: 'Goa', names: ['Goa', 'गोवा'], importance: 0.649, category: 'boundary' }
+  assert.equal(placeFits(askedForPlace('Show me Goa'), goa), true)
+  assert.equal(placeFits(askedForPlace('show me goa'), goa), true)
+  assert.equal(placeFits(askedForPlace('Show me Goa'), { name: 'Goa Velha', names: ['Goa Velha'], importance: 0.7, category: 'place' }), false)
+  assert.equal(placeFits(askedForPlace('Eiffel tower'), { name: 'Tour Eiffel', names: ['Tour Eiffel', 'Eiffel Tower'], importance: 0.62, category: 'man_made' }), true)
+  const hampi = { name: 'Hampi', names: ['Hampi'], importance: 0.257, category: 'place' }
+  assert.equal(placeFits(askedForPlace('show me hampi'), hampi), false)
+  assert.equal(placeFits(askedForPlace('Show me Hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace('how to reach hampi'), hampi), true)
+  assert.equal(placeFits(askedForPlace('how to reach hampi'), { name: 'Hampi Bazaar', importance: 0.3 }), false)
+  assert.equal(placeFits(askedForPlace('sinhagad fort'), { name: 'Sinhagad Fort', importance: 0, category: 'historic' }), true)
+  assert.equal(placeFits(askedForPlace('mg road'), { name: 'MG Road', importance: 0.1, category: 'highway' }), false)
 })
 
 test('never fires on questions that are not about a place', () => {

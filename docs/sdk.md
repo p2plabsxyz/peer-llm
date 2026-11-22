@@ -1143,15 +1143,23 @@ street: `nominatimRequest` asks for `namedetails`, and `parseNominatim`
 gives the place's other names in `names` ("Alibaug" for Alibag, "Bombay"
 for Mumbai), which `namedAs(asked, found)` compares without case or
 accents. Not for words only a capital would make a place ("where is the
-remote" finds a village called Remote). It also finds "good pizza in Brooklyn", "Taj Mahal
+remote" finds a village called Remote).
+
+A name on its own, as typed in a search box ("Eiffel tower", "Goa"), "show
+me Goa", "Goa trip", "how to reach hampi" and a reply in small letters
+("pune") come with `exact: true` and `sight: true`: `placeFits` then wants
+a town or sight called just that, not a shop, an office or a street. A
+sight's name ("Eiffel tower", "Taj Mahal") is enough at 0.2, a name alone
+("Goa", "Jordan") at 0.5, since it is as often someone or something else.
+Only "Show me Goa" (with a capital) and "Goa trip" are reasons to search
+by themselves. "take me to Paris", "navigate to ...", "what's near the
+Eiffel Tower", "what's in Lonavala" and "pune to mumbai distance" (a word
+for the way is needed) count too. It also finds "good pizza in Brooklyn", "Taj Mahal
 location", "how do I get from Pune to Mumbai" and "tell me about Mumbai";
 the last comes with `area: true` and `min: 0.5`, so a map shows only for a
 well-known town, region or country (`parseNominatim` gives `category`, and
 `placeFits` wants 'place' or 'boundary'), never for a company or a person
-of that name. A name on its own, as typed in a search box ("Goa", "Eiffel
-tower", "show me hampi", "Statue of Liberty"), comes with `sight: true`,
-`sure: false` and `min: 0.5`: a map only for a well-known town or sight
-(not a shop, an office or a street of that name), and no reason to search.
+of that name.
 
 When an app answers a short ask with a question of its own ("Plan a day
 hike for me." "Where are you?"), the reply is the place:

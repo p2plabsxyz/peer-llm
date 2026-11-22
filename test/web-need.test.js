@@ -34,21 +34,26 @@ test('a question about a place needs the web: where it is, the way there, what t
   for (const q of [
     'Where is the Eiffel Tower?', 'where is pune', 'show me Tokyo on a map', 'directions from Pune to Mumbai',
     'plan a hike near Seattle', 'Plan a 3 day trip to Goa', 'what to see in Kyoto', 'I am visiting Barcelona next week, what should I see?',
-    'where should I eat in Rome', 'best time to visit Ladakh'
+    'where should I eat in Rome', 'best time to visit Ladakh', "where's hampi", 'Take me to Paris', 'pune to mumbai distance',
+    "What's near the Eiffel Tower?", 'Show me Goa'
   ]) assert.equal(webNeed(q, { date }), 'yes', q)
+  // A sight's name on its own gets a map with web search on, but is no
+  // reason to turn it on.
+  for (const q of ['Eiffel tower', 'show me goa', 'Mumbai to Pune']) assert.equal(webNeed(q, { date }), 'maybe', q)
+  assert.equal(webNeed('Goa trip', { date }), 'yes')
   // A plan for nowhere in particular is the model's own work.
   for (const q of ['plan a birthday party', 'Plan five simple vegetarian dinners for a week', 'write a poem about my trip to Paris']) assert.equal(webNeed(q, { date }), 'no', q)
 })
 
 test('a reply that names a place needs the web when it answers an ask about going out or away', () => {
   const about = 'Plan a day hike for me.'
-  for (const q of ['Near Pune, this Sunday, I am a beginner', 'near pune this sunday', 'Pune', 'somewhere near Manali']) {
+  for (const q of ['Near Pune, this Sunday, I am a beginner', 'near pune this sunday', 'Pune', 'pune', 'somewhere near Manali']) {
     assert.equal(webNeed(q, { date, about }), 'yes', q)
     // On its own it is for the model to decide.
     assert.equal(webNeed(q, { date }), 'maybe', q)
   }
   // No place in the reply, or an ask that is not about going anywhere.
-  for (const q of ['Yes', 'Tomorrow', 'two people, beginner', 'I am a beginner']) assert.equal(webNeed(q, { date, about }), 'maybe', q)
+  for (const q of ['Yes', 'Tomorrow', 'sunday', 'two people, beginner', 'I am a beginner']) assert.equal(webNeed(q, { date, about }), 'maybe', q)
   assert.equal(webNeed('Pune', { date, about: 'Recommend a laptop for me' }), 'maybe')
   assert.equal(webNeed('good pizza in Brooklyn', { date }), 'yes')
   assert.equal(webNeed('tell me about Mumbai', { date }), 'maybe')
