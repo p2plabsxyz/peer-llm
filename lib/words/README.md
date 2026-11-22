@@ -17,7 +17,8 @@ they are out of date.
   is tried first.
 
 Every word is escaped before it goes into a pattern, so no word can change
-what a pattern means.
+what a pattern means. The `complexity` words go into no pattern at all: they
+are a tree of letters that `lib/complexity.js` follows along a request.
 
 ## Adding a language
 

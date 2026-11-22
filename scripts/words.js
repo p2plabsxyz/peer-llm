@@ -2,7 +2,8 @@
 // The SDK's word lists, from lib/words/<language>.json into the modules the
 // SDK imports: npm run words writes lib/words/<group>.js, one module for
 // each group of lists. Nothing reads the JSON at run time, and no pattern is
-// built per call: the patterns are plain strings in those modules.
+// built per call: the patterns are plain strings in those modules, and the
+// words lib/complexity.js counts a tree of their letters, ready to follow.
 //
 // A list is plain words and phrases. Each word is checked here (a string,
 // not too long, no control or hidden characters, in small letters) and
@@ -285,15 +286,25 @@ function group (alts) {
   return { src: `(?:${alts.map((a) => a.src).join('|')})`, atom: true }
 }
 
-// complexity.js's kinds of word, every language in one pattern that reads a
-// request in one pass. It is a tree of the words' letters: at each place it
-// reads a letter at a time and gives up at the first that starts no word,
-// and where one word starts another ('cómo' and 'cómo funciona') it takes
-// the longer. A word ends where a word does, but with a '*' (it may go on)
-// and in scripts written without spaces. In Arabic script a word may follow
-// a prefix such as و or ال. A space matches any spaces, and an apostrophe
-// either kind.
-function lexicon (files, kinds) {
+// A letter, a mark or a digit: none may come before a word, or after one
+// that may not go on.
+const LETTER = '[\\p{L}\\p{M}\\p{N}]'
+
+// The prefixes a word in Arabic script may follow, in the order they are
+// tried: و, ف, ب or ك with ال, then ال, لل, one of و ف ب ل ك, and none.
+export const ARABIC_PREFIXES = Object.freeze(['وال', 'فال', 'بال', 'كال', 'ال', 'لل', 'و', 'ف', 'ب', 'ل', 'ك', ''])
+
+// complexity.js's kinds of word, every language in one tree of the words'
+// letters, which lib/complexity.js follows along a request in one pass: at
+// each place it reads a letter at a time and gives up at the first that
+// starts no word, and where one word starts another ('cómo' and 'cómo
+// funciona') it takes the longer. A word ends where a word does, but with a
+// '*' (it may go on) and in scripts written without spaces. In Arabic script
+// a word may follow a prefix such as و or ال. A space matches any spaces, and
+// an apostrophe either kind. The words are only ever compared letter by
+// letter, so none can change how another is read.
+function lexiconTrees (files) {
+  const kinds = Object.keys(GROUPS.complexity).filter((key) => GROUPS.complexity[key].merge === 'lexicon')
   const words = new Map()
   for (const lang of Object.keys(files).sort()) {
     const lists = files[lang].complexity || {}
@@ -307,7 +318,6 @@ function lexicon (files, kinds) {
       }
     }
   }
-  const LETTER = '[\\p{L}\\p{M}\\p{N}]'
   const ARABIC = /^\p{Script=Arabic}/u
   const trees = { spaced: new Map(), arabic: new Map(), unspaced: new Map() }
   const firsts = { spaced: new Set(), arabic: new Set('وفبلكا'), unspaced: new Set() }
@@ -318,18 +328,56 @@ function lexicon (files, kinds) {
       if (!node.has(ch)) node.set(ch, new Map())
       node = node.get(ch)
     }
-    node.set('', group === 'unspaced' || k.stem ? '' : `(?!${LETTER})`)
+    // open: a letter may follow.
+    node.set('', { open: group === 'unspaced' || k.stem, mask: k.mask })
     firsts[group].add(key[0])
   }
+  return { kinds, trees, firsts }
+}
+
+/**
+ * The lexicon as lib/words/complexity.js holds it: for each group of
+ * words, a tree of their letters, each node keyed by the code of the next
+ * letter (a space for any spaces, ’ for either apostrophe), and `end` where
+ * a word ends: the kinds it is (a bit each, in the order of `kinds`) times
+ * two, plus one when a letter may not follow. With it, the characters a
+ * word of each group starts with (a prefix's too) and the prefixes of
+ * Arabic script.
+ * @param {Record<string, object>} files Each language's parsed JSON.
+ */
+export function lexicon (files) {
+  const { kinds, trees, firsts } = lexiconTrees(files)
+  const plainTree = (node) => {
+    const out = {}
+    for (const [ch, next] of node) {
+      if (ch === '') out.end = next.mask * 2 + (next.open ? 0 : 1)
+      else out[ch.codePointAt(0)] = plainTree(next)
+    }
+    return out
+  }
+  const tree = { prefixes: ARABIC_PREFIXES, firsts: {} }
+  for (const group of Object.keys(trees)) {
+    tree.firsts[group] = [...firsts[group]].join('')
+    tree[group] = plainTree(trees[group])
+  }
+  return { kinds, tree }
+}
+
+/**
+ * The same lexicon as one regular expression, which finds what
+ * lib/complexity.js finds along a request: for the tests, which hold the
+ * two to each other.
+ * @param {Record<string, object>} files Each language's parsed JSON.
+ * @returns {string} The pattern, for the flags 'gu'.
+ */
+export function lexiconPattern (files) {
+  const { trees, firsts } = lexiconTrees(files)
   const set = (chars) => '[' + [...chars].join('').replace(/[\]\\^-]/g, '\\$&') + ']'
-  const source = [
+  return [
     `(?=${set(firsts.spaced)})(?<!${LETTER})${tree(trees.spaced)}`,
     `(?=${set(firsts.arabic)})(?<!${LETTER})(?:[وفبك]?ال|لل|[وفبلك])?(?<w>${tree(trees.arabic)})`,
     `(?=${set(firsts.unspaced)})${tree(trees.unspaced)}`
   ].join('|')
-  const table = {}
-  for (const [key, k] of words) table[key] = k.mask
-  return { source, table }
 }
 
 // A tree of letters as a pattern: a branch for each next letter, the longer
@@ -337,7 +385,7 @@ function lexicon (files, kinds) {
 function tree (node) {
   const branches = []
   for (const [ch, next] of node) if (ch !== '') branches.push(letter(ch) + tree(next))
-  if (node.has('')) branches.push(node.get(''))
+  if (node.has('')) branches.push(node.get('').open ? '' : `(?!${LETTER})`)
   return branches.length === 1 ? branches[0] : `(?:${branches.join('|')})`
 }
 
@@ -395,11 +443,13 @@ export function build (files) {
     const lines = HEADER(group)
     const kinds = Object.keys(lists).filter((key) => lists[key].merge === 'lexicon')
     if (kinds.length) {
-      const { source, table } = lexicon(files, kinds)
+      const { tree } = lexicon(files)
       lines.push(`export const LEXICON_KINDS = Object.freeze([${kinds.map(quote).join(', ')}])`)
-      lines.push('// Each word: the kinds it is, one bit each in the order above.')
-      lines.push(`export const LEXICON_WORDS = Object.freeze(JSON.parse(${quote(JSON.stringify(table))}))`)
-      lines.push(`export const LEXICON = ${quote(source)}`)
+      lines.push('// The words as a tree of their letters by their codes, a group each')
+      lines.push('// (scripts/words.js, lexicon()). `end` ends a word: the kinds it is, one')
+      lines.push('// bit each in the order above, times two, plus one when a letter may not')
+      lines.push('// follow.')
+      lines.push(`export const LEXICON = Object.freeze(JSON.parse(${quote(JSON.stringify(tree))}))`)
     }
     for (const [key, spec] of Object.entries(lists)) {
       if (spec.merge === 'set') {

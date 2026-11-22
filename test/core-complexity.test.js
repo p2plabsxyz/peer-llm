@@ -1,9 +1,11 @@
 // How hard a request looks: labelled prompts from a greeting to a proof, in
 // English and other languages, what a request needs of a model, and that
-// the answer is the same every time and comes in well under a millisecond.
+// the answer is the same every time and comes in well under a millisecond,
+// from the first one.
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { assessRequest } from '../lib/complexity.js'
 import { DEV } from './fixtures/complexity-dev.js'
 
@@ -385,4 +387,20 @@ test('a 32 KB prompt takes well under a millisecond, and time grows no faster th
   assert.ok(big < mixed * 16 + 0.2, `32 KB ${mixed.toFixed(3)} ms, 256 KB ${big.toFixed(3)} ms`)
   const megabyte = timed(request(text(1024 * 1024)), 30)
   assert.ok(megabyte < 5, `1 MB: ${megabyte.toFixed(3)} ms`)
+})
+
+test('it loads and gives its first answers in milliseconds', () => {
+  // In a node of its own, so nothing is loaded or warm yet. The word lists
+  // in every language used to take a quarter of a second to load, and as
+  // long again on the first request.
+  const code = `
+    const start = performance.now()
+    const { assessRequest } = await import(${JSON.stringify(new URL('../lib/complexity.js', import.meta.url).href)})
+    for (const content of ['explica cómo funciona una base de datos, paso a paso', 'Why is the sky blue?', 'اشرح لماذا', '请解释一下']) {
+      assessRequest({ kind: 'chat', body: { messages: [{ role: 'user', content }] } })
+    }
+    console.log(performance.now() - start)
+  `
+  const ms = Number(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }))
+  assert.ok(ms < 100, `loaded and answered four requests in ${ms.toFixed(1)} ms`)
 })

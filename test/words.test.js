@@ -5,12 +5,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { GROUPS, MAX_WORD, alternation, build, check, checkWord, escapeWord, readWords } from '../scripts/words.js'
+import { GROUPS, MAX_WORD, alternation, build, check, checkWord, escapeWord, lexiconPattern, readWords } from '../scripts/words.js'
 import { PLACE_KINDS } from '../lib/web/index.js'
 import * as places from '../lib/words/places.js'
 import * as web from '../lib/words/web.js'
 import * as make from '../lib/words/make.js'
 import * as complexity from '../lib/words/complexity.js'
+import { lexiconWords } from '../lib/complexity.js'
 
 const DIR = new URL('../lib/words/', import.meta.url)
 const MODULES = { places, web, make, complexity }
@@ -51,6 +52,40 @@ test('no module of the SDK reads a JSON file of words at run time', () => {
   for (const file of files(new URL('../lib/', import.meta.url))) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(?:from|import\(|require\()\s*['"][^'"]*\.json['"]|words\/[a-z]{2,3}\.json['"`]/, file.pathname)
   }
+})
+
+test('the lexicon is read as its pattern would read it, and with no pattern to build', () => {
+  // The tree is data: no pattern of the words is in the module.
+  assert.equal(typeof complexity.LEXICON.spaced, 'object')
+  assert.doesNotMatch(readFileSync(new URL('complexity.js', DIR), 'utf8'), /\(\?!\[\\\\p\{L\}/)
+  // The pattern scripts/words.js makes of the same words, which is what
+  // lib/complexity.js used to build at load.
+  const re = new RegExp(lexiconPattern(readWords()), 'gu')
+  const scan = (text) => {
+    const out = []
+    re.lastIndex = 0
+    let m
+    while ((m = re.exec(text)) !== null) out.push({ index: m.index, text: m[0], word: (m.groups.w ?? m[0]).replace(/\s+/g, ' ').replace(/'/g, '’') })
+    return out
+  }
+  const found = (text) => lexiconWords(text).map(({ index, text, word }) => ({ index, text, word }))
+  const keys = []
+  for (const groups of Object.values(readWords())) {
+    for (const [key, words] of Object.entries(groups.complexity || {})) if (GROUPS.complexity[key].merge === 'lexicon') keys.push(...words.map((w) => w.replace(/\*$/, '')))
+  }
+  let n = 0
+  for (const [i, key] of keys.entries()) {
+    const other = keys[(i * 7 + 3) % keys.length]
+    const texts = [
+      key, key + 'x', 'x' + key, key + 'ё', key + '\u0301', key + '1', key + ' ' + other, other + ', ' + key + '?',
+      'و' + key, 'ال' + key, 'وال' + key, 'لل' + key, key.replace(/ /g, '\u00a0\t '), key.replace(/’/g, "'"), '中' + key + '😀', '😀' + key, key.slice(0, -1)
+    ]
+    for (const text of texts) {
+      assert.deepEqual(found(text), scan(text), JSON.stringify(text))
+      n++
+    }
+  }
+  assert.ok(n > 10000)
 })
 
 test('a word is escaped, and matches only itself', () => {
@@ -107,9 +142,19 @@ test('words that start alike are tried in the order the list has them', () => {
   assert.equal(alternation(['песн*', 'музык*'], { stems: true }), 'песн\\p{L}*|музык\\p{L}*')
 })
 
+// Where a word ends in the lexicon's tree: the kinds it is, times two, and
+// one when a letter may not follow.
+function lexiconEnd (word) {
+  for (const group of ['spaced', 'arabic', 'unspaced']) {
+    let node = complexity.LEXICON[group]
+    for (const ch of word) node = node && Object.hasOwn(node, ch.codePointAt(0)) ? node[ch.codePointAt(0)] : null
+    if (node && node.end !== undefined) return node.end
+  }
+  return 0
+}
+
 test('every word of every list matches its own pattern, whole', () => {
   const files = readWords()
-  const lexicon = new RegExp(complexity.LEXICON, 'gu')
   const made = new Map()
   const whole = (own) => made.get(own) || made.set(own, new RegExp(`^(?:${typeof own === 'string' ? own : `${own.spaced}|${own.unspaced}`})$`, 'u')).get(own)
   for (const [lang, groups] of Object.entries(files)) {
@@ -120,9 +165,8 @@ test('every word of every list matches its own pattern, whole', () => {
           const bit = 1 << complexity.LEXICON_KINDS.indexOf(key)
           for (const word of words) {
             const plain = word.replace(/\*$/, '').replace(/'/g, '’')
-            assert.ok(complexity.LEXICON_WORDS[plain] & bit, `${lang} complexity.${key}: ${word}`)
-            lexicon.lastIndex = 0
-            assert.equal(lexicon.exec(plain + (word.endsWith('*') ? 'x' : ''))?.index, 0, `${lang} complexity.${key}: ${word}`)
+            assert.ok((lexiconEnd(plain) >>> 1) & bit, `${lang} complexity.${key}: ${word}`)
+            assert.equal(lexiconWords(plain + (word.endsWith('*') ? 'x' : ''))[0]?.index, 0, `${lang} complexity.${key}: ${word}`)
           }
           continue
         }
