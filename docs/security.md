@@ -102,7 +102,9 @@ requests there).
   stops there.
 - **Frames are checked.** Frames and adverts have size limits, peers have a
   rate limit and a fault limit, adverts are validated field by field, and
-  names lose control and bidi characters before anything shows them.
+  names lose control, bidi and invisible characters (zero-width spaces and
+  joiners, the byte order mark and their kind) before anything shows them,
+  so no device can show as a second one of the same name.
 
 ## Answers that move, model auto, models on disk
 

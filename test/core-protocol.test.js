@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { cleanMeshName } from '../lib/mesh.js'
 import b4a from 'b4a'
 import {
   TYPES, MAX_JSON, MAX_RAW, MAX_DEPTH, ProtocolError, encodeFrame, decodeFrame, typeName,
@@ -202,8 +203,15 @@ test('cleanString drops control, separator and bidi characters and cuts at a who
   // Right-to-left overrides and isolates could make a name read as another.
   assert.equal(cleanString('evil\u202egnp.exe', 64), 'evilgnp.exe')
   assert.equal(cleanString('a\u202ab\u202bc\u202cd\u202de\u2066f\u2067g\u2068h\u2069i', 64), 'abcdefghi')
-  // Ordinary text in any script, emoji and joiners stay.
+  // Ordinary text in any script, emoji and the joiners inside them stay.
   assert.equal(cleanString('Akhilesh\u2019s Mac \u{1f469}\u200d\u{1f4bb} \u0645\u0631\u062d\u0628\u0627', 64), 'Akhilesh\u2019s Mac \u{1f469}\u200d\u{1f4bb} \u0645\u0631\u062d\u0628\u0627')
+  assert.equal(cleanString('\u{1f469}\u{1f3fd}\u200d\u{1f4bb} \u2764\ufe0f\u200d\u{1f525}', 64), '\u{1f469}\u{1f3fd}\u200d\u{1f4bb} \u2764\ufe0f\u200d\u{1f525}')
+  // Invisible characters a second "Studio" could hide in go, as they do
+  // from mesh names: a joiner that joins no emoji included.
+  for (const name of ['Studio\u200b', '\u200fStudio', 'Studio\u061c', 'Stu\u2060dio', '\ufeffStudio', 'Stu\u200ddio', 'Stu\u200cdio', 'Stu\u00addio', 'Stu\u200edio', 'Studio\u180e', 'Stu\u206fdio', 'Studio\ufff9', '\u{1f469}\u200d', '\u200d\u{1f469}']) {
+    assert.equal(cleanString(name, 64), cleanMeshName(name).replace(/ /g, ''), JSON.stringify(name))
+    assert.ok(['Studio', '\u{1f469}'].includes(cleanString(name, 64)), JSON.stringify(name))
+  }
   assert.equal(cleanString('abcdef', 3), 'abc')
   // A cut in the middle of an emoji drops the half.
   assert.equal(cleanString('ab\u{1f600}', 3), 'ab')
