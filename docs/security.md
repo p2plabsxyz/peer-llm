@@ -236,6 +236,10 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
 - A pidfile in `<dir>/cache/run` lets the next start stop llama.cpp
   processes a crash left running, and only processes still running
   peer-llm's own llama.cpp programs.
+- On Windows, the `tar` that unpacks llama.cpp and the PowerShell that
+  names a leftover process's program are the system's own, by full path
+  under `%SystemRoot%` (`C:\Windows` when that is not set), never a
+  program of that name in the current folder.
 
 ## Downloads
 

@@ -12,7 +12,7 @@ import {
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
-import { LLAMA_BUILD, LLAMA_RPC } from '../lib/node/llama/binaries.js'
+import { LLAMA_BUILD, LLAMA_RPC, systemTool } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 
 const MiB = 1024 * 1024
@@ -357,6 +357,21 @@ test('sweepStale stops only our programs, and only for owners that are gone', as
   assert.ok(alive(kept.pid))
   assert.deepEqual((await fs.readdir(dir)).sort(), [`${process.pid}-feed0001.json`, 'unrelated.json'])
   assert.deepEqual(await sweepStale(path.join(dir, 'missing'), [bin]), [])
+})
+
+test('on Windows, tar and PowerShell are the system\'s, named in full', () => {
+  const win = (env) => ({ platform: 'win32', env })
+  assert.equal(systemTool('tar', win({ SystemRoot: 'C:\\WINDOWS' })), 'C:\\WINDOWS\\System32\\tar.exe')
+  assert.equal(systemTool('powershell', win({ SystemRoot: 'D:\\Win' })), 'D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
+  assert.equal(systemTool('tar', win({ windir: 'E:\\Windows' })), 'E:\\Windows\\System32\\tar.exe')
+  // Unset, or not a full path of its own: the usual place.
+  for (const env of [{}, { SystemRoot: '' }, { SystemRoot: 'Windows' }, { SystemRoot: '.\\' }, { SystemRoot: 'C:\\Windows\\..\\Users\\me' }, { SystemRoot: '\\\\server\\share' }, { SystemRoot: 'C:\\a"b' }]) {
+    assert.equal(systemTool('tar', win(env)), 'C:\\Windows\\System32\\tar.exe', JSON.stringify(env))
+    assert.equal(systemTool('powershell', win(env)), 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe')
+  }
+  // Elsewhere, the name as it is.
+  assert.equal(systemTool('tar', { platform: 'darwin', env: { SystemRoot: 'C:\\WINDOWS' } }), 'tar')
+  assert.equal(systemTool('tar', { platform: 'linux' }), 'tar')
 })
 
 test('commandPath names the program a process runs', { skip: process.platform === 'win32' ? 'uses PowerShell there' : false }, async (t) => {
