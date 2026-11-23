@@ -134,7 +134,8 @@ The first version.
   across devices (pipeline), with layers assigned by bytes.
 - **Pipelines** on llama.cpp's RPC backend, tunnelled over the mesh's
   encrypted connections with flow control. Stages are lent to private peers
-  only. A pipeline stays up between requests and serves its model again.
+  only, for a part that names its memory and fits in what the device
+  lends. A pipeline stays up between requests and serves its model again.
 - **Requests** stream, can be cancelled, and are planned again without a
   device that fails before the first token. A device that fails sits out of
   plans for a minute, twice as long each time it fails again, up to ten

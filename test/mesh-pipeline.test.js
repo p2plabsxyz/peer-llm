@@ -526,6 +526,36 @@ test('a release that overtakes its request starts nothing', async (t) => {
   assert.deepEqual([...s1.pipelines.stages.keys()], [opened.session])
 })
 
+test('a part that names no memory, or more than is lent, is refused', async (t) => {
+  // The device lends at most 1 GiB, of 16.
+  const { model, h, s1 } = await cluster(t, { one: { memory: 16 * 1024 * MiB } })
+  await s1.configure({ share: { memoryLimit: 1024 * MiB } })
+  async function ask (budget) {
+    const session = randomBytes(16).toString('hex')
+    const answer = new Promise((resolve) => {
+      const on = (peer, type, json) => {
+        if (json?.session !== session) return
+        h.private.manager.off('frame', on)
+        resolve(type === TYPES.STAGE_READY ? 'STAGE_READY' : json.code)
+      }
+      h.private.manager.on('frame', on)
+    })
+    const json = { session, model: { id: model.id, bytes: 100 * MiB }, engine: h.engine.info() }
+    if (budget !== undefined) json.budget = budget
+    h.router.send(s1.id, TYPES.STAGE_PREPARE, json)
+    const result = await answer
+    h.router.send(s1.id, TYPES.STAGE_RELEASE, { session })
+    await waitFor(() => s1.pipelines.stages.size === 0)
+    return result
+  }
+  for (const budget of [undefined, 0, -1, null, '1', Infinity]) assert.equal(await ask(budget), 'ERR_BAD_REQUEST', String(budget))
+  assert.equal(await ask(8 * 1024 * MiB), 'ERR_NOT_SERVING')
+  assert.equal(await ask(100 * MiB), 'STAGE_READY')
+  assert.deepEqual(s1.engine.stages.map((s) => s.budget), [100 * MiB])
+  assert.equal(s1._canStage(0), false)
+  assert.equal(s1._canStage(undefined), false)
+})
+
 test('a stage server still starting when its device closes is stopped before close() ends', async (t) => {
   const { model, h, s1, s2 } = await cluster(t, { one: { stageStartDelay: 200 } })
   const listening = once(s1.engine, 'stage-listen')

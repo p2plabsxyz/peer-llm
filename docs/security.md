@@ -174,6 +174,10 @@ to an open network. peer-llm keeps it close:
 - Other devices reach it only through a tunnel over the encrypted mesh
   connection, only from a private mesh, one head at a time, and only with
   the same llama.cpp build and RPC protocol version.
+- A head must name the memory its part takes, and gets a stage only when
+  that is no more than this device lends. The RPC server itself has no cap,
+  so a member that heads a pipeline could still ask it for more than it
+  named.
 - Lending memory can be turned off: `share.stage: false`, or `--no-stage`
   in the CLI. Turning it off with `configure()` also ends what is lent at
   that moment.

@@ -397,16 +397,17 @@ When a model is split, the **head** (a node with the model file) sends
 STAGE_PREPARE to each stage. A stage that agrees starts llama.cpp's RPC
 server on its loopback interface and answers STAGE_READY. A stage accepts
 only peers of a private mesh, only one head at a time, only while it lends
-memory for stages, only a `budget` (the bytes of its part) it lends,
-measured when the request comes rather than at its last advert (5% over is
-let through), only while its system does not say memory is short (on
+memory for stages, only a `budget` (the bytes of its part, which a
+STAGE_PREPARE must name: one with none, or with 0, is refused with
+`ERR_BAD_REQUEST`) it lends, measured when the request comes rather than at
+its last advert (5% over is let through), only while its system does not say memory is short (on
 macOS, the kernel's memory pressure at warn or critical; on Linux, tasks
 waiting for memory a tenth of the time, or free memory below the margin;
 on Windows, free memory below the margin), and only a head with the same
 llama.cpp build and RPC protocol version (`engine`). It measures a
 graphics card's free memory again for the part. Otherwise it answers ERROR with the `session`
-and a code (`ERR_NOT_ALLOWED`, `ERR_NOT_SERVING`, `ERR_ENGINE_MISMATCH`,
-`ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
+and a code (`ERR_NOT_ALLOWED`, `ERR_BAD_REQUEST`, `ERR_NOT_SERVING`,
+`ERR_ENGINE_MISMATCH`, `ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
 answered within 90 seconds.
 
 The head then listens on a loopback port per stage and starts `llama-server`
