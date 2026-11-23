@@ -38,6 +38,12 @@ computer.
   answer them with anything, use other members' memory as pipeline stages,
   and see every member's name, memory, GPUs, free disk space, models and
   address.
+- **Meshes stay apart.** A device in two meshes tells each one's devices
+  nothing of the other's: mesh names and round trips go only to the
+  devices of the mesh they belong to. A request from one mesh's device
+  never uses the memory of a device that shares no mesh with it as a
+  pipeline stage, so its prompt's activations stay with devices of its own
+  meshes.
 - **There is no removing a device.** Leaving takes this device out, but
   anyone with the code can join again at any time. To shut a device out,
   create a new mesh and join your other devices to it.

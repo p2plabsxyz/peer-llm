@@ -9,7 +9,7 @@ import { MemoryStorage } from '../lib/storage.js'
 import { PeerManager } from '../lib/peer-manager.js'
 import { createKeyPair, createSecret, decodeInvite, deriveMesh, encodeInvite } from '../lib/secret.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
-import { testnet, createMesh, link, isLinked, waitFor, sleep, once, failure, dial, openFiles, liveHandles, atMost, tcpTransport } from './helpers/net.js'
+import { testnet, createMesh, link, isLinked, waitFor, sleep, once, failure, collect, dial, openFiles, liveHandles, atMost, tcpTransport } from './helpers/net.js'
 
 let net
 // What the process holds with the test network alone.
@@ -173,6 +173,38 @@ test('leaving a mesh drops the devices that shared only that one', async (t) => 
   // b and c are still together.
   assert.ok(isLinked(b, c))
   assert.deepEqual(a.meshes(), [])
+})
+
+test('a device in two meshes tells neither about the other\'s devices, nor lends one\'s memory to the other', async (t) => {
+  const model = fakeModel()
+  // X is in Home with Z and in Club with Y. X has the model but cannot hold
+  // it alone; Z lends memory for a part of it.
+  const x = await createMesh(t, net.bootstrap, { name: 'X', transport: tcpTransport, scheduler: { constraints: { maxStageLatencyMs: 1000 } }, engine: new FakeEngine({ models: [model], memory: 700 * MiB }) })
+  const z = await createMesh(t, net.bootstrap, { name: 'Z', transport: tcpTransport, engine: new FakeEngine({ memory: 1200 * MiB, stageKey: 0x11 }) })
+  const y = await createMesh(t, net.bootstrap, { name: 'Y', transport: tcpTransport })
+  t.after(() => Promise.all([x, z].map((m) => m.engine.close())))
+  await link([x, z], 'Home')
+  await link([x, y], 'Club')
+  await waitFor(() => isLinked(x, y) && isLinked(y, x) && isLinked(x, z), { what: 'both meshes' })
+
+  // X's adverts carry its round trips, each peer's only for the devices it
+  // shares a mesh with.
+  const prefix = (m) => m.id.slice(0, 16)
+  await waitFor(() => Object.hasOwn(x.private.manager.links(), prefix(z)) && Object.hasOwn(x.private.manager.links(), prefix(y)), { what: 'X to measure both' })
+  const seen = (by) => by.private.manager.peers.get(x.id)?.advert?.links
+  await waitFor(() => seen(y) && Object.hasOwn(seen(y), prefix(y)) && seen(z) && Object.hasOwn(seen(z), prefix(z)), { what: 'adverts with links', timeout: 40_000 })
+  assert.equal(Object.hasOwn(seen(y), prefix(z)), false)
+  assert.equal(Object.hasOwn(seen(z), prefix(y)), false)
+
+  // X's own chat splits the model with Z.
+  const own = await collect(x.chat({ model: { id: model.id }, messages: [{ role: 'user', content: 'hi' }] }))
+  assert.equal(own.final.route.mode, 'pipeline')
+  assert.ok(own.final.route.stages.some((s) => s.id === z.id))
+  // Y's request to X may not use Z, which shares no mesh with Y: built
+  // again or reused, no pipeline with Z runs it.
+  const { error } = await failure(y.router.remote(x.id, { kind: 'chat', model: { id: model.id }, body: { messages: [{ role: 'user', content: 'hi' }] } }))
+  assert.ok(['ERR_NO_ROUTE', 'ERR_BUSY'].includes(error?.code), String(error?.code) + ' ' + error?.message)
+  assert.equal(z.engine.stages.length, 1)
 })
 
 test('a mesh joined while already connected for another counts on both sides, and leaving either ends it', async (t) => {

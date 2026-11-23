@@ -241,7 +241,8 @@ seconds no longer counts for scheduling.
   can differ from another's in this field.
 - `links` are the path round trips this node measured to its peers, in ms
   (see [Liveness](#liveness)), which let another device plan a pipeline
-  that this node heads.
+  that this node heads. Each peer gets only those to itself and to the
+  peers that share a mesh with it.
 - Public adverts carry no name, no links, no `storage.free` and no
   `storage.read`, and `roles.stage` is always false for them.
 
@@ -394,7 +395,9 @@ devices. Not the memory a node lends to run models (`memory` in an advert).
 ## Pipelines (llama.cpp RPC)
 
 When a model is split, the **head** (a node with the model file) sends
-STAGE_PREPARE to each stage. A stage that agrees starts llama.cpp's RPC
+STAGE_PREPARE to each stage. A head that runs another device's request asks
+only stages that share a mesh with that device, and does not run it on a
+pipeline it built before with a stage that does not (`ERR_BUSY`). A stage that agrees starts llama.cpp's RPC
 server on its loopback interface and answers STAGE_READY. A stage accepts
 only peers of a private mesh, only one head at a time, only while it lends
 memory for stages, only a `budget` (the bytes of its part, which a

@@ -95,7 +95,9 @@ The first version.
   handshake. The tokens go first, alone: a device says its node key (in a
   HELLO frame, protocol version 2) only once the other side proved a mesh
   in common, so one without the code never learns it. Every device in a
-  mesh needs this version.
+  mesh needs this version. A device in several meshes keeps them apart: it
+  tells no mesh about another's devices, and splits no request from one
+  mesh's device across another mesh's devices.
 - **Discovery** over Hyperswarm, and on the local network over
   hyperdht-mdns when LAN discovery is on, so a mesh works without the
   internet. A mesh looks its topic up again 3 and 15 seconds after joining,
