@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD } from '../lib/node/index.js'
 import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
+import { memoryLabel, memoryLine } from '../lib/cli/recall.js'
 import { dataFolder, folderNote } from './folder.js'
 
 const HELP = `Usage: peer-llm [command] [options]
@@ -31,6 +32,8 @@ Commands:
   models rm <id>              Remove a model (an imported file stays where it is)
   chat <prompt>               Ask the mesh, print the answer and where it ran
                               (no prompt, in a terminal: the chat)
+  recall [words]              Print what your other devices remember about this,
+                              from those that share their memory with this one
   help                        Show this help
 
 Options:
@@ -523,6 +526,54 @@ async function chat (prompt) {
   }
 }
 
+// What the person's other devices remember. This device runs no model for
+// it and lends nothing: it joins its meshes, waits for the devices that say
+// they share their memory with it (up to 20 s for the first, then a moment
+// for the others), asks them, and prints what they send. Nothing is kept.
+async function recall (query) {
+  const mesh = new Mesh({ ...meshOptions(), storage: new FileStorage(path.join(dir, 'state')), share: { enabled: false, stage: false }, public: { enabled: false } })
+  const controller = new AbortController()
+  process.once('SIGINT', () => controller.abort())
+  try {
+    await mesh.ready()
+    if (!mesh.meshes().length) fail('Not in a mesh yet: run `peer-llm join <code>` with a code from another device')
+    await new Promise((resolve) => {
+      let timer = null
+      const done = () => {
+        clearTimeout(timer)
+        clearTimeout(cap)
+        mesh.off('update', onupdate)
+        controller.signal.removeEventListener('abort', done)
+        resolve()
+      }
+      const onupdate = () => {
+        if (!mesh.peers().some((p) => p.meshMemory)) return
+        clearTimeout(timer)
+        timer = setTimeout(done, 600)
+      }
+      const cap = setTimeout(done, 20_000)
+      mesh.on('update', onupdate)
+      controller.signal.addEventListener('abort', done)
+      onupdate()
+    })
+    if (controller.signal.aborted) {
+      process.exitCode = 130
+      return
+    }
+    const result = await mesh.askMemory(query, { limit: 8, signal: controller.signal })
+    const c = ink.out
+    for (const item of result.items) console.log(`${c.dim(memoryLabel(item))}\n  ${memoryLine(item)}`)
+    for (const d of result.devices) if (!d.ok) note(`${d.name || 'A device'} did not answer: ${d.message || d.code}`)
+    if (!result.devices.length) note('None of your devices shares its memory with this one. In PeerSky, turn on "Share memory with my meshes" on the device that has it.')
+    else if (!result.items.length) note(query ? 'Your devices remember nothing about that.' : 'Your devices remember nothing yet.')
+  } catch (err) {
+    if (!controller.signal.aborted) throw err
+    process.exitCode = 130
+  } finally {
+    await mesh.close()
+  }
+}
+
 function version () {
   const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json')
   return JSON.parse(fs.readFileSync(file, 'utf8')).version
@@ -591,6 +642,7 @@ async function main () {
     }
     case 'models': return models(args[0], args.slice(1))
     case 'chat': return !args.length && atTerminal() ? interactive() : chat(args.join(' '))
+    case 'recall': return recall(args.join(' '))
     default: fail(`Unknown command: ${command}\n\n${HELP}`)
   }
 }

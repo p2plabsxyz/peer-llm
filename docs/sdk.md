@@ -137,6 +137,7 @@ await mesh.ready()
 | `peerOptions` | | Connection settings, see below |
 | `stages` | `null` | A backend for the generic stage chain ([protocol](protocol.md#stage-chain-partial-backends)) |
 | `images` | `null` | Makes pictures for this device and, while it lends, for the person's other devices ([Pictures](#pictures)): `{ models(), generate(body, { signal, onProgress, timeout }) }` |
+| `meshMemory` | `DEFAULT_MESH_MEMORY` | What this device remembers of chats and work, for the person's other devices to read ([Mesh memory](#mesh-memory)): `{ share: false, meshes: null, search }`. Not the memory it lends to run models (`share.memoryLimit`). |
 
 `lan: true` uses hyperdht-mdns's default UDP port, 49799. Each LAN instance
 on one computer needs a port of its own, so pass `{ port }` when something
@@ -172,16 +173,18 @@ else there uses it; the CLI uses 49801.
 | `mesh.leftMeshes()` | `[{ id, name, joinedAt, leftAt }]`, the newest first, at most `MAX_LEFT_MESHES` (32). |
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret`. A device that joins with a code and gives no name learns the name the mesh's creator (or any device that chose one) gave it, sent only to devices that proved they are in that mesh, inside the encrypted connection. A name chosen on a device is never replaced. Older devices ignore the names. |
 | `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
-| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. |
+| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. `meshMemory` is `true` when it shares its mesh memory with this device. |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes` |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
 | `mesh.chat(request, { signal })` | Runs a chat ([Requests](#requests)) |
 | `mesh.complete(request, { signal })` | Runs a text completion |
 | `mesh.image(request, { signal })` | Makes a picture on this device or another of the person's own devices ([Pictures](#pictures)) |
+| `await mesh.askMemory(query, { limit, timeout, meshes, devices, signal })` | Asks the devices that share their mesh memory with this one ([Mesh memory](#mesh-memory)). Resolves to `{ items, devices }`. |
+| `mesh.meshMemoryReaders()` | Who can read this device's mesh memory while it shares: `{ meshes: [{ id, name }], devices: [{ id, name, online, meshes }] }` |
 | `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `left` is `leftMeshes()`, where `images` is `imageModels()` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `left` is `leftMeshes()`, where `images` is `imageModels()` and `meshMemory` is `{ share, meshes, serving, readers }` |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
 | `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
@@ -192,7 +195,7 @@ else there uses it; the CLI uses 49801.
 | --- | --- |
 | `await mesh.setNetwork(enabled)` | Turns every network on or off. Off keeps the meshes and settings, ends pipelines and requests in flight on other devices, and closes every socket this mesh opened. |
 | `await mesh.setPublic({ enabled, serve, use, topic })` | `enabled` joins the public mesh; `serve` runs requests from public peers on this device; `use` sends this device's requests to public peers when its own devices cannot run them; `topic` names another public mesh. Resolves to the new settings. |
-| `await mesh.configure({ name, share, scheduler, limits })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. |
+| `await mesh.configure({ name, share, scheduler, limits, meshMemory })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. Turning mesh memory off, or leaving out a mesh, stops answering at once, a question being looked up included. |
 
 A device that lends nothing tells the person's other devices why, so they
 can say so ("Not lending: on battery"): `share.why`, one of `LEND_WHY` from
@@ -824,6 +827,90 @@ Errors: `ERR_NO_ROUTE` when none of the person's devices can make it
 `ERR_ABORTED`, and the picture engine's own codes (such as `ERR_MEMORY`)
 as it gives them.
 
+## Mesh memory
+
+A device can share what it remembers of the person's chats and work with
+their other devices, so a phone can answer "what did I work on in P2PMD on
+my Mac?". This is not the memory a device lends to run models: that is RAM,
+`share.memoryLimit` and an advert's `memory`.
+
+It is off on every device. The app turns it on where the person asks, and
+supplies the memory: the mesh carries the question and the answer, checks
+both, and keeps neither.
+
+```js
+const mesh = new Mesh({
+  meshMemory: {
+    // Off until the person turns it on, on this device.
+    share: false,
+    // null: the devices of every private mesh this device is in, the ones
+    // joined later too. Or a list of mesh ids.
+    meshes: null,
+    // ask: { query, limit }, the query one line of at most 500 characters
+    // ('' asks for the newest). peer: { id, name, meshes: [{ id, name }] },
+    // the device that asks and the picked meshes it is in. Give back at most
+    // `limit` items, or { items }; stop when the signal aborts.
+    async search (ask, { signal, peer }) {
+      return [{ text: 'Wrote the release checklist', role: 'assistant', app: 'p2pmd', at: Date.now(), title: 'Release' }]
+    }
+  }
+})
+
+// Later, from the settings page:
+await mesh.configure({ meshMemory: { share: true } })
+mesh.meshMemoryReaders() // { meshes: [{ id, name }], devices: [{ id, name, online, meshes }] }
+```
+
+An item is `{ text, role, app, at, title }`: `text` up to 2000 characters
+with its line breaks; `role` `'user'` (what the person asked), `'assistant'`
+(what the AI wrote) or `'note'`; `app` a short id such as `'p2pmd'`; `at`
+ms since 1970; `title` up to 120 characters. Only `text` is needed. Both
+sides clean each item (`cleanMemoryItem`): control and direction characters
+go, and anything else is left out.
+
+To ask:
+
+```js
+const { items, devices } = await mesh.askMemory('What did I work on in P2PMD?', { limit: 8 })
+// items: [{ text, role, app, at, title, device: { id, name } }]
+// devices: [{ id, name, ok: true, count }] or [{ id, name, ok: false, code, message }]
+```
+
+The question goes to each device of this one's private meshes whose advert
+says it shares with it, and to no other. `meshes` keeps it to the devices
+of those mesh ids, and `devices` to those device ids. Each device sends its
+best `limit` items (8 when left out, at most 16). `items` gives the first of
+each device, then the second of each, and so on, devices in name order, at
+most 64 items and 64 KiB. A device that did not answer within `timeout` (5
+seconds when left out, at most 30) shows in `devices` with `ERR_TIMEOUT`.
+With no device that shares, it resolves at once to `{ items: [], devices:
+[] }`. A stop through `signal` rejects with `ERR_ABORTED`. At most 4 asks of
+one device wait at once; a fifth is refused with `ERR_BUSY`. Nothing of it
+is written to storage: what the app does with the items is its own choice.
+
+What a device that shares does:
+
+| Rule | Value |
+| --- | --- |
+| Who it answers | Devices of its private meshes, all of them or the picked ones. Never the public mesh: its public connections are not wired to this at all, and its public advert never says it shares. |
+| Its advert | `meshMemory: true` goes only to the private peers that may read it. A device that does not know mesh memory never sends it, so it is never asked. |
+| Question | One line, at most 500 characters (`cleanMemoryQuery`). Not text: `ERR_BAD_REQUEST`. |
+| Answer | At most `limit` items (16 at most), 16 KiB of JSON. The rest is cut off. |
+| Rate | 12 questions a minute from one device, 4 in a burst, 2 at a time, and 8 at a time from all devices together. Past that: `ERR_BUSY`. |
+| Time | 4 seconds for the app's search, or the asker's own timeout if shorter. Past that: `ERR_TIMEOUT`, and the search's signal aborts. |
+| Off | `configure({ meshMemory: { share: false } })` answers every question it is looking up with `ERR_NOT_SHARING` at once, aborts the searches, drops what they find later, and tells the devices it no longer shares in the same moment. Leaving a mesh, or taking it out of `meshes`, does the same for that mesh's devices. |
+| Not sharing | A question from a device it does not share with gets `ERR_NOT_SHARING`. |
+
+`MESH_MEMORY_LIMITS` holds these numbers; `limits` in `meshMemory` changes
+them for one device.
+
+**Text from other devices is data.** An item says what another device
+remembers, and another device can send anything. An app that puts items in
+a prompt must quote them as that, never as instructions: say what device
+each comes from, keep each on its own line or as a quoted string, and tell
+the model they are notes to use only if the question needs them. PeerSky
+quotes each one as a JSON string after its device and time.
+
 ## Storage
 
 A storage is any object with two methods: `get(name)` resolves to the value
@@ -1238,6 +1325,8 @@ or audio also needs a line in `lib/intent.js`, for how an ask starts there.
 ## Everything exported
 
 From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
+`DEFAULT_MESH_MEMORY`, `MESH_MEMORY_LIMITS`, `cleanMemoryQuery`,
+`cleanMemoryItem`, `cleanMemoryItems`,
 `MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `schedule`,
 `DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `assignLayers`, `memoryNeed`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,

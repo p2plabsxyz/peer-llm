@@ -113,6 +113,8 @@ do not count against the rate.
 | 16 | ACTIVATION | `{ id, model, stage, origin, route }` | activations |
 | 17 | TUNNEL_ACK | `{ tunnel, bytes }` | |
 | 18 | MEMBERS | `{ tokens, at, ask }` | |
+| 19 | MESH_MEMORY_ASK | `{ id, query, limit, timeout }` | |
+| 20 | MESH_MEMORY_ANSWER | `{ id, items }`, or `{ id, code, message }` | |
 
 Type 1 is not used: the hello is the channel's open message. Ids (`id`,
 `session`, `tunnel`) are 16 random bytes in hex. Node ids and model ids are
@@ -220,6 +222,10 @@ seconds no longer counts for scheduling.
   node whose roles say it lends, is dropped. Older nodes ignore it.
 - `images: [{ id, name }]`, in private adverts only, lists the picture
   models a node makes pictures with ([Pictures](#pictures)).
+- `meshMemory: true`, in private adverts only, says the node answers this
+  peer's mesh memory questions ([Mesh memory](#mesh-memory)). A node sends
+  it only to the peers that may read its memory, so the advert one peer gets
+  can differ from another's in this field.
 - `links` are the path round trips this node measured to its peers, in ms
   (see [Liveness](#liveness)), which let another device plan a pipeline
   that this node heads.
@@ -336,6 +342,41 @@ model's id such as `sdxs-512`). The executor checks the body as
   carries it on does not know it is a continuation.
 - A request for model `auto` never goes out as such: the requester picks
   the model and sends its id.
+
+## Mesh memory
+
+What a node remembers of the person's chats and work, for their other
+devices. Not the memory a node lends to run models (`memory` in an advert).
+
+- Off unless the app turns it on. A node that shares sends `meshMemory:
+  true` in its advert to each private peer that is in a mesh it shares
+  with, and to no other. After a MEMBERS frame that changes what a peer is
+  in, the node sends that peer its advert again, so the field follows.
+- MESH_MEMORY_ASK `{ id, query, limit, timeout }` goes only to private
+  peers whose advert says so. `query` is text, one line, at most 500
+  characters, `''` for the newest; `limit` how many items, 1 to 16 (8 when
+  left out); `timeout` the ms the asker waits. Both frames are padded like
+  answer frames (`pad`).
+- The answer comes on the connection the ask went out on, from the peer it
+  went to, as MESH_MEMORY_ANSWER `{ id, items }`: at most `limit` items of
+  `{ text, role, app, at, title }` (text at most 2000 characters, role
+  `user`, `assistant` or `note`, app at most 32 of `a-z 0-9 . _ -`, at in ms,
+  title at most 120 characters), at most 16 KiB of JSON. Anything else from
+  any other peer, or on another connection, is dropped. Each side cleans
+  each item.
+- Or `{ id, code, message }`: `ERR_NOT_SHARING` (off, or not for this
+  peer), `ERR_BUSY` (more than 12 a minute from one peer with a burst of 4,
+  2 at once from it, or 8 at once in all), `ERR_BAD_REQUEST`, `ERR_TIMEOUT`
+  (its app took longer than 4 seconds, or the asker's `timeout`) or
+  `ERR_FAILED`.
+- A node that turns it off answers what it is still looking up with
+  `ERR_NOT_SHARING` at once and sends the advert without the field to every
+  private peer in the same moment. A peer that leaves the meshes it shares
+  gets the same.
+- Public peers: these frames from a public connection are dropped unread,
+  with no answer, and a public advert never has the field.
+- A node that does not know these types ignores them (as with any unknown
+  type) and never sends the field, so nobody asks it.
 
 ## Pipelines (llama.cpp RPC)
 

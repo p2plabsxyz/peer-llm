@@ -5,6 +5,7 @@
 // '@p2plabs/peer-llm/node'.
 
 export { Mesh, DEFAULT_SHARE, DEFAULT_PUBLIC } from './lib/mesh.js'
+export { DEFAULT_MESH_MEMORY, MESH_MEMORY_LIMITS, cleanMemoryQuery, cleanMemoryItem, cleanMemoryItems } from './lib/mesh-memory.js'
 export { MeshError, DEFAULTS as DEFAULT_LIMITS } from './lib/router.js'
 export { MemoryStorage } from './lib/storage.js'
 export { Reputation } from './lib/trust.js'

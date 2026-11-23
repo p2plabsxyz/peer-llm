@@ -489,6 +489,50 @@ test('two devices in one mesh find each other', { timeout: 120_000 }, async (t) 
   assert.deepEqual(await leftovers(laptop), [])
 })
 
+test('recall prints what the devices that share their memory remember, and keeps nothing', { timeout: 120_000 }, async (t) => {
+  const { Mesh } = await import('../lib/mesh.js')
+  const { MemoryStorage } = await import('../lib/storage.js')
+  const asked = []
+  const at = Date.UTC(2026, 10, 22, 5, 57)
+  const studio = new Mesh({
+    name: 'Studio',
+    storage: new MemoryStorage(),
+    bootstrap: testnet.bootstrap,
+    meshMemory: {
+      share: true,
+      search: (ask, { peer }) => {
+        asked.push({ ...ask, from: peer.name })
+        return [{ text: 'Wrote the release checklist\x1b[2J for 1.2', role: 'assistant', app: 'p2pmd', at }]
+      }
+    }
+  })
+  t.after(() => studio.close())
+  await studio.ready()
+  const home = await studio.create('Home')
+  const dir = await tmpdir(t)
+  const none = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()])
+  assert.equal(none.code, 1)
+  assert.match(none.stderr, /Not in a mesh yet/)
+  assert.equal((await run(['join', home.code, '--dir', dir, ...bootstrap()])).code, 0)
+  const before = await fs.readdir(path.join(dir, 'state'))
+  const got = await run(['recall', 'what', 'did', 'I', 'do', 'in', 'p2pmd', '--dir', dir, '--name', 'Laptop', '--no-lan', ...bootstrap()])
+  assert.equal(got.code, 0, got.stderr)
+  // The escape character never reaches the terminal: the SDK takes it out.
+  assert.equal(got.stdout, 'Studio · p2pmd · 2026-11-22 05:57\n  AI wrote: Wrote the release checklist[2J for 1.2\n')
+  assert.ok(!got.stdout.includes('\x1b'))
+  assert.deepEqual(asked, [{ query: 'what did I do in p2pmd', limit: 8, from: 'Laptop' }])
+  // Only what joining the mesh saved, and the devices it met.
+  assert.deepEqual((await fs.readdir(path.join(dir, 'state'))).filter((f) => !before.includes(f)).sort(), ['devices.json', 'reputation.json'].filter((f) => !before.includes(f)).sort())
+  // Off on the studio: nothing.
+  await studio.configure({ meshMemory: { share: false } })
+  const off = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()], { timeout: 60_000 })
+  assert.equal(off.code, 0)
+  assert.equal(off.stdout, '')
+  assert.match(off.stderr, /None of your devices shares its memory with this one/)
+  assert.equal(asked.length, 1)
+  assert.deepEqual(await leftovers(dir), [])
+})
+
 test('chat says so when no model can answer, named or auto', { timeout: 120_000 }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)

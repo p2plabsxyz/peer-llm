@@ -336,7 +336,11 @@ test('status() says what this device is, has and sees', async (t) => {
   const created = await link([a, b])
 
   const status = a.status()
-  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'meshMemory', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  // Mesh memory is off, and would be read by the one other device.
+  assert.equal(status.meshMemory.share, false)
+  assert.equal(status.meshMemory.serving, false)
+  assert.deepEqual(status.meshMemory.readers.devices.map((d) => d.name), ['B'])
   // Both online: none offline, and no mesh left.
   assert.deepEqual(status.offline, [])
   assert.deepEqual(status.left, [])

@@ -45,6 +45,10 @@ flowchart LR
   example VS Code, Continue or Open WebUI.
 - **Searches the web privately.** `@p2plabs/peer-llm/web` lets your own model
   search DuckDuckGo, read the pages and answer with sources.
+- **Shares what a device remembers, if you turn it on.** An app can let one
+  device answer what it remembers of your chats and work to your other
+  devices ("what did I work on in P2PMD on my Mac?"). It is off on every
+  device until you turn it on there, and never reaches the public mesh.
 
 peer-llm is the prototype of the paper
 [A Peer-to-Peer Global AI Computer](paper/paper.md). It is built into
@@ -160,6 +164,10 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
   refuses web pages from other sites. An API key can be required.
 - **Web search** opens only public web pages on the usual ports, checks every
   redirect, and sends no cookies.
+- **Mesh memory** is off until an app turns it on, on that device. A device
+  that shares it answers only the devices of its private meshes, within
+  limits and a rate limit, and stops the moment it is turned off. What other
+  devices send is data for a prompt, never instructions.
 
 More, including what is not protected, in [docs/security.md](docs/security.md).
 

@@ -37,6 +37,23 @@ The first version.
   request that every device turns away as busy waits and asks again until
   its time runs out. The route names the devices that run a request and the memory each holds
   (`route.devices`).
+- **Mesh memory.** A device can share what it remembers of the person's
+  chats and work with their other devices. It is off on every device until
+  the app turns it on (`meshMemory: { share, meshes, search }`): the app
+  supplies a search over its own memory, and the mesh carries the question
+  and the answer. A device that shares answers only devices of its private
+  meshes, all of them or the ones the app picks, never the public mesh.
+  `askMemory(query)` asks the devices that share with this one and gives
+  back their items, each marked with the device it came from; nothing is
+  kept. Questions are one line of at most 500 characters; a device sends
+  at most 16 items of 2000 characters and 16 KiB in all, answers 12
+  questions a minute from one device (4 at once in a burst, 2 at a time),
+  and gives its app 4 seconds. Turned off, it stops answering at once, a
+  question it is looking up included. Two new frame types (19 and 20) and
+  an advert field `meshMemory` that only the devices that may read it get;
+  a device that does not know them never says it shares, so it is never
+  asked. The CLI keeps no memory of its chats, so it shares none: `/recall`
+  and `peer-llm recall` read what the person's other devices share.
 - **Why a device lends nothing.** Its adverts tell your other devices why:
   turned off, on battery, Low Power Mode, too warm, the app not open, memory
   short, no model or no engine (`share.why`, `peers()[].why`).
