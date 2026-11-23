@@ -285,6 +285,21 @@ test('strangers together leave one request for the person\'s own devices', async
   await mine.return()
 })
 
+test('a body sent as raw bytes keeps no "__proto__" key, however it is spelt', async () => {
+  let seen = null
+  const router = new Router({ id: 'f'.repeat(64), executor: async function * (request) { seen = request; yield { done: true } } })
+  router.peer = () => ({ connection: { closed: false, send: () => true } })
+  // Over 192 KiB, so it travels as the frame's raw bytes.
+  const params = '{"type":"object","\\u005f_proto__":{"polluted":true},"properties":{}}'
+  for (const key of ['__proto__', '\\u005f_proto__']) {
+    const text = '{"messages":[{"role":"user","content":"' + 'x'.repeat(200 * 1024) + '"}],"tools":[{"type":"function","function":{"name":"f","parameters":' + params.replace('\\u005f_proto__', key) + '}}]}'
+    await router.onrequest({ id: 'e'.repeat(64), scope: 'private' }, { id: 'a'.repeat(32), kind: 'chat', model: { id: MODEL }, timeout: 1000 }, b4a.from(text), { closed: false, send: () => true })
+    assert.equal(Object.hasOwn(seen.body.tools[0].function.parameters, '__proto__'), false, key)
+  }
+  assert.equal(({}).polluted, undefined)
+  router.close()
+})
+
 test('only the device a request went to may answer it', async (t) => {
   const mesh = meshOf()
   const a = node(t, { meshes: [mesh] })

@@ -100,7 +100,9 @@ type (1 byte) | JSON length (unsigned LEB128, minimal) | JSON object | raw bytes
 The JSON part is at most 256 KiB, nested at most 64 levels deep, and must be
 an object; the raw part is at most 4 MiB. Control data and binary data
 (activations, tunnelled bytes) travel in one frame without base64. A
-`__proto__` key in the JSON is dropped. Unknown types are ignored.
+`__proto__` key in the JSON is dropped, spelt with `\u` escapes too, and so
+is one in a REQUEST body that travels as raw bytes. Unknown types are
+ignored.
 
 A frame that does not decode counts as a fault, and so does a frame over the
 rate limit of 400 a second (bursts of 800). The 17th fault closes the
