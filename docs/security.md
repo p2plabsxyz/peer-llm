@@ -62,7 +62,11 @@ requests there).
   devices on it and their addresses.
 - **Serving strangers.** A request from a public peer runs on this device
   alone, never as a pipeline, at most one at a time per peer, with at most
-  2048 new tokens and the same body filter as every request. Public peers
+  2048 new tokens and the same body filter as every request. A stranger can
+  show many node keys, so strangers together run at most one request fewer
+  than the device takes (`maxConcurrent`, 2): one is always left for your
+  own devices. A stranger's request never unloads a model to load its own;
+  the device says it is busy instead. Public peers
   can never use this device's memory as a pipeline stage: stages accept
   private peers only.
 - **Using strangers.** A request sent to a public peer is read by that
@@ -92,7 +96,7 @@ requests there).
 - **Requests end.** One that produces nothing for 120 seconds is stopped,
   and so is one that goes quiet for 60 seconds once its answer has begun,
   and any after its timeout (at most 30 minutes). A device runs at most 2
-  requests for others at once.
+  requests for others at once, strangers' together at most 1.
 - **Answers are bounded.** An answer from another device may not run much
   past the tokens asked for, nor past 32 MiB of text in UTF-8; the request
   stops there.

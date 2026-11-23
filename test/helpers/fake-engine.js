@@ -235,10 +235,10 @@ export class FakeEngine extends EventEmitter {
     gate?.open()
   }
 
-  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget, timeout } = {}) {
+  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget, timeout, evict } = {}) {
     // release() of its pipeline ends a run, as stopping llama-server does.
     const unload = new AbortController()
-    const call = { modelId, kind, body, layout, budget, timeout, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
+    const call = { modelId, kind, body, layout, budget, timeout, evict, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
     this.calls.push(call)
     const onabort = () => {
       call.aborted = true

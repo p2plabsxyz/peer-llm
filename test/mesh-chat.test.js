@@ -112,6 +112,31 @@ test('a schema that would freeze llama.cpp is refused from every source before t
   assert.equal(engine.calls.length, 0)
 })
 
+test('strangers never take every slot, nor unload this device\'s models', async (t) => {
+  const model = fakeModel()
+  // The device that lends: its model answers one token, then waits.
+  const engine = new FakeEngine({ models: [model], pauseAfter: 1 })
+  const lender = await createMesh(t, net.bootstrap, { name: 'Lender', engine })
+  const own = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const strangers = [await createMesh(t, net.bootstrap, { name: 's1' }), await createMesh(t, net.bootstrap, { name: 's2' })]
+  await link([lender, own])
+  await linkPublic([lender, ...strangers], publicTopic(), [{ serve: true }, { use: true }, { use: true }])
+  // Strangers hear they get one request fewer.
+  assert.equal(lender._advert('public').policy.concurrency, 1)
+  assert.equal(lender._advert('private').policy.concurrency, 2)
+  const body = { messages: [{ role: 'user', content: 'Write a long story.' }], max_tokens: 2048 }
+  const held = strangers[0].router.remote(lender.public.manager.id, { kind: 'chat', model: { id: model.id }, body })
+  for (;;) { const { value } = await held.next(); if (value?.delta?.content) break }
+  await assert.rejects(collect(strangers[1].router.remote(lender.public.manager.id, { kind: 'chat', model: { id: model.id }, body })), { code: 'ERR_BUSY' })
+  const mine = own.router.remote(lender.id, { kind: 'chat', model: { id: model.id }, body: { ...body, max_tokens: 16 } })
+  for (;;) { const { value } = await mine.next(); if (value?.delta?.content) break }
+  assert.equal(lender.router.running, 2)
+  // The stranger's run may not stop a model to load its own; the person's may.
+  assert.deepEqual(engine.calls.map((c) => c.evict), [false, undefined])
+  await held.return()
+  await mine.return()
+})
+
 test('a stop in the middle of a reply reaches the device that runs it', async (t) => {
   const model = fakeModel()
   const engine = new FakeEngine({ models: [model], pauseAfter: 1 })

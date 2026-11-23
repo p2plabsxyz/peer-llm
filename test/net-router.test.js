@@ -252,6 +252,39 @@ test('an executor at its limits says it is busy', async (t) => {
   await third.return()
 })
 
+test('strangers together leave one request for the person\'s own devices', async (t) => {
+  const mesh = meshOf()
+  // One device with a private and a public side, as a Mesh has.
+  const own = new PeerManager({ scope: 'private', keyPair: createKeyPair(), meshes: () => [mesh], advert: () => advert('Lender') })
+  const pub = new PeerManager({ scope: 'public', keyPair: createKeyPair(), advert: () => advert('') })
+  const router = new Router({ id: own.id, managers: [own, pub], executor: executor({ pauseAfter: 0 }), maxConcurrent: 2, servePublic: true })
+  t.after(() => {
+    router.close()
+    own.close()
+    pub.close()
+  })
+  const lender = { manager: own, router, id: own.id }
+  const lenderPublic = { manager: pub, router, id: pub.id }
+  const s1 = node(t, { scope: 'public' })
+  const s2 = node(t, { scope: 'public' })
+  const laptop = node(t, { meshes: [mesh] })
+  await connect(s1, lenderPublic)
+  await connect(s2, lenderPublic)
+  await connect(laptop, lender)
+  const request = { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }
+
+  const held = s1.router.remote(pub.id, request)
+  await held.next()
+  // A second stranger, with a node key of its own, finds no room...
+  await assert.rejects(collect(s2.router.remote(pub.id, request)), { code: 'ERR_BUSY' })
+  // ...while one of the person's devices does.
+  const mine = laptop.router.remote(own.id, request)
+  assert.deepEqual((await mine.next()).value.delta, { role: 'assistant' })
+  assert.equal(router.running, 2)
+  await held.return()
+  await mine.return()
+})
+
 test('only the device a request went to may answer it', async (t) => {
   const mesh = meshOf()
   const a = node(t, { meshes: [mesh] })

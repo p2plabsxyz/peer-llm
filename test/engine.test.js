@@ -626,6 +626,25 @@ test('abort and early return stop llama-server generating', { skip: fakeSkip }, 
   assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
 })
 
+test('a run that may stop no model gets busy instead of unloading one', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-evict')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [
+    { id: modelId('a'), path: await scenario(dir, 'a', {}) },
+    { id: modelId('b'), path: await scenario(dir, 'b', {}) }
+  ]
+  // One model at a time, so b only loads in a's place.
+  const { engine } = await setup(t, { models, maxLoaded: 1 })
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const a = engine.running()[0]
+  await assert.rejects(collect(engine.run(modelId('b'), chat('hello'), { evict: false })), { code: 'ERR_BUSY' })
+  assert.deepEqual(engine.running().map((i) => [i.model, i.pid]), [[a.model, a.pid]])
+  // The model it has still answers such a run, and any other run may load b.
+  assert.equal((await collect(engine.run(modelId('a'), chat('hello'), { evict: false }))).final.done, true)
+  await collect(engine.run(modelId('b'), chat('hello')))
+  assert.deepEqual(engine.running().map((i) => i.model), [modelId('b')])
+})
+
 const text = (deltas) => deltas.map((d) => d.content || '').join('')
 const quick = { every: 50, cancelled: 400, silent: 60_000 }
 

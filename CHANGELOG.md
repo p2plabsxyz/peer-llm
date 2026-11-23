@@ -178,7 +178,9 @@ The first version.
   estimates of devices not measured yet, so a request does not leave it for
   a speed another device would not reach.
 - **The public mesh**, off by default, with an identity of its own and
-  smaller limits for strangers' requests. A device that uses it sends a
+  smaller limits for strangers' requests. Strangers together take one
+  request fewer than a device runs for others, so its owner's devices always
+  have one, and a stranger's request never unloads a model. A device that uses it sends a
   request there only when its own devices cannot run it.
 - **`@p2plabs/peer-llm/node`**: the llama.cpp engine (one pinned build,
   b12063, checked against its SHA-256), a model store for Hugging Face

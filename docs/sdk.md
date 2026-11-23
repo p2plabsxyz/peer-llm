@@ -741,7 +741,7 @@ others:
 
 | Limit | Default |
 | --- | --- |
-| `maxConcurrent` | 2 at once |
+| `maxConcurrent` | 2 at once; strangers together get one fewer, so one is always left for your own devices (none with 1) |
 | `perPeerPrivate`, `perPeerPublic` | 4 and 1 per peer |
 | `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
 | `idleTimeout` | 120 000 ms without a token |
@@ -965,7 +965,7 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split, loads no model to answer another device (one it runs already still answers), and loads no model beside others. `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
-| `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. |
+| `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout, evict })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. `evict: false` (the Mesh passes it for a stranger's request) stops no loaded model to load this one: with no room beside them, the run fails with `ERR_BUSY` at once. |
 | `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
 | `async startStage({ budget })` | Starts a stage for another device's pipeline and resolves to `{ port, stop() }` (optional; needed to lend memory) |
 
