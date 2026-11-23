@@ -209,7 +209,12 @@ test('hidePaths keeps file names and drops the folders', () => {
     // Addresses, URLs and routes are not folders.
     ['Failed to connect to 127.0.0.1:50052', 'Failed to connect to 127.0.0.1:50052'],
     ['listening on http://127.0.0.1:8080 | POST /health 503', 'listening on http://127.0.0.1:8080 | POST /health 503'],
-    ["couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931", "couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931"]
+    ["couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931", "couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 9931"],
+    // Folders with spaces in them, quoted or not: nothing of them stays.
+    ['llama_model_loader: loaded meta data with 30 key-value pairs and 291 tensors from C:\\Users\\Jane Doe\\.peer-llm\\models\\ab12\\Qwen.gguf (version GGUF V3 (latest))', 'llama_model_loader: loaded meta data with 30 key-value pairs and 291 tensors from Qwen.gguf (version GGUF V3 (latest))'],
+    ['error loading model: failed to open /Users/jane/Library/Application Support/PeerSky/ai-mesh/models/ab12/Qwen.gguf: No such file', 'error loading model: failed to open Qwen.gguf: No such file'],
+    ["gguf_init_from_file: failed to open GGUF file '/home/jane doe/x.gguf'", "gguf_init_from_file: failed to open GGUF file 'x.gguf'"],
+    ['failed to open \\\\server\\Jane Doe\\x.gguf | E srv load_model: failed', 'failed to open x.gguf | E srv load_model: failed']
   ]
   for (const [line, want] of cases) assert.equal(hidePaths(line), want)
 })

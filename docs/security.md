@@ -223,7 +223,7 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
 - peer-llm talks to it with an HTTP agent of its own, so proxy settings in
   the environment never send prompts or the key anywhere else.
 - Error text that goes to other devices has the folders taken out of file
-  paths.
+  paths, folders with spaces in their names included.
 - A llama-server that stops working is stopped. It answers `/slots`
   between two steps of its model, so while it works a token or an answer
   comes at least once a step. Once a run on it was stopped, it gets 15
