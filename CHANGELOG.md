@@ -62,6 +62,16 @@ The first version.
   progress as it goes and the PNG checked on both sides. A device lists its
   picture models apart from its text models and makes one at a time
   (`images` option, `imageModels()`).
+- **Schemas that would stop llama.cpp are refused.** A JSON schema with a
+  `pattern` or `patternProperties`, a length or item bound over 256, or
+  more than 256 values is refused before it reaches llama.cpp, from any
+  device, this one and the local API's `format` included: a 49-byte pattern
+  kept llama-server busy for good. Two tools may not share a name.
+- **A llama-server that stops working is stopped.** It answers `/slots`
+  between two steps of its model, so one that sends no token and no answer
+  for 15 seconds after a run on it was stopped, or 2 minutes while runs go
+  on (longer for a slow model), is stopped, and the runs that had no token
+  from it yet go on on a new one (`llama.watchdog`).
 - **Answer sizes hidden.** Each streamed answer frame is padded to a
   multiple of 64 bytes, so its size on an encrypted connection no longer
   shows how long each token is.

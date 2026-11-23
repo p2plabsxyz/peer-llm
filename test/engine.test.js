@@ -626,6 +626,79 @@ test('abort and early return stop llama-server generating', { skip: fakeSkip }, 
   assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
 })
 
+const text = (deltas) => deltas.map((d) => d.content || '').join('')
+const quick = { every: 50, cancelled: 400, silent: 60_000 }
+
+test('a llama-server that stops working is stopped once a run on it is stopped, and a run that waited goes on on a new one', { skip: fakeSkip }, async (t) => {
+  const lines = []
+  const { engine, cacheDir } = await setup(t, { watchdog: quick, log: (line) => lines.push(line) })
+  // A first run, which shows how fast this model is here.
+  await collect(engine.run(modelId('a'), chat('paced hello')))
+  const first = engine.running()[0].pid
+  const stop = new AbortController()
+  // Small answers, so both fit in the context at once.
+  const frozen = collect(engine.run(modelId('a'), chat('freeze', { max_tokens: 5 }), { signal: stop.signal })).catch((err) => err)
+  await until(async () => (await readRecords(cacheDir, 'fake-requests.jsonl')).length === 2)
+  // Sent while it is stuck: it gets nothing from that one.
+  const waited = collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  await until(async () => (await readRecords(cacheDir, 'fake-requests.jsonl')).length === 3)
+  await sleep(200)
+  assert.equal(engine.running()[0].pid, first)
+  const stopped = Date.now()
+  stop.abort()
+  assert.equal((await frozen).code, 'ERR_ABORTED')
+  const { deltas } = await waited
+  assert.equal(text(deltas), 'Hello!')
+  // Once the stopped run had `cancelled` ms to finish its step.
+  assert.ok(Date.now() - stopped >= quick.cancelled)
+  assert.notEqual(engine.running()[0].pid, first)
+  await until(() => !alive(first))
+  assert.ok(lines.some((line) => /no sign of work for \d+ s; stopping it/.test(line)))
+  assert.ok((await readRecords(cacheDir, 'fake-slots.jsonl')).length >= 1)
+})
+
+test('a run that goes quiet is stopped after the silent time, and goes on once more at most', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t, { watchdog: { every: 50, cancelled: 400, silent: 600 } })
+  await collect(engine.run(modelId('a'), chat('paced hello')))
+  const started = Date.now()
+  await assert.rejects(collect(engine.run(modelId('a'), chat('freeze'))), { code: 'ERR_ENGINE_CRASHED', message: /stopped working on answers/ })
+  assert.ok(Date.now() - started >= 1200)
+  // Two servers, each stopped.
+  const pids = (await readRecords(cacheDir, 'fake-server.jsonl')).map((r) => r.pid)
+  assert.equal(pids.length, 2)
+  for (const pid of pids) await until(() => !alive(pid))
+})
+
+test('a slow step, or a quiet stream while /slots answers, is never taken for a stuck server', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-slow')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  // A slow model: a step of it takes 1.5 s.
+  const models = [{ id: modelId('a'), path: await scenario(dir, 'a', { pauseMs: 1500 }) }]
+  const { engine, cacheDir } = await setup(t, { models, watchdog: { every: 50, cancelled: 200, silent: 400 } })
+  // Its first run: no speed is known yet, and one step holds the loop 1.5 s.
+  // Then it is known to be slow.
+  const { deltas } = await collect(engine.run(modelId('a'), chat('pause, then hello')))
+  assert.equal(text(deltas), 'Hello!')
+  const pid = engine.running()[0].pid
+  // Stopped in the middle of a slow step.
+  const stop = new AbortController()
+  const paused = collect(engine.run(modelId('a'), chat('pause'), { signal: stop.signal })).catch((err) => err)
+  await sleep(100)
+  stop.abort()
+  assert.equal((await paused).code, 'ERR_ABORTED')
+  // A stream that says nothing while the loop goes on.
+  const hang = new AbortController()
+  const hung = collect(engine.run(modelId('a'), chat('hang'), { signal: hang.signal })).catch((err) => err)
+  await sleep(2000)
+  hang.abort()
+  await hung
+  await sleep(500)
+  assert.equal(engine.running()[0].pid, pid)
+  assert.equal(alive(pid), true)
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 1)
+  assert.ok((await readRecords(cacheDir, 'fake-slots.jsonl')).length >= 1)
+})
+
 test('a request reserves its prompt and its answer of the shared context', () => {
   assert.equal(reservation('chat', { messages: [{ role: 'user', content: 'x'.repeat(300) }], max_tokens: 200 }, 8192), 300)
   // No max_tokens: the whole context.

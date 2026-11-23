@@ -43,6 +43,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.contextLength` | 8192 | The context llama-server runs with. Set `scheduler.contextLength` to the same value, as the CLI's `--ctx` does. |
 | `llama.parallel` | 2 | Requests one llama-server runs at once |
 | `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
+| `llama.watchdog` | `{ every: 2000, cancelled: 15000, silent: 120000 }` | When a llama-server that stopped working is stopped ([Engines](#engines)), or `false` for never |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
 | `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |
 | `log` | `null` | A function that gets one line at a time from the engine, the model store and the local API. Lines never hold a prompt. |
@@ -264,6 +265,15 @@ their results), `max_tokens` (or `max_completion_tokens`), `temperature`,
 `chat_template_kwargs.enable_thinking` and `reasoning_effort`. `max_tokens`
 is 2048 when the body does not set it, and at most
 `limits.privateMaxTokens` (32768).
+
+A JSON schema (in `response_format`, a tool's `parameters` or the local
+API's `format`) becomes a grammar llama.cpp checks every token against, so
+one that could cost it more than a moment is refused with
+`ERR_BAD_REQUEST`, from any device and from this one: a `pattern` or
+`patternProperties` anywhere in it, a `minLength`, `maxLength`, `minItems`
+or `maxItems` over 256, or more than 256 values in all. Two tools may not
+share a name. `format` (`date`, `time`, `date-time`, `uuid`) is fine:
+llama.cpp has fixed rules for those.
 
 `chat` and `complete` return an async generator. The first event carries
 the route, then each event carries a delta:
@@ -978,6 +988,18 @@ An engine that is an event emitter can also say when llama.cpp stops on its
 own: an `instance` event `{ model, key, state: 'crashed' }` ends the
 pipeline with that key, and a `stage` event `{ port, state: 'crashed' }`
 tells the head that this device's stage died.
+
+`LlamaEngine` stops a llama-server of a model run here alone that stopped
+working (`watchdog`). llama-server answers `/slots` between two steps of its
+model (a batch of prompt, or the next token of each answer), so while it
+works a token or an answer comes at least once a step. Once a run on it was
+stopped, it has `cancelled` ms (15 seconds) to show it works; while runs go
+on, `silent` ms (2 minutes). Either way it also has four times its slowest
+step, at the speeds the model showed here, or at 5 prompt tokens and half a
+token a second before it showed any, and the time to load the model again
+when it may have slept. Then it is stopped, and the runs that had no token
+from it yet go on on a new one, once; the others fail with
+`ERR_ENGINE_CRASHED`.
 
 An engine that answers with the last message, word by word:
 

@@ -80,6 +80,12 @@ requests there).
   million characters per message, 12 MiB per image and 24 MiB in all, 64
   tools, and JSON schemas of at most 32 KiB and 32 levels deep. Over the
   mesh a request is at most 4 MiB.
+- **Schemas stay cheap.** llama.cpp checks every token against the grammar
+  a JSON schema becomes, and a 49-byte `pattern` can keep it busy for good.
+  A schema with a `pattern` or `patternProperties`, a length or item bound
+  over 256, or more than 256 values is refused before anything runs, from
+  any device and from this one, the local API included. A schema can still
+  make each token slower to pick, within those bounds.
 - **Requests end.** One that produces nothing for 120 seconds is stopped,
   and so is one that goes quiet for 60 seconds once its answer has begun,
   and any after its timeout (at most 30 minutes). A device runs at most 2
@@ -207,6 +213,13 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
   the environment never send prompts or the key anywhere else.
 - Error text that goes to other devices has the folders taken out of file
   paths.
+- A llama-server that stops working is stopped. It answers `/slots`
+  between two steps of its model, so while it works a token or an answer
+  comes at least once a step. Once a run on it was stopped, it gets 15
+  seconds to show it works again, and 2 minutes while runs go on, or four
+  times its slowest step at the speeds the model showed here when that is
+  longer, so a slow model on a CPU is never stopped. The runs that had no
+  token from it yet go on on a new llama-server, once.
 - A pidfile in `<dir>/cache/run` lets the next start stop llama.cpp
   processes a crash left running, and only processes still running
   peer-llm's own llama.cpp programs.

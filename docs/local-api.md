@@ -153,8 +153,9 @@ curl http://127.0.0.1:11435/api/chat \
   (Ollama).
 - **Ollama options.** `temperature`, `top_p`, `top_k`, `min_p`, `seed`,
   `repeat_penalty`, `presence_penalty`, `frequency_penalty`, `stop` and
-  `num_predict` are used; `format` takes `"json"` or a JSON schema. Other
-  options are ignored.
+  `num_predict` are used; `format` takes `"json"` or a JSON schema (one
+  with a `pattern`, or too large for llama.cpp to check quickly, gets a
+  400, see [the SDK](sdk.md#requests)). Other options are ignored.
 - **`/api/generate`.** The prompt (and `system`, `images`) becomes one chat
   turn under the model's template; `raw: true` sends the prompt as it is.
   `suffix` (fill in the middle) is refused, and so is `suffix` on

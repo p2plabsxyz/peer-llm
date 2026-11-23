@@ -13,7 +13,7 @@ import path from 'node:path'
 import { LlamaEngine, probeRpc } from '../../lib/node/llama/engine.js'
 import { ModelStore } from '../../lib/node/models/store.js'
 import { LLAMA_RPC } from '../../lib/node/llama/binaries.js'
-import { tempDir, collect, until, alive } from '../helpers/engine-fixture.js'
+import { tempDir, collect, until, alive, sleep } from '../helpers/engine-fixture.js'
 
 const binDir = process.env.PEER_LLM_LLAMA_DIR
 const modelFile = process.env.PEER_LLM_TEST_MODEL
@@ -186,6 +186,32 @@ test('llama.cpp: stopping a run mid-stream stops generating', { skip }, async (t
   await until(async () => (await slots(head, model)).every((s) => !s.is_processing), { timeout: 5000, every: 20 })
   const { final } = await collect(head.run(model, chat('Say OK.')))
   assert.equal(final.done, true)
+})
+
+test('llama.cpp: a grammar it cannot get through is stopped, and a run that waited on it answers', { skip }, async (t) => {
+  const w = await world()
+  const lines = []
+  const engine = w.make('watch', { store: w.store, watchdog: { cancelled: 3000 }, log: (line) => lines.push(line) })
+  const { final } = await collect(engine.run(w.model, chat('Say hi.')))
+  assert.equal(final.done, true)
+  const first = engine.running()[0].pid
+  // What body.js refuses, sent to the engine as it is: llama-server
+  // samples with it forever.
+  const schema = { type: 'string', pattern: '^(a?){1500}a{1500}$' }
+  const stop = new AbortController()
+  const frozen = collect(engine.run(w.model, chat('Answer.', { max_tokens: 16, response_format: { type: 'json_schema', json_schema: { name: 'x', schema } } }), { signal: stop.signal })).catch((err) => err)
+  await sleep(5000)
+  const waited = collect(engine.run(w.model, chat('What colour is the sky on a clear day? One word.')))
+  await sleep(1000)
+  const stopped = Date.now()
+  stop.abort()
+  assert.equal((await frozen).code, 'ERR_ABORTED')
+  const { deltas } = await waited
+  assert.ok(text(deltas).trim().length > 0, 'an answer')
+  t.diagnostic(`the run that waited answered ${Date.now() - stopped} ms after the stuck one was stopped: ${JSON.stringify(text(deltas).trim())}`)
+  assert.notEqual(engine.running()[0].pid, first)
+  await until(() => !alive(first), { timeout: 5000 })
+  assert.ok(lines.some((line) => /no sign of work/.test(line)))
 })
 
 test('llama.cpp: a broken model file is named in the error, its folder is not', { skip }, async () => {

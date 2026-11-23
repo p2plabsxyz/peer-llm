@@ -206,8 +206,9 @@ test('tools: function name, description, parameters and strict only', () => {
 })
 
 test('tools are bounded in number, size and depth', () => {
-  refused(() => cleanChatBody(chat({ tools: Array.from({ length: 65 }, () => weather()) })), /Too many tools/)
-  assert.equal(cleanChatBody(chat({ tools: Array.from({ length: 64 }, () => weather()) })).tools.length, 64)
+  const named = (i) => weather({ name: 'get_weather_' + i })
+  refused(() => cleanChatBody(chat({ tools: Array.from({ length: 65 }, (_, i) => named(i)) })), /Too many tools/)
+  assert.equal(cleanChatBody(chat({ tools: Array.from({ length: 64 }, (_, i) => named(i)) })).tools.length, 64)
   refused(() => cleanChatBody(chat({ tools: [weather({ description: 'x'.repeat(128 * 1024) })] })), /tools are too large/)
   let deep = { type: 'string' }
   for (let i = 0; i < 40; i++) deep = { type: 'object', properties: { a: deep } }
@@ -267,6 +268,52 @@ test('response formats: JSON, or a JSON schema of bounded size and depth', () =>
   for (const rf of [{ type: 'text' }, { type: 'grammar', grammar: 'root ::= "x"' }, 'json', { type: 'json_schema', json_schema: 'x' }]) {
     assert.equal(Object.hasOwn(cleanChatBody(chat({ response_format: rf })), 'response_format'), false)
   }
+})
+
+test('schemas that would make a grammar llama.cpp cannot get through are refused, wherever they come from', () => {
+  const asked = (schema) => chat({ response_format: { type: 'json_schema', json_schema: { name: 'x', schema } } })
+  const tool = (parameters) => chat({ tools: [weather({ parameters })] })
+  // 49 bytes that kept llama-server at 100% CPU for good.
+  const freeze = { type: 'string', pattern: '^(a?){1500}a{1500}$' }
+  refused(() => cleanChatBody(asked(freeze)), /pattern are not supported/)
+  refused(() => cleanCompletionBody({ prompt: 'x', response_format: { type: 'json_schema', json_schema: { schema: freeze } } }), /pattern are not supported/)
+  refused(() => cleanChatBody(tool({ type: 'object', properties: { x: freeze } })), /pattern are not supported/)
+  // Deep inside, or where only a $ref reaches it, is the same.
+  refused(() => cleanChatBody(asked({ $ref: '#/$defs/a', $defs: { a: { anyOf: [{ type: 'integer' }, freeze] } } })), /pattern are not supported/)
+  refused(() => cleanChatBody(asked({ $ref: '#/properties/x/enum/0', properties: { x: { enum: [freeze] } } })), /pattern are not supported/)
+  refused(() => cleanChatBody(asked({ type: 'object', patternProperties: { '^a': { type: 'string' } } })), /patternProperties are not supported/)
+  for (const key of ['minLength', 'maxLength', 'minItems', 'maxItems']) {
+    refused(() => cleanChatBody(asked({ type: 'array', items: { type: 'string' }, [key]: 257 })), new RegExp(`${key} in a JSON schema is at most 256`))
+    refused(() => cleanChatBody(asked({ type: 'string', [key]: 1e9 })), /at most 256/)
+    refused(() => cleanChatBody(asked({ type: 'string', [key]: 2.5 })), /at most 256/)
+    refused(() => cleanChatBody(asked({ type: 'string', [key]: -1 })), /at most 256/)
+  }
+  // Every value is one more path for each token to be checked against.
+  refused(() => cleanChatBody(asked({ enum: Array.from({ length: 256 }, (_, i) => 'a'.repeat(1 + (i % 64))) })), /response schema is too large/)
+  refused(() => cleanChatBody(tool({ type: 'object', properties: Object.fromEntries(Array.from({ length: 130 }, (_, i) => ['p' + i, { type: 'string' }])) })), /parameters are too large/)
+  // Two tools of one name.
+  refused(() => cleanChatBody(chat({ tools: [weather(), weather()] })), /a name of its own/)
+
+  // What real schemas use still passes: formats, bounds up to 256, a
+  // property named "pattern", enums, $defs, nested objects.
+  const real = {
+    type: 'object',
+    properties: {
+      pattern: { type: 'string', maxLength: 256 },
+      when: { type: 'string', format: 'date-time' },
+      id: { type: 'string', format: 'uuid' },
+      tags: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 32 }, minItems: 1, maxItems: 16 },
+      size: { enum: ['small', 'medium', 'large'] },
+      count: { type: 'integer', minimum: 0, maximum: 1000 },
+      owner: { $ref: '#/$defs/person' }
+    },
+    required: ['pattern', 'tags'],
+    additionalProperties: false,
+    $defs: { person: { type: 'object', properties: { name: { type: 'string' } } } }
+  }
+  assert.deepEqual(cleanChatBody(asked(real)).response_format.json_schema.schema, real)
+  assert.deepEqual(cleanChatBody(tool(real)).tools[0].function.parameters, real)
+  assert.deepEqual(cleanChatBody(asked({ enum: Array.from({ length: 200 }, (_, i) => 'v' + i) })).response_format.json_schema.schema.enum.length, 200)
 })
 
 test('thinking switches pass only as booleans and known levels', () => {

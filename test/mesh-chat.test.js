@@ -4,7 +4,9 @@
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { createServer } from '../lib/node/http.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
+import { request } from './helpers/fake-mesh.js'
 import { testnet, createMesh, link, linkPublic, isLinked, waitFor, once, collect, failure, text, tcpTransport } from './helpers/net.js'
 
 let net
@@ -84,6 +86,30 @@ test('the body is cleaned before anything runs, on this device too', async (t) =
   await assert.rejects(collect(a.chat({ messages: [{ role: 'wizard', content: 'x' }] })), { code: 'ERR_BAD_REQUEST' })
   await assert.rejects(collect(a.complete({ prompt: 42 })), { code: 'ERR_BAD_REQUEST' })
   assert.equal(engine.calls.length, 2)
+})
+
+test('a schema that would freeze llama.cpp is refused from every source before the engine', async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model] })
+  const lender = await createMesh(t, net.bootstrap, { name: 'Lender', engine, public: { enabled: true, serve: true } })
+  const member = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const stranger = await createMesh(t, net.bootstrap, { name: 'Stranger', public: { enabled: true, use: true } })
+  await link([lender, member])
+  await linkPublic([lender, stranger], publicTopic(), [{ serve: true }, { use: true }])
+  const schema = { type: 'string', pattern: '^(a?){1500}a{1500}$' }
+  const body = { messages: MESSAGES, response_format: { type: 'json_schema', json_schema: { name: 'x', schema } } }
+  // This device's own request, the local API's Ollama `format`, a member's
+  // and a stranger's, sent as they are.
+  await assert.rejects(collect(lender.chat({ model: { id: model.id }, body })), { code: 'ERR_BAD_REQUEST', message: /pattern are not supported/ })
+  const api = await createServer(lender, { port: 0 })
+  t.after(() => api.close())
+  const res = await request(api.url, { method: 'POST', path: '/api/chat', body: { model: model.id, messages: MESSAGES, format: schema, stream: false } })
+  assert.equal(res.status, 400)
+  assert.match(res.text, /pattern are not supported/)
+  for (const [from, to] of [[member, lender.id], [stranger, lender.public.manager.id]]) {
+    await assert.rejects(collect(from.router.remote(to, { kind: 'chat', model: { id: model.id }, body })), { code: 'ERR_BAD_REQUEST', message: /pattern are not supported/ })
+  }
+  assert.equal(engine.calls.length, 0)
 })
 
 test('a stop in the middle of a reply reaches the device that runs it', async (t) => {

@@ -169,6 +169,20 @@ const USAGE = { completion_tokens: 3, prompt_tokens: 11, total_tokens: 14, promp
 // A scenario may say how fast it was, for tests of what the engine learns.
 const TIMINGS = { cache_n: 0, prompt_n: 11, prompt_ms: 4.2, prompt_per_token_ms: 0.38, prompt_per_second: 2619, predicted_n: 3, predicted_ms: 21, predicted_per_token_ms: 7, predicted_per_second: 142.8, ...scenario.timings }
 
+// The loop that runs the model: "freeze" in a prompt stops it for good, as a
+// grammar llama.cpp cannot get through does, and "pause" holds it for one
+// slow step (the scenario's pauseMs). /slots waits for it, like the real one.
+let frozen = false
+let pausedUntil = 0
+async function loop () {
+  for (;;) {
+    if (frozen) await new Promise(() => {})
+    const wait = pausedUntil - Date.now()
+    if (wait <= 0) return
+    await sleep(wait)
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.url === '/health') {
     if (Date.now() - started < loadMs) return send(res, 503, { error: { message: 'Loading model', type: 'unavailable_error', code: 503 } })
@@ -176,6 +190,11 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.headers.authorization !== 'Bearer ' + key) {
     return send(res, 401, { error: { message: 'Invalid API Key', type: 'authentication_error', code: 401 } })
+  }
+  if (req.method === 'GET' && req.url === '/slots') {
+    record('fake-slots.jsonl', { at: Date.now() })
+    await loop()
+    return send(res, 200, [{ id: 0, n_ctx: 4096, is_processing: false }, { id: 1, n_ctx: 4096, is_processing: false }])
   }
   const chat = req.url === '/v1/chat/completions'
   if (req.method !== 'POST' || (!chat && req.url !== '/v1/completions')) {
@@ -191,6 +210,8 @@ const server = http.createServer(async (req, res) => {
   const body = JSON.parse(await readBody(req))
   record('fake-requests.jsonl', { url: req.url, body })
   const text = chat ? String(body.messages?.at(-1)?.content ?? '') : String(body.prompt ?? '')
+  if (text.includes('pause')) pausedUntil = Date.now() + (scenario.pauseMs ?? 800)
+  await loop()
 
   if (text.includes('too-long')) {
     return send(res, 400, { error: { code: 400, message: 'request (9010 tokens) exceeds the available context size (8192 tokens), try increasing it', type: 'exceed_context_size_error', n_prompt_tokens: 9010, n_ctx: 8192 } })
@@ -260,6 +281,11 @@ const server = http.createServer(async (req, res) => {
     res.write(out[0])
     return
   }
+  if (text.includes('freeze')) {
+    res.write(out[0])
+    frozen = true
+    return
+  }
   if (text.includes('slow')) {
     for (let i = 0; i < 100; i++) {
       if (gone) return
@@ -267,6 +293,16 @@ const server = http.createServer(async (req, res) => {
       await sleep(100)
     }
     if (!gone) res.end(tail.join(''))
+    return
+  }
+  if (text.includes('paced')) {
+    // An event every 10 ms, as tokens come.
+    for (const event of [...out, ...tail]) {
+      if (gone) return
+      res.write(event)
+      await sleep(10)
+    }
+    res.end()
     return
   }
   if (text.includes('messy')) {
