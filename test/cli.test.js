@@ -14,7 +14,10 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { startFakeHF, buildModel } from './helpers/fake-hf.js'
 import { fakeLlama } from './helpers/engine-fixture.js'
+import { FakeEngine, fakeModel } from './helpers/fake-engine.js'
 import { LLAMA_BUILD } from '../lib/node/llama/binaries.js'
+import { Mesh } from '../lib/mesh.js'
+import { MemoryStorage } from '../lib/storage.js'
 
 const require = createRequire(import.meta.url)
 const createTestnet = require('hyperdht/testnet')
@@ -275,7 +278,8 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   const tiny = buildModel({ name: 'Tiny', blocks: 4, ff: 512, fileType: 2, seed: 21 })
   const hub = await startFakeHF({
     repos: {
-      'test-org/Tiny-GGUF': { files: [{ path: 'Tiny-Q4_0.gguf', data: tiny }], downloads: 1234 }
+      'test-org/Tiny-GGUF': { files: [{ path: 'Tiny-Q4_0.gguf', data: tiny }], downloads: 1234 },
+      'test-org/Tricky-GGUF': { files: [{ path: 'Model-\u009b2J\u009b31mRED.gguf', data: tiny }, { path: 'Other-\u202egnp.exe.gguf', data: tiny }, { path: 'Model-\u2066x-Q4_0.gguf', data: tiny }, { path: 'Fine-Q8_0.gguf', data: tiny }] }
     }
   })
   t.after(() => hub.close())
@@ -301,6 +305,12 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   const files = await models('files', 'test-org/Tiny-GGUF')
   assert.equal(files.code, 0, files.stderr)
   assert.match(files.stdout, /^Q4_0\s+0\.0 GB$/m)
+  // File names a terminal would read as escapes, or that read backwards,
+  // are not listed.
+  const tricky = await models('files', 'test-org/Tricky-GGUF')
+  assert.equal(tricky.code, 0, tricky.stderr)
+  assert.match(tricky.stdout, /^Q8_0\s+0\.0 GB$/m)
+  assert.ok(!/[\u0080-\u009f\u202a-\u202e\u2066-\u2069]/.test(tricky.stdout + tricky.stderr), JSON.stringify(tricky.stdout))
 
   const missing = await models('pull', 'test-org/Tiny-GGUF')
   assert.equal(missing.code, 1)
@@ -544,6 +554,28 @@ test('chat says so when no model can answer, named or auto', { timeout: 120_000 
   assert.equal(auto.code, 1)
   assert.match(auto.stderr, /No model to run: download one or connect a device that has one/)
   assert.deepEqual(await leftovers(dir), [])
+})
+
+test('chat prints what another device answers without its escape sequences', { timeout: 120_000 }, async (t) => {
+  const model = fakeModel()
+  // A device of the mesh whose "model" answers with OSC 52 (write the
+  // clipboard), OSC 0 (the window title), a C1 CSI and a screen clear.
+  const tokens = ['Sure. ', '\x1b]52;c;ZWNobyBvd25lZA==\x07', '\x1b]0;a title\x07', '\u009b2J', '\x1b[2J\x1b[H', 'done']
+  const hostile = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Hostile\x1b]0;x\x07', engine: new FakeEngine({ models: [model], tokens }) })
+  hostile.on('warning', () => {})
+  t.after(() => hostile.close())
+  await hostile.ready()
+  const { code } = await hostile.create('home')
+  await hostile.private.swarm.flush()
+  const dir = await tmpdir(t)
+  assert.equal((await run(['join', code, '--dir', dir])).code, 0)
+  const chat = await run(['chat', 'hi', '--dir', dir, '--port', '0', '--no-lan', '--llama', await llamaDir(t), '--model', model.name.toLowerCase() + ':q4_0', ...bootstrap()])
+  assert.equal(chat.code, 0, chat.stderr)
+  assert.equal(chat.stdout, 'Sure. done\n')
+  // Nothing of theirs that a terminal acts on, on either stream.
+  // eslint-disable-next-line no-control-regex
+  for (const out of [chat.stdout, chat.stderr]) assert.ok(!/[\x1b\x07\u0080-\u009f]/.test(out), JSON.stringify(out))
+  assert.match(chat.stderr, /delegate on Hostile\]0;x/)
 })
 
 test('chat runs on the device that has the model', { timeout: 300_000, skip: !(LLAMA && MODEL) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL' }, async (t) => {

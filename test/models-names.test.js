@@ -17,7 +17,7 @@ test('revisions', () => {
 test('file paths: only relative .gguf paths inside the repo', () => {
   assert.equal(checkFilePath('Qwen3.5-0.8B-Q4_0.gguf'), 'Qwen3.5-0.8B-Q4_0.gguf')
   assert.equal(checkFilePath('Q4_K_M/Model-Q4_K_M-00001-of-00003.gguf'), 'Q4_K_M/Model-Q4_K_M-00001-of-00003.gguf')
-  for (const bad of ['../model.gguf', 'a/../../model.gguf', '/etc/model.gguf', 'a\\model.gguf', 'model.bin', 'README.md', './model.gguf', 'a//model.gguf', 'C:/model.gguf', 'mod\u0000el.gguf', '', null]) {
+  for (const bad of ['../model.gguf', 'a/../../model.gguf', '/etc/model.gguf', 'a\\model.gguf', 'model.bin', 'README.md', './model.gguf', 'a//model.gguf', 'C:/model.gguf', 'mod\u0000el.gguf', 'mod\u009bel.gguf', 'mod\u0085el.gguf', 'Other-\u202egnp.exe.gguf', 'a\u2066b.gguf', 'a\u200fb.gguf', 'a\u2028b.gguf', '', null]) {
     assert.throws(() => checkFilePath(bad), { code: 'ERR_BAD_PATH' }, String(bad))
   }
 })

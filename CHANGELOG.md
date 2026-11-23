@@ -25,8 +25,9 @@ The first version.
   lending, the public mesh, the mode, thinking, web search and the colors
   (PeerSky's browser themes), kept in `cli.json`. Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
-  pages send is printed without escape sequences. Without a terminal,
-  `peer-llm` serves as before.
+  pages send is printed without escape sequences, here and in the other
+  commands, and a Hub file name with a control or bidi character is not
+  used. Without a terminal, `peer-llm` serves as before.
 - **Requests wait for room instead of failing.** A device runs as many
   requests at once as its memory holds. One with no room for another holds
   it, first come first served, and the chat says so with

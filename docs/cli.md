@@ -183,9 +183,11 @@ the next time. Options on the command line, such as `--model` or `--no-think`,
 win for that run and are not saved. The conversation is kept in memory only.
 
 Model answers, device names, Hugging Face results, web pages and file names
-are printed without any escape sequence or control character, so nothing
-another device or a model sends can write your clipboard, change the window
-title or move the cursor.
+are printed without any escape sequence or control character, in the chat
+and in the other commands (`peer-llm chat "..."`, `models files`, `serve`),
+so nothing another device or a model sends can write your clipboard, change
+the window title or move the cursor. A Hugging Face file whose name holds a
+control character or a bidi control is not listed or downloaded at all.
 
 The colors are PeerSky's blues, in true color where the terminal shows it,
 the nearest of 256 colors where it does not, and the plain 16 otherwise.

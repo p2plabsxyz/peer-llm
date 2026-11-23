@@ -12,6 +12,7 @@ import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
 import { memoryLabel, memoryLine } from '../lib/cli/recall.js'
 import { dataFolder, folderNote } from './folder.js'
+import { safe, oneLine } from '../lib/cli/text.js'
 
 const HELP = `Usage: peer-llm [command] [options]
 
@@ -111,16 +112,18 @@ let folder = null
 const GiB = 1024 ** 3
 
 // The error in red, and any advice on the lines after it in the plain color.
+// Messages may carry what other devices or the Hub said: no escape sequence
+// of theirs reaches the terminal, here or anywhere below.
 function fail (message, code = 1) {
   const c = ink.err
-  const [first, ...rest] = String(message).split('\n')
+  const [first, ...rest] = safe(message).split('\n')
   process.stderr.write([c.red(c.hint(first)), ...rest.map((line) => c.hint(line))].join('\n') + '\n')
   process.exit(code)
 }
 
 // Something to know that is not an error, such as an empty list.
 function note (message) {
-  process.stderr.write(ink.err.yellow(ink.err.hint(message)) + '\n')
+  process.stderr.write(ink.err.yellow(ink.err.hint(safe(message))) + '\n')
 }
 
 function number (value, fallback, name, { min = 0, integer = false } = {}) {
@@ -351,13 +354,13 @@ async function serve () {
   const caps = mesh.local || {}
   const devices = (caps.devices || []).filter((d) => d.kind !== 'cpu').map((d) => d.name).filter(Boolean)
   const lending = opts['no-lend'] ? c.red('not lending') : `${c.green(`lending ${gb(mesh.budget())}`)}${opts['no-stage'] ? ' for whole models only' : ''}`
-  console.log(c.blue(`${c.bold('peer-llm node')} ${c.dim(mesh.id.slice(0, 12))} "${mesh.name}"`))
+  console.log(c.blue(`${c.bold('peer-llm node')} ${c.dim(mesh.id.slice(0, 12))} "${oneLine(mesh.name)}"`))
   console.log(c.blue(c.dim(`  llama.cpp b${engine.info()?.build}, ${devices.join(', ') || 'CPU only'}`)))
   console.log(c.blue(`  ${lending}, ${engine.models().length} model(s) here`))
   if (node.server) console.log(c.blue(`  local API: ${node.server.url}/v1 ${c.dim('(OpenAI)')} and ${node.server.url} ${c.dim('(Ollama)')}`))
   const meshes = mesh.meshes()
   if (meshes.length === 0) console.log(c.yellow(c.hint('  not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')))
-  else console.log(c.blue(`  in ${meshes.length === 1 ? 'mesh' : 'meshes'} ${meshes.map((m) => m.name || m.id.slice(0, 12)).join(', ')}`))
+  else console.log(c.blue(`  in ${meshes.length === 1 ? 'mesh' : 'meshes'} ${meshes.map((m) => oneLine(m.name) || m.id.slice(0, 12)).join(', ')}`))
 
   // The peers, printed again only when the list reads differently. Round
   // trips and free memory move with every advert, so they are held steady
@@ -375,11 +378,11 @@ async function serve () {
     last = text
     console.log(text)
   })
-  mesh.on('pipeline', ({ model, stages }) => console.log(`split ${model.alias || model.name || model.id.slice(0, 8)} across ${stages.length} devices`))
+  mesh.on('pipeline', ({ model, stages }) => console.log(`split ${oneLine(model.alias || model.name) || model.id.slice(0, 8)} across ${stages.length} devices`))
   // The same warning at most once a minute.
   const warned = new Map()
   mesh.on('warning', (err) => {
-    const message = err?.message || String(err)
+    const message = oneLine(err?.message || String(err), 500)
     if (Date.now() - (warned.get(message) || 0) < 60_000) return
     warned.set(message, Date.now())
     process.stderr.write(ink.err.yellow(`warning: ${message}`) + '\n')
@@ -392,14 +395,14 @@ async function models (sub = 'list', args) {
   if (sub === 'search') {
     if (!args.join(' ').trim()) fail('models search needs something to look for, for example: `peer-llm models search qwen3.5`')
     const results = await client.search(args.join(' '), { limit: 20 })
-    for (const r of results) console.log(`${r.repo}  ${c.dim(`(${r.downloads} downloads${r.gated ? ', gated' : ''})`)}`)
+    for (const r of results) console.log(`${oneLine(r.repo)}  ${c.dim(`(${r.downloads} downloads${r.gated ? ', gated' : ''})`)}`)
     if (results.length === 0) note('No GGUF models found')
     return
   }
   if (sub === 'files') {
     if (!args[0]) fail('models files needs a repository, for example: ggml-org/Qwen3.5-0.8B-GGUF')
     const files = await client.files(args[0])
-    for (const q of files.quants) console.log(`${(q.quant || q.name).padEnd(12)} ${gb(q.bytes).padStart(8)}${q.shards > 1 ? `  ${q.shards} files` : ''}${q.complete ? '' : c.yellow('  (incomplete)')}`)
+    for (const q of files.quants) console.log(`${oneLine(q.quant || q.name).padEnd(12)} ${gb(q.bytes).padStart(8)}${q.shards > 1 ? `  ${q.shards} files` : ''}${q.complete ? '' : c.yellow('  (incomplete)')}`)
     if (files.quants.length === 0) note('No GGUF models in that repository')
     return
   }
@@ -409,7 +412,7 @@ async function models (sub = 'list', args) {
     await store.ready()
     if (sub === 'list') {
       const list = store.list()
-      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${(m.alias || m.name).padEnd(28)} ${gb(m.bytes).padStart(8)}  ${m.repo || 'local file'}`)
+      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.alias || m.name).padEnd(28)} ${gb(m.bytes).padStart(8)}  ${oneLine(m.repo) || 'local file'}`)
       if (list.length === 0) note('No models yet. Download one with: `peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0`')
       return
     }
@@ -417,7 +420,7 @@ async function models (sub = 'list', args) {
       if (!args[0] || !args[1]) fail('models pull needs a repository and a quantization, for example: ggml-org/Qwen3.5-0.8B-GGUF Q4_0')
       const bar = progress('')
       const entry = await store.add({ repo: args[0], quant: args[1] }, { onprogress: bar.update }).finally(bar.done)
-      console.log(c.green(`ready: ${entry.alias} (${entry.id.slice(0, 12)})`))
+      console.log(c.green(`ready: ${oneLine(entry.alias)} (${entry.id.slice(0, 12)})`))
       return
     }
     if (sub === 'import') {
@@ -425,7 +428,7 @@ async function models (sub = 'list', args) {
       // Hashing a large file takes a while.
       const bar = progress('checking the file: ')
       const entry = await store.importFile(args[0], { onprogress: bar.update }).finally(bar.done)
-      console.log(c.green(`ready: ${entry.alias} (${entry.id.slice(0, 12)})`))
+      console.log(c.green(`ready: ${oneLine(entry.alias)} (${entry.id.slice(0, 12)})`))
       return
     }
     // rm, by id prefix or alias.
@@ -436,7 +439,7 @@ async function models (sub = 'list', args) {
     if (matches.length > 1) fail(`${ref} fits more than one model: give more of the id`)
     const [entry] = matches
     await store.remove(entry.id)
-    console.log(c.green(`removed ${entry.alias || entry.name}`) + (entry.external ? c.dim(' (the file stays where it is)') : ''))
+    console.log(c.green(`removed ${oneLine(entry.alias || entry.name)}`) + (entry.external ? c.dim(' (the file stays where it is)') : ''))
   } finally {
     await store.close()
   }
@@ -497,10 +500,11 @@ async function chat (prompt) {
       const { value, done } = await run.next()
       if (done) { final = value; break }
       // The answer goes to stdout, any reasoning to stderr, dim.
-      if (value.delta?.reasoning_content) { thinking = true; process.stderr.write(ink.err.dim(value.delta.reasoning_content)) }
+      // As another device sent them, less any escape sequence.
+      if (value.delta?.reasoning_content) { thinking = true; process.stderr.write(ink.err.dim(safe(value.delta.reasoning_content))) }
       if (value.delta?.content) {
         if (thinking) { thinking = false; process.stderr.write('\n') }
-        process.stdout.write(value.delta.content)
+        process.stdout.write(safe(value.delta.content))
       }
     }
     // An answer that ran out while still reasoning ends its line too.
@@ -516,7 +520,7 @@ async function chat (prompt) {
       if (choice?.model) notes.push(`${choice.model.alias || choice.model.name} picked for a level ${choice.level} request: ${choice.reasons.join(', ')}`)
       // An answer another device carried on says where it began.
       for (const moved of route.recovered || []) notes.push(`carried on from ${moved.fromName} after ${moved.afterTokens} tokens`)
-      process.stderr.write(ink.err.dim(`(${route.served?.mode || route.mode} on ${where}${notes.map((n) => ', ' + n).join('')})`) + '\n')
+      process.stderr.write(ink.err.dim(oneLine(`(${route.served?.mode || route.mode} on ${where}${notes.map((n) => ', ' + n).join('')})`, 1000)) + '\n')
     }
   } catch (err) {
     if (!controller.signal.aborted) throw err
@@ -618,7 +622,7 @@ async function main () {
     case 'meshes': {
       const mesh = await offlineMesh()
       const list = mesh.meshes()
-      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${m.name || '(no name)'}  joined ${new Date(m.joinedAt).toLocaleDateString('en-CA')}`)
+      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.name) || '(no name)'}  joined ${new Date(m.joinedAt).toLocaleDateString('en-CA')}`)
       if (list.length === 0) note('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
       await mesh.close()
       return
@@ -637,7 +641,7 @@ async function main () {
       const match = findMesh(mesh, args[0])
       await mesh.leave(match.id)
       await mesh.close()
-      console.log(c.green(`left mesh ${match.id.slice(0, 12)}${match.name ? ` (${match.name})` : ''}`))
+      console.log(c.green(`left mesh ${match.id.slice(0, 12)}${match.name ? ` (${oneLine(match.name)})` : ''}`))
       return
     }
     case 'models': return models(args[0], args.slice(1))

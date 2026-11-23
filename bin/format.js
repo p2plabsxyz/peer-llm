@@ -2,6 +2,7 @@
 // and the list of peers `serve` shows. Nothing here writes anything.
 
 import { modelAlias } from '../lib/capabilities.js'
+import { oneLine } from '../lib/cli/text.js'
 
 const GiB = 1024 ** 3
 
@@ -54,7 +55,7 @@ export function size (bytes) {
 
 // A peer by its name, or by the start of its id when it has none.
 export function peerName (peer) {
-  return peer.name || String(peer.id || '').slice(0, 8)
+  return oneLine(peer.name) || String(peer.id || '').slice(0, 8)
 }
 
 // Bytes a peer lends, or null when it lends nothing. A peer lends when it
