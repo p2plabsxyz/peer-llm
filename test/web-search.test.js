@@ -461,3 +461,79 @@ test('strict parsing: no question fallback, and answers are not queries', () => 
   assert.deepEqual(parseQueries('', 'What is new?'), ['What is new?'])
   assert.deepEqual(queryMessages([{ role: 'user', content: 'x' }], { strict: true })[0].content.includes('NONE'), true)
 })
+
+// A question with a picture of a paper, asking for its PDF: the query step
+// sees the picture and writes the queries from its title. Every question
+// with files used to be kept off the web, so it could not be found at all.
+const PAPER = { type: 'image_url', image_url: { url: 'data:image/png;base64,UEFQRVI=' } }
+const withPaper = (question) => [{ role: 'system', content: 'Be brief.' }, { role: 'user', content: [{ type: 'text', text: question }, PAPER] }]
+
+test('files: the model sees the pictures and writes queries from what they show', async () => {
+  const { calls, fetchText } = network()
+  const chats = []
+  const chat = async (messages, opts) => { chats.push({ messages, opts }); return 'The entropic brain conscious states psychedelic drugs pdf' }
+  const out = await webSearch({ messages: withPaper('please find the pdf link for this paper'), chat, fetchText, files: true, date: new Date('2026-11-22') })
+  assert.equal(chats.length, 1)
+  const [system, user] = chats[0].messages
+  assert.match(system.content, /attached files/)
+  assert.match(system.content, /Reading, describing, summarizing, explaining, translating, checking or answering questions about what is in the files needs no search/)
+  // The question as text, and the picture itself.
+  assert.deepEqual(user.content.map((p) => p.type), ['text', 'image_url'])
+  assert.match(user.content[0].text, /Question with files: please find the pdf link for this paper/)
+  assert.equal(user.content[1].image_url.url, PAPER.image_url.url)
+  // The model's queries only: "find the pdf link for this paper" searches for nothing.
+  assert.deepEqual(out.queries, ['The entropic brain conscious states psychedelic drugs pdf'])
+  assert.equal(out.searched, true)
+  assert.equal(calls.filter((c) => c.url === DUCKDUCKGO_URL).length, 1)
+  // The answer still has the picture, after the results.
+  const last = out.messages[out.messages.length - 1].content
+  assert.deepEqual(last.map((p) => p.type), ['text', 'text', 'image_url'])
+})
+
+test('files: nothing is searched when the model says the question needs no web', async () => {
+  for (const question of ['Summarize this.', 'What does this say?']) {
+    const { calls, fetchText } = network()
+    let asked = 0
+    const out = await webSearch({ messages: withPaper(question), chat: async () => { asked++; return 'NONE' }, fetchText, files: true })
+    assert.equal(out.searched, false, question)
+    assert.equal(asked, 1, question)
+    assert.equal(calls.length, 0, question)
+  }
+})
+
+test('files: never searched by the question\'s own words, even when they clearly ask for the web', async () => {
+  const { calls, fetchText } = network()
+  // A small model that says NONE, or answers instead of writing queries.
+  for (const reply of ['NONE', 'I cannot see the file, but here is what I know about papers in general.']) {
+    const out = await webSearch({ messages: withPaper('search the web for this'), chat: async () => reply, fetchText, files: true })
+    assert.equal(out.searched, false, reply)
+  }
+  assert.equal(calls.length, 0)
+})
+
+test('files: writing, math and translation never reach the model or the network', async () => {
+  const { calls, fetchText } = network()
+  let asked = 0
+  const out = await webSearch({ messages: withPaper('translate this'), chat: async () => { asked++; return 'paper pdf' }, fetchText, files: true })
+  assert.equal(out.searched, false)
+  assert.equal(asked, 0)
+  assert.equal(calls.length, 0)
+})
+
+test('files: at most a few pictures go to the query step, and a question with no pictures goes as text', () => {
+  const many = [{ role: 'user', content: [{ type: 'text', text: 'Find these online' }, ...Array.from({ length: 9 }, () => PAPER)] }]
+  const [, user] = queryMessages(many, { files: true })
+  assert.equal(user.content.filter((p) => p.type === 'image_url').length, 4)
+  const [, plain] = queryMessages([{ role: 'user', content: 'Find this book online\n\n[File: book.txt]\nMoby-Dick; or, The Whale' }], { files: true })
+  assert.equal(typeof plain.content, 'string')
+  assert.match(plain.content, /Moby-Dick/)
+  // Without files, as before: text only, no pictures.
+  const [, before] = queryMessages(withPaper('What is this?'))
+  assert.equal(typeof before.content, 'string')
+})
+
+test('files: the question itself is left out of the queries', () => {
+  assert.deepEqual(searchQueries(['Attention Is All You Need pdf'], 'find the pdf of this', { own: false }), ['Attention Is All You Need pdf'])
+  assert.deepEqual(searchQueries(['a', 'b', 'c', 'd'], 'find this', { own: false, followUp: true }), ['a', 'b', 'c'])
+  assert.deepEqual(searchQueries([], 'find this', { own: false }), [])
+})

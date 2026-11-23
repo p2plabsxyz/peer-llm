@@ -1045,7 +1045,7 @@ results come from anyone, so it should:
 
 Options: `results` (8), `pages` (4), `maxChars` for all the page text
 together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
-`date` (today, for the model), `strict` (below). The pieces are exported
+`date` (today, for the model), `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `parseQueries`, `searchQueries`, `isSmallTalk`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`.
@@ -1068,6 +1068,26 @@ needs the web. `webNeed(question, { date })` reads its words first:
 
 `searched` in the result says what was decided. An app can turn web search
 on when it is true.
+
+### A question with files
+
+`files: true` is for a question that came with files, their text in it and
+their pictures as `image_url` parts. The model decides, having seen them:
+the question's text, the turns before it and up to four pictures
+(`MAX_QUERY_PICTURES`) go to the step that writes the queries, which is told
+to search only when the person asks for something on the web about the
+files (a link, a download, a PDF, where to get or buy it, a newer version,
+news, reviews or prices), and to write the queries from what the files show,
+such as a title or names. Reading, describing, summarizing, explaining,
+translating or checking what is in them is NONE. `webNeed`'s `'no'` still
+reaches no model and no network, the question's own words are never
+searched, and NONE, or a reply that reads as an answer, searches nothing.
+Send a picture only to a model that reads pictures.
+
+```js
+const out = await webSearch({ messages: [{ role: 'user', content: [{ type: 'text', text: 'Find the PDF of this paper' }, picture] }], chat, fetchText, files: true })
+// out.queries: ['Attention Is All You Need pdf'], written from the picture
+```
 
 ### Asks to make a picture or audio
 
