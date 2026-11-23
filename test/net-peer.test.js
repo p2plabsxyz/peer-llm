@@ -5,12 +5,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { PeerManager, MEMBERS } from '../lib/peer-manager.js'
-import { createKeyPair, createSecret, deriveMesh } from '../lib/secret.js'
-import { TYPES, encodeFrame } from '../lib/protocol.js'
+import { createKeyPair, createSecret, deriveMesh, randomBytes } from '../lib/secret.js'
+import { TYPES, PROTOCOL, encodeFrame } from '../lib/protocol.js'
 import { pair, waitFor, sleep } from './helpers/net.js'
 
 const require = createRequire(import.meta.url)
 const NoiseSecretStream = require('@hyperswarm/secret-stream')
+const Protomux = require('protomux')
+const c = require('compact-encoding')
+const b4a = require('b4a')
 
 function meshOf (secret = createSecret()) {
   const { id, tokenKey } = deriveMesh(secret)
@@ -65,9 +68,10 @@ test('a hello copied from another connection does not pass', async (t) => {
   const shared = meshOf()
   const a = manager(t, { meshes: [shared] })
   const b = manager(t, { meshes: [shared] })
-  const eve = manager(t, { meshes: [] })
+  // Eve is in the mesh too, so a tells her who it is.
+  const eve = manager(t, { meshes: [shared] })
 
-  // Eve keeps the hello a sends her...
+  // Eve keeps the HELLO a sends her...
   let captured = null
   eve.verify = (hello) => { captured = hello; return null }
   pair(a, eve)
@@ -76,10 +80,85 @@ test('a hello copied from another connection does not pass', async (t) => {
 
   // ...and shows it to b as her own: it is bound to the other connection.
   delete eve.verify
-  eve.hello = () => captured
+  eve.identity = () => captured
   const link = pair(eve, b)
   await waitFor(() => link.right.destroyed, { what: 'b to close it' })
   assert.equal(b.peers.size, 0)
+})
+
+test('a device that proves no mesh in common never learns who this one is', async (t) => {
+  const a = manager(t, { meshes: [meshOf()] })
+  const left = new NoiseSecretStream(true)
+  const right = new NoiseSecretStream(false)
+  left.rawStream.pipe(right.rawStream).pipe(left.rawStream)
+  left.on('error', () => {})
+  right.on('error', () => {})
+  a.attach(left)
+  // An outsider with the topic and no code: it opens the channel with
+  // tokens that look real, and keeps whatever comes.
+  await right.opened
+  const seen = []
+  const channel = Protomux.from(right).createChannel({
+    protocol: PROTOCOL,
+    handshake: c.raw,
+    messages: [{ encoding: c.raw, onmessage: (frame) => seen.push(frame) }],
+    onopen: (raw) => seen.push(raw)
+  })
+  channel.open(b4a.from(JSON.stringify({ v: 2, tokens: Array.from({ length: 4 }, () => b4a.toString(randomBytes(32), 'hex')) })))
+  await waitFor(() => right.destroyed, { what: 'a to close it' })
+  // Its open message holds tokens only, and no frame came after it.
+  assert.equal(seen.length, 1)
+  const hello = JSON.parse(b4a.toString(seen[0]))
+  assert.deepEqual(Object.keys(hello).sort(), ['tokens', 'v'])
+  for (const frame of seen) assert.ok(!b4a.toString(frame).includes(a.id))
+  assert.equal(a.peers.size, 0)
+})
+
+test('the open message says nothing of who sends it; the HELLO after it does, once', async (t) => {
+  const shared = meshOf()
+  const a = manager(t, { meshes: [shared] })
+  const b = manager(t, { meshes: [shared] })
+  const opens = []
+  const hellos = []
+  const check = b.check.bind(b)
+  const verify = b.verify.bind(b)
+  b.check = (hello, socket) => { opens.push(hello); return check(hello, socket) }
+  b.verify = (hello, socket, checked) => { hellos.push(hello); return verify(hello, socket, checked) }
+  const link = pair(a, b)
+  t.after(() => link.destroy())
+  await waitFor(() => b.peers.get(a.id)?.advert, { what: 'a to connect' })
+  assert.deepEqual(Object.keys(opens[0]).sort(), ['tokens', 'v'])
+  assert.equal(opens[0].v, 2)
+  assert.equal(opens[0].tokens.length, 4)
+  assert.equal(hellos.length, 1)
+  assert.deepEqual(Object.keys(hellos[0]).sort(), ['app', 'at', 'node', 'sig'])
+  assert.equal(hellos[0].node, a.id)
+  // A second HELLO on the open connection is just an unknown frame.
+  link.connA.send(TYPES.HELLO, a.identity(link.left))
+  await sleep(50)
+  assert.equal(hellos.length, 1)
+  assert.equal(b.peers.get(a.id).connections.size, 1)
+})
+
+test('a HELLO that is too large, or not the first frame, closes the connection', async (t) => {
+  const own = PeerManager.prototype.identity
+  const shared = meshOf()
+  const big = manager(t, { meshes: [shared] })
+  big.identity = (socket) => ({ ...own.call(big, socket), pad: 'x'.repeat(9000) })
+  const late = manager(t, { meshes: [shared] })
+  for (const m of [big, late]) {
+    const b = manager(t, { meshes: [shared] })
+    const link = pair(m, b)
+    if (m === late) {
+      const send = link.connA.send.bind(link.connA)
+      link.connA.send = (type, json, raw) => {
+        if (type === TYPES.HELLO) send(TYPES.PING, { seq: 1 })
+        return send(type, json, raw)
+      }
+    }
+    await waitFor(() => link.right.destroyed, { what: 'b to close it' })
+    assert.equal(b.peers.size, 0)
+  }
 })
 
 test('on the public mesh no tokens are needed, and names and stage roles stay off', async (t) => {

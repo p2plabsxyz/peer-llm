@@ -1,6 +1,6 @@
 # The peer-llm protocol
 
-Version 1. This is what two peer-llm nodes say to each other. It runs inside a
+Version 2. This is what two peer-llm nodes say to each other. It runs inside a
 [Hyperswarm](https://github.com/holepunchto/hyperswarm) connection, which is
 already encrypted and authenticated with Noise, so nothing here encrypts
 again. It is written down so another implementation can interoperate. The
@@ -33,9 +33,10 @@ meshes and codes made before the rename still work.
 
 A node keeps two long-term ed25519 keys: one for private meshes and one for
 the public mesh, so its public key cannot be tied to its private one. The
-`node` in a hello is the key for that scope; the private one is the node's
+`node` in a HELLO is the key for that scope; the private one is the node's
 id. The Hyperswarm key pair is made up fresh each time a swarm starts; the
-node key is proven inside the channel instead.
+node key is proven inside the channel instead, and on a private connection
+only after the other side proved a mesh in common.
 
 When the app turns LAN discovery on, nodes also join their private topics on
 a [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) LAN DHT, so a
@@ -46,39 +47,51 @@ is never on the LAN.
 
 Each connection carries one [protomux](https://github.com/holepunchto/protomux)
 channel with protocol name `peer-llm/1` and no id. Both sides open it. The
-channel's open message is the **hello**, a UTF-8 JSON object of at most
-8 KiB:
+channel's open message is a UTF-8 JSON object of at most 8 KiB with the
+membership tokens and nothing that says who sends them:
 
 ```json
-{ "v": 1, "node": "<hex ed25519 public key>", "sig": "<hex signature>", "tokens": ["<hex>"], "app": "peer-llm-cli", "at": 1793671064000 }
+{ "v": 2, "tokens": ["<hex>"] }
 ```
 
-- `sig` is ed25519 over `ai-mesh/v1/hello` ‖ handshakeHash ‖ the sender's
-  stream public key. The receiver checks it with `node` and the *remote*
-  stream key of its side, so a hello cannot be replayed on another
-  connection or reflected back.
 - `tokens` holds one value per private mesh the sender is in, at most 16:
   BLAKE2b-256 keyed with the mesh's token key over `ai-mesh/v1/member` ‖
   handshakeHash ‖ the sender's stream public key. The list is padded with
   random values to a multiple of four. Only a holder of the same secret can
   compute a token, and it names the sender's side, so the other end cannot
   echo it back. Public connections send no tokens.
+
+Once the other side's open message checks out (on a private connection, a
+token matches a mesh this side is in), each side sends a **HELLO** frame
+(type 1), at most 8 KiB, as its first frame:
+
+```json
+{ "node": "<hex ed25519 public key>", "sig": "<hex signature>", "app": "peer-llm-cli", "at": 1793671064000 }
+```
+
+- `sig` is ed25519 over `ai-mesh/v1/hello` ‖ handshakeHash ‖ the sender's
+  stream public key. The receiver checks it with `node` and the *remote*
+  stream key of its side, so a HELLO cannot be replayed on another
+  connection or reflected back.
 - `app` names the software, at most 64 characters.
 - `at`, on private connections only, says when the sender's list of meshes
   last changed, on its own clock (see [Joining and leaving](#joining-and-leaving)).
 
-The receiver closes the connection when:
+A side whose check fails closes the connection without sending its HELLO,
+so a device with no code learns nothing of who the other one is. The
+receiver closes the connection when:
 
-- no hello arrives within 10 seconds of the connection opening,
-- `v` is not 1, the signature does not verify, or `node` is its own key,
-- on a private connection, no token matches a mesh it is in, or there are
-  more than 16 tokens,
+- no HELLO arrives within 10 seconds of the connection opening,
+- `v` is not 2, or on a private connection no token matches a mesh it is
+  in, or there are more than 16 tokens (then it sends no HELLO),
+- the first frame is not a HELLO, the HELLO is over 8 KiB, the signature
+  does not verify, or `node` is its own key,
 - it already has 64 peers (32 on the public mesh), or 4 connections from
   that node.
 
 ## Frames
 
-Every message after the hello is one frame:
+Every message after the open message is one frame:
 
 ```
 type (1 byte) | JSON length (unsigned LEB128, minimal) | JSON object | raw bytes
@@ -96,6 +109,7 @@ do not count against the rate.
 
 | Type | Name | JSON | Raw |
 | --- | --- | --- | --- |
+| 1 | HELLO | `{ node, sig, app, at }`, the first frame, once | |
 | 2 | ADVERT | capability advertisement | |
 | 3 | PING | `{ seq }` | |
 | 4 | PONG | `{ seq }` | |
@@ -116,8 +130,7 @@ do not count against the rate.
 | 19 | MESH_MEMORY_ASK | `{ id, query, limit, timeout }` | |
 | 20 | MESH_MEMORY_ANSWER | `{ id, items }`, or `{ id, code, message }` | |
 
-Type 1 is not used: the hello is the channel's open message. Ids (`id`,
-`session`, `tunnel`) are 16 random bytes in hex. Node ids and model ids are
+Ids (`id`, `session`, `tunnel`) are 16 random bytes in hex. Node ids and model ids are
 32 bytes in hex. Error codes match `ERR_[A-Z_]+`; anything else is read as
 `ERR_FAILED`.
 
@@ -145,7 +158,7 @@ on, and end when it closes.
 Hyperswarm keeps one connection per pair of devices, whatever topics they
 share, so a device that joins or leaves a mesh proves its new list on the
 connections it already has. It sends MEMBERS with one token per mesh it is
-in now, made as in the hello (bound to that connection's handshake hash and
+in now, made as in the open message (bound to that connection's handshake hash and
 the sender's stream key), `at` set to when its list changed, and `ask: true`.
 The receiver keeps only the meshes the tokens prove, closes the connection
 when none is left, and answers with its own MEMBERS (`ask: false`), so a

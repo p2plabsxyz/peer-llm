@@ -26,10 +26,13 @@ computer.
 - **Every connection proves membership.** Connections are Noise-encrypted
   by Hyperswarm. In the first message each side sends one token per mesh,
   bound to that connection's handshake hash and to the sender's side of it,
-  so a token cannot be replayed on another connection or reflected back. The
-  node key signs the same handshake. A connection that shares no mesh is
-  closed. The Hyperswarm key pair is new each time the swarm starts, and the
-  long-term node key is only shown inside the encrypted channel.
+  so a token cannot be replayed on another connection or reflected back, and
+  nothing else. Only once the other side's tokens prove a mesh in common
+  does a side send its long-term node key, signed into the same handshake.
+  A connection that shares no mesh is closed before it learns that key. The
+  Hyperswarm key pair is new each time the swarm starts, so a DHT node that
+  sees a mesh's topic, or a device that dials it without the code, cannot
+  follow a device from one start to the next by its node key.
 - **Members trust each other fully.** Every member has trust 1. A member
   can send requests to any other, read the prompts it runs for others,
   answer them with anything, use other members' memory as pipeline stages,
