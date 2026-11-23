@@ -246,10 +246,14 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
 - **llama.cpp.** peer-llm uses one pinned build (b12063). Each platform's
   archive is checked against a SHA-256 in the code before it is unpacked; a
   mismatch is deleted.
-- **Models.** Every file from Hugging Face is checked against the SHA-256
-  the Hub lists for it (its LFS object id) before it is used. A model's id
-  is the SHA-256 of its first file, so the same file is the same model
-  whatever repository it came from. Imported files are hashed too.
+- **Models.** Every file from Hugging Face is checked before it is used.
+  A file in LFS (model files almost always are) is checked against the
+  SHA-256 the Hub lists for it (its LFS object id). A small file kept
+  outside LFS has no SHA-256 in the listing, so it is checked against the
+  git blob id the Hub lists, a SHA-1, which is weaker. A file the listing
+  gives neither for is not used. A model's id is the SHA-256 of its first
+  file, so the same file is the same model whatever repository it came
+  from. Imported files are hashed too.
 - **The Hugging Face token** goes to the Hub only, never to the servers
   downloads are redirected to, and a redirect from HTTPS to plain HTTP is
   refused.
@@ -291,6 +295,20 @@ result could point at this device or the local network:
 DuckDuckGo sees the queries and the device's address, as it would for any
 search. A name could resolve to a public address when checked and to a
 local one a moment later; the check narrows this but cannot rule it out.
+
+What else leaves the device, when the app shows it:
+
+- **Site icons.** For each source, the app asks DuckDuckGo's icon service
+  (`icons.duckduckgo.com`) for the site's icon by its host name, which
+  DuckDuckGo returned as a result already. The service sees the host and
+  the device's address. Only raster pictures of up to 32 KB are shown.
+- **Places.** For a question about a place, the app sends the place's name
+  (at most 120 characters, never the rest of the chat) to OpenStreetMap's
+  Nominatim (`nominatim.openstreetmap.org`), which sees it and the device's
+  address.
+- **Map tiles.** The map is drawn from OpenStreetMap's tiles
+  (`tile.openstreetmap.org`), at most six for a map; the tile server sees
+  which tiles, so roughly where the place is, and the device's address.
 
 ## What is not protected
 

@@ -570,6 +570,40 @@ test('a file without a published checksum gets its id once downloaded', async (t
   assert.ok(fake.log.slice(before).every((r) => !r.path.includes('/resolve/')))
 })
 
+test('a file outside LFS is checked against its git blob id', async (t) => {
+  const { fake, store, dir } = await setup(t)
+  // The listing names its blob id.
+  const [file] = await store.hf.tree('test-org/Small-GGUF')
+  assert.equal(file.sha256, null)
+  assert.equal(file.blob, createHash('sha1').update(`blob ${small.byteLength}\0`).update(small).digest('hex'))
+  // Bytes that are not those are deleted.
+  fake.corrupt('test-org/Small-GGUF', 'Small-Q4_0.gguf')
+  const err = await store.add({ repo: 'test-org/Small-GGUF', quant: 'Q4_0' }).catch((e) => e)
+  assert.equal(err.code, 'ERR_CHECKSUM')
+  assert.equal(err.expected, file.blob)
+  assert.deepEqual(store.list(), [])
+  assert.deepEqual((await fs.readdir(dir)).filter((n) => !n.startsWith('.staging-')), [])
+  // A file left by an earlier run that is not those bytes is fetched again.
+  const again = await setup(t)
+  const staging = '.staging-' + createHash('sha256').update('test-org/Small-GGUF\0main\0Small-Q4_0.gguf').digest('hex').slice(0, 32)
+  await fs.mkdir(path.join(again.dir, staging), { recursive: true })
+  const other = Buffer.from(small)
+  other[small.byteLength - 1] ^= 0xff
+  await fs.writeFile(path.join(again.dir, staging, 'Small-Q4_0.gguf'), other)
+  const entry = await again.store.add({ repo: 'test-org/Small-GGUF', quant: 'Q4_0' })
+  assert.equal(entry.id, sha256(small))
+  assert.ok((await fs.readFile(again.store.path(entry.id))).equals(small))
+  assert.equal(again.fake.requests().filter((r) => r.path.includes('/resolve/')).length, 1)
+
+  // One the listing gives no checksum of any kind for is not used.
+  const bare = await startFakeHF({ repos: { 'test-org/Bare-GGUF': { files: [{ path: 'Bare-Q4_0.gguf', data: small, lfs: false, oid: 'not-a-blob-id' }] } } })
+  t.after(() => bare.close())
+  const unchecked = new ModelStore({ dir: await tmpdir(t, 'peer-llm-models-'), hf: new HFClient({ endpoint: bare.endpoint }), retryDelay: 10 })
+  t.after(() => unchecked.close())
+  await assert.rejects(unchecked.add({ repo: 'test-org/Bare-GGUF', quant: 'Q4_0' }), { code: 'ERR_CHECKSUM' })
+  assert.deepEqual(unchecked.list(), [])
+})
+
 test('a download that is not GGUF is refused and removed', async (t) => {
   const { store, dir } = await setup(t)
   await assert.rejects(store.add({ repo: 'test-org/Broken-GGUF', quant: 'Q4_0' }), { code: 'ERR_GGUF' })

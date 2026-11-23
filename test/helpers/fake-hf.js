@@ -190,6 +190,11 @@ export function buildSplitModel (opts = {}, count = 2, { firstEmpty = false } = 
   return shards
 }
 
+// The id git gives a file's bytes, as the Hub lists it for one outside LFS.
+export function gitBlob (buf) {
+  return createHash('sha1').update(`blob ${buf.byteLength}\0`).update(buf).digest('hex')
+}
+
 export function sha256 (buf) {
   return createHash('sha256').update(buf).digest('hex')
 }
@@ -213,7 +218,7 @@ function hubError (res, status, message, code = null) {
   json(res, status, { error: message }, headers)
 }
 
-// repos: { 'org/name': { files: [{ path, data, lfs = true }], downloads,
+// repos: { 'org/name': { files: [{ path, data, lfs = true, oid }], downloads,
 // likes, lastModified, tags, pipeline, gated, gguf, cardData } }
 export async function startFakeHF ({ repos = {}, token = null, pageSize = 0, searchExtra = [] } = {}) {
   const log = []
@@ -330,7 +335,8 @@ export async function startFakeHF ({ repos = {}, token = null, pageSize = 0, sea
       for (const f of repo.files) {
         const parts = f.path.split('/')
         for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'))
-        const item = { type: 'file', oid: sha256(f.path).slice(0, 40), size: f.data.byteLength, path: f.path }
+        // A file outside LFS is listed with its git blob id, as the Hub does.
+        const item = { type: 'file', oid: f.lfs ? sha256(f.path).slice(0, 40) : (f.oid ?? gitBlob(f.data)), size: f.data.byteLength, path: f.path }
         if (f.lfs) item.lfs = { oid: f.sha256, size: f.data.byteLength, pointerSize: 134 }
         items.push(item)
       }

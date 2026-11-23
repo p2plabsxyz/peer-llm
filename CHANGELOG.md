@@ -185,7 +185,8 @@ The first version.
   request there only when its own devices cannot run it.
 - **`@p2plabs/peer-llm/node`**: the llama.cpp engine (one pinned build,
   b12063, checked against its SHA-256), a model store for Hugging Face
-  downloads and imported files, file storage, and a local OpenAI- and
+  downloads (each file checked against the SHA-256 the Hub lists, or the
+  git blob id of a file kept outside LFS) and imported files, file storage, and a local OpenAI- and
   Ollama-compatible API on `127.0.0.1:11435`.
 - **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
