@@ -7,7 +7,7 @@ import os from 'node:os'
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD } from '../lib/node/index.js'
+import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD, pickProjector } from '../lib/node/index.js'
 import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
 import { memoryLabel, memoryLine, MESH_MEMORY_OFF_RUN } from '../lib/cli/recall.js'
@@ -453,8 +453,11 @@ async function models (sub = 'list', args) {
   if (sub === 'files') {
     if (!args[0]) fail('models files needs a repository, for example: ggml-org/Qwen3.5-0.8B-GGUF')
     const files = await client.files(args[0])
-    for (const q of files.quants) console.log(`${oneLine(q.quant || q.name).padEnd(12)} ${gb(q.bytes).padStart(8)}${q.shards > 1 ? `  ${q.shards} files` : ''}${q.complete ? '' : c.yellow('  (incomplete)')}`)
-    if (files.quants.length === 0) note('No GGUF models in that repository')
+    for (const q of files.quants) console.log(`${oneLine(q.quant || q.name).padEnd(12)} ${size(q.bytes).padStart(8)}${q.shards > 1 ? `  ${q.shards} files` : ''}${q.complete ? '' : c.yellow('  (incomplete)')}`)
+    if (files.quants.length === 0) return note('No GGUF models in that repository')
+    // The file that reads pictures comes along with whichever is pulled.
+    const projector = pickProjector(files.extras?.mmproj)
+    if (projector) console.log(c.dim(`Reads pictures: a ${size(projector.bytes)} file comes along.`))
     return
   }
   if (!['list', 'pull', 'import', 'rm'].includes(sub)) fail(`Unknown models command: ${sub}\nThey are search, files, pull, import, list and rm.`)
@@ -463,7 +466,7 @@ async function models (sub = 'list', args) {
     await store.ready()
     if (sub === 'list') {
       const list = store.list()
-      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.alias || m.name).padEnd(28)} ${gb(m.bytes).padStart(8)}  ${oneLine(m.repo) || 'local file'}`)
+      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.alias || m.name).padEnd(28)} ${size(m.bytes).padStart(8)}  ${oneLine(m.repo) || 'local file'}`)
       if (list.length === 0) note('No models yet. Download one with: `peer-llm models pull ggml-org/Qwen3.5-0.8B-GGUF Q4_0`')
       return
     }

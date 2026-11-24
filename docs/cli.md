@@ -344,8 +344,10 @@ peer-llm models rm qwen3.5-0.8b:q4_0
 
 - `search` lists up to 20 repositories, most downloaded first, and says
   which are gated.
-- `files` lists the quantizations from the smallest, with the number of
-  files of a split model, and marks one with shards missing.
+- `files` lists the quantizations from the smallest, with their sizes (in
+  MB under a GB) and the number of files of a split model, marks one with
+  shards missing, and says when a file that reads pictures comes along.
+  That file is downloaded with whichever quantization is pulled.
 - `pull` takes the quantization in any case. A split model is one download.
   Progress goes to stderr, on one line in a terminal and as a line at each
   quarter into a file or a pipe, then it prints `ready: <alias> (<id>)`. A
@@ -354,8 +356,8 @@ peer-llm models rm qwen3.5-0.8b:q4_0
 - `import` hashes the file, with its progress on stderr, and records where
   it is, without copying it. For a split model, give the first file
   (`-00001-of-0000N.gguf`).
-- `list` prints each model's id, alias, size and the repository it came
-  from (`local file` for an imported one).
+- `list` prints each model's id, alias, size (in MB under a GB) and the
+  repository it came from (`local file` for an imported one).
 - `rm` takes the model's alias or the start of its id. It deletes a
   downloaded model's files; an imported file is left alone.
 

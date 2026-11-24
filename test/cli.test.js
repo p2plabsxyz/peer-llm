@@ -331,6 +331,7 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   const hub = await startFakeHF({
     repos: {
       'test-org/Tiny-GGUF': { files: [{ path: 'Tiny-Q4_0.gguf', data: tiny }], downloads: 1234 },
+      'test-org/Seeing-GGUF': { files: [{ path: 'Seeing-Q4_0.gguf', data: tiny }, { path: 'mmproj-Seeing-F16.gguf', data: Buffer.alloc(3 * 1024 * 1024, 7) }] },
       'test-org/Tricky-GGUF': { files: [{ path: 'Model-\u009b2J\u009b31mRED.gguf', data: tiny }, { path: 'Other-\u202egnp.exe.gguf', data: tiny }, { path: 'Model-\u2066x-Q4_0.gguf', data: tiny }, { path: 'Fine-Q8_0.gguf', data: tiny }] }
     }
   })
@@ -356,12 +357,18 @@ test('models: list, search, files, pull, import and rm', async (t) => {
 
   const files = await models('files', 'test-org/Tiny-GGUF')
   assert.equal(files.code, 0, files.stderr)
-  assert.match(files.stdout, /^Q4_0\s+0\.0 GB$/m)
+  // Under a GB in MB, not as 0.0 GB.
+  assert.match(files.stdout, /^Q4_0\s+1 MB$/m)
+  assert.doesNotMatch(files.stdout, /pictures/)
+  // A repository with a file that reads pictures says so, as /files does.
+  const seeing = await models('files', 'test-org/Seeing-GGUF')
+  assert.equal(seeing.code, 0, seeing.stderr)
+  assert.match(seeing.stdout, /^Q4_0\s+1 MB\nReads pictures: a 3 MB file comes along\.$/m)
   // File names a terminal would read as escapes, or that read backwards,
   // are not listed.
   const tricky = await models('files', 'test-org/Tricky-GGUF')
   assert.equal(tricky.code, 0, tricky.stderr)
-  assert.match(tricky.stdout, /^Q8_0\s+0\.0 GB$/m)
+  assert.match(tricky.stdout, /^Q8_0\s+1 MB$/m)
   assert.ok(!/[\u0080-\u009f\u202a-\u202e\u2066-\u2069]/.test(tricky.stdout + tricky.stderr), JSON.stringify(tricky.stdout))
 
   const missing = await models('pull', 'test-org/Tiny-GGUF')
@@ -375,7 +382,7 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   assert.ok(hub.requests({ server: 'cdn' }).length > 0, 'the file came from the stand-in Hub')
 
   const listed = await models('list')
-  assert.match(listed.stdout, new RegExp(`^${ready[2]}  ${ready[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s.*test-org/Tiny-GGUF$`, 'm'))
+  assert.match(listed.stdout, new RegExp(`^${ready[2]}  ${ready[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+1 MB  test-org/Tiny-GGUF$`, 'm'))
 
   const removed = await models('rm', ready[2])
   assert.equal(removed.code, 0, removed.stderr)
