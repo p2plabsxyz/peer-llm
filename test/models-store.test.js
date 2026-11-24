@@ -384,7 +384,9 @@ test('importFile registers a local GGUF without copying it', async (t) => {
   const junk = path.join(outside, 'junk.gguf')
   await fs.writeFile(junk, 'not a model')
   await assert.rejects(store.importFile(junk), { code: 'ERR_GGUF' })
-  await assert.rejects(store.importFile(path.join(outside, 'missing.gguf')), { code: 'ERR_NOT_FOUND' })
+  await assert.rejects(store.importFile(path.join(outside, 'missing.gguf')), { code: 'ERR_NOT_FOUND', message: /^No such file: / })
+  // A folder is named as one, not as missing.
+  await assert.rejects(store.importFile(outside), { code: 'ERR_NOT_FOUND', message: `${path.resolve(outside)} is a folder: give the GGUF file in it` })
 
   // A split model comes in from its first shard.
   for (let i = 0; i < 2; i++) await fs.writeFile(path.join(outside, `Split-Q4_K_M-0000${i + 1}-of-00002.gguf`), shards[i])

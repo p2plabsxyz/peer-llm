@@ -146,11 +146,18 @@ test('help, version and mistakes', async (t) => {
 
   const unknown = await run(['frobnicate', '--dir', dir])
   assert.equal(unknown.code, 1)
-  assert.match(unknown.stderr, /Unknown command: frobnicate/)
+  assert.match(unknown.stderr, /Unknown command: frobnicate\nRun `peer-llm --help` to see the commands\./)
+  // One line on what to do, not the whole help.
+  assert.doesNotMatch(unknown.stderr, /Usage:/)
 
   const option = await run(['meshes', '--dir', dir, '--frobnicate'])
   assert.equal(option.code, 1)
-  assert.match(option.stderr, /Unknown option '--frobnicate'/)
+  assert.match(option.stderr, /Unknown option '--frobnicate'\nRun `peer-llm --help` to see the options\./)
+  assert.doesNotMatch(option.stderr, /positional/)
+  const sub = await run(['models', 'frobnicate', '--dir', dir])
+  assert.equal(sub.code, 1)
+  assert.match(sub.stderr, /Unknown models command: frobnicate\nThey are search, files, pull, import, list and rm\./)
+  assert.doesNotMatch(sub.stderr, /Usage:/)
 
   const port = await run(['serve', '--dir', dir, '--port', 'eleven'])
   assert.equal(port.code, 1)

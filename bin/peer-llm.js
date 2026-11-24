@@ -105,7 +105,9 @@ try {
     }
   }))
 } catch (err) {
-  fail(`${err.message}\nRun \`peer-llm --help\` to see the options.`)
+  // Node's own words for an unknown option go on about positionals.
+  const message = err.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? err.message.replace(/\. To specify a positional argument[\s\S]*$/, '') : err.message
+  fail(`${message}\nRun \`peer-llm --help\` to see the options.`)
 }
 
 // The data folder: --dir, or ~/.peer-llm, found in main() so help and the
@@ -415,7 +417,7 @@ async function models (sub = 'list', args) {
     if (files.quants.length === 0) note('No GGUF models in that repository')
     return
   }
-  if (!['list', 'pull', 'import', 'rm'].includes(sub)) fail(`Unknown models command: ${sub}\n\n${HELP}`)
+  if (!['list', 'pull', 'import', 'rm'].includes(sub)) fail(`Unknown models command: ${sub}\nThey are search, files, pull, import, list and rm.`)
   const store = new ModelStore({ dir: path.join(dir, 'models'), hf: client })
   try {
     await store.ready()
@@ -701,7 +703,7 @@ async function main () {
     case 'models': return models(args[0], args.slice(1))
     case 'chat': return !args.length && atTerminal() ? interactive() : chat(args.join(' '))
     case 'recall': return recall(args.join(' '))
-    default: fail(`Unknown command: ${command}\n\n${HELP}`)
+    default: fail(`Unknown command: ${command}\nRun \`peer-llm --help\` to see the commands.`)
   }
 }
 

@@ -292,6 +292,37 @@ test('Esc stops an answer', async (t) => {
   assert.equal(s.app.messages.at(-1).content, 'Once upon a time')
 })
 
+test('with no model in reach, the error says where to get one; a busy mesh may be short of memory', async (t) => {
+  const s = await start(t)
+  s.store.entries = []
+  s.mesh.reply = async function * () {
+    throw Object.assign(new Error('No model to run: download one or connect a device that has one'), { code: 'ERR_NO_ROUTE', plan: { ok: false, reason: 'no-model' } })
+  }
+  await s.type('hello\r')
+  await s.waitFor(/✗ No model to run: download one or connect a device that has one\. \/models suggests models for this device\./, { flat: true })
+  // A device in reach has one but does not lend: the error says so, alone.
+  s.mesh.peerList = [{ id: 'd'.repeat(64), scope: 'private', name: 'Studio', fresh: true, roles: { delegate: false }, models: [TINY], memory: { budget: 0 } }]
+  s.mesh.reply = async function * () {
+    throw Object.assign(new Error('Studio has a model but lends nothing now (lending is off there)'), { code: 'ERR_NO_ROUTE', plan: { ok: false, reason: 'no-model' } })
+  }
+  await s.type('/clear\r')
+  await s.type('hello\r')
+  await s.waitFor(/✗ Studio has a model but lends nothing now \(lending is off there\)/)
+  assert.doesNotMatch(s.vt.text(), /\/models suggests/)
+  let release
+  s.mesh.reply = async function * () {
+    yield { delta: {}, waiting: { reason: 'busy', ahead: 0 } }
+    await new Promise((resolve) => { release = resolve })
+    yield { delta: {}, waiting: false }
+    yield { delta: { content: 'Hi.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 1 } }
+  }
+  await s.type('hello again\r')
+  await s.waitFor(/Waiting: your devices are busy or short of memory/)
+  release()
+  await s.waitFor(/● Hi\./)
+})
+
 test('an answer from a stranger\'s device says it ran on the public mesh', async (t) => {
   const s = await start(t, { cfg: { usePublic: true, public: true } })
   s.mesh.reply = async function * () {
@@ -302,6 +333,21 @@ test('an answer from a stranger\'s device says it ran on the public mesh', async
   await s.type('Name a fruit.\r')
   await s.waitFor(/auto · Device 12c391 1\.5 GB on the public mesh · \d/, { flat: true })
   await s.waitFor(/○ ready · last answer auto on Device 12c391 1\.5 GB on the public mesh/)
+})
+
+test('an answer that begins with spaces or blank lines starts at its first word', async (t) => {
+  const s = await start(t)
+  s.mesh.reply = async function * () {
+    yield { delta: { reasoning_content: 'Colours.' } }
+    yield { delta: { content: '\n\n' } }
+    yield { delta: { content: ' ' } }
+    yield { delta: { content: ' Three colours: red,' } }
+    yield { delta: { content: ' green and blue.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 6 } }
+  }
+  await s.type('Name three colours.\r')
+  await s.waitFor(/^● Three colours: red, green and blue\.$/m)
+  assert.equal(s.app.messages.at(-1).content, 'Three colours: red, green and blue.')
 })
 
 test('a message that got no answer does not go again with the next one', async (t) => {
@@ -347,6 +393,10 @@ test('Ctrl+C stops an answer, and twice when idle quits', async (t) => {
   await s.waitFor(/Press Ctrl\+C again to quit/)
   await s.type('\x03')
   await s.done
+  // The input and its hints go with the chat; the conversation stays.
+  assert.doesNotMatch(s.vt.text(), /Press Ctrl\+C again|Ask anything/)
+  assert.match(s.vt.text(), /Going/)
+  assert.deepEqual([s.vt.top, s.vt.bottom], [0, 29])
 })
 
 test('model output, peer names and Hugging Face results never reach the terminal as controls', async (t) => {
