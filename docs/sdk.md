@@ -1104,6 +1104,8 @@ What it serves is in [local-api.md](local-api.md).
 | `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. In a node from `createNodeMesh`, a model removed while it runs stops too, so the space its files took comes back at once. |
 | `store.cancel(repo, quant)` | Stops a download and deletes its parts |
 | `store.downloads()` | Downloads under way |
+| `await store.unfinished()` | Downloads cut off before they were done, such as by quitting, whose parts are still here, newest first: `{ id, repo, revision, quant, name, received, total, at }`. Adding the same model again picks one up. `listUnfinished(dir, { owned, busy })` reads the same from a models folder without opening a store. |
+| `await store.discard(id)` | Deletes what one of those left. Never a model the store lists, nor a download under way. `discardUnfinished(dir, id, { owned, busy })` does it without a store. |
 | `store.recommended({ memory, contextLength })` | Starter models that fit in `memory` bytes, the largest first: from gpt-oss 120B for 96 GB machines down to Qwen3.5 0.8B, one size of each, with what each needs, its vision projector (`projector`, bytes) included |
 | `store.path(ref)`, `store.plan(ref)` | A model's first file, and its layer plan |
 
@@ -1111,7 +1113,9 @@ It emits `added`, `removed` and `progress`. `createNodeMesh` tells peers
 about added and removed models straight away. `onprogress` and `progress`
 get `{ repo, quant, received, total, file }`. A download that breaks off is
 tried again from where it stopped, and one stopped with its signal, or by
-the process ending, resumes on the next `add` of the same model. Errors
+the process ending, resumes on the next `add` of the same model. Until it
+is done, its folder keeps a note of what it is (`.download.json`), which is
+how `unfinished()` finds it. Errors
 carry a `code`, such as `ERR_HF_NOT_FOUND`, `ERR_HF_GATED`, `ERR_NO_SPACE`
 or `ERR_CHECKSUM`.
 

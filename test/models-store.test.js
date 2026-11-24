@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { ModelStore, STARTERS, activeBytes, expertBytes } from '../lib/node/models/store.js'
+import { ModelStore, STARTERS, activeBytes, expertBytes, listUnfinished, discardUnfinished } from '../lib/node/models/store.js'
 import { HFClient } from '../lib/node/models/hf.js'
 import { followStore } from '../lib/node/index.js'
 import { EventEmitter } from 'node:events'
@@ -249,6 +249,66 @@ test('an aborted add keeps its part, and the next add resumes it', async (t) => 
   const entry = await store.add({ repo: REPO, quant: 'Q4_0', vision: false })
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').at(-1).range, `bytes=${part.size}-`)
   assert.ok((await fs.readFile(store.path(entry.id))).equals(q4))
+})
+
+// After quitting mid-download, nothing said a download was half done: the
+// person had to find the same repo and quantization again.
+test('a download cut off is listed as unfinished, here and after a restart, until it is done or deleted', async (t) => {
+  const { fake, dir, store, hf } = await setup(t)
+  fake.options.delay = 20
+  const controller = new AbortController()
+  const pending = store.add({ repo: REPO, quant: 'Q4_0' }, { signal: controller.signal, onprogress: (e) => e.received > 0 && controller.abort() })
+  await assert.rejects(pending, { name: 'AbortError' })
+  await settled(store)
+  const id = sha256(q4)
+  const [cut, ...more] = await store.unfinished()
+  assert.deepEqual(more, [])
+  assert.equal(cut.id, id)
+  assert.equal(cut.repo, REPO)
+  assert.equal(cut.quant, 'Q4_0')
+  assert.equal(cut.name, 'Tiny-Q4_0')
+  // The model and its projector, as the download had them.
+  assert.equal(cut.total, q4.byteLength + projector.byteLength)
+  assert.ok(cut.received > 0 && cut.received < cut.total, `${cut.received} of ${cut.total}`)
+  // A restart: read from the folder alone, as an app does before it opens a store.
+  assert.deepEqual(await listUnfinished(dir), [cut])
+  const again = new ModelStore({ dir, hf, retryDelay: 10 })
+  t.after(() => again.close())
+  assert.deepEqual(await again.unfinished(), [cut])
+
+  // While it downloads again it is not unfinished, and once done not either.
+  fake.options.delay = 0
+  const entry = await store.add({ repo: REPO, quant: 'Q4_0' })
+  assert.deepEqual(await store.unfinished(), [])
+  assert.equal(await exists(path.join(dir, entry.id, '.download.json')), false)
+  // A model the index lists is never deleted as one.
+  assert.equal(await store.discard(entry.id), false)
+  assert.equal(await exists(store.path(entry.id)), true)
+})
+
+test('an unfinished download can be deleted, and only one', async (t) => {
+  const { fake, dir, store } = await setup(t)
+  fake.options.delay = 20
+  const controller = new AbortController()
+  await assert.rejects(store.add({ repo: REPO, quant: 'Q8_0', vision: false }, { signal: controller.signal, onprogress: (e) => e.received > 0 && controller.abort() }), { name: 'AbortError' })
+  await settled(store)
+  const [cut] = await store.unfinished()
+  assert.equal(cut.id, sha256(q8))
+  for (const bad of ['', '../x', 'a'.repeat(63), 42, null]) assert.equal(await store.discard(bad), false)
+  assert.equal(await store.discard(cut.id), true)
+  assert.equal(await exists(path.join(dir, cut.id)), false)
+  assert.deepEqual(await store.unfinished(), [])
+  assert.equal(await store.discard(cut.id), false)
+  // A folder without its record is not a download's, and a record that names
+  // a path outside its folder is not used.
+  const other = path.join(dir, 'b'.repeat(64))
+  await fs.mkdir(other)
+  await fs.writeFile(path.join(other, 'x.gguf.part'), 'x')
+  assert.equal(await discardUnfinished(dir, 'b'.repeat(64)), false)
+  await fs.writeFile(path.join(other, '.download.json'), JSON.stringify({ version: 1, repo: REPO, files: [{ path: '../../etc/x.gguf', bytes: 1 }] }))
+  assert.deepEqual(await listUnfinished(dir), [])
+  assert.equal(await discardUnfinished(dir, 'b'.repeat(64)), false)
+  assert.equal(await exists(other), true)
 })
 
 test('adds of the same model at once share one download', async (t) => {
@@ -724,9 +784,11 @@ test('a split model is one download with one total, indexed only once every shar
   assert.deepEqual(store.downloads(), [])
 
   // Two good shards are kept for next time, the bad one is gone, and
-  // nothing is in the index, here or in a store opened on the folder.
+  // nothing is in the index, here or in a store opened on the folder. The
+  // download is listed as unfinished, to pick up again.
   const folder = path.join(dir, sha256(ud[0]))
-  assert.deepEqual((await fs.readdir(folder)).sort(), ['.verified.json', base(UD[0]), base(UD[1])])
+  assert.deepEqual((await fs.readdir(folder)).sort(), ['.download.json', '.verified.json', base(UD[0]), base(UD[1])])
+  assert.deepEqual((await store.unfinished()).map((u) => [u.id, u.quant]), [[sha256(ud[0]), 'UD-Q4_K_XL']])
   assert.deepEqual(store.list(), [])
   assert.equal(await exists(path.join(dir, 'index.json')), false)
   const again = new ModelStore({ dir, hf: store.hf })

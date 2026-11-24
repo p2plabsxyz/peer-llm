@@ -89,6 +89,10 @@ The first version.
   for 15 seconds after a run on it was stopped, or 2 minutes while runs go
   on (longer for a slow model), is stopped, and the runs that had no token
   from it yet go on on a new one (`llama.watchdog`).
+- **Unfinished downloads are listed.** `store.unfinished()` (or
+  `listUnfinished(dir)` with no store open) lists the downloads cut off by
+  quitting, with what came, so an app can offer to pick them up again or
+  delete them (`store.discard(id)`).
 - **A deleted model stops running.** `store.remove()` in a node also stops
   the model's llama-server, which kept its deleted files open, and so their
   space taken, until the app quit.
