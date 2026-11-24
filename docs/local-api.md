@@ -27,7 +27,10 @@ The code is `lib/node/http.js`. To serve it yourself, see
   loading, so an Ollama request without messages or prompt only answers
   with `done_reason: "load"` (or `"unload"` with `keep_alive: 0`).
 - `/api/version` answers `{"version":"0.18.3"}`, and
-  `/api/experimental/model-recommendations` an empty list.
+  `/api/experimental/model-recommendations` an empty list. The `ollama`
+  command (`OLLAMA_HOST=127.0.0.1:11435 ollama list`) warns that its
+  version differs from the server's; the warning is harmless, and every
+  command works.
 - Embeddings (`/v1/embeddings`, `/api/embed`, `/api/embeddings`) answer 501
   for now.
 
