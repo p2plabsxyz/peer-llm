@@ -417,7 +417,8 @@ test('serve answers the local API on its port and stops on SIGINT', { timeout: 1
   const llama = await llamaDir(t)
   const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
   const [, url] = await node.waitFor(/local API: (http:\/\/127\.0\.0\.1:\d+)\/v1 /)
-  assert.match(node.stdout(), /peer-llm node [0-9a-f]{12} "Studio"/)
+  // A line at once, before the slow part of a start, then the banner.
+  assert.match(node.stdout(), /^starting peer-llm…\npeer-llm node [0-9a-f]{12} "Studio"\n/)
   assert.match(node.stdout(), /llama\.cpp b12063/)
   assert.match(node.stdout(), /not in a mesh yet/)
 

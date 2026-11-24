@@ -263,10 +263,13 @@ async function llamaDir () {
 
 // soft: a port in use leaves the node without the local API, and says so in
 // node.apiNote, instead of stopping.
-async function fullNode ({ api = true, cfg = null, soft = false } = {}) {
+// onstart: called once the options are checked, before the slow part (a
+// first start fetches llama.cpp, and asking the GPU takes a while).
+async function fullNode ({ api = true, cfg = null, soft = false, onstart = null } = {}) {
   const port = number(opts.port, DEFAULT_PORT, 'port', { integer: true })
   if (port > 65535) fail('--port needs a port number')
   const options = meshOptions(cfg)
+  onstart?.()
   const binDir = await llamaDir()
   const start = (http) => createNodeMesh({
     dir,
@@ -380,7 +383,8 @@ function meshLabel (m) {
 }
 
 async function serve () {
-  const node = await fullNode()
+  // Said at once: a cold start can take a while before the banner.
+  const node = await fullNode({ onstart: () => console.log(ink.out.blue('starting peer-llm…')) })
   const { mesh, engine } = node
   let stopping = false
   const stop = async () => {

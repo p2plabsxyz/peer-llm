@@ -295,7 +295,12 @@ its SHA-256, unless `--llama` names a build. When the download fails, it
 stops and says so; `--llama` can then name a build you already have.
 `chat` gets llama.cpp the same way.
 
+It says `starting peer-llm…` at once, since the start can take a while (a
+first one fetches llama.cpp, and asking the graphics card takes a few
+seconds), and then:
+
 ```
+starting peer-llm…
 peer-llm node 5b407a71dc33 "Studio"
   llama.cpp b12063, Apple M5
   lending 23 GB, 1 model(s) here
@@ -303,7 +308,7 @@ peer-llm node 5b407a71dc33 "Studio"
   in mesh Home
 ```
 
-With `--no-lend` the third line says `not lending`.
+With `--no-lend` the line on lending says `not lending`.
 
 After that it prints the list of peers whenever it changes:
 
