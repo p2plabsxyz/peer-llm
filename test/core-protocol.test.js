@@ -4,7 +4,7 @@ import { cleanMeshName } from '../lib/mesh.js'
 import b4a from 'b4a'
 import {
   TYPES, MAX_JSON, MAX_RAW, MAX_DEPTH, ProtocolError, encodeFrame, decodeFrame, typeName,
-  isId, isKey, isFiniteNumber, cleanString
+  isId, isKey, isFiniteNumber, cleanString, cleanWaiting, cleanBusyWhy, BUSY_WHY
 } from '../lib/protocol.js'
 
 function refused (fn, message, code = 'ERR_PROTOCOL') {
@@ -217,4 +217,18 @@ test('cleanString drops control, separator and bidi characters and cuts at a who
   assert.equal(cleanString('ab\u{1f600}', 3), 'ab')
   assert.equal(cleanString('ab\u{1f600}', 4), 'ab\u{1f600}')
   for (const v of [null, undefined, 42, {}, ['a']]) assert.equal(cleanString(v, 10), '')
+})
+
+test('a wait says why only with a reason it knows', () => {
+  assert.deepEqual(BUSY_WHY, ['memory', 'slots', 'loading'])
+  for (const why of BUSY_WHY) assert.deepEqual(cleanWaiting({ reason: 'busy', ahead: 0, why }), { reason: 'busy', ahead: 0, why })
+  // Unknown, of the wrong kind, or from a prototype: left out.
+  for (const why of ['hungry', '', 5, null, ['memory'], { memory: true }, '__proto__', 'MEMORY']) {
+    assert.deepEqual(cleanWaiting({ reason: 'busy', ahead: 2, why }), { reason: 'busy', ahead: 2 }, JSON.stringify(why))
+    assert.equal(cleanBusyWhy(why), null)
+  }
+  // What it already was stays.
+  assert.equal(cleanWaiting(false), false)
+  assert.equal(cleanWaiting('soon'), undefined)
+  assert.deepEqual(cleanWaiting({ reason: 'later', ahead: -1, devices: [{ name: 'x' }] }), { reason: 'memory', ahead: 0 })
 })

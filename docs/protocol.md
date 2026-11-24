@@ -118,7 +118,7 @@ do not count against the rate.
 | 5 | REQUEST | `{ id, kind, model: { id }, body, timeout }` | the body as JSON, when it is over 192 KiB |
 | 6 | CHUNK | `{ id, delta }`, `{ id, waiting }` before the answer, or `{ id, progress }` for a picture | |
 | 7 | RESULT | `{ id, finish_reason, usage, timings, route }`, or `{ id, finish_reason, image }` for a picture | output of a stage chain, or a picture's PNG |
-| 8 | ERROR | `{ id, code, message, peer, stall }` (the last two optional), or `{ session, code, message }` for a stage | |
+| 8 | ERROR | `{ id, code, message, peer, stall, why }` (the last three optional), or `{ session, code, message }` for a stage | |
 | 9 | CANCEL | `{ id }` | |
 | 10 | STAGE_PREPARE | `{ session, model: { id, bytes }, engine: { build, rpc }, budget }` | |
 | 11 | STAGE_READY | `{ session }` | |
@@ -288,7 +288,12 @@ ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
 the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. An
 executor whose system says memory is short answers `ERR_BUSY` instead of
 loading the model, unless it runs that model already; busy is not a
-failure, and the requester asks another device. When no other device can
+failure, and the requester asks another device. To the person's own
+devices an `ERR_BUSY` says why, in `why`: `'memory'` for this, `'slots'`
+when it runs all the requests it takes for others (or a device that holds
+part of the model is busy with another), and a CHUNK `waiting` may say
+`'loading'` too. Strangers get no `why`, and a stranger that sends one is
+not believed. A device that does not know the field ignores it. When no other device can
 run it, the requester waits and sends the request again after 2 seconds,
 twice as long each time up to 15 seconds, until its `timeout` runs out.
 
@@ -299,7 +304,10 @@ instead of refusing it. Meanwhile it sends CHUNK frames with no `delta` and
 a `waiting` field: `{ reason: 'memory', ahead }`, where `ahead` is how many
 requests wait before it there, when it starts waiting, when that number
 changes and every 15 seconds; then `waiting: false` once it waits no more,
-before the first delta. These frames are padded too. They keep the request
+before the first delta. An executor that has to load the model first, for
+one of the person's own devices, says so the same way after 400 ms:
+`{ reason: 'busy', ahead: 0, why: 'loading' }`. These frames are padded
+too. They keep the request
 from timing out as silent, and the requester passes them on to its caller.
 The requester keeps only the latest one until its caller reads it, so they
 never pile up. A device without this field in its CHUNK frames reads them

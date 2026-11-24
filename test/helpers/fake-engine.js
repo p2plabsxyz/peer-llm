@@ -152,6 +152,9 @@ export class FakeEngine extends EventEmitter {
     // { waiting: false }.
     waits = [],
     waitDelay = 50,
+    // A model not in `loaded` takes this long to load before its first
+    // event, as llama-server starting does; then it is loaded.
+    loadDelay = 0,
     build = 12063,
     rpc = '8.0.1'
   } = {}) {
@@ -182,6 +185,7 @@ export class FakeEngine extends EventEmitter {
     this.loaded = loaded
     this.waits = waits
     this.waitDelay = waitDelay
+    this.loadDelay = loadDelay
     this.build = build
     this.rpc = rpc
     this.calls = []
@@ -249,6 +253,10 @@ export class FakeEngine extends EventEmitter {
     this.emit('run', call)
     const stop = signal ? AbortSignal.any([signal, unload.signal]) : unload.signal
     try {
+      if (this.loadDelay > 0 && !this.loaded.includes(modelId)) {
+        await wait(this.loadDelay, stop)
+        this.loaded = [...this.loaded, modelId]
+      }
       if (this.waits.length) {
         for (const waiting of this.waits) {
           yield { waiting: { ...waiting } }

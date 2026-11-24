@@ -418,7 +418,8 @@ test('a stage busy with another head makes the head that serves a request busy, 
   // It waits and asks again, until its time runs out.
   const { error, events } = await failure(phone.chat({ model: model.id, messages: MESSAGES, timeout: 3000 }))
   assert.equal(error.code, 'ERR_BUSY')
-  assert.deepEqual(events, [{ delta: {}, waiting: { reason: 'busy', ahead: 0 } }])
+  // A stage busy with other requests: the head is, for this one.
+  assert.deepEqual(events, [{ delta: {}, waiting: { reason: 'busy', ahead: 0, why: 'slots', devices: [{ id: h.id, name: h.name, why: 'slots' }] } }])
   // Busy is not a failure, on either device.
   assert.equal(peer(phone, h).cooldown, 0)
   assert.equal(peer(h, s1).cooldown, 0)

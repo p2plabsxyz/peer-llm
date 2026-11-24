@@ -388,11 +388,33 @@ another device that can run it, and when there is none, it waits here and
 asks again after 2 seconds, twice as long each time up to 15 seconds.
 `ahead` is then 0.
 
+A wait on another device of the person's says which and why:
+
+```js
+{ delta: {}, waiting: { reason: 'busy', ahead: 0, why: 'memory', devices: [{ id, name: 'Studio', why: 'memory' }] } }
+{ delta: {}, waiting: { reason: 'memory', ahead: 1, devices: [{ id, name: 'Studio' }] } }
+```
+
+`devices` names the devices it waits on (at most 8), each with the `why` it
+gave, and `why` is the reason when they all gave the same one: `'memory'`
+(its system says memory is short and the model is not loaded), `'slots'`
+(it runs all the requests it takes for others, or a device that holds part
+of the model is busy with another), or `'loading'` (the model is loading
+there, said when that takes more than 400 ms). Older devices give no
+`why`, and strangers' devices never do: a device tells only its own
+person's devices why it is busy. The chat shows "Studio is short of
+memory, waiting".
+
 Each `{ waiting }` event before the answer is followed by
 `{ waiting: false }`, which comes before the route. The wait ends with the
 request's `timeout` (10 minutes when it sets none), with `ERR_TIMEOUT` when
-it waited for memory and `ERR_BUSY` when the devices stayed busy. A stop
-ends it at once. Like the route's, the delta is empty, so a loop that
+it waited for memory and `ERR_BUSY` when the devices stayed busy. When
+every device that can run it is short of memory, it ends sooner, after
+`limits.memoryWait` (60 seconds): memory that other apps hold seldom frees
+up soon, and a caller is better told so than held for 10 minutes. It ends
+with `ERR_BUSY`, `err.why` `'memory'`, and a message that names the devices:
+`Studio is short of memory: close some apps there, or pick a smaller model`.
+A stop ends it at once. Like the route's, the delta is empty, so a loop that
 writes out `delta.content` needs nothing new.
 
 A model loads beside others only when memory clearly holds it, so a device
@@ -423,7 +445,7 @@ Errors are `MeshError`s with a `code`:
 | `ERR_BAD_REQUEST` | The body is not one the mesh accepts |
 | `ERR_TOO_LARGE` | The body is too large to send to another device (over 4 MiB) |
 | `ERR_ABORTED` | The signal was aborted |
-| `ERR_BUSY` | Every device that can run it is busy: running all it will run for others, or short of memory with the model not loaded. The request waits and asks again until its time runs out ([Waiting for room](#waiting-for-room)). |
+| `ERR_BUSY` | Every device that can run it is busy: running all it will run for others, or short of memory with the model not loaded. The request waits and asks again until its time runs out, or for `limits.memoryWait` when they are all short of memory ([Waiting for room](#waiting-for-room)). `err.why` says why when the person's own device said: `'memory'`, `'slots'` or `'loading'`. |
 | `ERR_NO_MODEL`, `ERR_NOT_SERVING`, `ERR_NO_ENGINE` | The device does not have the model, does not lend, or runs no models |
 | `ERR_PEER_GONE`, `ERR_NOT_CONNECTED` | The device went away |
 | `ERR_TIMEOUT` | The device stopped answering, the request ran too long, or it waited for room past its time. `err.stall` is `true` when it stopped after its first token. |
@@ -763,6 +785,7 @@ others:
 | `idleTimeout` | 120 000 ms without a token |
 | `stallTimeout` | 60 000 ms without a token once the answer has begun |
 | `probeAfter`, `probeTimeout` | 5 000 ms without a frame from the device running a request, then 5 000 ms for an answer to a ping before it counts as gone (0 turns this off) |
+| `memoryWait` | 60 000 ms a request waits while every device that can run it is short of memory (0: its whole time) |
 | `defaultTimeout`, `maxTimeout` | 10 and 30 minutes |
 | `stageTimeout` | 60 000 ms for a stage chain |
 

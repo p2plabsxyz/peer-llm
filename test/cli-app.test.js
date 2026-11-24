@@ -7,7 +7,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { App, estimateTokens } from '../lib/cli/app.js'
+import { App, waitingText, estimateTokens } from '../lib/cli/app.js'
 import { Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { VT } from './helpers/vt.js'
 import { to256 } from '../lib/cli/style.js'
@@ -321,6 +321,35 @@ test('with no model in reach, the error says where to get one; a busy mesh may b
   await s.waitFor(/Waiting: your devices are busy or short of memory/)
   release()
   await s.waitFor(/● Hi\./)
+  // A device that says why: the header names it, and the reason.
+  let again
+  s.mesh.reply = async function * () {
+    yield { delta: {}, waiting: { reason: 'busy', ahead: 0, why: 'memory', devices: [{ id: 'd'.repeat(64), name: 'Studio', why: 'memory' }] } }
+    await new Promise((resolve) => { again = resolve })
+    yield { delta: {}, waiting: false }
+    yield { delta: { content: 'Hi.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 1 } }
+  }
+  await s.type('/clear\rhello once more\r')
+  await s.waitFor(/^ ◌ Studio is short of memory, waiting/m)
+  again()
+  await s.waitFor(/● Hi\./)
+})
+
+test('a wait names the device and why, as the device said', () => {
+  const studio = { id: 'd'.repeat(64), name: 'Studio' }
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [{ ...studio, why: 'memory' }] }), 'Studio is short of memory, waiting')
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'slots', devices: [studio] }), 'Studio is busy with other requests, waiting')
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'loading', devices: [studio] }), 'Studio is loading the model, waiting')
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [studio, { name: 'Laptop' }] }), 'Studio and Laptop are short of memory, waiting')
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [studio, { name: 'Laptop' }, { name: 'Desk' }] }), 'Studio and 2 more are short of memory, waiting')
+  // Reasons that differ, or none: busy, by name.
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, devices: [studio, { name: 'Laptop' }] }), 'Studio and Laptop are busy, waiting')
+  assert.equal(waitingText({ reason: 'busy', ahead: 0 }), 'Waiting: your devices are busy or short of memory')
+  assert.equal(waitingText({ reason: 'memory', ahead: 1, devices: [studio] }), 'Waiting for another answer on Studio to finish (1 ahead)')
+  assert.equal(waitingText({ reason: 'memory', ahead: 0 }), 'Waiting for another answer to finish')
+  // A name another device sent stays one line, without controls.
+  assert.equal(waitingText({ reason: 'busy', why: 'slots', devices: [{ name: 'Evil\x1b[2J\nPeer' }] }), 'Evil Peer is busy with other requests, waiting')
 })
 
 test('an answer from a stranger\'s device says it ran on the public mesh', async (t) => {

@@ -252,7 +252,9 @@ test('a device at its limit says it is busy, and the request goes elsewhere or f
   const started = Date.now()
   const { error, events } = await failure(c.chat({ messages: MESSAGES, timeout: 3000 }))
   assert.equal(error.code, 'ERR_BUSY')
-  assert.deepEqual(events, [{ delta: {}, waiting: { reason: 'busy', ahead: 0 } }])
+  // It says why: every slot it runs others' requests in is taken.
+  assert.equal(error.why, 'slots')
+  assert.deepEqual(events, [{ delta: {}, waiting: { reason: 'busy', ahead: 0, why: 'slots', devices: [{ id: b.id, name: 'B', why: 'slots' }] } }])
   assert.ok(Date.now() - started >= 2000, 'it asked again after a wait')
   // Busy is not a failure: b does not sit out.
   assert.equal(c.peers().find((p) => p.id === b.id).cooldown, 0)
