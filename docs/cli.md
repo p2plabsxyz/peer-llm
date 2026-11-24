@@ -151,8 +151,11 @@ With `/web on`, a question the web helps with is searched first, the way
 PeerSky's AI Chat does it: the model writes up to three searches (or says
 none would help), DuckDuckGo finds pages, this device reads up to four of
 them, and the model answers from them, with the sources listed under the
-answer. Small talk, writing, math and code are never searched. Only the
-searches and the page requests leave this device.
+answer. Small talk, writing, math and code are not searched, unless they
+ask for something that changes or name a site, the same rule as the SDK's
+web search: "Write a haiku about snow" is not searched, "Write a summary of
+today's news" is. Only the searches and the page requests leave this
+device.
 
 Pages are fetched by Node with the same rules as the SDK's web module: public
 web pages only, on the usual ports, with every address a name resolves to

@@ -745,6 +745,11 @@ test('web search: the model decides, pages are read here, sources listed', async
       yield { delta: { content: 'launch date news' } }
       return { finish_reason: 'stop' }
     }
+    if (/haiku/.test(JSON.stringify(req.body.messages.at(-1)))) {
+      assert.doesNotMatch(JSON.stringify(req.body.messages), /The launch moved/)
+      yield { delta: { content: 'Snow falls on the roof.' } }
+      return { finish_reason: 'stop' }
+    }
     assert.match(JSON.stringify(req.body.messages), /The launch moved to Friday the 21st/)
     yield { delta: {}, route: { executorName: 'Studio' } }
     yield { delta: { content: 'It is on Friday [1].' } }
@@ -757,7 +762,17 @@ test('web search: the model decides, pages are read here, sources listed', async
   // Small talk never goes to the web.
   await s.type('thanks!\r')
   await sleep(100)
-  assert.equal(fetched.filter((f) => f.url.startsWith('https://html.duckduckgo.com/')).length, 2)
+  const searches = () => fetched.filter((f) => f.url.startsWith('https://html.duckduckgo.com/')).length
+  assert.equal(searches(), 2)
+  // Nor does writing, unless it asks for what changes: the same rule as
+  // the SDK's web search (needsNoWeb).
+  await s.type('/clear\rWrite a haiku about snow\r')
+  await s.waitFor(/Snow falls on the roof\./)
+  await sleep(100)
+  assert.equal(searches(), 2)
+  await s.type('/clear\rWrite a summary of today\'s news\r')
+  await s.waitFor(/Searched: .*Write a summary of today's news/)
+  assert.equal(searches(), 4)
 })
 
 test('a message longer than the context is not sent', async (t) => {
