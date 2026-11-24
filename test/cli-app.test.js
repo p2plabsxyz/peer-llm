@@ -292,6 +292,34 @@ test('Esc stops an answer', async (t) => {
   assert.equal(s.app.messages.at(-1).content, 'Once upon a time')
 })
 
+test('a message that got no answer does not go again with the next one', async (t) => {
+  const s = await start(t)
+  // It fails before a word.
+  s.mesh.reply = async function * () {
+    throw Object.assign(new Error('No model to run'), { code: 'ERR_NO_ROUTE' })
+  }
+  await s.type('Say hello in French.\r')
+  await s.waitFor(/✗ No model to run/)
+  // Stopped while it thinks.
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: { reasoning_content: 'Hmm' } }
+    await new Promise((resolve) => signal.addEventListener('abort', resolve))
+    throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+  }
+  await s.type('Write a poem.\r')
+  await s.waitFor(/Thinking…/)
+  await s.type('\x1b')
+  await s.waitFor(/Stopped\./)
+  await s.waitFor(/^ ○ ready/m)
+  assert.deepEqual(s.app.messages, [])
+  s.mesh.reply = s.mesh.plain
+  await s.type('Write a story.\r')
+  await s.waitFor(/Hi there\./)
+  await s.waitFor(/^ ○ ready/m)
+  assert.deepEqual(s.mesh.requests.at(-1).body.messages, [{ role: 'user', content: 'Write a story.' }])
+  assert.deepEqual(s.app.messages.map((m) => m.role), ['user', 'assistant'])
+})
+
 test('Ctrl+C stops an answer, and twice when idle quits', async (t) => {
   const s = await start(t)
   s.mesh.reply = async function * (req, signal) {
