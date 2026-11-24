@@ -1,0 +1,4960 @@
+{
+ "configs": [
+  {
+   "id": "off",
+   "speculative": false
+  },
+  {
+   "id": "default",
+   "speculative": true
+  },
+  {
+   "id": "draft",
+   "speculative": [
+    "draft"
+   ]
+  }
+ ],
+ "prompts": [
+  "Write a short paragraph about the sea.",
+  "Explain in a few sentences why the sky is blue.",
+  "Write a JavaScript function that returns the n-th Fibonacci number, with a short comment.",
+  "List the first twenty prime numbers, separated by commas.",
+  "Here is a function:\n\nfunction add (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}\n\nRewrite it with the name plus instead of add, and change nothing else."
+ ],
+ "draft": {
+  "name": "Qwen3.5-0.8B-Q4_0",
+  "bytes": 563036064
+ },
+ "load": {
+  "start": [
+   3.65,
+   2.93,
+   3.14
+  ],
+  "end": [
+   2.32,
+   2.6,
+   2.85
+  ]
+ },
+ "alone": {
+  "off": {
+   "tokensPerSecond": 39.42,
+   "serverTokensPerSecond": 39.4,
+   "drafted": 0,
+   "accepted": 0,
+   "kept": null,
+   "kinds": [],
+   "rounds": [
+    {
+     "client": 39.504254167921886,
+     "server": 39.62922044503615,
+     "drafted": 0,
+     "accepted": 0,
+     "kinds": [],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 39.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.3,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.6,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ]
+    },
+    {
+     "client": 39.4233020761013,
+     "server": 39.40124436293561,
+     "drafted": 0,
+     "accepted": 0,
+     "kinds": [],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 39.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.6,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ]
+    },
+    {
+     "client": 39.317371283572804,
+     "server": 39.373507833538355,
+     "drafted": 0,
+     "accepted": 0,
+     "kinds": [],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": null,
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 39.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.3,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "client": 39.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ]
+    }
+   ],
+   "texts": [
+    "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a deep, mysterious blue under the moonlight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beyond its beauty, the ocean is a powerful force, capable of both nurturing life through its rich currents and delivering awe-inspiring storms that reshape coastlines. Whether calm and serene or turbulent and wild, the sea remains a timeless symbol of nature's boundless mystery and enduring power.",
+    "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+    "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+    "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+    "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+   ],
+   "same": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "default": {
+   "tokensPerSecond": 46.91,
+   "serverTokensPerSecond": 56.26,
+   "drafted": 1551,
+   "accepted": 913,
+   "kept": 0.589,
+   "kinds": [
+    "mtp"
+   ],
+   "rounds": [
+    {
+     "client": 52.021600269532534,
+     "server": 60.79184136645322,
+     "drafted": 515,
+     "accepted": 305,
+     "kinds": [
+      "mtp"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 40.8,
+       "drafted": 171,
+       "accepted": 70
+      },
+      {
+       "client": 45.2,
+       "drafted": 120,
+       "accepted": 61
+      },
+      {
+       "client": 65.2,
+       "drafted": 107,
+       "accepted": 91
+      },
+      {
+       "client": 71.7,
+       "drafted": 57,
+       "accepted": 55
+      },
+      {
+       "client": 58.9,
+       "drafted": 60,
+       "accepted": 28
+      }
+     ]
+    },
+    {
+     "client": 46.90553579407486,
+     "server": 56.260186083887916,
+     "drafted": 518,
+     "accepted": 304,
+     "kinds": [
+      "mtp"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 38.1,
+       "drafted": 174,
+       "accepted": 69
+      },
+      {
+       "client": 40.3,
+       "drafted": 120,
+       "accepted": 61
+      },
+      {
+       "client": 56.3,
+       "drafted": 107,
+       "accepted": 91
+      },
+      {
+       "client": 63.4,
+       "drafted": 57,
+       "accepted": 55
+      },
+      {
+       "client": 56.2,
+       "drafted": 60,
+       "accepted": 28
+      }
+     ]
+    },
+    {
+     "client": 42.774837389696025,
+     "server": 51.92366659673344,
+     "drafted": 518,
+     "accepted": 304,
+     "kinds": [
+      "mtp"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "mtp",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 34.8,
+       "drafted": 174,
+       "accepted": 69
+      },
+      {
+       "client": 37.1,
+       "drafted": 120,
+       "accepted": 61
+      },
+      {
+       "client": 53.1,
+       "drafted": 107,
+       "accepted": 91
+      },
+      {
+       "client": 51.2,
+       "drafted": 57,
+       "accepted": 55
+      },
+      {
+       "client": 55.2,
+       "drafted": 60,
+       "accepted": 28
+      }
+     ]
+    }
+   ],
+   "texts": [
+    "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a deep, mysterious blue under the moonlight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beyond its beauty, the ocean is a powerful force, capable of both nurturing life through its rich currents and delivering awe-inspiring storms that reshape coastlines. Whether calm and serene or turbulent and wild, the sea remains a timeless symbol of nature's boundless mystery and enduring power.",
+    "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+    "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+    "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+    "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+   ],
+   "same": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "draft": {
+   "tokensPerSecond": 22.08,
+   "serverTokensPerSecond": 27.77,
+   "drafted": 1263,
+   "accepted": 741,
+   "kept": 0.587,
+   "kinds": [
+    "draft"
+   ],
+   "rounds": [
+    {
+     "client": 24.081443495016327,
+     "server": 29.45838099057633,
+     "drafted": 421,
+     "accepted": 247,
+     "kinds": [
+      "draft"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 17.9,
+       "drafted": 134,
+       "accepted": 42
+      },
+      {
+       "client": 21,
+       "drafted": 99,
+       "accepted": 46
+      },
+      {
+       "client": 29.5,
+       "drafted": 104,
+       "accepted": 82
+      },
+      {
+       "client": 34.4,
+       "drafted": 57,
+       "accepted": 53
+      },
+      {
+       "client": 39.6,
+       "drafted": 27,
+       "accepted": 24
+      }
+     ]
+    },
+    {
+     "client": 21.620290571737815,
+     "server": 27.400641390761628,
+     "drafted": 421,
+     "accepted": 247,
+     "kinds": [
+      "draft"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 15.4,
+       "drafted": 134,
+       "accepted": 42
+      },
+      {
+       "client": 19,
+       "drafted": 99,
+       "accepted": 46
+      },
+      {
+       "client": 27.4,
+       "drafted": 104,
+       "accepted": 82
+      },
+      {
+       "client": 32.3,
+       "drafted": 57,
+       "accepted": 53
+      },
+      {
+       "client": 36.5,
+       "drafted": 27,
+       "accepted": 24
+      }
+     ]
+    },
+    {
+     "client": 22.081081494395185,
+     "server": 27.772414032897846,
+     "drafted": 421,
+     "accepted": 247,
+     "kinds": [
+      "draft"
+     ],
+     "routes": [
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      },
+      {
+       "mode": "delegate",
+       "guesses": "draft",
+       "stages": [
+        null
+       ]
+      }
+     ],
+     "perPrompt": [
+      {
+       "client": 15.7,
+       "drafted": 134,
+       "accepted": 42
+      },
+      {
+       "client": 19.2,
+       "drafted": 99,
+       "accepted": 46
+      },
+      {
+       "client": 27.8,
+       "drafted": 104,
+       "accepted": 82
+      },
+      {
+       "client": 33.8,
+       "drafted": 57,
+       "accepted": 53
+      },
+      {
+       "client": 39.7,
+       "drafted": 27,
+       "accepted": 24
+      }
+     ]
+    }
+   ],
+   "texts": [
+    "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a deep, mysterious blue under the moonlight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beyond its beauty, the ocean is a powerful force, capable of both nurturing life through its rich currents and delivering awe-inspiring storms that reshape coastlines. Whether calm and serene or turbulent and wild, the sea remains a timeless symbol of nature's boundless mystery and enduring power.",
+    "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+    "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+    "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+    "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+   ],
+   "same": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "split": [
+  {
+   "rtt": 0,
+   "effectiveRtt": {
+    "off": 0,
+    "default": 0,
+    "draft": 0
+   },
+   "off": {
+    "tokensPerSecond": 24.78,
+    "serverTokensPerSecond": 25.38,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 24.778385391106976,
+      "server": 25.384461492525908,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 23.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 29.2,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 24.597687966042724,
+      "server": 25.510610014253103,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 22.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 29.4,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 24.976197508288255,
+      "server": 25.198300408689192,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 24.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 28.6,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 33.05,
+    "serverTokensPerSecond": 40.64,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 33.67186414709367,
+      "server": 41.80516685528368,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 26.6,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.7,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 41.8,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 46.1,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 43,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 33.052790472341194,
+      "server": 39.02345494004676,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.9,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 29.3,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 39,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 46.5,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 43.4,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 32.09840387002781,
+      "server": 40.644838361558556,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 24.3,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.4,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 40.6,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.1,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 41.4,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 3.26,
+    "serverTokensPerSecond": 4.16,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 3.2556953578115393,
+      "server": 4.162353414285098,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 2.4,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 2.7,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 4.2,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 5,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 5.8,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 5,
+   "effectiveRtt": {
+    "off": 5.14,
+    "default": 5.51,
+    "draft": 6.13
+   },
+   "off": {
+    "tokensPerSecond": 23.98,
+    "serverTokensPerSecond": 24.22,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 23.97913517334424,
+      "server": 24.307839067558948,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 24.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.3,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 24.01453774066992,
+      "server": 24.217588427221745,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 24.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.2,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 23.894114403301792,
+      "server": 23.854585028540075,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 24.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.2,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 32.23,
+    "serverTokensPerSecond": 38.13,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 32.230694341419316,
+      "server": 40.14245197050447,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.2,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.6,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 40.1,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.1,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 41.9,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 32.4603372718657,
+      "server": 38.13328272916602,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.3,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 38.1,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 47.8,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 42.9,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 31.972715871292316,
+      "server": 37.78904903114234,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.8,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 37.8,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 45.8,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 39.5,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 3,
+    "serverTokensPerSecond": 3.8,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 3.0026786141714843,
+      "server": 3.796742383077076,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 2.2,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 2.5,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 3.8,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 4.5,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 5.1,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 10,
+   "effectiveRtt": {
+    "off": 10.05,
+    "default": 10.04,
+    "draft": 10.93
+   },
+   "off": {
+    "tokensPerSecond": 22.38,
+    "serverTokensPerSecond": 22.54,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 22.527498825303102,
+      "server": 22.88356998192198,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 21.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.7,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 22.3836200793478,
+      "server": 22.50179970102727,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 22.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 21.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.2,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 22.28785760730111,
+      "server": 22.54180500490563,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 21.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.9,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 32.08,
+    "serverTokensPerSecond": 38.92,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 32.079305448607066,
+      "server": 39.130589448970156,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.3,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.5,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 39.9,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.6,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 37.9,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 31.833939375746013,
+      "server": 37.13163662220226,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.2,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.7,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 37.1,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 47,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 39.8,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 32.150275386630256,
+      "server": 38.92422868102302,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 25.1,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 40.2,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.5,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 37.7,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 2.7,
+    "serverTokensPerSecond": 3.39,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 2.704860071366949,
+      "server": 3.3938565744453397,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 2,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 2.3,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 3.4,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 3.9,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 4.3,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 20,
+   "effectiveRtt": {
+    "off": 20.17,
+    "default": 20.08,
+    "draft": 20.48
+   },
+   "off": {
+    "tokensPerSecond": 18.32,
+    "serverTokensPerSecond": 18.22,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 18.320240771536344,
+      "server": 18.417397392618597,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 18.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 17.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.3,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 18.034452140399594,
+      "server": 18.027458232011686,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 18,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 17.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 17.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.5,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 18.34630928098397,
+      "server": 18.217073500297353,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": null,
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 18.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.8,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 29.22,
+    "serverTokensPerSecond": 34.31,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 29.081439218626794,
+      "server": 34.312486937860086,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 22.8,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 26.6,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 36.2,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 36.9,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 33.3,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 29.231925349448332,
+      "server": 35.19523221920871,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 23.9,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 24.5,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 36.4,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 38.8,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 34.1,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 29.21866845658049,
+      "server": 33.78456566748592,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "mtp",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 23.1,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 25.9,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 33.8,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 41.9,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 37.7,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 2.27,
+    "serverTokensPerSecond": 2.77,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 2.2664666654328647,
+      "server": 2.7734797940313447,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       },
+       {
+        "mode": "pipeline",
+        "guesses": "draft",
+        "stages": [
+         16,
+         17
+        ]
+       }
+      ],
+      "perPrompt": [
+       {
+        "client": 1.7,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 1.9,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 2.8,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 3.1,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 3.5,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  }
+ ],
+ "tcp": [
+  {
+   "rtt": 0,
+   "off": {
+    "tokensPerSecond": 27.24,
+    "serverTokensPerSecond": 27.15,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 27.276624684250283,
+      "server": 27.15195776623045,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 26.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 27.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 27.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 27.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 29.9,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 27.23937279992404,
+      "server": 27.366649535575025,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 27.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 26.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 27.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 26.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 29.2,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 26.603233571874345,
+      "server": 26.594753336803915,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 26.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 26.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 26.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 29.4,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 33.92,
+    "serverTokensPerSecond": 41,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 34.676838914540184,
+      "server": 42.84728653532455,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 27.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 30.1,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 42.8,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.8,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 46,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 33.91714930310786,
+      "server": 40.99802757520878,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 27.3,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.1,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 41,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 49.6,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 43,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 33.3416013385957,
+      "server": 40.004073141992635,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 25.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 29.4,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 42.3,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 47.4,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 38.8,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 21.65,
+    "serverTokensPerSecond": 27.2,
+    "drafted": 1245,
+    "accepted": 750,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 21.292306259974804,
+      "server": 26.06969929115051,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 16.1,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 18.2,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 26.1,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 31.1,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 33.7,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     },
+     {
+      "client": 21.828510305584196,
+      "server": 27.338502104095976,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 16.6,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 18.4,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 27.3,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 31,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 34.1,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     },
+     {
+      "client": 21.654809681697458,
+      "server": 27.203353852230524,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 16.2,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 18.5,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 27.2,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 31.8,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 32.9,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 5,
+   "off": {
+    "tokensPerSecond": 24.45,
+    "serverTokensPerSecond": 24.49,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 24.445756493820202,
+      "server": 24.334436713693513,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 24.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.7,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 24.450841717924767,
+      "server": 24.54027877756691,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 24.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.6,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 24.56083062099075,
+      "server": 24.494278039642897,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 24.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 24.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 25.4,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 32.83,
+    "serverTokensPerSecond": 40,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 32.4707489876983,
+      "server": 40.81905284954097,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 25.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.2,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 42.2,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.5,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 39.6,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 32.83360307376894,
+      "server": 39.85081361554822,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 25.9,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 29,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 39.9,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 43,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 43.1,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 33.14610747066383,
+      "server": 40.00247288014169,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 26.3,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 27.9,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 41.4,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 47.1,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 38.8,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 9.88,
+    "serverTokensPerSecond": 11.33,
+    "drafted": 1245,
+    "accepted": 750,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 9.973772716941292,
+      "server": 11.737455848219724,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 8.1,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 8.8,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 11.7,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 12.4,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 13.3,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     },
+     {
+      "client": 9.881977061528156,
+      "server": 11.247783987282743,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 8.2,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 8.7,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 11.2,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 12.5,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 14.2,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     },
+     {
+      "client": 9.884381290123946,
+      "server": 11.328135592252767,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 8.3,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 8.6,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 11.3,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 12.3,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 13.1,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 10,
+   "off": {
+    "tokensPerSecond": 23.09,
+    "serverTokensPerSecond": 23,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 22.91271147071063,
+      "server": 22.886614844402555,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 22.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.8,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.5,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 23.165353377656018,
+      "server": 23.225120729480928,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 23.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 21.4,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 23.09001907752136,
+      "server": 23.00463335052341,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 23,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.5,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 23,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 22.4,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 32.84,
+    "serverTokensPerSecond": 40.22,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 32.84153727280332,
+      "server": 40.21556811139776,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 26.1,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.1,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 40.2,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 45.3,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 40.3,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 31.586670093030552,
+      "server": 36.59802503748525,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 24.1,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.4,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 38.7,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 47.2,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 35.5,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 33.096076489946576,
+      "server": 40.26892028878206,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 26.7,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 28.2,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 40.3,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 44.9,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 41,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 7.16,
+    "serverTokensPerSecond": 8.17,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 7.161362828119472,
+      "server": 8.173195022279678,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 6,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 6.3,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 8.2,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 9,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 9.6,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "rtt": 20,
+   "off": {
+    "tokensPerSecond": 18.39,
+    "serverTokensPerSecond": 18.3,
+    "drafted": 0,
+    "accepted": 0,
+    "kept": null,
+    "kinds": [],
+    "rounds": [
+     {
+      "client": 18.389067936574946,
+      "server": 18.25778766952175,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 18.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.9,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.5,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 18.58988076192489,
+      "server": 18.653466734188854,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 18.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.6,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.7,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.9,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     },
+     {
+      "client": 18.33783615770634,
+      "server": 18.29526980841107,
+      "drafted": 0,
+      "accepted": 0,
+      "kinds": [],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 18.3,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.2,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.4,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 18.1,
+        "drafted": 0,
+        "accepted": 0
+       },
+       {
+        "client": 19.3,
+        "drafted": 0,
+        "accepted": 0
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "default": {
+    "tokensPerSecond": 29.12,
+    "serverTokensPerSecond": 36.4,
+    "drafted": 1428,
+    "accepted": 909,
+    "kept": 0.637,
+    "kinds": [
+     "mtp"
+    ],
+    "rounds": [
+     {
+      "client": 30.139446979116936,
+      "server": 37.08590218761871,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 23.8,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 26.1,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 37.4,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 40.7,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 36,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 28.897426030487832,
+      "server": 34.89219725596444,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 23.6,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 25,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 36.1,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 34.4,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 37.4,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     },
+     {
+      "client": 29.117905564028813,
+      "server": 36.401763106497796,
+      "drafted": 476,
+      "accepted": 303,
+      "kinds": [
+       "mtp"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 22.4,
+        "drafted": 165,
+        "accepted": 71
+       },
+       {
+        "client": 25.4,
+        "drafted": 120,
+        "accepted": 61
+       },
+       {
+        "client": 36.4,
+        "drafted": 107,
+        "accepted": 91
+       },
+       {
+        "client": 39.3,
+        "drafted": 57,
+        "accepted": 55
+       },
+       {
+        "client": 39.4,
+        "drafted": 27,
+        "accepted": 25
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "draft": {
+    "tokensPerSecond": 4.51,
+    "serverTokensPerSecond": 5.08,
+    "drafted": 415,
+    "accepted": 250,
+    "kept": 0.602,
+    "kinds": [
+     "draft"
+    ],
+    "rounds": [
+     {
+      "client": 4.50542740937277,
+      "server": 5.0787278802405575,
+      "drafted": 415,
+      "accepted": 250,
+      "kinds": [
+       "draft"
+      ],
+      "routes": [
+       null,
+       null,
+       null,
+       null,
+       null
+      ],
+      "perPrompt": [
+       {
+        "client": 3.9,
+        "drafted": 128,
+        "accepted": 45
+       },
+       {
+        "client": 4,
+        "drafted": 99,
+        "accepted": 46
+       },
+       {
+        "client": 5.1,
+        "drafted": 104,
+        "accepted": 82
+       },
+       {
+        "client": 5.4,
+        "drafted": 57,
+        "accepted": 53
+       },
+       {
+        "client": 5.7,
+        "drafted": 27,
+        "accepted": 24
+       }
+      ]
+     }
+    ],
+    "texts": [
+     "The sea is a vast, living entity that stretches endlessly to the horizon, its surface shimmering under the sun or darkening into a mirror of deep midnight. It breathes with the rhythm of the tides, pulling back and forth with a gentle, hypnotic sway that has lapped against the shores of civilizations for millennia. Beneath the waves, a silent world thrives, teeming with life from the tiniest plankton to the majestic leviathans of the deep, while the salty air carries the scent of brine and the faint, distant cry of seabirds, reminding us of our profound connection to this ancient",
+     "The sky appears blue because of a phenomenon called **Rayleigh scattering**, where sunlight interacts with the gases in Earth's atmosphere. Sunlight is made up of all colors of the rainbow, but shorter wavelengths (like blue and violet) are scattered much more strongly by air molecules than longer wavelengths (like red and orange). Although violet light is scattered even more than blue, our eyes are less sensitive to violet, and some of it is absorbed by the upper atmosphere, making the sky appear predominantly blue to us.",
+     "```javascript\n/**\n * Returns the n-th Fibonacci number using an iterative approach.\n * @param {number} n - The position in the Fibonacci sequence (0-indexed).\n * @returns {number} - The n-th Fibonacci number.\n */\nfunction getFibonacci(n) {\n  if (n <= 0) return 0;\n  if (n === 1) return 1;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    [a, b] = [b",
+     "2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71",
+     "function plus (a, b) {\n  const sum = a + b\n  console.log(\"adding\", a, b)\n  return sum\n}"
+    ],
+    "same": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  }
+ ],
+ "date": "2026-11-24T15:48:51.959Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-4B-MTP-Q4_0",
+  "file": "Qwen3.5-4B-MTP-Q4_0.gguf",
+  "bytes": 2669209920,
+  "blocks": 33
+ },
+ "contextLength": 4096,
+ "maxTokens": 128,
+ "runs": 3,
+ "note": "The three devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU."
+}
