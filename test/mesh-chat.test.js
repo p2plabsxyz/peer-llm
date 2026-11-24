@@ -184,6 +184,34 @@ test('the device running a chat going away ends it with an error', async (t) => 
   assert.equal(a.router.outgoing.size, 0)
 })
 
+test('when only devices that lend nothing have the model, the error names them, not a download', async (t) => {
+  const model = fakeModel({ name: 'Qwen3.5-0.8B-Q4_0' })
+  const a = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const b = await createMesh(t, net.bootstrap, { name: 'Studio', engine: new FakeEngine({ models: [model] }), share: { enabled: false } })
+  await link([a, b])
+  await waitFor(() => a.peers().some((p) => p.name === 'Studio' && p.fresh), { what: 'Studio\'s advert' })
+
+  for (const ref of [undefined, 'auto']) {
+    const { error } = await failure(a.chat({ model: ref, messages: MESSAGES }))
+    assert.equal(error.code, 'ERR_NO_ROUTE')
+    assert.equal(error.message, 'Studio has a model but lends nothing now (lending is off there)')
+  }
+  const named = await failure(a.chat({ model: 'qwen3.5-0.8b:q4_0', messages: MESSAGES }))
+  assert.equal(named.error.code, 'ERR_NO_ROUTE')
+  assert.equal(named.error.message, 'qwen3.5-0.8b:q4_0 is on Studio, which lends nothing now (lending is off there)')
+  // Why it lends nothing, as it says.
+  await b.configure({ share: { enabled: false, why: 'battery' } })
+  await waitFor(() => a.peers().some((p) => p.why === 'battery'), { what: 'the new reason' })
+  assert.match((await failure(a.chat({ messages: MESSAGES }))).error.message, /lends nothing now \(it is on battery\)$/)
+  // A model nobody has is still not on any device.
+  const other = await failure(a.chat({ model: 'gemma-3-1b:q4_0', messages: MESSAGES }))
+  assert.equal(other.error.message, 'That model is not on this device or any connected one')
+  // Lending again, it runs there.
+  await b.configure({ share: { enabled: true } })
+  await waitFor(() => a.models().length === 1, { what: 'the model in reach' })
+  assert.equal(text((await collect(a.chat({ messages: MESSAGES }))).events), 'Hello, world')
+})
+
 test('a device that refuses before the first token is planned around', async (t) => {
   const model = fakeModel()
   const fast = await createMesh(t, net.bootstrap, { name: 'Fast', engine: new FakeEngine({ models: [model], compute: 1000, refuse: { code: 'ERR_ENGINE', message: 'llama.cpp could not load it' } }) })

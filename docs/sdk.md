@@ -409,7 +409,7 @@ Errors are `MeshError`s with a `code`:
 
 | Code | When |
 | --- | --- |
-| `ERR_NO_ROUTE` | No device can run it now. `err.plan` has the scheduler's answer, and the message follows its `reason` and `cause` ([Planning](#planning-without-running)). |
+| `ERR_NO_ROUTE` | No device can run it now. `err.plan` has the scheduler's answer, and the message follows its `reason` and `cause` ([Planning](#planning-without-running)). When the only devices of the person's that have the model (or any model) lend nothing, the message names them and says why, as they tell it: `Studio has a model but lends nothing now (it is on battery)`. |
 | `ERR_BAD_REQUEST` | The body is not one the mesh accepts |
 | `ERR_TOO_LARGE` | The body is too large to send to another device (over 4 MiB) |
 | `ERR_ABORTED` | The signal was aborted |
