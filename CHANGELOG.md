@@ -27,7 +27,9 @@ The first version.
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not
-  used. Without a terminal, `peer-llm` serves as before.
+  used. Without a terminal, `peer-llm` serves as before. Models that
+  reason answer straight away, in the chat and in `peer-llm chat`, as in
+  PeerSky's apps, unless `/think on` or `--think` lets them think first.
 - **A left mesh can come back.** A mesh this device leaves keeps its code
   here, so `mesh.rejoin(id)` joins it again without one, until
   `mesh.forget(id)` drops it; `mesh.rename(id, name)` names a mesh on this

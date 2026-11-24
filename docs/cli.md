@@ -195,8 +195,9 @@ devices; nothing they send is saved here.
 What you set with commands is kept in `cli.json` in the data folder and used
 the next time. Only what you set is kept there, so an option you never set
 follows the default of the version you run. Thinking is off unless `/think
-on` turns it on. Options on the command line, such as `--model` or `--no-think`,
-win for that run and are not saved. The conversation is kept in memory only.
+on` (or `--think` for one run) turns it on. Options on the command line,
+such as `--model`, `--think` or `--no-think`, win for that run and are not
+saved. The conversation is kept in memory only.
 
 Model answers, device names, Hugging Face results, web pages and file names
 are printed without any escape sequence or control character, in the chat
@@ -377,7 +378,7 @@ peer-llm models rm qwen3.5-0.8b:q4_0
 ### chat
 
 ```sh
-$ peer-llm chat "Say hi in three words" --no-think --max-tokens 30
+$ peer-llm chat "Say hi in three words" --max-tokens 30
 Hello!
 (delegate on Studio)
 ```
@@ -386,8 +387,10 @@ The prompt is every word after `chat`. When the device is in a mesh (or
 `--use-public` is set), it waits for peers before it plans: up to 5 seconds
 for the first one when this device has a model, and up to 20 seconds for a
 device that can run the request when it has none, since a first connection
-over the DHT can take that long. The answer goes to stdout; reasoning, if the
-model thinks, and the line that says where it ran go to stderr. That line
+over the DHT can take that long. Models that reason answer straight away,
+as in the chat and PeerSky's apps, unless `--think` lets them think first. The
+answer goes to stdout; reasoning, with `--think`, and the line that says
+where it ran go to stderr. That line
 names the mode and the device, with the number of devices for a split, such
 as `(pipeline on Studio, 3 devices)`, and says `on the public mesh` after
 the device when a stranger's device ran it.
@@ -397,7 +400,7 @@ mesh pick the smallest model that is up to the prompt
 ([Model auto](sdk.md#model-auto)), and the line says which one and why:
 
 ```sh
-$ peer-llm chat "What is the capital of France?" --model auto --no-think --max-tokens 8
+$ peer-llm chat "What is the capital of France?" --model auto --max-tokens 8
 The capital of France is **Paris**.
 (delegate on Studio, qwen3.5-0.8b:q4_0 picked for a level 1 request: short question)
 ```
@@ -452,7 +455,8 @@ the pool.
 | `--ctx <n>` | 8192 | serve, chat | Context length, at least 512 |
 | `--model <name>` | this device's first model (`auto` in the chat) | chat | The model to ask: its alias, name or id, or `auto` for the smallest one up to the prompt |
 | `--max-tokens <n>` | | chat | Longest answer |
-| `--no-think` | | chat | Ask models that reason to answer straight away |
+| `--think` | | chat | Let models that reason think before they answer; off by default |
+| `--no-think` | | chat | Answer straight away for this run, even when the chat has `/think on`; it cannot go with `--think` |
 | `--llama <dir>` | the pinned download | serve, chat | A llama.cpp build to use instead |
 | `-v`, `--version` | | | Print the version |
 | `-h`, `--help` | | | Show the help |

@@ -61,7 +61,9 @@ Options:
                               smallest one up to the prompt (default: this device's first)
   --ctx <n>                   Context length (default 8192)
   --max-tokens <n>            Longest answer for chat
-  --no-think                  Ask models that reason to answer straight away
+  --think                     Let models that reason think before they answer
+                              (off by default)
+  --no-think                  Answer straight away, even when the chat has /think on
   --llama <dir>               A llama.cpp build to use (default: the pinned one, fetched once)
   -v, --version               Print the version
   -h, --help                  Show this help
@@ -100,6 +102,7 @@ try {
       model: { type: 'string' },
       ctx: { type: 'string' },
       'max-tokens': { type: 'string' },
+      think: { type: 'boolean' },
       'no-think': { type: 'boolean' },
       llama: { type: 'string' },
       version: { type: 'boolean', short: 'v' },
@@ -308,7 +311,8 @@ async function interactive () {
   if (opts.memory !== undefined) flags.memory = number(opts.memory, 0, 'memory')
   if (opts['no-lend']) flags.lend = false
   if (opts['no-stage']) flags.stage = false
-  if (opts['no-think']) flags.think = false
+  if (opts.think !== undefined) flags.think = thinking()
+  else if (opts['no-think']) flags.think = false
   if (opts.public) flags.public = true
   if (opts['use-public']) flags.usePublic = true
   if (opts['serve-public']) flags.servePublic = true
@@ -540,12 +544,21 @@ function model () {
   return name
 }
 
+// --think, or --no-think: whether models that reason think first. The two
+// together say nothing clear.
+function thinking () {
+  if (opts.think && opts['no-think']) fail('--think and --no-think do not go together')
+  return !!opts.think
+}
+
 async function chat (prompt) {
   if (!prompt) fail('chat needs a prompt, for example: `peer-llm chat "Why is the sky blue?"`')
   const maxTokens = number(opts['max-tokens'], undefined, 'max-tokens', { min: 1, integer: true })
   const request = { model: model(), mode: mode(), body: { messages: [{ role: 'user', content: prompt }] } }
   if (maxTokens) request.body.max_tokens = maxTokens
-  if (opts['no-think']) request.body.chat_template_kwargs = { enable_thinking: false }
+  // Off unless --think, as in the chat and PeerSky's apps: a small model
+  // that thinks can spend the whole answer on it.
+  if (!thinking()) request.body.chat_template_kwargs = { enable_thinking: false }
   const node = await fullNode({ api: false })
   const controller = new AbortController()
   process.once('SIGINT', () => controller.abort())

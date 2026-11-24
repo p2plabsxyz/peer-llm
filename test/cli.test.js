@@ -646,6 +646,37 @@ test('chat says so when no model can answer, named or auto', { timeout: 120_000 
   assert.deepEqual(await leftovers(dir), [])
 })
 
+test('chat asks models to answer straight away unless --think', { timeout: 120_000 }, async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model], tokens: ['Hi.'] })
+  const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine })
+  studio.on('warning', () => {})
+  t.after(() => studio.close())
+  await studio.ready()
+  const { code } = await studio.create('home')
+  await studio.private.swarm.flush()
+  const dir = await tmpdir(t)
+  assert.equal((await run(['join', code, '--dir', dir])).code, 0)
+  const llama = await llamaDir(t)
+  const ask = (...flags) => run(['chat', 'hi', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--model', model.name.toLowerCase() + ':q4_0', ...flags, ...bootstrap()])
+  // Off by default, as in the chat and PeerSky's apps.
+  const plain = await ask()
+  assert.equal(plain.code, 0, plain.stderr)
+  assert.equal(plain.stdout, 'Hi.\n')
+  assert.deepEqual(engine.calls[0].body.chat_template_kwargs, { enable_thinking: false })
+  // --think leaves it to the model.
+  const thought = await ask('--think')
+  assert.equal(thought.code, 0, thought.stderr)
+  assert.equal(engine.calls[1].body.chat_template_kwargs, undefined)
+  // --no-think as before, and the two together are refused before anything runs.
+  assert.equal((await ask('--no-think')).code, 0)
+  assert.deepEqual(engine.calls[2].body.chat_template_kwargs, { enable_thinking: false })
+  const both = await ask('--think', '--no-think')
+  assert.equal(both.code, 1)
+  assert.match(both.stderr, /--think and --no-think do not go together/)
+  assert.equal(engine.calls.length, 3)
+})
+
 test('chat prints what another device answers without its escape sequences', { timeout: 120_000 }, async (t) => {
   const model = fakeModel()
   // A device of the mesh whose "model" answers with OSC 52 (write the
