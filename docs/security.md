@@ -93,6 +93,22 @@ requests there).
   million characters per message, 12 MiB per image and 24 MiB in all, 64
   tools, and JSON schemas of at most 32 KiB and 32 levels deep. Over the
   mesh a request is at most 4 MiB.
+- **Guessing ahead is the device's own.** How the device that runs a
+  request guesses tokens ahead (speculative decoding) comes from its own
+  setting and its own store: its model's prediction blocks, a smaller model
+  it has, or n-gram lookup. No request picks a draft model, a file or any
+  of llama.cpp's speculative settings (`speculative.*` and the like never
+  pass the allowlist), and no guess makes a device download anything. A
+  draft runs only on the device that runs the request, alone or as the
+  head of a split, inside the same llama-server on 127.0.0.1 with its API
+  key, never on a stage; its numbers (tokens per guess) are bounded on the
+  device. A draft is used only with the same vocabulary as the model,
+  checked from both files, and its memory counts in what the device lends.
+  A stranger's request may be guessed for too, since it is work on this
+  device alone. llama.cpp keeps a guess only where the model would have
+  picked that token itself, so guesses change how fast an answer comes, not
+  what the model says (at temperature 0, word for word). Another device's
+  counts of its guesses are checked numbers.
 - **Schemas stay cheap.** llama.cpp checks every token against the grammar
   a JSON schema becomes, and a 49-byte `pattern` can keep it busy for good.
   A schema with a `pattern` or `patternProperties`, a length or item bound

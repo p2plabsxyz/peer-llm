@@ -389,7 +389,7 @@ test('Gemma style: shared KV blocks cache nothing, sliding-window blocks keep th
   assert.deepEqual(plan.kvWindow, [512, 512, null, 512, null, null])
 })
 
-test('multi-token prediction blocks are not loaded and cache nothing', () => {
+test('multi-token prediction blocks are counted apart: they load only to guess tokens ahead', () => {
   const plan = modelPlan(parse(dense({ arch: 'glm4moe', blocks: 4, extra: { 'glm4moe.nextn_predict_layers': 1 } })))
   assert.deepEqual(plan.layerBytes, [BLOCK, BLOCK, BLOCK, 0])
   assert.deepEqual(plan.activeLayerBytes, [BLOCK, BLOCK, BLOCK, 0])
@@ -397,6 +397,52 @@ test('multi-token prediction blocks are not loaded and cache nothing', () => {
   // Still part of the file.
   assert.equal(plan.totalBytes, 4 * BLOCK + plan.inputBytes + plan.outputBytes)
   assert.equal(plan.blockCount, 4)
+  // What guessing with them takes: the block, and its cache as an
+  // attention block.
+  assert.equal(plan.nextn, 1)
+  assert.equal(plan.nextnBytes, BLOCK)
+  assert.equal(plan.nextnKvBytesPerToken, 128)
+  const none = modelPlan(parse(dense()))
+  assert.equal(none.nextn, 0)
+  assert.equal(none.nextnBytes, 0)
+  assert.equal(none.nextnKvBytesPerToken, 0)
+  // A count that leaves no block of the model is no prediction block.
+  assert.equal(modelPlan(parse(dense({ arch: 'glm4moe', blocks: 2, extra: { 'glm4moe.nextn_predict_layers': 2 } }))).nextn, 0)
+})
+
+test('the vocabulary: its tokenizer, size and end tokens, and the bytes of its tokens as the file has them', () => {
+  const tokens = Array.from({ length: 300 }, (_, i) => `t${i}`)
+  const metadata = {
+    'tokenizer.ggml.model': 'gpt2',
+    'tokenizer.ggml.pre': 'qwen35',
+    'tokenizer.ggml.tokens': tokens,
+    'tokenizer.ggml.token_type': typed('array', tokens.map((_, i) => (i === 299 ? 3 : 1)), 'int32'),
+    'tokenizer.ggml.eos_token_id': 299,
+    'tokenizer.ggml.add_bos_token': false
+  }
+  const file = dense({ extra: metadata })
+  const plan = modelPlan(parse(file))
+  assert.deepEqual(plan.vocab, { model: 'gpt2', pre: 'qwen35', size: 300, bos: null, eos: 299, eot: null, eom: null, addBos: false, addEos: null })
+  assert.equal(plan.recurrent, false)
+  // Asked for, the token arrays come back as views of the bytes, never
+  // copies; a header read without asking has none.
+  const header = parseGGUF(file.buf, { fileSize: file.fileSize, raw: ['tokenizer.ggml.tokens', 'tokenizer.ggml.token_type', 'tokenizer.ggml.merges'] })
+  assert.equal(header.raw['tokenizer.ggml.tokens'].buffer, file.buf.buffer)
+  assert.equal(header.raw['tokenizer.ggml.tokens'].byteLength, 4 + 8 + tokens.reduce((n, t) => n + 8 + t.length, 0))
+  assert.equal(header.raw['tokenizer.ggml.token_type'].byteLength, 4 + 8 + 300 * 4)
+  assert.equal(header.raw['tokenizer.ggml.merges'], undefined)
+  assert.equal(parse(file).raw, undefined)
+  // An id past the vocabulary, or a name of the wrong type, is not said.
+  const odd = modelPlan(parse(dense({ extra: { ...metadata, 'tokenizer.ggml.eos_token_id': 900, 'tokenizer.ggml.model': 7 } })))
+  assert.equal(odd.vocab.eos, null)
+  assert.equal(odd.vocab.model, null)
+})
+
+test('blocks that keep a state instead of a cache make a model recurrent', () => {
+  assert.equal(modelPlan(parse(dense({ arch: 'qwen35', extra: { 'qwen35.ssm.state_size': 128, 'qwen35.full_attention_interval': 4 } }))).recurrent, true)
+  assert.equal(modelPlan(parse(dense({ arch: 'rwkv7', extra: { 'rwkv7.wkv.head_size': 64 } }))).recurrent, true)
+  assert.equal(modelPlan(parse(dense({ arch: 'granitehybrid', extra: { 'granitehybrid.attention.recurrent_layers': [true, false, true, false] } }))).recurrent, true)
+  assert.equal(modelPlan(parse(dense({ arch: 'llama' }))).recurrent, false)
 })
 
 // A model in three files the way gguf-split writes them: all metadata in the

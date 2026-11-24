@@ -1244,7 +1244,7 @@ async function twoStages (t) {
 }
 
 test('a pipeline head checks its stages, then runs with the layout', { skip: fakeSkip }, async (t) => {
-  const { engine, cacheDir, events } = await setup(t)
+  const { engine, cacheDir, events } = await setup(t, { speculative: false })
   const { a, b, rpc } = await twoStages(t)
   const layout = { key: 'session-1', rpc, split: [8, 8, 8], head: 2 }
 
@@ -1399,7 +1399,7 @@ test('a stage on another RPC version is refused before llama-server starts', { s
 })
 
 test('a head without a GPU goes first, with the first blocks on its CPU', { skip: fakeSkip }, async (t) => {
-  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', 'Available devices:\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n', () => setup(t))
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', 'Available devices:\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n', () => setup(t, { speculative: false }))
   const { rpc } = await twoStages(t)
   const caps = await engine.capabilities()
   assert.deepEqual(caps.devices.map((d) => d.kind), ['cpu'])
@@ -1480,7 +1480,7 @@ test('experts that do not fit stay pages of the model file, and the disk speed i
   const { dir } = await tempDir('engine-moe')
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const models = await moeModels(dir, { timings: { predicted_n: 64, predicted_per_second: 2 } })
-  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir }))
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir, speculative: false }))
   await engine.ready()
   const caps = await engine.capabilities()
   assert.ok(caps.storage.free > 0, 'the free space of the disk the models are on')
@@ -1526,7 +1526,7 @@ test('experts placed here that do not fit after all: llama.cpp fits the model it
   const { dir } = await tempDir('engine-moe-oom')
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const models = await moeModels(dir, { oomWhenPlaced: true })
-  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir }))
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir, speculative: false }))
   const { final } = await collect(engine.run(modelId('e'), chat('hello')))
   assert.equal(final.finish_reason, 'stop')
   const spawns = await readRecords(cacheDir, 'fake-server.jsonl')
@@ -1554,7 +1554,7 @@ test('for another device, a new llama-server keeps its experts within the memory
       return { ...caps, memory: { ...caps.memory, usable: dense + 64 * 16 * GiB + 2 * GiB, ram: 0, unified: true } }
     }
   }
-  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Roomy }))
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Roomy, speculative: false }))
   const spawns = () => readRecords(cacheDir, 'fake-server.jsonl')
   // Lent room for the experts of half the blocks: the others stay pages of
   // the file.
@@ -1589,7 +1589,7 @@ test('beside a discrete GPU the engine gives llama-server a cache it starts with
         return { ...caps, memory: { ...caps.memory, usable: dense + blocks * 16 * GiB + left * MiB, ram: 2048 * GiB, unified: false } }
       }
     }
-    const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Discrete }))
+    const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Discrete, speculative: false }))
     const { final } = await collect(engine.run(modelId('e'), chat('hello')))
     assert.equal(final.finish_reason, 'stop')
     const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
@@ -1609,7 +1609,7 @@ test('a placement given with a run is used as given; another one starts llama-se
   const { dir } = await tempDir('engine-place')
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const models = await moeModels(dir)
-  const { engine, cacheDir } = await setup(t, { models, idleSleepSeconds: 0 })
+  const { engine, cacheDir } = await setup(t, { models, idleSleepSeconds: 0, speculative: false })
   const spawns = () => readRecords(cacheDir, 'fake-server.jsonl')
   const ram = { cpuMoe: 10, loadMode: 'none' }
   await collect(engine.run(modelId('e'), chat('hello'), { placement: ram }))

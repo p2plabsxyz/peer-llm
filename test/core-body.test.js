@@ -333,3 +333,22 @@ test('completions take a prompt and the same sampling settings', () => {
   for (const body of [null, [], 'Once']) refused(() => cleanCompletionBody(body), /must be an object/)
   for (const prompt of [undefined, ['a', 'b'], [1, 2, 3], 42]) refused(() => cleanCompletionBody({ prompt }), /needs a prompt/)
 })
+
+test('no request picks how a device guesses tokens ahead: llama-server\'s speculative fields never pass', () => {
+  const asked = {
+    messages: [{ role: 'user', content: 'hi' }],
+    'speculative.n_max': 64,
+    'speculative.n_min': 32,
+    'speculative.p_min': 0,
+    'speculative.types': 'draft-simple',
+    speculative: { n_max: 64, types: ['draft-simple'], model: '/etc/passwd' },
+    model_draft: '/Users/me/models/big.gguf',
+    draft_model: '/Users/me/models/big.gguf',
+    'spec-type': 'draft-mtp',
+    n_draft: 64
+  }
+  for (const out of [cleanChatBody(asked), cleanCompletionBody({ ...asked, messages: undefined, prompt: 'hi' })]) {
+    assert.deepEqual(Object.keys(out).filter((k) => /spec|draft/i.test(k)), [])
+    assert.ok(!JSON.stringify(out).includes('/Users/me'))
+  }
+})

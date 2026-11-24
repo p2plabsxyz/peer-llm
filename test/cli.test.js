@@ -137,6 +137,7 @@ test('help, version and mistakes', async (t) => {
       assert.ok(stdout.includes(`  ${command}`), `help lists ${command}`)
     }
     assert.match(stdout, /^ {2}--model <name> .* or auto for the$/m)
+    assert.match(stdout, /^ {2}--no-guesses +Do not guess words ahead \(speculative decoding\), even$/m)
   }
 
   const version = await run(['--version'])

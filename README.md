@@ -108,7 +108,13 @@ is in [docs/cli.md](docs/cli.md).
    Splitting needs close devices: every word waits on a round trip.
    A device runs as many requests at once as its memory holds; one that
    has no room for another holds it until it has, and says it is waiting.
-5. **Answer.** Words stream back. If a device drops out mid-answer, another
+5. **Guess ahead.** The device that runs the model guesses the next few
+   words, with the model's own prediction layers, a smaller model of the
+   same family or text the answer repeats, and the model checks them all in
+   one pass. Answers read the same, and a split pays its round trips once
+   for several words. `/guesses off` in the chat, or
+   `llama: { speculative: false }` in code, turns it off.
+6. **Answer.** Words stream back. If a device drops out mid-answer, another
    carries on from where it stopped.
 
 ## Use it from code
@@ -208,7 +214,10 @@ npm run bench          # writes bench/results and paper/figures
 
 The tests that need llama.cpp run when `PEER_LLM_LLAMA_DIR` names an unpacked
 b12063 release and `PEER_LLM_TEST_MODEL` a small GGUF chat model;
-`PEER_LLM_TEST_MOE_MODEL` adds a mixture of experts. The ones that read real
+`PEER_LLM_TEST_MOE_MODEL` adds a mixture of experts, and
+`PEER_LLM_TEST_MTP_MODEL` a model with multi-token prediction blocks, for
+guessing ahead, with `PEER_LLM_TEST_DRAFT_MODEL` a smaller one of its family
+as a draft. The ones that read real
 headers from Hugging Face run with `PEER_LLM_LIVE_HF=1`. See
 [docs/benchmarks.md](docs/benchmarks.md).
 

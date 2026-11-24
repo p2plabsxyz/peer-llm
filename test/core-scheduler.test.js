@@ -621,3 +621,78 @@ test('a graph of 100,000 devices that needs the disk is planned in under 100 ms'
     assert.ok(result.stages.length <= 12)
   }
 })
+
+// Guessing tokens ahead (lib/guesses.js): what this device's guesser takes
+// counts in its memory when it runs a plan.
+
+const MTP = { kind: 'mtp', bytes: 1 * GiB, tokenBytes: 0.5 * GiB }
+const NGRAM = { kind: 'ngram', bytes: 16 * 1024 * 1024, tokenBytes: 0 }
+
+function guesser (o = {}, guesses = [MTP, NGRAM]) {
+  return { ...self(o), guesses }
+}
+
+test('guesses: a plan here counts the guesser in this device\'s memory, and says which', () => {
+  const need = memoryNeed(BIG, { contextLength: 8192 }).total
+  const roomy = schedule(request('delegate'), graph(guesser({ gib: 64, gpu: true })), BIG)
+  assert.equal(roomy.executor, 'self')
+  assert.deepEqual(roomy.guess, { kind: 'mtp', bytes: MTP.bytes + NGRAM.bytes, ngram: true })
+  assert.equal(roomy.stages[0].bytes, need + MTP.bytes + NGRAM.bytes)
+  // Too little room beside the model for the blocks: n-gram lookup alone,
+  // never past what the device has.
+  const tight = schedule(request('delegate'), graph(guesser({ gib: need / GiB + 0.5, gpu: true })), BIG)
+  assert.equal(tight.executor, 'self')
+  assert.deepEqual(tight.guess, { kind: 'ngram', bytes: NGRAM.bytes, ngram: true })
+  assert.ok(tight.stages[0].bytes <= (need / GiB + 0.5) * GiB)
+  // Room for nothing: no guesses.
+  const none = schedule(request('delegate'), graph(guesser({ gib: need / GiB + 0.001, gpu: true })), BIG)
+  assert.equal(none.guess, undefined)
+  assert.equal(none.stages[0].bytes, need)
+})
+
+test('guesses: another device decides for itself, so a plan that sends it there says nothing of guesses', () => {
+  const far = node('studio', { gib: 64, models: ['m'], gpu: true })
+  const plan = schedule(request('delegate'), graph(guesser({ gib: 8, models: [] }), far), BIG)
+  assert.equal(plan.executor, 'studio')
+  assert.equal(plan.guess, undefined)
+  // Guesses another device says it has do not count either.
+  const said = schedule(request('delegate'), graph(guesser({ gib: 8, models: [] }), { ...far, guesses: [MTP] }), BIG)
+  assert.equal(said.guess, undefined)
+})
+
+test('guesses: the head of a split makes room by giving the stages more blocks, never by adding a device', () => {
+  const lender = node('desk', { gib: 40, rtt: 3 })
+  // A guesser larger than the room the split leaves the head.
+  const big = { ...MTP, bytes: 10 * GiB }
+  const head = guesser({ gib: 24, gpu: true }, [big, NGRAM])
+  const plain = schedule(request('pipeline'), graph({ ...head, guesses: undefined }, lender), BIG)
+  const at = plain.stages.findIndex((s) => s.id === 'self')
+  assert.ok(24 * GiB - plain.stages[at].bytes < big.bytes, 'the plain split leaves the head too little room')
+  const guessing = schedule(request('pipeline'), graph(head, lender), BIG)
+  assert.deepEqual(ids(guessing), ids(plain))
+  assert.equal(guessing.guess.kind, 'mtp')
+  // The head keeps fewer blocks, and its memory holds them and the guesser.
+  assert.ok(guessing.stages[at].layers < plain.stages[at].layers)
+  assert.ok(guessing.stages[at].bytes <= 24 * GiB, `${guessing.stages[at].bytes / GiB} GiB on a 24 GiB head`)
+  for (const s of guessing.stages) assert.ok(s.bytes <= (s.id === 'self' ? 24 : 40) * GiB)
+  // When the stages cannot take more, the guesser that fits, or none.
+  const full = schedule(request('pipeline'), graph(guesser({ gib: 24, gpu: true }, [{ ...MTP, bytes: 20 * GiB }, NGRAM]), node('desk', { gib: 23, rtt: 3 })), BIG)
+  assert.ok(full.ok)
+  assert.notEqual(full.guess?.kind, 'mtp')
+  for (const s of full.stages) assert.ok(s.bytes <= (s.id === 'self' ? 24 : 23) * GiB)
+})
+
+test('guesses: a split of a model with recurrent blocks leaves n-gram lookup out, one device keeps it', () => {
+  const plan = { ...BIG, recurrent: true }
+  const split = schedule(request('pipeline'), graph(guesser({ gib: 24, gpu: true }), node('desk', { gib: 30, rtt: 3 })), plan)
+  assert.equal(split.mode, 'pipeline')
+  assert.deepEqual(split.guess, { kind: 'mtp', bytes: MTP.bytes, ngram: false })
+  const alone = schedule(request('delegate'), graph(guesser({ gib: 64, gpu: true })), plan)
+  assert.equal(alone.guess.ngram, true)
+})
+
+test('guesses: a head without a GPU runs the first blocks, so not the prediction blocks at the end', () => {
+  const plan = schedule(request('pipeline'), graph(guesser({ gib: 24, gpu: false }), node('desk', { gib: 30, rtt: 3, gpu: true })), BIG)
+  assert.equal(plan.stages[0].id, 'self')
+  assert.deepEqual(plan.guess, { kind: 'ngram', bytes: NGRAM.bytes, ngram: true })
+})

@@ -285,7 +285,11 @@ brings its JSON to a multiple of 64 bytes, so frame sizes do not show how
 long each token is; a receiver ignores `pad`. It ends with RESULT, or with
 ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
 `ERR_NO_ROUTE`, `ERR_TIMEOUT` or `ERR_BAD_REQUEST`. RESULT's `route` says how
-the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. An
+the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. When it
+guessed tokens ahead, RESULT has `guesses: { kind, drafted, accepted }`,
+with `kind` one of `'mtp'`, `'draft'` and `'ngram'` and the two counts whole
+numbers, accepted at most drafted; a receiver keeps them only so. A device
+that does not know the field ignores it. An
 executor whose system says memory is short answers `ERR_BUSY` instead of
 loading the model, unless it runs that model already; busy is not a
 failure, and the requester asks another device. To the person's own

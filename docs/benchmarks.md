@@ -19,7 +19,7 @@ benchmark that fails is reported and the others still run; the exit code is
 folder, so one benchmark can be run again on its own. The run ends with a
 summary of one line per result, and how long it all took. On an Apple M5 the
 full run takes about eight and a half minutes, seven and a half of them in
-`llama`.
+`llama`, and guessing ahead about 43 minutes more when its models are given.
 
 | Benchmark | What it measures | Needs | Results |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ full run takes about eight and a half minutes, seven and a half of them in
 | `capacity` | How many devices of 16 to 512 GB each model needs, and for a mixture of experts how many when the head may read experts from its SSD | The internet (Hugging Face) | `capacity.json` |
 | `routing` | How model `auto` rates labelled prompts, how long that takes, and what it saves on a made-up mesh | Nothing | `routing.json` |
 | `messages` | Frames per request as a mesh grows from 2 to 32 devices | Nothing (a local DHT testnet on UDP port 29100) | `messages.json` |
-| `llama` | Throughput, latency, failure and recovery with real llama.cpp | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them | `throughput.json`, `latency.json`, `failure.json` |
+| `llama` | Throughput, latency, failure and recovery with real llama.cpp, and guessing tokens ahead | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them. Guessing ahead needs `PEER_LLM_TEST_MTP_MODEL` too, and `PEER_LLM_TEST_DRAFT_MODEL` for a draft | `throughput.json`, `latency.json`, `failure.json`, `speculative.json` |
 
 A quick run plans networks of up to 10,000 peers, reads three models (one of
 them a mixture of experts), rates each routing prompt 20 times, grows the
@@ -137,8 +137,9 @@ say more about the benchmark than about the link.
 
 ```sh
 PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<model.gguf> \
-  node bench/llama.js [--quick] [--only throughput,latency,failure] [--runs 3] \
-  [--tokens 256] [--rtts 0,1,2,5,10,20,50] [--failures 3] [--port 29200] [--out <dir>]
+  node bench/llama.js [--quick] [--only throughput,latency,failure,speculative] [--runs 3] \
+  [--tokens 256] [--rtts 0,1,2,5,10,20,50] [--guess-rtts 0,5,10,20] \
+  [--guesses default,draft] [--failures 3] [--port 29200] [--out <dir>]
 ```
 
 - **throughput** (`throughput.json`): generation and prompt tokens per
@@ -181,6 +182,35 @@ PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<model.gguf> \
   token and its `pastMs` from the break too. `complete` says the joined
   answer has every number from 1 to 60 once, in order. `baseline` is an
   uninterrupted count, and `summary` has the medians and counts.
+- <a id="speculative"></a>**speculative** (`speculative.json`): guessing
+  tokens ahead, on `PEER_LLM_TEST_MTP_MODEL`, a model with multi-token
+  prediction blocks, with `PEER_LLM_TEST_DRAFT_MODEL`, a smaller model of
+  the same family, beside it on device A. Three settings: guesses off
+  (`off`), the default (`default`: the model's own prediction blocks, with
+  n-gram lookup first on A alone and without it split, since the model has
+  recurrent blocks) and the smaller model as a draft (`draft`, a list in
+  `speculative`, since the default never uses a draft for a model with
+  recurrent blocks). Five prompts (prose, an
+  explanation, code, a list of primes and a rewrite of a function), each
+  answered with 128 tokens at most, temperature 0 and thinking off, first
+  on A alone, then split over A and B through peer-llm tunnels with a
+  round trip of 0, 5, 10 and 20 ms added between them, as in latency, and
+  last with the same split straight over llama.cpp's own TCP, through a
+  proxy in front of B's stage that holds each chunk for half the round trip
+  each way (`tcp`). Both devices get room for the largest guesser beyond an
+  even split, so the split is the same with guesses and without. For each
+  setting, `alone` and each point of `split` and `tcp` have
+  `tokensPerSecond` (tokens after each
+  answer's first over the time they took, all five prompts together, at
+  the requester; the median of `--runs` rounds after a warmup),
+  `serverTokensPerSecond` (llama-server's own), `drafted` and `accepted`
+  (guesses made and kept, all rounds together) and `kept`, and `same`: for
+  each prompt, whether the answer is word for word the one with guesses
+  off on the same devices. A setting whose first round ran at under a
+  third of the speed with guesses off at that point stops after it, and
+  its `rounds` has the one. `--guesses` runs some of the settings (guesses
+  off always runs), and `load` has the machine's load averages when the
+  section started and ended.
 
 Every throughput and latency request asks the model to keep counting, which
 does not end before `max_tokens`, with thinking off, temperature 0, a
@@ -230,3 +260,6 @@ print. The architecture figures (`fig*.svg`) come from
   most of its time.
 - The `llama` results say when and where they were made: the date, the
   platform, the GPU, the llama.cpp build and the model.
+- In `speculative`, head and stage share one GPU, so a split's round trips
+  are the delay added and little else: a real network adds its own, and
+  guesses save more there.

@@ -51,6 +51,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.parallel` | 2 | Requests one llama-server runs at once |
 | `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
 | `llama.watchdog` | `{ every: 2000, cancelled: 15000, silent: 120000 }` | When a llama-server that stopped working is stopped ([Engines](#engines)), or `false` for never |
+| `llama.speculative` | `true` | Guessing tokens ahead ([Guessing ahead](#guessing-ahead)): `true` lets the device decide when it pays, `false` turns it off, and a list of `'mtp'`, `'draft'` and `'ngram'` uses those, in that order, whenever they fit |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
 | `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |
 | `log` | `null` | A function that gets one line at a time from the engine, the model store and the local API. Lines never hold a prompt. |
@@ -306,8 +307,9 @@ events of their own ([Waiting for room](#waiting-for-room)):
 
 `route.devices` names the devices that run the request, in device order,
 with the memory each one holds for it in bytes, as the planner counts it:
-its layers, their part of the KV cache and the room llama.cpp keeps, and
-for a mixture of experts the experts it keeps in RAM. `self` is `true` for
+its layers, their part of the KV cache and the room llama.cpp keeps, for
+a mixture of experts the experts it keeps in RAM, and on this device what
+it guesses tokens ahead with. `self` is `true` for
 this device. One device for a request that runs here alone or on another
 device, one per stage for a split. When the other device splits it with
 devices of its own, the route only knows that device, and `route.served`
@@ -317,6 +319,10 @@ in the final event says it ran as a pipeline. An app can show it as
 `route.local` says this device runs it, and `route.public` that a stranger's
 device does. `route.storage` is `true` when the device reads experts from
 its disk, which is slow ([Models bigger than memory](#models-bigger-than-memory)).
+`route.guesses` is how this device guesses tokens ahead when it runs the
+request: `'mtp'`, `'draft'` or `'ngram'` ([Guessing ahead](#guessing-ahead)).
+Another device decides that for itself, and the end of the answer says how
+it went.
 With model `'auto'` the route also has `choice`, the model that
 was picked and why ([Model auto](#model-auto)). An event with `recovered`
 says the answer moved to another device ([When a device fails](#when-a-device-fails)).
@@ -331,8 +337,10 @@ end of the answer:
 ```
 
 `finish_reason` is `stop`, `length`, `tool_calls` or `content_filter`.
-`usage` and `timings` are what llama-server reported. When another device
-ran it, `route.served` says how: `{ mode, stages }`. The route of an answer
+`usage` and `timings` are what llama-server reported. When the device that
+ran it guessed tokens ahead, `guesses` is `{ kind, drafted, accepted }`:
+its guesser, and how many tokens it guessed and how many of them were kept.
+When another device ran it, `route.served` says how: `{ mode, stages }`. The route of an answer
 that moved is the one of the device that finished it, with the moves in
 `route.recovered`. A `for await` loop gets the deltas but not the return
 value; use `next()` as in the example above when you need it.
@@ -1022,7 +1030,8 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | `async memoryPressure()` | `'normal'`, `'warn'`, `'critical'` or `null` when it cannot be told (optional). A device under pressure takes no part of a split, loads no model to answer another device (one it runs already still answers), and loads no model beside others. `LlamaEngine` asks the kernel on macOS; on Linux it takes the worse of the memory pressure stall information and the free memory; on Windows, the free memory (short below 1 to 2 GiB, very short below half of that). |
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
-| `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout, evict })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. `evict: false` (the Mesh passes it for a stranger's request) stops no loaded model to load this one: with no room beside them, the run fails with `ERR_BUSY` at once. |
+| `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout, evict, guess })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings, guesses }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. `evict: false` (the Mesh passes it for a stranger's request) stops no loaded model to load this one: with no room beside them, the run fails with `ERR_BUSY` at once. `guess` is how a llama-server that starts for the run guesses tokens ahead, as the plan counted its memory: `{ kind, id, ngram }`, or `null` for not at all; left out, the engine decides ([Guessing ahead](#guessing-ahead)). |
+| `guesses(modelId)` | What the engine can guess tokens ahead with for a model (optional): `[{ kind, bytes, tokenBytes, drafted, accepted, id, name }]`, the memory each takes beside the model and the bytes it reads per guess. The Mesh counts them in the plan when this device runs it. |
 | `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
 | `async startStage({ budget })` | Starts a stage for another device's pipeline and resolves to `{ port, stop() }` (optional; needed to lend memory) |
 
@@ -1091,6 +1100,72 @@ for await (const event of mesh.chat({ messages: [{ role: 'user', content: 'hello
 console.log()
 await mesh.close()
 ```
+
+### Guessing ahead
+
+`LlamaEngine` guesses tokens ahead (speculative decoding): a cheap guesser
+proposes the next few tokens, and the model checks them all in one pass.
+When the guesses are right, several tokens come out for the cost of one
+pass. On a split each pass pays the round trips to every stage, so one pass
+for several tokens is worth most there. llama.cpp keeps a guess only where
+it is the token the model picks itself, so an answer reads the same with
+guesses as without them: at temperature 0, word for word.
+
+The guesses come from, in this order:
+
+1. `mtp`: the model's own multi-token prediction blocks, when its GGUF has
+   them (`nextn_predict_layers`) and the pinned llama.cpp runs them for its
+   architecture: `qwen35`, `qwen35moe`, `qwen3next`, `glm4moe`, `deepseek2`
+   and the others in `MTP_ARCHS` (`lib/guesses.js`). A file must carry the
+   blocks: some conversions leave them out, or ship them as a separate
+   `mtp-` file, which is not used. A pipeline head uses them only when it
+   runs the model's last blocks, which a head with a GPU does.
+2. `draft`: a smaller model in this device's own store whose vocabulary is
+   the model's (the kind of tokenizer, its size, every token's text and
+   type, and the tokens that end a text) and that reads a third of the
+   bytes per token or less; the smallest such one. It runs on the head
+   only, on its GPU or its CPU, never on a stage.
+3. `ngram`: text the answer repeats from the conversation (llama.cpp's
+   n-gram lookup). It needs no model, and it also goes first beside the
+   other two: when the answer repeats a long stretch, as a rewrite of code
+   does, it guesses dozens of tokens at once, and otherwise none. Not on a
+   split of a model with recurrent blocks, though (below).
+
+With the default `speculative: true`, the device uses the prediction blocks
+whenever they fit, and weighs a draft model by what it should save (its
+bytes against the model's, the round trips of a split, and the share of its
+guesses kept here before). llama.cpp steps a model with recurrent blocks,
+such as Qwen3.5, back from a guess it does not keep through a saved copy of
+its state, and on a split part of that state is on the stages. So for such
+a model the device never uses a draft model, and on a split it leaves
+n-gram lookup out too. With Qwen3.5 4B, its prediction blocks made answers
+about 1.2 times as fast on one device and 1.25 to 1.6 times as fast split,
+while Qwen3.5 0.8B as a draft ran at about half the speed of no guesses on
+one device and at an eighth to four fifths of it split
+([benchmarks](benchmarks.md#speculative)); n-gram lookup's long guesses,
+kept in part, made a split's rewrite of code slower than no guesses at
+10 ms round trips. A list in `speculative` uses those guessers whenever they
+fit, without weighing them.
+
+What a guesser takes counts in the plan's memory for this device: a draft
+model's weights, its KV cache at the same context and its logits, and the
+prediction blocks' weights, their KV cache and the logits of their context.
+When the plan leaves the head too little room, the stages take more of its
+blocks; when they cannot, it guesses with what fits, or not at all. No
+device is added for a guesser, and one loaded beside other models counts in
+what they hold together. A llama-server that will not start with its
+guesser starts without it, and that guesser is not tried again for that
+model; one whose `/slots` says it does not guess is taken as not
+guessing.
+
+`engine.configure({ speculative })` changes the setting while the node
+runs: a model loaded here starts again with it once its answer is done.
+`engine.guesses(id)` lists what the device can guess with for a model.
+Strangers' requests may guess too, on this device alone and within what it
+lends. Nothing a request carries reaches the guesser: the request body's
+fields are a fixed list ([security](security.md)), so no device can pick a draft
+model, a file or a speculative setting, and a guess never downloads
+anything.
 
 ## The local API
 

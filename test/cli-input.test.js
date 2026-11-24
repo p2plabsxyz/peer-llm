@@ -233,3 +233,18 @@ test('settings: thinking is off unless it was turned on, also in a file from bef
   await s.save({ tipShown: true })
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { model: 'qwen', tipShown: true })
 })
+
+test('settings: guessing ahead is on unless /guesses off saved it off, and an old cli.json keeps it on', async (t) => {
+  assert.equal(DEFAULTS.guesses, true)
+  assert.equal(cleanSettings({ guesses: false }).guesses, false)
+  assert.equal(cleanSettings({ guesses: 'off' }).guesses, true)
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-guesses-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  // A cli.json from before it, with every key it had then.
+  await fs.writeFile(path.join(dir, 'cli.json'), JSON.stringify({ model: 'auto', think: true, web: false, mode: 'auto', ctx: 8192, lend: true, stage: true, memory: 0, public: false, usePublic: false, servePublic: false, tipShown: true }))
+  const s = new Settings(dir)
+  assert.equal((await s.load()).guesses, true)
+  await s.save({ guesses: false })
+  assert.equal((await new Settings(dir).load()).guesses, false)
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'cli.json'), 'utf8')).guesses, false)
+})

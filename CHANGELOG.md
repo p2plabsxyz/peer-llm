@@ -170,6 +170,33 @@ The first version.
   encrypted connections with flow control. Stages are lent to private peers
   only, for a part that names its memory and fits in what the device
   lends. A pipeline stays up between requests and serves its model again.
+- **Guessing ahead (speculative decoding).** The device that runs a model,
+  alone or as the head of a split, guesses the next few tokens and checks
+  them all in one pass, so several tokens can come for the cost of one pass,
+  and a split pays its round trips once for them. The guesses come from the
+  model's own prediction blocks when its file has them and the pinned
+  llama.cpp runs them for its architecture, else from a smaller model on
+  this device with the same vocabulary (checked: tokenizer, size, every
+  token's text and type, and the tokens that end a text), else from text the
+  answer repeats (n-gram lookup), which also goes first beside the other two
+  but for splits of models with recurrent blocks. llama.cpp keeps a guess
+  only where the model would have picked that token itself, so answers read
+  the same: at temperature 0, word for word on Qwen3.5 4B, alone and split.
+  What a guesser takes counts in the device's memory in the plan: the stages
+  take more of the head's blocks to make room for it, or the plan goes
+  without it, and no device is added for it. A draft model is used only when
+  it should pay, and never for a model with recurrent blocks such as
+  Qwen3.5, which llama.cpp steps back from a guess it does not keep through
+  a saved copy of its state: there a draft made every answer slower, and
+  n-gram lookup a split's rewrites. The route says how this device will
+  guess (`route.guesses`), and an answer's end how the device that ran it
+  did (`guesses: { kind, drafted, accepted }`). On by default;
+  `llama: { speculative: false }` turns it off, a list such as
+  `['mtp', 'ngram']` picks the guessers, and `engine.configure()` changes it
+  while the node runs. In the CLI it is `/guesses on|off`, kept in
+  `cli.json`, and `--no-guesses`. A request cannot pick a draft model, a
+  file or any of llama.cpp's speculative settings, and a guess never makes
+  a device download anything.
 - **Requests** stream, can be cancelled, and are planned again without a
   device that fails before the first token. A device that fails sits out of
   plans for a minute, twice as long each time it fails again, up to ten

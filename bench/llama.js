@@ -8,9 +8,14 @@
 // about the benchmark than about the link.
 //
 //   PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<model.gguf> \
-//     node bench/llama.js [--quick] [--only throughput,latency,failure]
+//     node bench/llama.js [--quick] [--only throughput,latency,failure,speculative]
 //                         [--runs 3] [--tokens 256] [--rtts 0,1,2,5,10,20,50]
+//                         [--guess-rtts 0,5,10,20] [--guesses default,draft]
 //                         [--failures 3] [--port 29200] [--out <dir>]
+//
+// speculative runs on PEER_LLM_TEST_MTP_MODEL, a model with prediction
+// blocks, with PEER_LLM_TEST_DRAFT_MODEL beside it, instead of
+// PEER_LLM_TEST_MODEL; --guesses picks its settings (off always runs).
 //
 // Results go to bench/results; a quick run writes to a temporary folder
 // unless --out names one. Ctrl-C stops every llama.cpp process it started.
@@ -66,6 +71,11 @@
 //     every number from 1 to 60 once, in order. `baseline` has the time of
 //     an uninterrupted count, and `summary` the medians and counts.
 //
+// (d) speculative.json: guessing tokens ahead with guesses off, with the
+//     default (the model's own prediction blocks, n-gram lookup first) and
+//     with a smaller model as a draft, on one device and split over two
+//     with a round trip added, as in (b); see speculative() below.
+//
 // Every other request asks the model to continue counting, which does not
 // end before max_tokens. All have thinking off, temperature 0 and a new
 // prefix each time so no prompt cache is reused. Numbers are medians of
@@ -82,7 +92,7 @@ import { ModelStore } from '../lib/node/models/store.js'
 import { tcpTransport } from '../lib/node/tunnel.js'
 import { assignLayers, DEFAULTS as LAYERS } from '../lib/layers.js'
 import { TYPES } from '../lib/protocol.js'
-import { testnet, createMesh, link, isLinked, delayFrames } from './net.js'
+import { testnet, createMesh, link, isLinked, delayFrames, delayProxy } from './net.js'
 import { waitFor, sleep, median, writeResult, outputs, args, list, isMain } from './common.js'
 
 const CONTEXT = 4096
@@ -92,7 +102,10 @@ const RTTS = [0, 1, 2, 5, 10, 20, 50]
 // trips of hundreds of milliseconds are measured on loopback. The latency
 // limits would then drop the very stage under test, so they are lifted here.
 const LOOSE = Object.freeze({ maxLatencyMs: 60_000, maxStageLatencyMs: 60_000 })
-const SECTIONS = ['throughput', 'latency', 'failure']
+const SECTIONS = ['throughput', 'latency', 'failure', 'speculative']
+// Round trips the speculative section adds between a split's head and its
+// stage, in ms.
+const GUESS_RTTS = [0, 5, 10, 20]
 const TUNNEL_FRAMES = [TYPES.TUNNEL_OPEN, TYPES.TUNNEL_DATA, TYPES.TUNNEL_ACK, TYPES.TUNNEL_END, TYPES.STAGE_PREPARE, TYPES.STAGE_READY, TYPES.STAGE_RELEASE]
 const DELEGATE_FRAMES = [TYPES.REQUEST, TYPES.CHUNK, TYPES.RESULT, TYPES.ERROR, TYPES.CANCEL]
 
@@ -258,9 +271,11 @@ function capacities (plan, count) {
 }
 
 class Bench {
-  constructor ({ llama, model, port, runs, tokens, log }) {
+  // extra: more model files for device A, a draft model say.
+  constructor ({ llama, model, extra = [], port, runs, tokens, log }) {
     this.llama = llama
     this.modelFile = model
+    this.extraFiles = extra
     this.port = port
     this.runs = runs
     this.tokens = tokens
@@ -293,6 +308,11 @@ class Bench {
     this.log(`  hashing ${path.basename(this.modelFile)}`)
     this.model = await a.store.importFile(this.modelFile)
     this.plan = a.store.plan(this.model.id)
+    this.extra = []
+    for (const file of this.extraFiles) {
+      this.log(`  hashing ${path.basename(file)}`)
+      this.extra.push(await a.store.importFile(file))
+    }
     for (const d of this.devices) d.mesh = await this.createMesh(d)
     this.code = (await link(this.devices.map((d) => d.mesh), { name: 'bench' })).code
     await waitFor(() => this.devices.every((d) => d.mesh.models().some((m) => m.id === this.model.id)), { what: 'every device to see the model' })
@@ -1018,16 +1038,216 @@ async function recovery (bench, repeats) {
   }
 }
 
+// Guessing tokens ahead (lib/guesses.js), with guesses off, with the
+// default (for Qwen3.5 the model's own prediction blocks, with n-gram lookup
+// first on one device) and with a smaller model of the same family as a
+// draft, which the default never uses for a model with recurrent blocks.
+const GUESSES = Object.freeze([
+  { id: 'off', speculative: false },
+  { id: 'default', speculative: true },
+  { id: 'draft', speculative: ['draft'] }
+])
+// Prose, an explanation, code, a list and a rewrite: guesses kept often and
+// seldom.
+const GUESS_PROMPTS = Object.freeze([
+  'Write a short paragraph about the sea.',
+  'Explain in a few sentences why the sky is blue.',
+  'Write a JavaScript function that returns the n-th Fibonacci number, with a short comment.',
+  'List the first twenty prime numbers, separated by commas.',
+  'Here is a function:\n\nfunction add (a, b) {\n  const sum = a + b\n  console.log("adding", a, b)\n  return sum\n}\n\nRewrite it with the name plus instead of add, and change nothing else.'
+])
+
+function guessBody (content, maxTokens) {
+  return { messages: [{ role: 'user', content }], max_tokens: maxTokens, temperature: 0, seed: 1, chat_template_kwargs: { enable_thinking: false } }
+}
+
+// One answer read to the end: its text, tokens per second at the requester
+// and in llama-server, and its guesses.
+async function guessed (gen) {
+  let text = ''
+  let first = null
+  let last = null
+  let deltas = 0
+  let route = null
+  let final = null
+  for (;;) {
+    const { value, done } = await gen.next()
+    if (done) { final = value; break }
+    if (value?.route) route = value.route
+    if (value?.delta?.content) {
+      text += value.delta.content
+      last = performance.now()
+      if (first === null) first = last
+      deltas++
+    }
+  }
+  return {
+    text,
+    deltas,
+    seconds: first !== null && last > first ? (last - first) / 1000 : null,
+    client: deltas > 1 && last > first ? (deltas - 1) / ((last - first) / 1000) : null,
+    server: final?.timings?.predicted_per_second ?? null,
+    drafted: final?.guesses?.drafted ?? 0,
+    accepted: final?.guesses?.accepted ?? 0,
+    kind: final?.guesses?.kind ?? null,
+    route: route ? { mode: route.mode, guesses: route.guesses ?? null, stages: (route.stages || []).map((st) => st.layers) } : null
+  }
+}
+
+// The prompts `runs` times each, after one of them as a warmup. Tokens per
+// second over all of them (tokens after each answer's first, over the time
+// they took), medians of the rounds, the guesses kept over all, and the
+// texts of the last round. A setting that ran its first round at under a
+// third of `base` (guesses off at the same point) stops there: one round
+// says it, and more would take most of the benchmark's time.
+async function guessRounds (bench, ask, runs, base = null) {
+  await guessed(ask(GUESS_PROMPTS[0]))
+  const rounds = []
+  let texts = []
+  for (let i = 0; i < runs; i++) {
+    if (i > 0 && base > 0 && rounds[0].client < base / 3) break
+    const answers = []
+    for (const prompt of GUESS_PROMPTS) answers.push(await guessed(ask(prompt)))
+    texts = answers.map((a) => a.text)
+    const tokens = answers.reduce((n, a) => n + Math.max(0, a.deltas - 1), 0)
+    const seconds = answers.reduce((n, a) => n + (a.seconds || 0), 0)
+    rounds.push({
+      client: seconds > 0 ? tokens / seconds : null,
+      server: median(answers.map((a) => a.server)),
+      drafted: answers.reduce((n, a) => n + a.drafted, 0),
+      accepted: answers.reduce((n, a) => n + a.accepted, 0),
+      kinds: [...new Set(answers.map((a) => a.kind).filter(Boolean))],
+      routes: answers.map((a) => a.route),
+      perPrompt: answers.map((a) => ({ client: round(a.client, 1), drafted: a.drafted, accepted: a.accepted }))
+    })
+  }
+  const drafted = rounds.reduce((n, r) => n + r.drafted, 0)
+  const accepted = rounds.reduce((n, r) => n + r.accepted, 0)
+  return {
+    tokensPerSecond: round(median(rounds.map((r) => r.client)), 2),
+    serverTokensPerSecond: round(median(rounds.map((r) => r.server)), 2),
+    drafted,
+    accepted,
+    kept: drafted > 0 ? round(accepted / drafted, 3) : null,
+    kinds: [...new Set(rounds.flatMap((r) => r.kinds))],
+    rounds,
+    texts
+  }
+}
+
+// (d) speculative.json: tokens per second with guesses off, with the
+// default and with a draft model, on device A alone, and split over A and B
+// through peer-llm tunnels with a round trip of each of `rtts` added between
+// them (the tunnel frames delayed, as in latency), and the share of guesses
+// kept. Every answer is checked word for word against the one without
+// guesses on the same devices. Both devices get room for the largest
+// guesser beyond an even split, so the split is the same with guesses and
+// without.
+async function speculative (bench, rtts, only = null) {
+  const { a, b, log } = bench
+  const model = bench.model.id
+  const draft = bench.extra[0] || null
+  // Guesses off always runs: the others are measured, and checked, against it.
+  const configs = GUESSES.filter((c) => (c.id !== 'draft' || draft) && (!only || c.id === 'off' || only.includes(c.id)))
+  // What the largest guesser takes, n-gram lookup's included, and a little
+  // more, so whole blocks never leave a guesser just short of room.
+  const room = Math.ceil(1.1 * Math.max(0, ...configs.map((c) => {
+    a.engine.configure({ speculative: c.speculative })
+    const all = a.engine.guesses(model)
+    return Math.max(0, ...all.filter((g) => g.kind !== 'ngram').map((g) => g.bytes)) + (all.find((g) => g.kind === 'ngram')?.bytes || 0)
+  })))
+  const same = (base, texts) => base.map((t, i) => t === texts[i])
+  // The machine is shared: how busy it was, as load averages over 1, 5 and
+  // 15 minutes, when the section started and ended.
+  const load = () => os.loadavg().map((v) => round(v, 2))
+  const out = { configs: configs.map((c) => ({ id: c.id, speculative: c.speculative })), prompts: GUESS_PROMPTS, draft: draft ? { name: draft.name, bytes: draft.bytes } : null, load: { start: load() }, alone: {}, split: [], tcp: [] }
+
+  log('  one device')
+  await bench.setSplit(1)
+  for (const c of configs) {
+    a.engine.configure({ speculative: c.speculative })
+    await bench.reset()
+    const r = await guessRounds(bench, (prompt) => a.mesh.chat({ model, body: guessBody(prompt, bench.tokens), mode: 'delegate' }), bench.runs, out.alone.off?.tokensPerSecond)
+    out.alone[c.id] = r
+    log(`  alone, ${c.id}: ${r.tokensPerSecond} tokens/s${r.kept !== null ? `, ${Math.round(r.kept * 100)}% of ${r.drafted} guesses kept` : ''}`)
+  }
+  for (const c of configs) out.alone[c.id].same = same(out.alone.off.texts, out.alone[c.id].texts)
+
+  log('  split over two devices')
+  const caps = await bench.setSplit(2)
+  a.box.usable = caps.head + room
+  await bench.refresh(a)
+  await bench.lend(b, { stage: true, memoryLimit: caps.stage + room })
+  for (const c of configs) {
+    a.engine.configure({ speculative: c.speculative })
+    await bench.reset()
+    await bench.planned(a.mesh, 'pipeline', 2)
+    // The pipeline is built once for each setting; only the delay changes.
+    await guessed(a.mesh.chat({ model, body: guessBody('Say OK.', 4), mode: 'pipeline' }))
+    for (const rtt of rtts) {
+      const delay = delayFrames([a.mesh, b.mesh], rtt / 2, TUNNEL_FRAMES)
+      try {
+        const base = out.split.find((x) => x.rtt === rtt)?.off?.tokensPerSecond
+        const r = await guessRounds(bench, (prompt) => a.mesh.chat({ model, body: guessBody(prompt, bench.tokens), mode: 'pipeline' }), bench.runs, base)
+        const effective = 2 * (median(delay.delays) ?? 0)
+        let point = out.split.find((x) => x.rtt === rtt)
+        if (!point) out.split.push((point = { rtt, effectiveRtt: {} }))
+        point.effectiveRtt[c.id] = round(effective, 2)
+        point[c.id] = r
+        log(`  split, ${c.id}, RTT ${rtt} ms (${round(effective, 2)} as sent): ${r.tokensPerSecond} tokens/s${r.kept !== null ? `, ${Math.round(r.kept * 100)}% of ${r.drafted} guesses kept` : ''}`)
+      } finally {
+        delay.undo()
+      }
+    }
+  }
+  // The same split straight over llama.cpp's own TCP, through a proxy that
+  // delays it: no tunnels, so a pass costs its work and its round trips and
+  // nothing of the mesh's.
+  log('  split over llama.cpp TCP')
+  const layers = out.split[0]?.off?.rounds?.[0]?.routes?.[0]?.stages
+  if (!Array.isArray(layers) || layers.length !== 2) throw new Error('No split to run over TCP')
+  await bench.reset()
+  const stage = await b.engine.startStage({ budget: caps.stage + room })
+  const proxy = await delayProxy(stage.port)
+  try {
+    for (const c of configs) {
+      a.engine.configure({ speculative: c.speculative })
+      const layout = { key: `tcp-guess-${c.id}`, rpc: [`127.0.0.1:${proxy.port}`], split: layers, head: 1 }
+      const ask = (prompt, tokens = bench.tokens) => a.engine.run(model, { kind: 'chat', body: guessBody(prompt, tokens) }, { layout })
+      proxy.delay = 0
+      await guessed(ask('Say OK.', 4))
+      for (const rtt of rtts) {
+        proxy.delay = rtt / 2
+        const r = await guessRounds(bench, ask, bench.runs, out.tcp.find((x) => x.rtt === rtt)?.off?.tokensPerSecond)
+        let point = out.tcp.find((x) => x.rtt === rtt)
+        if (!point) out.tcp.push((point = { rtt }))
+        point[c.id] = r
+        log(`  tcp, ${c.id}, RTT ${rtt} ms: ${r.tokensPerSecond} tokens/s${r.kept !== null ? `, ${Math.round(r.kept * 100)}% of ${r.drafted} guesses kept` : ''}`)
+      }
+      await a.engine.release(model, layout.key)
+    }
+  } finally {
+    await proxy.close()
+    await stage.stop()
+  }
+  for (const point of [...out.split, ...out.tcp]) for (const c of configs) if (point[c.id]) point[c.id].same = same(point.off.texts, point[c.id].texts)
+  a.engine.configure({ speculative: true })
+  await bench.reset()
+  out.load.end = load()
+  return out
+}
+
 // Runs the sections in `only`. A section that fails is logged and left out;
-// the others still run. Resolves to { throughput?, latency?, failure? } with
-// `errors` listing what failed.
-export async function run ({ llama, model, only = SECTIONS, runs = 3, tokens = 256, latencyTokens = 128, rtts = RTTS, failures = 3, port = 29200, log = () => {} } = {}) {
+// the others still run. Resolves to { throughput?, latency?, failure?,
+// speculative? } with `errors` listing what failed. The speculative section
+// runs on `target`, a model with prediction blocks, with `draft` beside it.
+export async function run ({ llama, model, target = null, draft = null, only = SECTIONS, runs = 3, tokens = 256, latencyTokens = 128, guessTokens = 128, rtts = RTTS, guessRtts = GUESS_RTTS, guesses = null, failures = 3, port = 29200, log = () => {} } = {}) {
   const bench = new Bench({ llama, model, port, runs, tokens, log })
   const started = new Date().toISOString()
-  const meta = (maxTokens) => ({
+  const meta = (maxTokens, on = bench, file = model) => ({
     date: started,
-    machine: bench.info,
-    model: { name: bench.model?.name, file: path.basename(model), bytes: bench.model?.bytes, blocks: bench.plan?.blockCount },
+    machine: on.info,
+    model: { name: on.model?.name, file: path.basename(file), bytes: on.model?.bytes, blocks: on.plan?.blockCount },
     contextLength: CONTEXT,
     maxTokens,
     runs,
@@ -1050,14 +1270,36 @@ export async function run ({ llama, model, only = SECTIONS, runs = 3, tokens = 2
       await bench.reset().catch(() => {})
     }
   }
-  try {
-    await bench.open()
-    log(`  ${bench.model.name}, ${bench.plan.blockCount} blocks, on ${bench.info.gpu.join(', ') || 'CPU'}`)
-    await section('throughput', async () => ({ ...await throughput(bench), ...meta(tokens) }))
-    await section('latency', async () => ({ ...await latency(bench, rtts, latencyTokens), ...meta(latencyTokens) }))
-    await section('failure', async () => ({ ...await failure(bench, failures), ...meta(1024) }))
-  } finally {
-    await bench.close()
+  if (only.some((name) => name !== 'speculative')) {
+    try {
+      await bench.open()
+      log(`  ${bench.model.name}, ${bench.plan.blockCount} blocks, on ${bench.info.gpu.join(', ') || 'CPU'}`)
+      await section('throughput', async () => ({ ...await throughput(bench), ...meta(tokens) }))
+      await section('latency', async () => ({ ...await latency(bench, rtts, latencyTokens), ...meta(latencyTokens) }))
+      await section('failure', async () => ({ ...await failure(bench, failures), ...meta(1024) }))
+    } finally {
+      await bench.close()
+    }
+  }
+  if (only.includes('speculative')) {
+    if (!target) {
+      log('speculative skipped: set PEER_LLM_TEST_MTP_MODEL to a model with prediction blocks (and PEER_LLM_TEST_DRAFT_MODEL to a draft) to run it')
+    } else {
+      const guessing = new Bench({ llama, model: target, extra: draft ? [draft] : [], port, runs, tokens: guessTokens, log })
+      try {
+        log('speculative')
+        await guessing.open()
+        log(`  ${guessing.model.name}, ${guessing.plan.blockCount} blocks${guessing.extra[0] ? `, draft ${guessing.extra[0].name}` : ''}, on ${guessing.info.gpu.join(', ') || 'CPU'}`)
+        const t0 = Date.now()
+        results.speculative = { ...await speculative(guessing, guessRtts, guesses), ...meta(guessTokens, guessing, target) }
+        log(`  speculative: ${((Date.now() - t0) / 1000).toFixed(0)} s`)
+      } catch (err) {
+        errors.speculative = String(err?.message ?? err)
+        log(`  speculative failed: ${errors.speculative}`)
+      } finally {
+        await guessing.close()
+      }
+    }
   }
   return Object.defineProperty(results, 'errors', { value: errors })
 }
@@ -1099,6 +1341,15 @@ export function summarize (results) {
     const names = { executorDies: 'executor dies', executorDiesCold: 'executor dies, model not loaded', stageCrash: 'stage crash', deviceLeaves: 'device leaves' }
     lines.recovery = Object.entries(names).filter(([key]) => r.summary[key]).map(([key, name]) => one(name, r.summary[key])).join('; ')
   }
+  const g = results.speculative
+  if (g) {
+    const ids = g.configs.map((c) => c.id)
+    const kept = (r) => (r?.kept !== null && r?.kept !== undefined ? ` (${Math.round(r.kept * 100)}% kept)` : '')
+    const alone = ids.map((id) => `${id} ${g.alone[id]?.tokensPerSecond ?? '?'}${kept(g.alone[id])}`).join(', ')
+    const points = (list) => list.map((point) => `${point.rtt} ms: ${ids.map((id) => `${id} ${point[id]?.tokensPerSecond ?? '?'}`).join(', ')}`).join('; ')
+    const differ = [g.alone, ...g.split, ...(g.tcp || [])].flatMap((x) => ids.flatMap((id) => x[id]?.same || [])).filter((v) => v === false).length
+    lines.speculative = `tokens/s alone: ${alone}; split through the tunnels, by round trip added: ${points(g.split)}; over llama.cpp TCP: ${points(g.tcp || [])}; ${differ ? `${differ} answers differ` : 'every answer the same word for word'}`
+  }
   return lines
 }
 
@@ -1106,23 +1357,28 @@ if (isMain(import.meta.url)) {
   const opts = args()
   const llama = process.env.PEER_LLM_LLAMA_DIR
   const model = process.env.PEER_LLM_TEST_MODEL
-  if (!llama || !model) {
-    console.error('bench/llama.js needs PEER_LLM_LLAMA_DIR (a llama.cpp b12063 folder) and PEER_LLM_TEST_MODEL (a GGUF file)')
+  const only = typeof opts.only === 'string' ? opts.only.split(',').filter((s) => SECTIONS.includes(s)) : SECTIONS
+  if (!llama || (!model && only.some((s) => s !== 'speculative'))) {
+    console.error('bench/llama.js needs PEER_LLM_LLAMA_DIR (a llama.cpp b12063 folder) and PEER_LLM_TEST_MODEL (a GGUF file); speculative needs PEER_LLM_TEST_MTP_MODEL instead')
     process.exit(1)
   }
   // The engines kill their llama.cpp processes when this one exits.
   process.once('SIGINT', () => process.exit(130))
   process.once('SIGTERM', () => process.exit(143))
   const quick = !!opts.quick
-  const only = typeof opts.only === 'string' ? opts.only.split(',').filter((s) => SECTIONS.includes(s)) : SECTIONS
   const results = await run({
     llama,
     model,
+    target: process.env.PEER_LLM_TEST_MTP_MODEL || null,
+    draft: process.env.PEER_LLM_TEST_DRAFT_MODEL || null,
     only,
     runs: Number(opts.runs) || (quick ? 1 : 3),
     tokens: Number(opts.tokens) || (quick ? 64 : 256),
     latencyTokens: Number(opts.tokens) || (quick ? 48 : 128),
     rtts: list(opts.rtts, quick ? [0, 5, 20] : RTTS),
+    guessTokens: Number(opts.tokens) || (quick ? 48 : 128),
+    guessRtts: list(opts['guess-rtts'], quick ? [0, 20] : GUESS_RTTS),
+    guesses: typeof opts.guesses === 'string' ? opts.guesses.split(',') : null,
     failures: Number(opts.failures) || (quick ? 1 : 3),
     port: Number(opts.port) || 29200,
     log: (line) => console.error(line)

@@ -1,8 +1,9 @@
 // What the network benchmarks share: a local DHT testnet, meshes on it, a
-// frame counter on every connection, and a delay on the frames two devices
-// send each other.
+// frame counter on every connection, a delay on the frames two devices send
+// each other, and a delay on llama.cpp's own TCP to a stage.
 
 import { createRequire } from 'node:module'
+import net from 'node:net'
 import { performance } from 'node:perf_hooks'
 import { Mesh } from '../lib/mesh.js'
 import { MemoryStorage } from '../lib/storage.js'
@@ -184,4 +185,48 @@ export function delayFrames (meshes, ms, types) {
     }
   }
   return { undo: () => { for (const f of undo.splice(0)) f() }, delays }
+}
+
+// A TCP proxy on 127.0.0.1 in front of `port` (a pipeline stage's RPC
+// server) that holds every chunk `delay` ms each way before it goes on, in
+// order, as a slower link would: llama.cpp's own TCP gets a round trip of
+// 2 * delay more. Change `delay` at any time. Resolves to { port, delay,
+// close() }.
+export async function delayProxy (target, delay = 0) {
+  const sockets = new Set()
+  const proxy = { port: 0, delay, close: null }
+  const pipe = (from, to) => {
+    const queue = []
+    let timer = null
+    const flush = () => {
+      timer = null
+      const now = performance.now()
+      while (queue.length && queue[0].due <= now + 0.05) to.write(queue.shift().data)
+      if (queue.length) timer = setTimeout(flush, Math.max(0, queue[0].due - performance.now()))
+    }
+    from.on('data', (data) => {
+      if (!(proxy.delay > 0) && queue.length === 0) return to.write(data)
+      queue.push({ data, due: performance.now() + proxy.delay })
+      if (!timer) timer = setTimeout(flush, Math.max(0, queue[0].due - performance.now()))
+    })
+    from.on('end', () => setTimeout(() => to.end(), proxy.delay))
+  }
+  const server = net.createServer((client) => {
+    const upstream = net.connect({ host: '127.0.0.1', port: target })
+    for (const s of [client, upstream]) {
+      s.setNoDelay(true)
+      sockets.add(s)
+      s.on('close', () => sockets.delete(s))
+      s.on('error', () => { client.destroy(); upstream.destroy() })
+    }
+    pipe(client, upstream)
+    pipe(upstream, client)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  proxy.port = server.address().port
+  proxy.close = () => new Promise((resolve) => {
+    for (const s of sockets) s.destroy()
+    server.close(() => resolve())
+  })
+  return proxy
 }

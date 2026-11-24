@@ -95,6 +95,14 @@ function base (file) {
   return file.slice(file.lastIndexOf('/') + 1)
 }
 
+// A plan from the store as gguf.modelPlan gives it, less the vocabulary
+// hash only the store adds, which must be there.
+function withoutHash (plan) {
+  const { vocab: { hash, ...vocab }, ...rest } = plan
+  assert.match(hash, /^[0-9a-f]{64}$/)
+  return { ...rest, vocab }
+}
+
 async function exists (file) {
   return fs.stat(file).then(() => true, () => false)
 }
@@ -141,7 +149,7 @@ test('add downloads, verifies and indexes a model', async (t) => {
   assert.equal(store.path(id), path.join(dir, id, 'Tiny-Q4_0.gguf'))
   assert.ok((await fs.readFile(store.path(id))).equals(q4))
   assert.equal(await exists(store.path(id) + '.part'), false)
-  assert.deepEqual(store.plan(id), plan)
+  assert.deepEqual(withoutHash(store.plan(id)), plan)
   assert.deepEqual(store.get(id), entry)
   assert.deepEqual(store.get('tiny:q4_0'), entry)
   assert.deepEqual(store.list(), [entry])
@@ -160,7 +168,7 @@ test('add downloads, verifies and indexes a model', async (t) => {
   const again = new ModelStore({ dir, hf: store.hf })
   await again.ready()
   assert.deepEqual(again.list(), [entry])
-  assert.deepEqual(again.plan(id), plan)
+  assert.deepEqual(again.plan(id), store.plan(id))
 
   // Adding it again fetches nothing but the listing.
   const before = fake.log.length
@@ -405,6 +413,29 @@ test('paths that would leave the model folder are refused', async (t) => {
   const again = new ModelStore({ dir, hf: store.hf })
   await again.ready()
   assert.deepEqual(again.list(), [])
+})
+
+test('a plan hashes every token of the vocabulary, so a draft model can be checked against its target', async (t) => {
+  const { store } = await setup(t)
+  const outside = await tmpdir(t, 'peer-llm-vocab-')
+  const add = async (name, opts) => {
+    const file = path.join(outside, name)
+    await fs.writeFile(file, buildModel(opts))
+    return store.plan((await store.importFile(file)).id).vocab.hash
+  }
+  // The same vocabulary in a larger model, and in one with other weights.
+  const small = await add('Small-Q4_0.gguf', { blocks: 2, vocab: 300 })
+  assert.equal(await add('Large-Q4_0.gguf', { blocks: 6, vocab: 300, seed: 2 }), small)
+  // Another size, one token's text or one token's type is another one.
+  assert.notEqual(await add('Fewer-Q4_0.gguf', { blocks: 2, vocab: 299 }), small)
+  const tokens = Array.from({ length: 300 }, (_, i) => (i === 150 ? 'other' : `tok${i}`))
+  assert.notEqual(await add('Text-Q4_0.gguf', { blocks: 2, vocab: 300, extra: { 'tokenizer.ggml.tokens': tokens } }), small)
+  const types = Array.from({ length: 300 }, (_, i) => (i === 7 ? 3 : 1))
+  const typed = await add('Typed-Q4_0.gguf', { blocks: 2, vocab: 300, extra: { 'tokenizer.ggml.token_type': types } })
+  assert.notEqual(typed, small)
+  assert.notEqual(typed, await add('Typed2-Q4_0.gguf', { blocks: 2, vocab: 300, extra: { 'tokenizer.ggml.token_type': types.map((t, i) => (i === 8 ? 3 : t)) } }))
+  // The plan keeps the hash, never the vocabulary itself.
+  assert.ok(!JSON.stringify(store.plan(store.list()[0].id)).includes('tok150'))
 })
 
 test('importFile registers a local GGUF without copying it', async (t) => {
@@ -814,7 +845,7 @@ test('a split model is one download with one total, indexed only once every shar
   const plan = store.plan(entry.id)
   assert.equal(plan.splitCount, 3)
   assert.equal(plan.complete, true)
-  assert.deepEqual(plan, modelPlan(ud.map((d) => parseGGUF(d, { fileSize: d.byteLength }))))
+  assert.deepEqual(withoutHash(plan), modelPlan(ud.map((d) => parseGGUF(d, { fileSize: d.byteLength }))))
   assert.deepEqual(store.downloads(), [])
 })
 

@@ -65,7 +65,8 @@ Answers are drawn as Markdown for a terminal: bold, italics, code, lists,
 quotes, tables, and links as their text with the address after it. A model
 that thinks first shows one line, `Thinking… <model>`, until its answer
 starts; the thinking itself stays hidden. Under each answer: the model, the
-devices, tokens per second and the number of tokens, and `on the public
+devices, tokens per second and the number of tokens, `9 of 12 guesses
+kept` when the device that ran it guessed words ahead, and `on the public
 mesh` after the device when a stranger's device ran it.
 
 ### Keys
@@ -114,6 +115,7 @@ nothing it needs run at once; the others say they wait for it.
 | `/serve-public on\|off` | Run strangers' prompts on this device. It asks first |
 | `/mode auto\|delegate\|pipeline` | One device per answer, a model split across devices, or either |
 | `/ctx <tokens>` | Context length, from the next start |
+| `/guesses on\|off` | Guess words ahead and check them in one pass ([Guessing ahead](#guessing-ahead)). On at first |
 | `/settings` | Every option, what it is now, and how to change it |
 | `/theme [name]` | The colors of one of PeerSky's browser themes, below. Alone, it lists them |
 | `/log [n]` | What the mesh noted in passing, the last 30 or `n` |
@@ -189,6 +191,23 @@ What my other devices remember, as they sent it. It is quoted data from those de
 
 `/recall` with no words asks for the newest. Your words go to those
 devices; nothing they send is saved here.
+
+### Guessing ahead
+
+The device that runs an answer, alone or as the head of a split, guesses
+the next few words and the model checks them all in one pass (speculative
+decoding). Right guesses come for the cost of one pass, and a split pays its
+round trips once for several words. The guesses come from the model's own
+prediction layers when its file has them, a smaller model of the same
+family on that device when that pays, or text the answer repeats.
+The model keeps only the words it would have picked itself, so guesses
+change how soon an answer comes, not what it says: at temperature 0, word
+for word. Under the answer, `9 of 12 guesses kept` says how it went.
+
+`/guesses off` turns it off on this device at once: a model loaded here
+starts again without it once its answer is done. `--no-guesses` turns it off
+for one run. Your other devices decide for their own runs, by their own
+setting.
 
 ### Settings and safety
 
@@ -457,6 +476,7 @@ the pool.
 | `--max-tokens <n>` | | chat | Longest answer |
 | `--think` | | chat | Let models that reason think before they answer; off by default |
 | `--no-think` | | chat | Answer straight away for this run, even when the chat has `/think on`; it cannot go with `--think` |
+| `--no-guesses` | | serve, chat | Do not guess words ahead (speculative decoding) on this device for this run, even when the chat has `/guesses on` |
 | `--llama <dir>` | the pinned download | serve, chat | A llama.cpp build to use instead |
 | `-v`, `--version` | | | Print the version |
 | `-h`, `--help` | | | Show the help |

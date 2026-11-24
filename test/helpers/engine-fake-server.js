@@ -145,6 +145,17 @@ function hello (endpoint) {
 const stages = []
 for (const endpoint of (opt('--rpc') || '').split(',').filter(Boolean)) stages.push(await hello(endpoint))
 
+// Guessing ahead, as b12063 takes it: a guesser the scenario refuses ends
+// the start (a draft model that does not load, say), and /slots says
+// whether the slots guess, which they do not when the scenario drops the
+// guesser without a word, as a build that cannot use it would.
+const guessers = (opt('--spec-type') || '').split(',').filter(Boolean)
+if (guessers.length && scenario.refuseGuess) {
+  log(`E srv    load_model: failed to load draft model, '${opt('-md') || 'draft.gguf'}'`)
+  process.exit(1)
+}
+const guessing = guessers.length > 0 && !scenario.quietGuess
+
 const key = fs.readFileSync(opt('--api-key-file'), 'utf8').split('\n')[0].trim()
 const alias = opt('--alias', '-a') || 'model'
 const started = Date.now()
@@ -167,7 +178,7 @@ function readBody (req) {
 
 const USAGE = { completion_tokens: 3, prompt_tokens: 11, total_tokens: 14, prompt_tokens_details: { cached_tokens: 0 } }
 // A scenario may say how fast it was, for tests of what the engine learns.
-const TIMINGS = { cache_n: 0, prompt_n: 11, prompt_ms: 4.2, prompt_per_token_ms: 0.38, prompt_per_second: 2619, predicted_n: 3, predicted_ms: 21, predicted_per_token_ms: 7, predicted_per_second: 142.8, ...scenario.timings }
+const TIMINGS = { cache_n: 0, prompt_n: 11, prompt_ms: 4.2, prompt_per_token_ms: 0.38, prompt_per_second: 2619, predicted_n: 3, predicted_ms: 21, predicted_per_token_ms: 7, predicted_per_second: 142.8, ...(guessing ? { draft_n: 6, draft_n_accepted: 4 } : {}), ...scenario.timings }
 
 // The loop that runs the model: "freeze" in a prompt stops it for good, as a
 // grammar llama.cpp cannot get through does, and "pause" holds it for one
@@ -194,7 +205,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/slots') {
     record('fake-slots.jsonl', { at: Date.now() })
     await loop()
-    return send(res, 200, [{ id: 0, n_ctx: 4096, is_processing: false }, { id: 1, n_ctx: 4096, is_processing: false }])
+    return send(res, 200, [0, 1].map((id) => ({ id, n_ctx: 4096, ...(scenario.oldSlots ? {} : { speculative: guessing }), is_processing: false })))
   }
   const chat = req.url === '/v1/chat/completions'
   if (req.method !== 'POST' || (!chat && req.url !== '/v1/completions')) {

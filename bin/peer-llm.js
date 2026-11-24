@@ -64,6 +64,8 @@ Options:
   --think                     Let models that reason think before they answer
                               (off by default)
   --no-think                  Answer straight away, even when the chat has /think on
+  --no-guesses                Do not guess words ahead (speculative decoding), even
+                              when the chat has /guesses on
   --llama <dir>               A llama.cpp build to use (default: the pinned one, fetched once)
   -v, --version               Print the version
   -h, --help                  Show this help
@@ -104,6 +106,7 @@ try {
       'max-tokens': { type: 'string' },
       think: { type: 'boolean' },
       'no-think': { type: 'boolean' },
+      'no-guesses': { type: 'boolean' },
       llama: { type: 'string' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' }
@@ -276,7 +279,8 @@ async function fullNode ({ api = true, cfg = null, soft = false, onstart = null 
   const binDir = await llamaDir()
   const start = (http) => createNodeMesh({
     dir,
-    llama: { binDir, contextLength: cfg ? cfg.ctx : contextLength() },
+    // Guessing ahead: on unless --no-guesses or /guesses off says so.
+    llama: { binDir, contextLength: cfg ? cfg.ctx : contextLength(), speculative: !opts['no-guesses'] && cfg?.guesses !== false },
     http,
     hf: hf(),
     ...options
@@ -313,6 +317,7 @@ async function interactive () {
   if (opts['no-stage']) flags.stage = false
   if (opts.think !== undefined) flags.think = thinking()
   else if (opts['no-think']) flags.think = false
+  if (opts['no-guesses']) flags.guesses = false
   if (opts.public) flags.public = true
   if (opts['use-public']) flags.usePublic = true
   if (opts['serve-public']) flags.servePublic = true

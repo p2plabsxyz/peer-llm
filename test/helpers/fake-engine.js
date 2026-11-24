@@ -156,7 +156,14 @@ export class FakeEngine extends EventEmitter {
     // event, as llama-server starting does; then it is loaded.
     loadDelay = 0,
     build = 12063,
-    rpc = '8.0.1'
+    rpc = '8.0.1',
+    // What it guesses tokens ahead with, as LlamaEngine.guesses lists it:
+    // [{ kind, bytes, tokenBytes }], or null for an engine that cannot say.
+    // A run told to guess ends saying it guessed `guessed` tokens and kept
+    // `kept`.
+    guesses = null,
+    guessed = 8,
+    kept = 6
   } = {}) {
     super()
     this.list = models
@@ -188,6 +195,14 @@ export class FakeEngine extends EventEmitter {
     this.loadDelay = loadDelay
     this.build = build
     this.rpc = rpc
+    // Only an engine that guesses says what it guesses with.
+    if (Array.isArray(guesses)) {
+      this.guessList = guesses
+      this.guessing = { on: true, auto: true }
+      this.guessed = guessed
+      this.kept = kept
+      this.guesses = (modelId) => this.list.some((m) => m.id === modelId) ? this.guessList.map((c) => ({ ...c })) : []
+    }
     this.calls = []
     this.stages = []
     this.released = []
@@ -239,10 +254,10 @@ export class FakeEngine extends EventEmitter {
     gate?.open()
   }
 
-  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget, timeout, evict } = {}) {
+  async * run (modelId, { kind = 'chat', body } = {}, { signal, layout = null, budget, timeout, evict, guess } = {}) {
     // release() of its pipeline ends a run, as stopping llama-server does.
     const unload = new AbortController()
-    const call = { modelId, kind, body, layout, budget, timeout, evict, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
+    const call = { modelId, kind, body, layout, budget, timeout, evict, guess, tokens: 0, resumed: 0, aborted: false, done: false, closed: false, unloaded: false, unload }
     this.calls.push(call)
     const onabort = () => {
       call.aborted = true
@@ -272,7 +287,8 @@ export class FakeEngine extends EventEmitter {
         finish_reason: 'stop',
         // A prefilled answer is part of the prompt, as in llama.cpp.
         usage: { prompt_tokens: 3 + call.resumed, completion_tokens: call.tokens },
-        timings: { predicted_n: call.tokens, predicted_ms: call.tokens * 10, predicted_per_second: 100 }
+        timings: { predicted_n: call.tokens, predicted_ms: call.tokens * 10, predicted_per_second: 100 },
+        ...(guess && this.guessList ? { guesses: { kind: guess.kind, drafted: this.guessed, accepted: this.kept } } : {})
       }
     } catch (err) {
       // What the real engine says when llama-server is stopped under a run.

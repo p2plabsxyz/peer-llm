@@ -1049,3 +1049,33 @@ test('/recall asks only with mesh memory on, the devices in the pool, shows it s
   await s.waitFor(/Mesh memory is off here/, { flat: true })
   assert.equal(s.mesh.asked.length, asked)
 })
+
+test('/guesses turns guessing ahead off and on here at once, saved, and the line under an answer says how the guesses went', async (t) => {
+  const s = await start(t, { rows: 40 })
+  const told = []
+  s.app.engine.configure = (c) => { told.push(c); return c }
+  await s.type('/guesses off\r')
+  await s.waitFor(/Guessing ahead is off/)
+  assert.deepEqual(told, [{ speculative: false }])
+  assert.equal((await s.settings.load()).guesses, false)
+  await s.type('/guesses\r')
+  await s.waitFor(/Guessing ahead is off\. Say on or off/)
+  await s.type('/guesses on\r')
+  await s.waitFor(/Guessing ahead is on\./)
+  assert.deepEqual(told.at(-1), { speculative: true })
+  assert.equal((await s.settings.load()).guesses, true)
+  await s.type('/settings\r')
+  await s.waitFor(/Guessing ahead +on +\/guesses on\|off/)
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'Studio', stages: [{ name: 'Studio', layers: 24 }], devices: [{ name: 'Studio', bytes: 1.7 * GiB, self: true }], guesses: 'mtp' } }
+    yield { delta: { content: 'Hi there.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 3 }, guesses: { kind: 'mtp', drafted: 12, accepted: 9 } }
+  }
+  await s.type('Hello\r')
+  await s.waitFor(/9 of 12 guesses kept/)
+  // No guesses, no word of them.
+  s.mesh.reply = s.mesh.plain
+  await s.type('Again\r')
+  await s.waitFor(/Hi there\.[\s\S]*Hi there\./)
+  assert.equal((s.vt.text().match(/guesses kept/g) || []).length, 1)
+})

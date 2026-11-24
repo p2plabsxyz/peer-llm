@@ -20,7 +20,9 @@
 // llama      real llama.cpp on a testnet at port 29200: throughput, latency,
 //            failure and recovery (throughput.json, latency.json,
 //            failure.json). Runs only when PEER_LLM_LLAMA_DIR and
-//            PEER_LLM_TEST_MODEL are set; see bench/llama.js.
+//            PEER_LLM_TEST_MODEL are set; see bench/llama.js. With
+//            PEER_LLM_TEST_MTP_MODEL (and PEER_LLM_TEST_DRAFT_MODEL) also
+//            guessing tokens ahead (speculative.json).
 //
 // On an Apple M5 the full run took eight and a half minutes (llama seven
 // and a half, capacity under a minute on a home connection). The quick run
@@ -46,7 +48,7 @@ const QUICK = {
   capacity: { models: [...MODELS.slice(0, 2), MODELS.find((m) => m.label === 'Qwen3.5 35B-A3B')] },
   routing: { repeat: 20 },
   messages: { sizes: [2, 4, 8], repeat: 1 },
-  llama: { runs: 1, tokens: 64, latencyTokens: 48, rtts: [0, 5, 20], failures: 1 }
+  llama: { runs: 1, tokens: 64, latencyTokens: 48, guessTokens: 48, rtts: [0, 5, 20], guessRtts: [0, 20], failures: 1 }
 }
 
 // Resolves to { failed, summary, results, figures }: the benchmarks that
@@ -110,7 +112,7 @@ export async function bench ({ quick = false, only = BENCHMARKS, out = null, log
       summary.llama = 'skipped: set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL to run it'
       return log('  ' + summary.llama)
     }
-    const results = await llama({ llama: dir, model, ...sizes('llama'), log })
+    const results = await llama({ llama: dir, model, target: process.env.PEER_LLM_TEST_MTP_MODEL || null, draft: process.env.PEER_LLM_TEST_DRAFT_MODEL || null, ...sizes('llama'), log })
     for (const [name, data] of Object.entries(results)) await save(name + '.json', data)
     describe('llama', () => llamaLines(results))
     const errors = Object.entries(results.errors || {})
