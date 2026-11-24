@@ -419,7 +419,7 @@ Errors are `MeshError`s with a `code`:
 
 | Code | When |
 | --- | --- |
-| `ERR_NO_ROUTE` | No device can run it now. `err.plan` has the scheduler's answer, and the message follows its `reason` and `cause` ([Planning](#planning-without-running)). When the only devices of the person's that have the model (or any model) lend nothing, the message names them and says why, as they tell it: `Studio has a model but lends nothing now (it is on battery)`. |
+| `ERR_NO_ROUTE` | No device can run it now. `err.plan` has the scheduler's answer, and the message follows its `reason` and `cause` ([Planning](#planning-without-running)). When the only devices of the person's that have the model (or any model) lend nothing, the message names them and says why, as they tell it: `Studio has a model but lends nothing now (it is on battery)`; `err.plan.idle` has them (cause `not-lending`). |
 | `ERR_BAD_REQUEST` | The body is not one the mesh accepts |
 | `ERR_TOO_LARGE` | The body is too large to send to another device (over 4 MiB) |
 | `ERR_ABORTED` | The signal was aborted |
@@ -564,9 +564,10 @@ say what is missing in `cause`, which the error message follows:
 | `no-head` | A device that has the model and can head a pipeline |
 | `engine` | Devices that lend memory and run the same llama.cpp build |
 | `memory` | Memory: the message says how many GB the model needs |
+| `not-lending` | A device that lends: one of the person's devices has the model (or any model, for none named or `auto`) but lends nothing now. `idle` lists them, `[{ id, name, why }]`, `why` as their adverts say it (`off`, `battery`, `low-power`, `hot`, `closed`, `memory`, `no-engine`) or `null`, and `asked` is the model the request named. The message names them, and why when they all say the same: "Studio has a model but lends nothing now (it is on battery)", or "qwen3.5-0.8b:q4_0 is on Studio, which lends nothing now (it is on battery)" |
 
 `no-executor` has no cause other than `latency`; `no-model` and
-`unknown-model` have none.
+`unknown-model` have none but `not-lending`.
 
 Building a pipeline loads every stage's layers, so one stays up between
 requests and goes after 10 minutes unused. While each of its devices is

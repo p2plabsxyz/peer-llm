@@ -64,7 +64,11 @@ The first version.
   and `peer-llm recall` read what the person's other devices share.
 - **Why a device lends nothing.** Its adverts tell your other devices why:
   turned off, on battery, Low Power Mode, too warm, the app not open, memory
-  short, no model or no engine (`share.why`, `peers()[].why`).
+  short, no model or no engine (`share.why`, `peers()[].why`). With no
+  device lending a model, a request says which of your devices has it and
+  why it lends nothing ("Studio has a model but lends nothing now (it is on
+  battery)"), not that no device has one, and so does the local API. The
+  plan says it too: `cause: 'not-lending'`, with the devices in `idle`.
 - **Pictures from your other devices.** `mesh.image()` makes a picture on
   this device or another of your own devices, never a stranger's, with
   progress as it goes and the PNG checked on both sides. A device lists its

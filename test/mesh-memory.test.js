@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, collect, tcpTransport } from './helpers/net.js'
 import { validateAdvert } from '../lib/capabilities.js'
+import { planError } from '../lib/mesh.js'
 
 let net
 before(async () => { net = await testnet(27640) })
@@ -225,6 +226,41 @@ test('a split whose stage cannot lend the planned part now fails as a refusal, n
   const err = await collect(h.chat({ model: model.id, messages: MESSAGES })).then(() => null, (e) => e)
   assert.ok(err, 'the chat fails')
   assert.deepEqual(s.engine.stages, [], 'the stage started nothing')
+})
+
+test('with no device lending one, the answer names the device that has the model and why it lends nothing', async (t) => {
+  const model = fakeModel({ name: 'Idle-1B' })
+  const studio = await createMesh(t, net.bootstrap, { name: 'Studio', transport: tcpTransport, engine: new FakeEngine({ models: [model] }), share: { enabled: false, why: 'battery' } })
+  const laptop = await createMesh(t, net.bootstrap, { name: 'Laptop', transport: tcpTransport, engine: new FakeEngine() })
+  t.after(() => Promise.all([studio, laptop].map((m) => m.engine.close?.())))
+  await link([studio, laptop])
+  await waitFor(() => laptop.peers().find((p) => p.id === studio.id)?.why === 'battery', { what: 'the laptop to hear why Studio lends nothing' })
+
+  // Automatic, and the model by its name: Studio has it and is on battery.
+  const auto = laptop.plan({ model: 'auto', messages: MESSAGES })
+  assert.equal(auto.ok, false)
+  assert.equal(auto.cause, 'not-lending')
+  assert.deepEqual(auto.idle, [{ id: studio.id, name: 'Studio', why: 'battery' }])
+  const named = laptop.plan({ model: 'idle-1b:q4_0' })
+  assert.equal(named.cause, 'not-lending')
+  const err = await collect(laptop.chat({ model: 'auto', messages: MESSAGES })).then(() => null, (e) => e)
+  assert.equal(err.code, 'ERR_NO_ROUTE')
+  assert.equal(err.message, 'Studio has a model but lends nothing now (it is on battery)')
+  const byName = await collect(laptop.chat({ model: model.id, messages: MESSAGES })).then(() => null, (e) => e)
+  // Asked by its id, the model is named by its alias.
+  assert.equal(byName.message, 'idle-1b:q4_0 is on Studio, which lends nothing now (it is on battery)')
+  assert.equal(named.asked, 'idle-1b:q4_0')
+  // A model no device has stays unknown.
+  assert.equal(laptop.plan({ model: 'other-7b:q4_0' }).cause, undefined)
+
+  // Lending turned off: that is why. On again: it runs there.
+  await studio.configure({ share: { enabled: false } })
+  studio.advertise()
+  await waitFor(() => laptop.peers().find((p) => p.id === studio.id)?.why === 'off', { what: 'off' })
+  assert.match(planError(laptop.plan({ model: 'auto', messages: MESSAGES })), /lends nothing now \(lending is off there\)$/)
+  await studio.configure({ share: { enabled: true } })
+  studio.advertise()
+  await waitFor(() => laptop.plan({ model: 'auto', messages: MESSAGES }).ok, { what: 'Studio to lend again' })
 })
 
 test('a device that lends nothing says why to the person\'s own devices, and to no one else', async (t) => {

@@ -172,6 +172,18 @@ test('no model at all: auto is not listed, and asking for it says there is none'
   assert.equal((await post(url, '/api/show', { model: 'auto' })).status, 404)
 })
 
+test('no model to run while one of the person\'s devices has one and lends nothing: it says which and why', async (t) => {
+  const { url, mesh } = await start(t, { models: [] })
+  const plan = mesh.plan.bind(mesh)
+  mesh.plan = (request) => ({ ...plan(request), cause: 'not-lending', idle: [{ id: 'a'.repeat(64), name: 'Studio', why: 'off' }], ...(request.model !== 'auto' && { asked: request.model }) })
+  const openai = await post(url, '/v1/chat/completions', { model: 'auto', messages: HELLO })
+  assert.equal(openai.status, 404)
+  assert.equal(openai.json.error.message, 'Studio has a model but lends nothing now (lending is off there)')
+  const ollama = await post(url, '/api/chat', { model: 'qwen3:8b', messages: HELLO })
+  assert.equal(ollama.status, 404)
+  assert.equal(ollama.json.error, 'qwen3:8b is on Studio, which lends nothing now (lending is off there)')
+})
+
 test('when no model can run the request, the mesh says why', async (t) => {
   // Half a GiB holds none of them.
   const { url, engine } = await start(t, { memory: 512 * MiB })
