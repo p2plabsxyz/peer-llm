@@ -135,6 +135,8 @@ export class FakeMesh {
         if (signal?.aborted) throw stopped()
         if ('wait' in step) {
           await this._wait(step.wait, signal)
+        } else if ('waiting' in step) {
+          yield { delta: {}, waiting: step.waiting }
         } else if (step.error) {
           throw Object.assign(new Error(step.error.message), step.error)
         } else if (step.delta) {

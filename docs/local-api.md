@@ -132,9 +132,11 @@ curl http://127.0.0.1:11435/api/chat \
 
 - **Streaming.** OpenAI routes stream server-sent events when the body has
   `"stream": true`, with a usage chunk when `stream_options.include_usage` is
-  set. Ollama routes stream NDJSON unless `"stream": false`. An SSE stream
-  that has sent nothing for 15 seconds gets a `: ping` comment. An NDJSON
-  stream still waiting for its first token after a minute gets its headers.
+  set. Ollama routes stream NDJSON unless `"stream": false`. A stream sends
+  its headers with its first token, so they can say where it runs, unless
+  that takes over a minute or the mesh says the request waits for room:
+  then the headers go out first. After that, an SSE stream that has sent
+  nothing for 15 seconds gets a `: ping` comment; NDJSON gets none.
 - **Length.** Without `max_tokens` (or `max_completion_tokens`; Ollama:
   `options.num_predict`), an answer runs until the model stops or fills the
   context (8192 tokens in PeerSky), up to the mesh's own limit (32768
@@ -184,8 +186,10 @@ says where it ran:
 X-Peer-LLM-Route: {"executor":"Studio","mode":"delegate","stages":1}
 ```
 
-The header names the device the answer began on: it is sent before the
-first token, so it does not change when the answer moves.
+The header names the device the answer began on: it is sent with the
+first token, so it does not change when the answer moves. A first token
+that takes over a minute, or one that waited for room on a busy device,
+comes after headers that had to go out without it.
 
 ## Errors
 

@@ -747,8 +747,27 @@ test('a slow first token gets SSE ping comments, which clients skip', async (t) 
   const { chunks, done } = openaiStream(res.text)
   assert.ok(done)
   assert.equal(chunks.map((c) => c.choices[0].delta.content ?? '').join(''), 'Hello there')
-  // The headers went with the first ping, before the route was known.
+  // Four quiet intervals in, the headers went with the first ping, before
+  // the route was known.
   assert.equal(res.headers['x-peer-llm-route'], undefined)
+})
+
+test('a first token that comes within four ping intervals, as a split model loads, brings the route header', async (t) => {
+  const { url, mesh } = await start(t, { pingInterval: 20 })
+  // Two and a half intervals: before, a ping sent the headers at the first.
+  mesh.script = [{ wait: 50 }, ...HELLO]
+  const sse = await post(url, '/v1/chat/completions', { model: 'qwen3.5:0.8b', messages: user('hi'), stream: true })
+  assert.equal(sse.headers['x-peer-llm-route'], ROUTE_HEADER)
+  assert.ok(!sse.text.includes(': ping'), sse.text.slice(0, 40))
+  assert.equal(openaiStream(sse.text).chunks.map((c) => c.choices[0].delta.content ?? '').join(''), 'Hello there')
+  const nd = await post(url, '/api/chat', { model: 'qwen3.5:0.8b', messages: user('hi') })
+  assert.equal(nd.headers['x-peer-llm-route'], ROUTE_HEADER)
+
+  // A request that waits for room may wait long: its pings start at once.
+  mesh.script = [{ waiting: { reason: 'memory', ahead: 1 } }, { wait: 60 }, ...HELLO]
+  const waited = await post(url, '/v1/chat/completions', { model: 'qwen3.5:0.8b', messages: user('hi'), stream: true })
+  assert.ok(waited.text.startsWith(': ping\n\n'), waited.text.slice(0, 40))
+  assert.equal(openaiStream(waited.text).chunks.map((c) => c.choices[0].delta.content ?? '').join(''), 'Hello there')
 })
 
 test('NDJSON never carries keepalive bytes, but its headers go out while the first token is slow', async (t) => {
