@@ -568,6 +568,7 @@ test('options are saved and applied: lend, memory, mode, think, web, ctx', async
   await s.type('/settings\r')
   const text = await s.waitFor(/Data folder/)
   assert.match(text, /Web search +on +\/web on\|off/)
+  assert.match(text, /Mesh memory +off +\/mesh-memory on\|off/)
   assert.match(text, /Context +16384 tokens/)
   await s.type('/think\r')
   await s.waitFor(/Thinking is off\. Say on or off to change it\./)
@@ -881,9 +882,25 @@ test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark'
   assert.equal(s.vt.cell(0, 1).fg, '#34acff')
 })
 
-test('/recall asks the devices that share their memory, shows it safely, and sends it with the next message as data', async (t) => {
+test('/recall asks only with mesh memory on, the devices in the pool, shows it safely, and sends it with the next message as data', async (t) => {
   const s = await start(t)
-  // Not in a mesh, and then no device that shares.
+  // Off by default: it asks no one, though a device shares, and says how
+  // to turn it on.
+  s.mesh.meshList = [{ id: 'e'.repeat(64), name: 'home', joinedAt: 1 }]
+  s.mesh.peerList = [{ id: 'd'.repeat(64), scope: 'private', name: 'Laptop', meshMemory: true, models: [], memory: { budget: 0 } }]
+  await s.type('/recall p2pmd\r')
+  await s.waitFor(/Mesh memory is off here, so this device asks no one what they remember\. \/mesh-memory on turns it on\./, { flat: true })
+  assert.equal(s.mesh.asked, undefined)
+  // On: saved, and the mesh joins the pool.
+  await s.type('/mesh-memory\r')
+  await s.waitFor(/Mesh memory is off\. Say on or off to change it\./, { flat: true })
+  await s.type('/mesh-memory on\r')
+  await s.waitFor(/Mesh memory is on\./, { flat: true })
+  assert.deepEqual(s.mesh.configured, [{ meshMemory: { share: true } }])
+  assert.equal((await s.settings.load()).meshMemory, true)
+  s.mesh.meshList = []
+  s.mesh.peerList = []
+  // Not in a mesh, and then no device in the pool.
   await s.type('/recall p2pmd\r')
   await s.waitFor(/Not in a mesh yet/, { flat: true })
   s.mesh.meshList = [{ id: 'e'.repeat(64), name: 'home', joinedAt: 1 }]
@@ -927,4 +944,15 @@ test('/recall asks the devices that share their memory, shows it safely, and sen
   await s.type('/recall kyoto\r')
   await s.waitFor(/Laptop did not answer: That device did not answer in time/, { flat: true })
   await s.waitFor(/Your devices remember nothing about that/, { flat: true })
+
+  // Off again: saved, out of the pool, and it asks no one.
+  const asked = s.mesh.asked.length
+  await s.type('/mesh-memory off\r')
+  await s.waitFor(/Mesh memory is off\. This device asks no one what they remember\./, { flat: true })
+  assert.deepEqual(s.mesh.configured.at(-1), { meshMemory: { share: false } })
+  assert.equal((await s.settings.load()).meshMemory, false)
+  await s.type('/clear\r')
+  await s.type('/recall kyoto\r')
+  await s.waitFor(/Mesh memory is off here/, { flat: true })
+  assert.equal(s.mesh.asked.length, asked)
 })

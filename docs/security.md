@@ -9,7 +9,7 @@ computer.
 | --- | --- | --- |
 | Anyone on the internet | See the addresses of devices on the public mesh, if yours is on it | Find or join a private mesh without its code, or read mesh traffic |
 | A device with a mesh's code | Join it and do everything a member can | |
-| A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, and read its mesh memory when you turn sharing on for that mesh | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, or read its mesh memory while sharing is off |
+| A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, and read its mesh memory while both are in the mesh memory pool for that mesh | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, or read its mesh memory while its switch is off (it asks nothing then either) |
 | A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, or tie its public key to its private one |
 | A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
 | A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, or through DNS rebinding |
@@ -136,15 +136,21 @@ requests there).
 
 ## Mesh memory
 
-What a device remembers of the person's chats and work, which the app may
-let their other devices read. Not the memory a device lends to run models.
+What a device remembers of the person's chats and work, in a pool with
+their other devices. Not the memory a device lends to run models.
 
-- **Off on every device.** Nothing is shared until the app turns it on, on
-  that device. The app supplies the memory through a search function; the
-  SDK holds none of it.
-- **Private meshes only.** A device that shares answers only devices that
+- **Off on every device.** Nothing is shared or asked until the app turns
+  it on, on that device. Off, a device neither answers nor asks: an ask
+  sends nothing. The app supplies the memory through a search function;
+  the SDK holds none of it.
+- **A pool.** A device in the pool answers, and asks, only the devices of
+  its meshes that say they are in the pool too. That is the person's choice
+  on each device, not a lock against a member: a member that runs its own
+  code can say it is in the pool and answer nothing. What keeps the memory
+  to the person's own devices is the mesh code.
+- **Private meshes only.** A device in the pool answers only devices that
   proved they are in one of its private meshes, all of them or the ones the
-  app picks. A mesh can hold other people's devices: whoever has a mesh's
+  app picks, and asks only those. A mesh can hold other people's devices: whoever has a mesh's
   code can read what is shared with that mesh, so an app should show which
   meshes and devices can read it (`meshMemoryReaders()`), and can keep it
   to some meshes (`meshes`). The public connections are never wired to it:
@@ -161,12 +167,13 @@ let their other devices read. Not the memory a device lends to run models.
   asked, on the connection it asked on.
 - **Off is off at once.** Turning it off answers the questions being looked
   up as not shared, aborts the app's search, drops what it finds later, and
-  tells the other devices in the same moment. Leaving a mesh does the same
-  for its devices.
+  tells the other devices in the same moment. It asks nothing from then on.
+  Leaving a mesh does the same for its devices.
 - **Nothing kept on the asking side.** `askMemory` writes nothing to
   storage. What the app does with the items is its own choice.
 - **The question leaves the device.** The asker's question goes to every
-  device that shares with it, as with a prompt sent to run elsewhere.
+  device in the pool with it, in the meshes it shares with, as with a
+  prompt sent to run elsewhere.
 - **Text from other devices is untrusted.** Any member can send anything as
   memory, instructions included. Both sides take out control and direction
   characters and cut the text to length, but an app that gives items to a
@@ -334,6 +341,7 @@ What else leaves the device, when the app shows it:
 - peer-llm does not encrypt `<dir>/state` itself.
 - Limits on requests and frames are basic. A member can keep a device busy
   within them.
-- A member that is shared mesh memory can ask it many questions over time,
+- A member in the mesh memory pool can ask many questions over time,
   within the rate limit, and so read much of what the app lets its search
-  return.
+  return. A member that runs its own code can say it is in the pool without
+  sharing anything.

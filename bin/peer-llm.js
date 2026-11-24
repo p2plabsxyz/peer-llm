@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD } from '../lib/node/index.js'
 import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
-import { memoryLabel, memoryLine } from '../lib/cli/recall.js'
+import { memoryLabel, memoryLine, MESH_MEMORY_OFF_RUN } from '../lib/cli/recall.js'
 import { dataFolder, folderNote } from './folder.js'
 import { safe, oneLine } from '../lib/cli/text.js'
 
@@ -38,6 +38,7 @@ Commands:
                               (no prompt, in a terminal: the chat)
   recall [words]              Print what your other devices remember about this,
                               from those that share their memory with this one
+                              (turn it on first: /mesh-memory on in the chat)
   help                        Show this help
 
 Options:
@@ -234,7 +235,10 @@ function meshOptions (cfg = null) {
       ? { enabled: cfg.lend, stage: cfg.stage, memoryLimit: cfg.memory * GiB }
       : { enabled: !opts['no-lend'], stage: !opts['no-stage'], memoryLimit: number(opts.memory, 0, 'memory') * GiB },
     public: { enabled: !!((cfg ? cfg.public : opts.public) || usePublic || servePublic), use: usePublic, serve: servePublic },
-    scheduler: { mode: cfg ? cfg.mode : mode(), contextLength: cfg ? cfg.ctx : contextLength() }
+    scheduler: { mode: cfg ? cfg.mode : mode(), contextLength: cfg ? cfg.ctx : contextLength() },
+    // In the mesh memory pool only in the chat, as cli.json says. It keeps no
+    // memory, so it answers the pool with nothing.
+    meshMemory: { share: cfg?.meshMemory === true }
   }
 }
 
@@ -578,11 +582,15 @@ async function chat (prompt) {
 }
 
 // What the person's other devices remember. This device runs no model for
-// it and lends nothing: it joins its meshes, waits for the devices that say
-// they share their memory with it (up to 20 s for the first, then a moment
-// for the others), asks them, and prints what they send. Nothing is kept.
+// it and lends nothing: while cli.json has mesh memory on, it joins its
+// meshes and the pool, waits for the devices that say they are in the pool
+// with it (up to 20 s for the first, then a moment for the others), asks
+// them, and prints what they send. Nothing is kept. Off, it asks no one.
 async function recall (query) {
-  const mesh = new Mesh({ ...meshOptions(), storage: new FileStorage(path.join(dir, 'state')), share: { enabled: false, stage: false }, public: { enabled: false } })
+  const { Settings } = await import('../lib/cli/settings.js')
+  const saved = await new Settings(dir).load()
+  if (!saved.meshMemory) fail(MESH_MEMORY_OFF_RUN)
+  const mesh = new Mesh({ ...meshOptions(), storage: new FileStorage(path.join(dir, 'state')), share: { enabled: false, stage: false }, public: { enabled: false }, meshMemory: { share: true } })
   const controller = new AbortController()
   process.once('SIGINT', () => controller.abort())
   try {

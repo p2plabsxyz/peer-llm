@@ -568,7 +568,7 @@ test('two devices in one mesh find each other', { timeout: 120_000 }, async (t) 
   assert.deepEqual(await leftovers(laptop), [])
 })
 
-test('recall prints what the devices that share their memory remember, and keeps nothing', { timeout: 120_000 }, async (t) => {
+test('recall asks only with mesh memory on, prints what the devices in the pool remember, and keeps nothing', { timeout: 120_000 }, async (t) => {
   const { Mesh } = await import('../lib/mesh.js')
   const { MemoryStorage } = await import('../lib/storage.js')
   const asked = []
@@ -589,10 +589,21 @@ test('recall prints what the devices that share their memory remember, and keeps
   await studio.ready()
   const home = await studio.create('Home')
   const dir = await tmpdir(t)
+  // Off by default: it asks no one, and says how to turn it on.
+  const off = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()])
+  assert.equal(off.code, 1)
+  assert.match(off.stderr, /Mesh memory is off here, so this device asks no one what they remember\. Turn it on in the chat \(`peer-llm`\) with `\/mesh-memory on`\./)
+  // On, as /mesh-memory on saves it.
+  await fs.writeFile(path.join(dir, 'cli.json'), JSON.stringify({ meshMemory: true }))
   const none = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()])
   assert.equal(none.code, 1)
   assert.match(none.stderr, /Not in a mesh yet/)
   assert.equal((await run(['join', home.code, '--dir', dir, ...bootstrap()])).code, 0)
+  // Joined, but off: still no one is asked.
+  await fs.writeFile(path.join(dir, 'cli.json'), JSON.stringify({ meshMemory: false }))
+  assert.equal((await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()])).code, 1)
+  assert.deepEqual(asked, [])
+  await fs.writeFile(path.join(dir, 'cli.json'), JSON.stringify({ meshMemory: true }))
   const before = await fs.readdir(path.join(dir, 'state'))
   const got = await run(['recall', 'what', 'did', 'I', 'do', 'in', 'p2pmd', '--dir', dir, '--name', 'Laptop', '--no-lan', ...bootstrap()])
   assert.equal(got.code, 0, got.stderr)
@@ -606,10 +617,10 @@ test('recall prints what the devices that share their memory remember, and keeps
   assert.deepEqual((await fs.readdir(path.join(dir, 'state'))).filter((f) => !before.includes(f)).sort(), ['devices.json', 'name.json', 'reputation.json'].filter((f) => !before.includes(f)).sort())
   // Off on the studio: nothing.
   await studio.configure({ meshMemory: { share: false } })
-  const off = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()], { timeout: 60_000 })
-  assert.equal(off.code, 0)
-  assert.equal(off.stdout, '')
-  assert.match(off.stderr, /None of your devices shares its memory with this one/)
+  const gone = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()], { timeout: 60_000 })
+  assert.equal(gone.code, 0)
+  assert.equal(gone.stdout, '')
+  assert.match(gone.stderr, /None of your devices shares its memory with this one/)
   assert.equal(asked.length, 1)
   assert.deepEqual(await leftovers(dir), [])
 })

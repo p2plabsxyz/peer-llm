@@ -1,7 +1,8 @@
 // Mesh memory: what a device remembers of chats and work, read by the
-// person's other devices (lib/mesh-memory.js). Off by default, private
-// meshes only, the meshes picked, limits and rate limits, off stops at
-// once, and devices that do not know it are never asked. Not the memory a
+// person's other devices (lib/mesh-memory.js). A pool: off by default, and
+// a device out of it neither answers nor asks. Private meshes only, the
+// meshes picked, limits and rate limits, off stops at once, and devices
+// that do not know it are never asked. Not the memory a
 // device lends to run models (mesh-memory.test.js).
 
 import test, { before, after } from 'node:test'
@@ -49,6 +50,14 @@ function hex () {
   return randomBytes(16).toString('hex')
 }
 
+// Both devices see that the other is in the pool with it.
+function pooled (a, b) {
+  return waitFor(() => a.peers().find((p) => p.id === b.id)?.meshMemory === true && b.peers().find((p) => p.id === a.id)?.meshMemory === true, { what: `${a.name} and ${b.name} in the pool together` })
+}
+
+// In the pool, with no memory of its own: it asks, and answers with nothing.
+const POOL = Object.freeze({ share: true })
+
 test('the limits on questions and items', () => {
   assert.deepEqual(DEFAULT_MESH_MEMORY, { share: false, meshes: null })
   // A question is one line, at most 500 characters, with no control or
@@ -89,8 +98,8 @@ test('off by default: nothing is asked and nothing is answered', async (t) => {
   assert.equal(studio.status().meshMemory.share, false)
   assert.equal(studio.status().meshMemory.serving, false)
   assert.equal(phone.peers()[0].meshMemory, false)
-  // The phone asks no one: no device says it shares.
-  assert.deepEqual(await phone.askMemory('what did I work on in P2PMD?'), { items: [], devices: [] })
+  // The phone is out of the pool, so it asks no one.
+  assert.deepEqual(await phone.askMemory('what did I work on in P2PMD?'), { items: [], devices: [], reason: 'off' })
   // A question sent anyway gets "not sharing", and the app is never asked.
   const answers = framesOf(phone, TYPES.MESH_MEMORY_ANSWER)
   const id = hex()
@@ -100,18 +109,92 @@ test('off by default: nothing is asked and nothing is answered', async (t) => {
   assert.equal(answers[0].json.code, 'ERR_NOT_SHARING')
   assert.equal(answers[0].json.items, undefined)
   assert.equal(source.calls.length, 0)
-  // On without a search function it still shares nothing.
+  // On without a search function it is in the pool, with nothing to share.
   const bare = await createMesh(t, net.bootstrap, { name: 'Bare', meshMemory: { share: true } })
+  assert.equal(bare.status().meshMemory.pool, true)
   assert.equal(bare.status().meshMemory.serving, false)
+})
+
+test('out of the pool, a device asks nothing, and is answered nothing, though the others share', async (t) => {
+  const source = memorySource()
+  const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  await link([studio, phone], 'home')
+  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the phone to see the studio in the pool' })
+  const asks = framesOf(studio, TYPES.MESH_MEMORY_ASK)
+  // Off: nothing goes on the wire, and the answer says why.
+  assert.deepEqual(await phone.askMemory('what did I work on in P2PMD?'), { items: [], devices: [], reason: 'off' })
+  await sleep(200)
+  assert.equal(asks.length, 0)
+  assert.equal(phone._meshMemory.pending.size, 0)
+  // The studio does not ask it either: it is not in the pool.
+  const phoneAsks = framesOf(phone, TYPES.MESH_MEMORY_ASK)
+  assert.equal(studio.peers()[0].meshMemory, false)
+  assert.deepEqual(await studio.askMemory('anything'), { items: [], devices: [] })
+  assert.equal(phoneAsks.length, 0)
+  // A question it sends anyway gets "not sharing": the pool goes both ways.
+  const answers = framesOf(phone, TYPES.MESH_MEMORY_ANSWER)
+  phone.private.manager.send(studio.id, TYPES.MESH_MEMORY_ASK, { id: hex(), query: 'p2pmd' })
+  await waitFor(() => answers.length === 1, { what: 'an answer' })
+  assert.equal(answers[0].json.code, 'ERR_NOT_SHARING')
+  assert.equal(source.calls.length, 0)
+  // In the pool, it asks and is answered.
+  await phone.configure({ meshMemory: { share: true } })
+  await pooled(studio, phone)
+  assert.equal((await phone.askMemory('p2pmd')).items.length, 1)
+  assert.equal(source.calls.length, 1)
+  assert.equal(asks.length, 2)
+  // Out again: nothing on the wire, at once.
+  await phone.configure({ meshMemory: { share: false } })
+  assert.equal((await phone.askMemory('p2pmd')).reason, 'off')
+  await sleep(200)
+  assert.equal(asks.length, 2)
+})
+
+test('a device in the pool for one mesh never asks a device it shares only another mesh with', async (t) => {
+  const xSource = memorySource({ items: [{ text: 'from X' }] })
+  const ySource = memorySource({ items: [{ text: 'from Y' }] })
+  const asker = await createMesh(t, net.bootstrap, { name: 'Asker' })
+  const inX = await createMesh(t, net.bootstrap, { name: 'In X', meshMemory: { share: true, search: xSource.search } })
+  const inY = await createMesh(t, net.bootstrap, { name: 'In Y', meshMemory: { share: true, search: ySource.search } })
+  const x = await link([asker, inX], 'x')
+  await link([asker, inY], 'y')
+  await asker.configure({ meshMemory: { share: true, meshes: [x.id] } })
+  const yAsks = framesOf(inY, TYPES.MESH_MEMORY_ASK)
+  // Both say they are in the pool with the asker, but it shares only X, so
+  // it asks only the device of X.
+  await waitFor(() => [inX, inY].every((d) => asker.peers().find((p) => p.id === d.id)?.meshMemory === true), { what: 'the asker to see both in the pool' })
+  assert.deepEqual((await asker.askMemory('anything')).devices.map((d) => d.name), ['In X'])
+  await sleep(200)
+  assert.equal(yAsks.length, 0)
+  // Once the device of X has it in the pool too, it reads X alone.
+  await pooled(asker, inX)
+  const got = await asker.askMemory('anything')
+  assert.deepEqual(got.items.map((i) => [i.text, i.device.name]), [['from X', 'In X']])
+  assert.deepEqual(got.devices.map((d) => d.name), ['In X'])
+  // Asking for Y by name changes nothing: it is not a mesh it shares with.
+  assert.deepEqual(await asker.askMemory('anything', { meshes: [asker.meshes().find((m) => m.name === 'y').id] }), { items: [], devices: [] })
+  await sleep(200)
+  assert.equal(yAsks.length, 0)
+  assert.equal(ySource.calls.length, 0)
+  // Y's device does not see the asker in the pool, and asks it nothing.
+  assert.equal(inY.peers().find((p) => p.id === asker.id).meshMemory, false)
+  const askerAsks = framesOf(asker, TYPES.MESH_MEMORY_ASK)
+  assert.deepEqual(await inY.askMemory('anything'), { items: [], devices: [] })
+  assert.equal(askerAsks.length, 0)
+  // The pool as the asker has it: X, and its device in the pool.
+  const readers = asker.meshMemoryReaders()
+  assert.deepEqual(readers.meshes.map((m) => m.name), ['x'])
+  assert.deepEqual(readers.devices.map((d) => [d.name, d.pool]), [['In X', true]])
 })
 
 test('a device that shares answers its other devices, each item marked with it, and the asker keeps nothing', async (t) => {
   const source = memorySource({ items: [NOTE, { text: 'Asked for a PeerSky 1.2 checklist', role: 'user', app: 'p2pmd', at: NOTE.at }] })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
   const storage = new MemoryStorage()
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', storage })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', storage, meshMemory: POOL })
   const created = await link([studio, phone], 'home')
-  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
   const puts = []
   const put = storage.put.bind(storage)
   storage.put = (name, value) => { puts.push(name); return put(name, value) }
@@ -133,18 +216,20 @@ test('a device that shares answers its other devices, each item marked with it, 
   // Who can read it, for the settings page.
   const readers = studio.meshMemoryReaders()
   assert.deepEqual(readers.meshes, [{ id: created.id, name: 'home' }])
-  assert.deepEqual(readers.devices.map((d) => [d.name, d.online]), [['Phone', true]])
-  // The sharer does not ask itself, and asks no one that does not share.
-  assert.deepEqual(await studio.askMemory('anything'), { items: [], devices: [] })
+  assert.deepEqual(readers.devices.map((d) => [d.name, d.online, d.pool]), [['Phone', true, true]])
+  assert.deepEqual([studio.status().meshMemory.pool, studio.status().meshMemory.serving], [true, true])
+  assert.deepEqual([phone.status().meshMemory.pool, phone.status().meshMemory.serving], [true, false])
+  // The sharer asks the phone, which is in the pool with nothing to share.
+  assert.deepEqual(await studio.askMemory('anything'), { items: [], devices: [{ id: phone.id, name: 'Phone', ok: true, count: 0 }] })
   await assert.rejects(phone.askMemory(42), { code: 'ERR_BAD_REQUEST' })
 })
 
 test('turned off, it stops answering at once, a question in flight included', async (t) => {
   const source = memorySource({ hold: true })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
   await link([studio, phone], 'home')
-  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
 
   const started = Date.now()
   const asking = phone.askMemory('p2pmd', { timeout: 10_000 })
@@ -176,9 +261,9 @@ test('limits: the question, the items, their size, and how often a device may as
   const huge = Array.from({ length: 100 }, (_, i) => ({ text: `${i} `.padEnd(5000, 'x'), app: 'p2pmd' }))
   const source = memorySource({ items: huge })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
   await link([studio, phone], 'home')
-  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
 
   const result = await phone.askMemory('q'.repeat(2000), { limit: 99 })
   assert.equal(source.calls[0].ask.query.length, MESH_MEMORY_LIMITS.queryMax)
@@ -211,13 +296,14 @@ test('limits: the question, the items, their size, and how often a device may as
 // answered with items.
 async function visit (studio, keyPair, n) {
   const { id, tokenKey } = studio.meshList[0]
-  const member = new PeerManager({ scope: 'private', keyPair, meshes: () => [{ id, tokenKey }] })
+  // It says it is in the pool, as a device with the switch on does.
+  const member = new PeerManager({ scope: 'private', keyPair, meshes: () => [{ id, tokenKey }], advert: () => ({ v: 1, name: 'Member', meshMemory: true }) })
   member.on('warning', () => {})
   const answers = []
   member.on('frame', (peer, type, json) => { if (type === TYPES.MESH_MEMORY_ANSWER) answers.push(json) })
   const link = pair(studio.private.manager, member)
   try {
-    await waitFor(() => member.peers.size === 1 && studio.private.manager.peers.has(member.id), { what: 'the member in' })
+    await waitFor(() => member.peers.size === 1 && studio.private.manager.peers.get(member.id)?.advert?.meshMemory === true, { what: 'the member in the pool' })
     for (let i = 0; i < n; i++) {
       member.send(studio.id, TYPES.MESH_MEMORY_ASK, { id: hex(), query: 'p2pmd' })
       await sleep(5)
@@ -251,9 +337,9 @@ test('a device that comes back, or comes under new keys, gets no more answers th
 test('a device answers two questions of one device at once, and says busy to a third', async (t) => {
   const source = memorySource({ hold: true })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
   await link([studio, phone], 'home')
-  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
   const answers = framesOf(phone, TYPES.MESH_MEMORY_ANSWER)
   const ids = [hex(), hex(), hex()]
   for (const id of ids) phone.private.manager.send(studio.id, TYPES.MESH_MEMORY_ASK, { id, query: 'x' })
@@ -268,7 +354,7 @@ test('a device answers two questions of one device at once, and says busy to a t
 test('never answered over the public mesh, and the public advert never says it', async (t) => {
   const source = memorySource()
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const stranger = await createMesh(t, net.bootstrap, { name: 'Stranger' })
+  const stranger = await createMesh(t, net.bootstrap, { name: 'Stranger', meshMemory: POOL })
   await linkPublic([studio, stranger], 'peer-llm-test-memory-' + hex(), [{ serve: true }, { use: true }])
   const publicId = studio.public.manager.id
   const peer = stranger.peers().find((p) => p.id === publicId)
@@ -309,13 +395,13 @@ test('a device with no mesh secret never gets in, so is never answered', async (
 test('only the devices of the meshes picked can read it, and the reader list says who', async (t) => {
   const source = memorySource()
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
-  const friend = await createMesh(t, net.bootstrap, { name: 'Friend' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
+  const friend = await createMesh(t, net.bootstrap, { name: 'Friend', meshMemory: POOL })
   const home = await link([studio, phone], 'home')
   const club = await link([studio, friend], 'club')
   // Only home's devices.
   await studio.configure({ meshMemory: { share: true, meshes: [home.id] } })
-  await waitFor(() => phone.peers().find((p) => p.id === studio.id)?.meshMemory === true, { what: 'the phone to see it shares' })
+  await pooled(studio, phone)
   await sleep(300)
   assert.equal(friend.peers().find((p) => p.id === studio.id).meshMemory, false)
   assert.equal((await phone.askMemory('p2pmd')).items.length, 1)
@@ -328,7 +414,7 @@ test('only the devices of the meshes picked can read it, and the reader list say
   assert.equal(source.calls.length, 1)
   const readers = studio.meshMemoryReaders()
   assert.deepEqual(readers.meshes.map((m) => m.name), ['home'])
-  assert.deepEqual(readers.devices.map((d) => d.name), ['Phone'])
+  assert.deepEqual(readers.devices.map((d) => [d.name, d.pool]), [['Phone', true]])
   assert.deepEqual(studio.status().meshMemory.meshes, [home.id])
   // Every mesh: the friend's device too, and the list says so.
   await studio.configure({ meshMemory: { meshes: null } })
@@ -340,17 +426,17 @@ test('only the devices of the meshes picked can read it, and the reader list say
   await studio.join(studio.invite(club.id))
   await sharer.join(studio.invite(club.id))
   await waitFor(() => studio.peers().find((p) => p.id === sharer.id)?.meshMemory === true, { what: 'the laptop in club' })
-  assert.deepEqual(await studio.askMemory('x', { meshes: [home.id] }), { items: [], devices: [] })
-  assert.equal((await studio.askMemory('x', { meshes: [club.id] })).devices[0].name, 'Laptop')
+  assert.deepEqual((await studio.askMemory('x', { meshes: [home.id] })).devices.map((d) => d.name), ['Phone'])
+  assert.deepEqual((await studio.askMemory('x', { meshes: [club.id] })).devices.map((d) => d.name), ['Friend', 'Laptop'])
   assert.equal(ask.length, 0)
 })
 
 test('leaving the mesh it shares with stops the answer on its way', async (t) => {
   const source = memorySource({ hold: true })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
   const home = await link([studio, phone], 'home')
-  await waitFor(() => phone.peers()[0]?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
   const asking = phone.askMemory('p2pmd', { timeout: 8000 })
   await waitFor(() => source.calls.length === 1, { what: 'the search to start' })
   await studio.leave(home.id)
@@ -361,7 +447,7 @@ test('leaving the mesh it shares with stops the answer on its way', async (t) =>
 })
 
 test('a device that does not know mesh memory is never asked, and one that never answers costs only the wait', async (t) => {
-  const studio = await createMesh(t, net.bootstrap, { name: 'Studio' })
+  const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: POOL })
   const old = await createMesh(t, net.bootstrap, { name: 'Old' })
   // As an older version: no word of it in adverts, and the frames ignored.
   old._meshMemory.onframe = () => {}
@@ -387,10 +473,10 @@ test('a device that does not know mesh memory is never asked, and one that never
 test('only the device asked may answer, and a stop ends the ask', async (t) => {
   const source = memorySource({ hold: true })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })
-  const phone = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', meshMemory: POOL })
   const other = await createMesh(t, net.bootstrap, { name: 'Other' })
   await link([studio, phone, other], 'home')
-  await waitFor(() => phone.peers().find((p) => p.id === studio.id)?.meshMemory === true, { what: 'the advert to say it shares' })
+  await pooled(studio, phone)
   const controller = new AbortController()
   const asking = phone.askMemory('p2pmd', { timeout: 5000, signal: controller.signal })
   await waitFor(() => phone._meshMemory.pending.size === 1, { what: 'the question out' })

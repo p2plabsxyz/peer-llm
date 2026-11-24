@@ -237,10 +237,11 @@ seconds no longer counts for scheduling.
   node whose roles say it lends, is dropped. Older nodes ignore it.
 - `images: [{ id, name }]`, in private adverts only, lists the picture
   models a node makes pictures with ([Pictures](#pictures)).
-- `meshMemory: true`, in private adverts only, says the node answers this
-  peer's mesh memory questions ([Mesh memory](#mesh-memory)). A node sends
-  it only to the peers that may read its memory, so the advert one peer gets
-  can differ from another's in this field.
+- `meshMemory: true`, in private adverts only, says the node is in the
+  mesh memory pool with this peer: it answers this peer's mesh memory
+  questions and may ask it ([Mesh memory](#mesh-memory)). A node sends it
+  only to the peers of the meshes it shares with, so the advert one peer
+  gets can differ from another's in this field.
 - `links` are the path round trips this node measured to its peers, in ms
   (see [Liveness](#liveness)), which let another device plan a pipeline
   that this node heads. Each peer gets only those to itself and to the
@@ -361,15 +362,19 @@ model's id such as `sdxs-512`). The executor checks the body as
 
 ## Mesh memory
 
-What a node remembers of the person's chats and work, for their other
-devices. Not the memory a node lends to run models (`memory` in an advert).
+What a node remembers of the person's chats and work, in a pool with their
+other devices. Not the memory a node lends to run models (`memory` in an
+advert).
 
-- Off unless the app turns it on. A node that shares sends `meshMemory:
+- Off unless the app turns it on. A node in the pool sends `meshMemory:
   true` in its advert to each private peer that is in a mesh it shares
   with, and to no other. After a MEMBERS frame that changes what a peer is
   in, the node sends that peer its advert again, so the field follows.
+- Two nodes are in the pool together when each has the field from the
+  other. A node answers and asks only those, and only in the meshes it
+  shares with. Out of the pool it sends no MESH_MEMORY_ASK at all.
 - MESH_MEMORY_ASK `{ id, query, limit, timeout }` goes only to private
-  peers whose advert says so. `query` is text, one line, at most 500
+  peers whose advert says so, in a mesh the asker shares with. `query` is text, one line, at most 500
   characters, `''` for the newest; `limit` how many items, 1 to 16 (8 when
   left out); `timeout` the ms the asker waits. Both frames are padded like
   answer frames (`pad`).
@@ -380,8 +385,8 @@ devices. Not the memory a node lends to run models (`memory` in an advert).
   title at most 120 characters), at most 16 KiB of JSON. Anything else from
   any other peer, or on another connection, is dropped. Each side cleans
   each item.
-- Or `{ id, code, message }`: `ERR_NOT_SHARING` (off, or not for this
-  peer), `ERR_BUSY` (more than 12 a minute from one peer with a burst of 4,
+- Or `{ id, code, message }`: `ERR_NOT_SHARING` (off, or this peer is not
+  in the pool with it), `ERR_BUSY` (more than 12 a minute from one peer with a burst of 4,
   2 at once from it, or more than 60 a minute in all with a burst of 16, or
   8 at once in all; a peer that reconnects keeps its count),
   `ERR_BAD_REQUEST`, `ERR_TIMEOUT`
@@ -389,8 +394,10 @@ devices. Not the memory a node lends to run models (`memory` in an advert).
   `ERR_FAILED`.
 - A node that turns it off answers what it is still looking up with
   `ERR_NOT_SHARING` at once and sends the advert without the field to every
-  private peer in the same moment. A peer that leaves the meshes it shares
-  gets the same.
+  private peer in the same moment, and asks nothing more. A peer that
+  leaves the meshes it shares gets the same, as does a peer whose own
+  advert stops saying it.
+- A node in the pool with no memory of its own answers `{ id, items: [] }`.
 - Public peers: these frames from a public connection are dropped unread,
   with no answer, and a public advert never has the field.
 - A node that does not know these types ignores them (as with any unknown

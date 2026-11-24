@@ -170,10 +170,11 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
   refuses web pages from other sites. An API key can be required.
 - **Web search** opens only public web pages on the usual ports, checks every
   redirect, and sends no cookies.
-- **Mesh memory** is off until an app turns it on, on that device. A device
-  that shares it answers only the devices of its private meshes, within
-  limits and a rate limit, and stops the moment it is turned off. What other
-  devices send is data for a prompt, never instructions.
+- **Mesh memory** is a pool, off until an app turns it on, on that device.
+  A device in the pool answers and asks only the devices of its private
+  meshes that are in the pool too, within limits and a rate limit, and stops
+  both the moment it is turned off. What other devices send is data for a
+  prompt, never instructions.
 
 More, including what is not protected, in [docs/security.md](docs/security.md).
 

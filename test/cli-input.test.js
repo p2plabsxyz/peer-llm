@@ -173,8 +173,13 @@ test('attachments: text and pictures read, the rest refused with a reason', asyn
 
 test('settings: only known keys of the right kind, saved privately', async (t) => {
   assert.deepEqual(cleanSettings(null), { ...DEFAULTS })
-  const odd = cleanSettings({ model: 42, mode: 'fastest', ctx: 100, memory: -1, web: 'yes', extra: true, servePublic: true })
+  const odd = cleanSettings({ model: 42, mode: 'fastest', ctx: 100, memory: -1, web: 'yes', meshMemory: 'on', extra: true, servePublic: true })
   assert.equal(odd.model, 'auto')
+  // Mesh memory is off unless it was turned on, and is not the RAM to lend.
+  assert.equal(DEFAULTS.meshMemory, false)
+  assert.equal(odd.meshMemory, false)
+  assert.equal(cleanSettings({ meshMemory: true }).meshMemory, true)
+  assert.equal(cleanSettings({ meshMemory: true }).memory, 0)
   assert.equal(odd.mode, 'auto')
   assert.equal(odd.ctx, 8192)
   assert.equal(odd.memory, 0)
