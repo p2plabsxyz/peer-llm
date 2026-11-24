@@ -1083,7 +1083,7 @@ What it serves is in [local-api.md](local-api.md).
 | `await store.projector(ref)` | The vision projector a model here could add, as `{ path, bytes }`, or `null`: it has one, its repository has none, or it came from no repository. The repository is asked once per model, and the answer kept. |
 | `await store.addProjector(ref, { onprogress, signal })` | Downloads that projector and nothing else, into the model. A model that runs then starts again with it on its next request. |
 | `await store.importFile(file, { onprogress, signal })` | Uses a GGUF file where it is, hashed for its id. For a split model, the first file. |
-| `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. |
+| `await store.remove(ref)` | Forgets a model and deletes a downloaded one's files. Resolves to `false` for an unknown one. In a node from `createNodeMesh`, a model removed while it runs stops too, so the space its files took comes back at once. |
 | `store.cancel(repo, quant)` | Stops a download and deletes its parts |
 | `store.downloads()` | Downloads under way |
 | `store.recommended({ memory, contextLength })` | Starter models that fit in `memory` bytes, the largest first: from gpt-oss 120B for 96 GB machines down to Qwen3.5 0.8B, one size of each, with what each needs, its vision projector (`projector`, bytes) included |

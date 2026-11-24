@@ -6,6 +6,8 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { ModelStore, STARTERS, activeBytes, expertBytes } from '../lib/node/models/store.js'
 import { HFClient } from '../lib/node/models/hf.js'
+import { followStore } from '../lib/node/index.js'
+import { EventEmitter } from 'node:events'
 import { parseGGUF, modelPlan } from '../lib/gguf.js'
 import { startFakeHF, buildModel, buildSplitModel, buildGGUF, modelTensors, sha256 } from './helpers/fake-hf.js'
 
@@ -1257,4 +1259,23 @@ test('a part file that cannot be made lets go of the connection', { skip: (proce
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').length, 1, 'the server answered')
   for (let i = 0; i < 100 && await fake.connections() > 0; i++) await new Promise((resolve) => setTimeout(resolve, 10))
   assert.equal(await fake.connections(), 0)
+})
+
+test('a node follows its store: a model added or removed is advertised, and a removed one stops running', async () => {
+  const store = new EventEmitter()
+  const forgotten = []
+  let broadcasts = 0
+  followStore(store, { engine: { forget: async (id) => { forgotten.push(id) } }, mesh: { _broadcastSoon: () => { broadcasts++ } } })
+  store.emit('added', { id: 'a'.repeat(64) })
+  store.emit('removed', { id: 'b'.repeat(64) })
+  store.emit('removed', null)
+  assert.equal(broadcasts, 3)
+  assert.deepEqual(forgotten, ['b'.repeat(64)])
+  // An engine that fails to stop it, or has no forget, breaks nothing.
+  const quiet = new EventEmitter()
+  followStore(quiet, { engine: { forget: async () => { throw new Error('busy') } }, mesh: {} })
+  quiet.emit('removed', { id: 'c'.repeat(64) })
+  followStore(quiet, { engine: {}, mesh: {} })
+  quiet.emit('removed', { id: 'd'.repeat(64) })
+  await new Promise((resolve) => setImmediate(resolve))
 })

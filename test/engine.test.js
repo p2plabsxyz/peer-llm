@@ -910,6 +910,27 @@ test('a port taken before llama-server binds it gets another', { skip: fakeSkip 
   assert.deepEqual(events.map((e) => e.state), ['starting', 'ready'])
 })
 
+// Deleted in PeerSky's Settings, a model's llama-server kept running, and
+// the deleted files kept their gigabytes until the app quit.
+test('a model removed from the store stops running, and no other does', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-forget')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = ['a', 'b'].map((c) => ({ id: modelId(c), name: 'Model ' + c }))
+  for (const m of models) m.path = await scenario(dir, m.id.slice(0, 1), {})
+  const { engine, events } = await setup(t, { models })
+  await collect(engine.run(modelId('a'), chat('hello')))
+  await collect(engine.run(modelId('b'), chat('hello')))
+  const pidA = engine.running().find((r) => r.model === modelId('a')).pid
+  await engine.forget(modelId('a'))
+  assert.equal(alive(pidA), false)
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('b')])
+  assert.deepEqual(events.filter((e) => e.state === 'stopped').map((e) => e.model), [modelId('a')])
+  // A model that does not run, or no model at all, changes nothing.
+  await engine.forget(modelId('c'))
+  await engine.forget('')
+  assert.deepEqual(engine.running().map((r) => r.model), [modelId('b')])
+})
+
 test('at most maxLoaded models stay loaded, least recently used goes first', { skip: fakeSkip }, async (t) => {
   const { dir } = await tempDir('engine-lru')
   t.after(() => fs.rm(dir, { recursive: true, force: true }))

@@ -80,6 +80,9 @@ The first version.
   for 15 seconds after a run on it was stopped, or 2 minutes while runs go
   on (longer for a slow model), is stopped, and the runs that had no token
   from it yet go on on a new one (`llama.watchdog`).
+- **A deleted model stops running.** `store.remove()` in a node also stops
+  the model's llama-server, which kept its deleted files open, and so their
+  space taken, until the app quit.
 - **Answer sizes hidden.** Each streamed answer frame is padded to a
   multiple of 64 bytes, so its size on an encrypted connection no longer
   shows how long each token is.
