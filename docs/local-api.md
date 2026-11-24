@@ -152,7 +152,9 @@ curl http://127.0.0.1:11435/api/chat \
   `chat_template_kwargs: { "enable_thinking": false }`. On Ollama routes,
   `think` takes `true`, `false`, `"low"`, `"medium"`, `"high"` or `"max"`.
   Reasoning comes back as `reasoning_content` (OpenAI) or `thinking`
-  (Ollama).
+  (Ollama). A request that says nothing gets the model's own default, which
+  for many models is to think; the CLI's chat and PeerSky's apps turn it
+  off unless asked.
 - **Ollama options.** `temperature`, `top_p`, `top_k`, `min_p`, `seed`,
   `repeat_penalty`, `presence_penalty`, `frequency_penalty`, `stop` and
   `num_predict` are used; `format` takes `"json"` or a JSON schema (one

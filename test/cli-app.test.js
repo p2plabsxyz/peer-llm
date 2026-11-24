@@ -227,7 +227,7 @@ test('in a narrow terminal the bird stays whole beside its text', async (t) => {
 test('the first run shows a tip once', async (t) => {
   const s = await start(t, { cfg: { tipShown: false } })
   assert.match(s.vt.text(), /Tip: type a question and press Enter/)
-  await sleep(50)
+  await s.settings.saving
   assert.equal((await s.settings.load()).tipShown, true)
 })
 
@@ -546,6 +546,21 @@ test('public: each toggle says what it means; serving strangers asks first', asy
   assert.deepEqual(s.mesh.publicCalls.at(-1), { enabled: false, use: false, serve: false })
   const saved = await s.settings.load()
   assert.deepEqual([saved.public, saved.usePublic, saved.servePublic], [false, false, false])
+})
+
+test('thinking is off until /think on, and the header says when it is on', async (t) => {
+  const s = await start(t)
+  assert.doesNotMatch(s.vt.lines()[1], /thinking/)
+  await s.type('Hi\r')
+  await s.waitFor(/Hi there\./)
+  assert.deepEqual(s.mesh.requests[0].body.chat_template_kwargs, { enable_thinking: false })
+  await s.type('/think on\r')
+  await s.waitFor(/think before they answer/)
+  await s.waitFor(/· thinking/)
+  await s.type('Hi again\r')
+  for (let i = 0; i < 100 && s.mesh.requests.length < 2; i++) await sleep(20)
+  assert.equal(s.mesh.requests[1].body.chat_template_kwargs, undefined)
+  assert.equal((await s.settings.load()).think, true)
 })
 
 test('options are saved and applied: lend, memory, mode, think, web, ctx', async (t) => {

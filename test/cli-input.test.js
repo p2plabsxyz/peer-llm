@@ -199,4 +199,37 @@ test('settings: only known keys of the right kind, saved privately', async (t) =
   assert.equal(again.think, false)
   assert.equal(again.model, 'qwen3.5-0.8b:q4_0')
   if (process.platform !== 'win32') assert.equal((await fs.stat(path.join(dir, 'cli.json'))).mode & 0o077, 0)
+  // Only what was set is written, so a default that changes reaches it.
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir, 'cli.json'), 'utf8')), { web: true, model: 'qwen3.5-0.8b:q4_0', think: false })
+})
+
+test('settings: thinking is off unless it was turned on, also in a file from before', async (t) => {
+  assert.equal(DEFAULTS.think, false)
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-settings-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'cli.json')
+  const load = async (data) => {
+    await fs.writeFile(file, JSON.stringify(data))
+    return new Settings(dir).load()
+  }
+  assert.equal((await load({})).think, false)
+  // Turned on, it stays on.
+  assert.equal((await load({ think: true, web: true })).think, true)
+  // A file from before held every option, thinking on as the default of
+  // then: what was the default goes, what was set stays.
+  const before = { model: 'qwen3.5-0.8b:q4_0', think: true, web: false, mode: 'pipeline', ctx: 8192, lend: true, stage: true, memory: 0, public: false, usePublic: false, servePublic: false, tipShown: true, theme: 'violet' }
+  const read = await load(before)
+  assert.equal(read.think, false)
+  assert.deepEqual([read.model, read.mode, read.tipShown, read.theme], ['qwen3.5-0.8b:q4_0', 'pipeline', true, 'violet'])
+  const s = new Settings(dir)
+  await s.load()
+  await s.save({ web: true })
+  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { model: 'qwen3.5-0.8b:q4_0', web: true, mode: 'pipeline', tipShown: true, theme: 'violet' })
+  // One turned off in such a file stays off.
+  assert.equal((await load({ ...before, think: false })).think, false)
+  // Values of the wrong kind are not kept as set.
+  await load({ think: 'yes', ctx: 100, mode: 'fastest', model: ' qwen ' })
+  await s.load()
+  await s.save({ tipShown: true })
+  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { model: 'qwen', tipShown: true })
 })

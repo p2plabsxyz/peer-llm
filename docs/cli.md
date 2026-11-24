@@ -24,7 +24,7 @@ does what it always did. Options may come before or after the command.
 
 ```
  peer-llm  Studio                                             Home · 2 devices online
- this device lends 23 GB · 537 MB in use · model qwen3.5-0.8b:q4_0 · pipeline · no th…
+ this device lends 23 GB · 537 MB in use · model qwen3.5-0.8b:q4_0 · pipeline
  ● qwen3.5-0.8b:q4_0 on Laptop 566 MB, Studio 1.5 GB · 75.8 tok/s · 68 tokens
 ──────────────────────────────────────────────────────────────────────────────────────
 › In a short paragraph, how can computers at home share one AI model?
@@ -92,7 +92,7 @@ Type `/` to see them, with a line on each; `/help` lists them all.
 | Command | What it does |
 | --- | --- |
 | `/model [name\|auto]` | Chat with this model, or `auto` to let the mesh pick the smallest one up to each question. Alone, it lists the models you can pick |
-| `/think on\|off` | Let models that reason think before they answer |
+| `/think on\|off` | Let models that reason think before they answer. Off until you turn it on, as in PeerSky's apps |
 | `/web on\|off` | Web search, below |
 | `/attach <file>` | Attach a file to the next message, as dropping it does |
 | `/recall [words]` | Ask your other devices what they remember about this, and send it with the next message ([Memory](#memory)) |
@@ -187,7 +187,9 @@ devices; nothing they send is saved here.
 ### Settings and safety
 
 What you set with commands is kept in `cli.json` in the data folder and used
-the next time. Options on the command line, such as `--model` or `--no-think`,
+the next time. Only what you set is kept there, so an option you never set
+follows the default of the version you run. Thinking is off unless `/think
+on` turns it on. Options on the command line, such as `--model` or `--no-think`,
 win for that run and are not saved. The conversation is kept in memory only.
 
 Model answers, device names, Hugging Face results, web pages and file names
