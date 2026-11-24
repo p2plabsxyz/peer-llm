@@ -1166,7 +1166,7 @@ Options: `results` (8), `pages` (4), `maxChars` for all the page text
 together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
 `date` (today, for the model), `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
-`parseQueries`, `searchQueries`, `isSmallTalk`, `withSources`,
+`parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`.
 
 ### Searching only when it is needed
@@ -1187,6 +1187,14 @@ needs the web. `webNeed(question, { date })` reads its words first:
 
 `searched` in the result says what was decided. An app can turn web search
 on when it is true.
+
+Without `strict`, the question was sent as a search and the model writes its
+queries. Its words still keep writing, translation, maths, code and plans
+off the web (`needsNoWeb(question, { date })`), unless they ask for
+something that changes or name a site: "Write a haiku about snow" is not
+searched, "Write a summary of today's news" is. Small models write queries
+for anything, and then answer from the results instead of doing what was
+asked.
 
 ### A question with files
 

@@ -290,6 +290,21 @@ test('a greeting or a thanks never searches, and never asks the model', async ()
   assert.equal(calls.length, 0)
 })
 
+test('sent as a search, a haiku or code is not searched, and the model is not asked', async () => {
+  const { calls, fetchText } = network()
+  let asked = 0
+  const chat = async () => { asked++; return 'first snow haiku' }
+  for (const content of ['Write a haiku about the first snow of winter.', 'Write a JavaScript function that removes duplicate items from an array.']) {
+    const out = await webSearch({ messages: [{ role: 'user', content }], chat, fetchText, date: new Date('2026-11-23') })
+    assert.equal(out.searched, false, content)
+  }
+  assert.equal(asked, 0)
+  assert.equal(calls.length, 0)
+  // Words for something that changes still search.
+  const news = await webSearch({ messages: [{ role: 'user', content: "Write a summary of today's news" }], chat, fetchText, date: new Date('2026-11-23') })
+  assert.equal(news.searched, true)
+})
+
 test('a reply naming a place is searched when it answers an ask about going out, with web search off', async () => {
   const { fetchText } = network()
   const messages = [{ role: 'user', content: 'Plan a day hike for me.' }, { role: 'assistant', content: 'Where are you, and when?' }, { role: 'user', content: 'Near Pune, this Sunday' }]
@@ -380,7 +395,7 @@ test('a slow page is given up on, and the others still answer', async () => {
     return { status: 200, url, type: 'text/html', text: ARTICLE('Fast') }
   }
   const start = Date.now()
-  const out = await webSearch({ messages: [{ role: 'user', content: 'x' }], chat: async () => 'x', fetchText, pageTimeout: 200 })
+  const out = await webSearch({ messages: [{ role: 'user', content: 'fastest animals?' }], chat: async () => 'x', fetchText, pageTimeout: 200 })
   assert.ok(Date.now() - start < 2000)
   assert.equal(out.sources.length, 3)
   assert.match(out.messages.at(-1).content, /\[1\] Fastest animals\n.*\nThe cheetah runs 100 km\/h\./)

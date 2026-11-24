@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { webNeed } from '../lib/web/index.js'
+import { webNeed, needsNoWeb } from '../lib/web/index.js'
 
 const date = new Date('2026-11-18')
 
@@ -69,4 +69,18 @@ test('everything else is for the model to decide', () => {
   // Years count from last year on.
   assert.equal(webNeed('what happened in 2025?', { date }), 'yes')
   assert.equal(webNeed('what happened in 2008?', { date }), 'maybe')
+})
+
+test('sent as a search, writing, maths and code are left alone, unless their words ask for something that changes', () => {
+  for (const q of [
+    'Write a haiku about the first snow of winter.', 'Make me a plan to start running.', 'Translate good morning to French',
+    'What is 17 times 23?', 'Write a JavaScript function that removes duplicate items from an array, and explain it.',
+    'Write a poem about Paris', 'Hi there!'
+  ]) assert.equal(needsNoWeb(q, { date }), true, q)
+  for (const q of [
+    // webNeed says 'no' for these, but they need the web.
+    "Write a summary of today's news", 'Make a list of the latest iPhone models', 'write about the 2026 election',
+    // And these were never 'no'.
+    'search for haiku about snow', 'What is the capital of France?', 'How do I make slides in P2PMD?', 'Who won the match last night?'
+  ]) assert.equal(needsNoWeb(q, { date }), false, q)
 })

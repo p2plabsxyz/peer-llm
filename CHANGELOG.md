@@ -90,6 +90,10 @@ The first version.
 - **Web search when it is needed, maps, site icons and asks to make
   things.** `webSearch({ strict: true })` searches a question only when it
   needs the web (`webNeed` reads its words, the model decides the rest).
+  Without it, writing, translation, maths and code are still not searched
+  unless their words ask for something that changes (`needsNoWeb`), since
+  a small model writes queries for a haiku too and then answers from the
+  results instead of writing it.
   `askedToMake` tells an ask for a picture or audio from a question about
   one, in English and fourteen other languages; `picturePrompt`,
   `audioKind` and `speechText` say what to draw or read aloud. `askedForPlace`,
