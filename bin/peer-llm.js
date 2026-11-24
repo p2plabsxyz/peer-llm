@@ -42,7 +42,8 @@ Commands:
 
 Options:
   --dir <path>                Data folder (default ~/.peer-llm)
-  --name <name>               How this device shows to your meshes (default: host name)
+  --name <name>               How this device shows to your meshes, kept for next time
+                              (default: the name it was given last, else the host name)
   --port <n>                  Local API port (default ${DEFAULT_PORT}, 0 for any free port)
   --no-api                    Do not serve the local API
   --lan-port <n>              LAN discovery UDP port (default 49801)
@@ -159,6 +160,30 @@ function hostName () {
   return os.hostname().replace(/\.(local|lan|home|localdomain)$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 64) || 'peer-llm node'
 }
 
+// The name this device goes by in its meshes: --name, kept in state/ for the
+// next runs, so a `recall` or `chat` run without it does not show the device
+// under its host name on the others; else the one kept; else the host name.
+function plainName (value) {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, 64) : '' // eslint-disable-line no-control-regex
+}
+
+function deviceName () {
+  const file = path.join(dir, 'state', 'name.json')
+  let kept = ''
+  try {
+    kept = plainName(JSON.parse(fs.readFileSync(file, 'utf8')))
+  } catch {}
+  const given = plainName(opts.name)
+  if (!given) return kept || hostName()
+  if (given !== kept) {
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+      fs.writeFileSync(file, JSON.stringify(given) + '\n', { mode: 0o600 })
+    } catch {}
+  }
+  return given
+}
+
 function bootstrap () {
   if (opts.bootstrap === undefined) return undefined
   return opts.bootstrap.split(',').map((s) => s.trim()).filter(Boolean).map((node) => {
@@ -190,7 +215,7 @@ function meshOptions (cfg = null) {
   const usePublic = cfg ? cfg.usePublic : !!opts['use-public']
   const servePublic = cfg ? cfg.servePublic : !!opts['serve-public']
   return {
-    name: opts.name || hostName(),
+    name: deviceName(),
     app: 'peer-llm-cli',
     bootstrap: bootstrap(),
     lan: opts['no-lan'] ? false : { port: number(opts['lan-port'], 49801, 'lan-port', { min: 1, integer: true }) },

@@ -410,7 +410,7 @@ not point it at the data folder of a running `serve`.
 | Option | Default | Used by | What it does |
 | --- | --- | --- | --- |
 | `--dir <path>` | `~/.peer-llm` | all | The data folder |
-| `--name <name>` | host name | serve, chat, recall | How this device shows to your meshes |
+| `--name <name>` | the name given last, else the host name | serve, chat, recall | How this device shows to your meshes, kept for the next runs |
 | `--port <n>` | 11435 | serve, chat | Local API port; 0 takes any free port |
 | `--no-api` | | serve, chat | Do not serve the local API |
 | `--lan-port <n>` | 49801 | serve, chat, recall | UDP port of the LAN DHT |
@@ -431,8 +431,11 @@ not point it at the data folder of a running `serve`.
 | `-v`, `--version` | | | Print the version |
 | `-h`, `--help` | | | Show the help |
 
-- `--name` defaults to the host name without `.local` and similar endings,
-  with dashes and underscores as spaces.
+- `--name` is kept in `state/name.json` and used by the next runs without
+  it, so a `recall` or `chat` run shows on your other devices under the
+  same name as `serve`. Before any `--name`, the name is the host name
+  without `.local` and similar endings, with dashes and underscores as
+  spaces.
 - `--lan-port` is the UDP port hyperdht-mdns uses for LAN discovery. Two
   nodes on one computer need two ports, and a firewall must let UDP through
   on it and on mDNS (5353).
@@ -486,7 +489,7 @@ With `--dir` none of this happens.
 
 | Path | What is in it |
 | --- | --- |
-| `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `left.json` (the secrets of the meshes it left, until `forget`), `devices.json` (the devices of its meshes it has seen), `reputation.json` (scores of public peers). The folder is readable by this user only. |
+| `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `left.json` (the secrets of the meshes it left, until `forget`), `devices.json` (the devices of its meshes it has seen), `name.json` (the name `--name` gave this device), `reputation.json` (scores of public peers). The folder is readable by this user only. |
 | `models/` | `index.json` and one folder per downloaded model, named by its id |
 | `cli.json` | What the chat keeps between runs: the model and the options set with its commands |
 | `cache/llama/` | The pinned llama.cpp build, in `b12063/`. While it downloads, a `.download-` folder beside it holds the archive, so it is unpacked on the same disk |

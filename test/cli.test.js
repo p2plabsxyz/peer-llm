@@ -422,6 +422,19 @@ test('serve answers the local API on its port and stops on SIGINT', { timeout: 1
   assert.match(node.stdout(), /stopping/)
   await assert.rejects(fetch(url + '/api/version'))
   assert.deepEqual(await leftovers(dir), [])
+
+  // The name is the device's: a later run without --name keeps it, as a
+  // recall or a chat run would, instead of showing the host name.
+  assert.equal((await fs.stat(path.join(dir, 'state', 'name.json'))).mode & 0o077, 0)
+  const again = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama])
+  await again.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
+  assert.match(again.stdout(), /peer-llm node [0-9a-f]{12} "Studio"/)
+  assert.equal((await again.stop('SIGINT')).code, 0)
+  const renamed = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio\u0007 Mac'])
+  await renamed.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
+  assert.match(renamed.stdout(), /peer-llm node [0-9a-f]{12} "Studio Mac"/)
+  assert.equal((await renamed.stop('SIGINT')).code, 0)
+  assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'state', 'name.json'), 'utf8')), 'Studio Mac')
 })
 
 test('with no command and no terminal it serves, as before', { timeout: 60_000 }, async (t) => {
@@ -584,7 +597,9 @@ test('recall prints what the devices that share their memory remember, and keeps
   assert.ok(!got.stdout.includes('\x1b'))
   assert.deepEqual(asked, [{ query: 'what did I do in p2pmd', limit: 8, from: 'Laptop' }])
   // Only what joining the mesh saved, and the devices it met.
-  assert.deepEqual((await fs.readdir(path.join(dir, 'state'))).filter((f) => !before.includes(f)).sort(), ['devices.json', 'reputation.json'].filter((f) => !before.includes(f)).sort())
+  // Nothing of what it read: only the devices it met and the name --name
+  // gave this device, kept for its next runs.
+  assert.deepEqual((await fs.readdir(path.join(dir, 'state'))).filter((f) => !before.includes(f)).sort(), ['devices.json', 'name.json', 'reputation.json'].filter((f) => !before.includes(f)).sort())
   // Off on the studio: nothing.
   await studio.configure({ meshMemory: { share: false } })
   const off = await run(['recall', 'p2pmd', '--dir', dir, '--no-lan', ...bootstrap()], { timeout: 60_000 })
