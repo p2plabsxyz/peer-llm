@@ -88,6 +88,9 @@ the backslash work everywhere.
 ### Commands
 
 Type `/` to see them, with a line on each; `/help` lists them all.
+Commands and messages typed quickly one after another run in the order
+typed. While an answer or a download goes on, the commands that change
+nothing it needs run at once; the others say they wait for it.
 
 | Command | What it does |
 | --- | --- |

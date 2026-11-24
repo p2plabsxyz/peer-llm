@@ -548,6 +548,40 @@ test('public: each toggle says what it means; serving strangers asks first', asy
   assert.deepEqual([saved.public, saved.usePublic, saved.servePublic], [false, false, false])
 })
 
+test('commands typed fast run in the order typed, their lines never crossing', async (t) => {
+  const s = await start(t, { rows: 40 })
+  // Saving a setting takes a while, as on a slow disk.
+  const save = s.settings.save.bind(s.settings)
+  s.settings.save = async (changes) => { await sleep(60); return save(changes) }
+  await s.type('/mode delegate\r/think on\r/web on\r/settings\r')
+  await s.waitFor(/Data folder/)
+  const lines = s.vt.text().split('\n')
+  const at = (re) => lines.findIndex((l) => re.test(l))
+  const order = [/› \/mode delegate/, /Mode delegate\./, /› \/think on/, /think before they answer/, /› \/web on/, /Web search is on\./, /› \/settings/, /Data folder/].map(at)
+  assert.ok(order.every((n) => n >= 0), JSON.stringify(order))
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), JSON.stringify(order))
+  // A message typed after a command goes after it too.
+  await s.type('/think off\rHello\r')
+  await s.waitFor(/Hi there\./)
+  assert.deepEqual(s.mesh.requests.at(-1).body.chat_template_kwargs, { enable_thinking: false })
+  const after = s.vt.text().split('\n')
+  assert.ok(after.findIndex((l) => /answer straight away/.test(l)) < after.findIndex((l) => /› Hello/.test(l)))
+  // An answer that goes on does not hold back a command that may run
+  // meanwhile, nor a download the one after it.
+  let release
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: { content: 'Going' } }
+    await new Promise((resolve) => { release = resolve; signal.addEventListener('abort', resolve) })
+    return { finish_reason: 'stop', usage: { completion_tokens: 1 } }
+  }
+  await s.type('/web off\r/clear\rGo on\r/mode auto\r')
+  await s.waitFor(/Mode auto\./)
+  assert.match(s.vt.text(), /Going/)
+  assert.ok(release, 'the answer still runs')
+  release()
+  await s.waitFor(/^ ○ ready/m)
+})
+
 test('thinking is off until /think on, and the header says when it is on', async (t) => {
   const s = await start(t)
   assert.doesNotMatch(s.vt.lines()[1], /thinking/)
