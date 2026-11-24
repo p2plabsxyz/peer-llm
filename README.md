@@ -121,9 +121,15 @@ if (node.store.list().length === 0) {
   await node.store.add({ repo: 'ggml-org/Qwen3.5-0.8B-GGUF', quant: 'Q4_0' })
 }
 
-for await (const event of node.mesh.chat({ messages: [{ role: 'user', content: 'Name three colours.' }] })) {
-  process.stdout.write(event.delta.content || '')
-}
+const run = node.mesh.chat({
+  body: {
+    messages: [{ role: 'user', content: 'Name three colours.' }],
+    // Qwen3.5 thinks before it answers; this asks it to answer straight away.
+    chat_template_kwargs: { enable_thinking: false }
+  }
+})
+for await (const event of run) process.stdout.write(event.delta.content || '')
+console.log()
 await node.close()
 ```
 

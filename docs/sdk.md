@@ -20,7 +20,14 @@ if (node.store.list().length === 0) {
 }
 
 let route = null
-for await (const event of node.mesh.chat({ messages: [{ role: 'user', content: 'Name three colours.' }] })) {
+const run = node.mesh.chat({
+  body: {
+    messages: [{ role: 'user', content: 'Name three colours.' }],
+    // Qwen3.5 thinks before it answers; this asks it to answer straight away.
+    chat_template_kwargs: { enable_thinking: false }
+  }
+})
+for await (const event of run) {
   if (event.route) route = event.route
   process.stdout.write(event.delta.content || '')
 }
@@ -262,9 +269,12 @@ their results), `max_tokens` (or `max_completion_tokens`), `temperature`,
 `top_p`, `top_k`, `min_p`, `presence_penalty`, `frequency_penalty`,
 `repeat_penalty`, `seed`, `stop`, `tools`, `tool_choice`,
 `parallel_tool_calls`, `response_format`,
-`chat_template_kwargs.enable_thinking` and `reasoning_effort`. `max_tokens`
-is 2048 when the body does not set it, and at most
-`limits.privateMaxTokens` (32768).
+`chat_template_kwargs.enable_thinking` and `reasoning_effort` (`low`,
+`medium` or `high`; `chat_template_kwargs: { enable_thinking: false }`
+turns thinking off). `max_tokens` is 2048 when the body does not set it,
+and at most `limits.privateMaxTokens` (32768). A small model that thinks
+can spend all of that on thinking and give no answer; the last event then
+has `finish_reason: 'length'`.
 
 A JSON schema (in `response_format`, a tool's `parameters` or the local
 API's `format`) becomes a grammar llama.cpp checks every token against, so
@@ -1241,16 +1251,20 @@ import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, d
 
 const asked = askedForPlace('cafes near Shibuya')
 // { place: 'Shibuya', search: 'cafes near Shibuya', min: 0, sure: true }, or null
-const find = oneAtATime((url) => fetchText(url)) // one a second
-const { url } = nominatimRequest(asked.place)
-const spot = parseNominatim((await find(url)).text)
+const find = oneAtATime((url, headers) => fetchText(url, { headers })) // one a second
+const { url, headers } = nominatimRequest(asked.place)
+// Nominatim names places in the language the request asks for.
+const spot = parseNominatim((await find(url, { ...headers, 'Accept-Language': 'en' })).text)
 // { lat, lon, name, label, bbox: [south, north, west, east] | null, importance, category, names }
-if (!placeFits(asked, spot)) return // a name that may be any word, and no place known or named so has it
-const map = mapTiles(spot, { width: 400, height: 200 })
-// { zoom, width, height, pin: { left, top },
-//   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
-const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
-// https://duckduckgo.com/?q=cafes%20near%20Shibuya%2C%20Japan&iaxm=maps
+// placeFits is false for a name that may be any word, and no place known
+// or named so has it.
+if (placeFits(asked, spot)) {
+  const map = mapTiles(spot, { width: 400, height: 200 })
+  // { zoom, width, height, pin: { left, top },
+  //   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
+  const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
+  // https://duckduckgo.com/?q=cafes%20near%20Shibuya%2C%20Japan&iaxm=maps
+}
 // For a plain place, mapsSearch gives its name and country from Nominatim
 // ("Hampi, India"), or in the United States its state ("Central Park, New
 // York"), so the full map opens on the place found, not one of that name
