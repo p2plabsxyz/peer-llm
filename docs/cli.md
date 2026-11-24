@@ -65,7 +65,8 @@ Answers are drawn as Markdown for a terminal: bold, italics, code, lists,
 quotes, tables, and links as their text with the address after it. A model
 that thinks first shows one line, `Thinking… <model>`, until its answer
 starts; the thinking itself stays hidden. Under each answer: the model, the
-devices, tokens per second and the number of tokens.
+devices, tokens per second and the number of tokens, and `on the public
+mesh` after the device when a stranger's device ran it.
 
 ### Keys
 

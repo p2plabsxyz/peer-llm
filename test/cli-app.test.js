@@ -292,6 +292,18 @@ test('Esc stops an answer', async (t) => {
   assert.equal(s.app.messages.at(-1).content, 'Once upon a time')
 })
 
+test('an answer from a stranger\'s device says it ran on the public mesh', async (t) => {
+  const s = await start(t, { cfg: { usePublic: true, public: true } })
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'Device 12c391', public: true, devices: [{ name: 'Device 12c391', bytes: 1.5 * GiB }] } }
+    yield { delta: { content: 'Apples.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 2 } }
+  }
+  await s.type('Name a fruit.\r')
+  await s.waitFor(/auto · Device 12c391 1\.5 GB on the public mesh · \d/, { flat: true })
+  await s.waitFor(/○ ready · last answer auto on Device 12c391 1\.5 GB on the public mesh/)
+})
+
 test('a message that got no answer does not go again with the next one', async (t) => {
   const s = await start(t)
   // It fails before a word.
