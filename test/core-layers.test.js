@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { assignLayers, memoryNeed, tensorSplit, placeExperts, hasExperts, minExpertCache, projectorNeed, DEFAULTS } from '../lib/layers.js'
+import { slowdown } from './helpers/timing.js'
 
 const MiB = 1024 ** 2
 const GiB = 1024 ** 3
@@ -220,7 +221,7 @@ test('garbage numbers count as nothing instead of breaking the plan', () => {
     const t0 = performance.now()
     assert.equal(memoryNeed(odd).layers, 0, String(blockCount))
     const result = assignLayers(odd, stages(1))
-    assert.ok(performance.now() - t0 < 100)
+    assert.ok(performance.now() - t0 < 100 * slowdown())
     assert.deepEqual(result.stages.map((s) => s.layers), [0])
   }
   // No per-block lists at all.

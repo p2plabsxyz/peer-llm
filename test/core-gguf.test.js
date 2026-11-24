@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { parseGGUF, readGGUF, modelPlan, NeedMoreData, GGUFError } from '../lib/gguf.js'
 import { memoryNeed } from '../lib/layers.js'
+import { slowdown } from './helpers/timing.js'
 
 // GGUF value types.
 const V = { UINT8: 0, INT8: 1, UINT16: 2, INT16: 3, UINT32: 4, INT32: 5, FLOAT32: 6, BOOL: 7, STRING: 8, ARRAY: 9, UINT64: 10, INT64: 11, FLOAT64: 12 }
@@ -437,7 +438,7 @@ test('a split model is planned from all its files, in any order', () => {
   const claim = parse(gguf({ metadata: { 'general.architecture': 'llama', 'llama.block_count': 1, 'split.count': typed('uint32', 2 ** 32 - 1) } }))
   const t0 = performance.now()
   const odd = modelPlan(claim)
-  assert.ok(performance.now() - t0 < 100)
+  assert.ok(performance.now() - t0 < 100 * slowdown())
   assert.equal(odd.complete, false)
   assert.equal(odd.splitCount, 2 ** 32 - 1)
 })

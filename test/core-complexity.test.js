@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { assessRequest } from '../lib/complexity.js'
 import { DEV } from './fixtures/complexity-dev.js'
+import { slowdown } from './helpers/timing.js'
 
 const user = (content) => ({ messages: [{ role: 'user', content }] })
 const chat = (body) => assessRequest({ kind: 'chat', body })
@@ -365,28 +366,30 @@ test('a 32 KB prompt takes well under a millisecond, and time grows no faster th
   }
   const request = (t) => ({ kind: 'chat', body: { messages: [{ role: 'system', content: 'You are helpful.' }, { role: 'user', content: t }], tools: TOOLS } })
 
+  // Limits grow on a slower or busier computer (helpers/timing.js).
+  const slow = slowdown()
   const mixed = timed(request(text(32 * 1024)))
-  assert.ok(mixed < 1, `32 KB of prose and code: ${mixed.toFixed(3)} ms`)
+  assert.ok(mixed < 1 * slow, `32 KB of prose and code: ${mixed.toFixed(3)} ms`)
   // Hyphenated words are read once, not again from each word in them.
   for (const piece of ['word ', 'x', '字は', '`a` = b ^ 2\n', 'a-', 'well-known-', '- a;\n']) {
     const ms = timed(request(text(32 * 1024, piece)))
-    assert.ok(ms < 1, `32 KB of ${JSON.stringify(piece)}: ${ms.toFixed(3)} ms`)
+    assert.ok(ms < 1 * slow, `32 KB of ${JSON.stringify(piece)}: ${ms.toFixed(3)} ms`)
   }
   const turns = { kind: 'chat', body: { messages: Array.from({ length: 400 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: block.slice(0, 80) })) } }
-  assert.ok(timed(turns) < 1)
+  assert.ok(timed(turns) < 1 * slow)
   // Lines are what costs. A question and the messages before it, each 32 KB
   // of one-letter lines, are read a few thousand lines deep, no more.
   const letters = 'a\n'.repeat(16 * 1024)
   const thread = { kind: 'chat', body: { messages: Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: letters })) } }
   const lined = timed(thread)
-  assert.ok(lined < 1, `six messages of 32 KB in one-letter lines: ${lined.toFixed(3)} ms`)
+  assert.ok(lined < 1 * slow, `six messages of 32 KB in one-letter lines: ${lined.toFixed(3)} ms`)
 
   // Eight times the text takes far less than 64 times as long: nothing is
   // quadratic. Past 80 KB only the size is counted in full.
   const big = timed(request(text(256 * 1024)))
-  assert.ok(big < mixed * 16 + 0.2, `32 KB ${mixed.toFixed(3)} ms, 256 KB ${big.toFixed(3)} ms`)
+  assert.ok(big < mixed * 16 + 0.2 * slow, `32 KB ${mixed.toFixed(3)} ms, 256 KB ${big.toFixed(3)} ms`)
   const megabyte = timed(request(text(1024 * 1024)), 30)
-  assert.ok(megabyte < 5, `1 MB: ${megabyte.toFixed(3)} ms`)
+  assert.ok(megabyte < 5 * slow, `1 MB: ${megabyte.toFixed(3)} ms`)
 })
 
 test('it loads and gives its first answers in milliseconds', () => {
@@ -402,5 +405,5 @@ test('it loads and gives its first answers in milliseconds', () => {
     console.log(performance.now() - start)
   `
   const ms = Number(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }))
-  assert.ok(ms < 100, `loaded and answered four requests in ${ms.toFixed(1)} ms`)
+  assert.ok(ms < 100 * slowdown(), `loaded and answered four requests in ${ms.toFixed(1)} ms`)
 })

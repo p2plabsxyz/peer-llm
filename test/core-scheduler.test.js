@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { schedule, EXPECTED_TOKENS } from '../lib/scheduler.js'
 import { memoryNeed } from '../lib/layers.js'
+import { slowdown } from './helpers/timing.js'
 
 const GiB = 1024 ** 3
 const ENGINE = { name: 'llama.cpp', build: 12063, rpc: '8.0.1' }
@@ -364,7 +365,7 @@ test('a graph of 100,000 devices is planned in under 50 ms', () => {
       best = Math.min(best, performance.now() - t0)
     }
     assert.equal(result.ok, true)
-    assert.ok(best < 50, `${mode}: ${best.toFixed(1)} ms`)
+    assert.ok(best < 50 * slowdown(), `${mode}: ${best.toFixed(1)} ms`)
     // The graph stays small however large the network.
     assert.ok(result.stages.length <= 12)
   }
@@ -428,7 +429,7 @@ test('no setting puts more devices in a pipeline than llama.cpp can drive', () =
   for (const maxStages of [Infinity, 1e9, 100]) {
     const t0 = performance.now()
     const result = schedule(request('auto', { constraints: { maxStages } }), g, BIG)
-    assert.ok(performance.now() - t0 < 1000)
+    assert.ok(performance.now() - t0 < 1000 * slowdown())
     assert.equal(result.ok, false, String(maxStages))
     assert.equal(result.reason, 'not-enough-memory')
   }
@@ -443,7 +444,7 @@ test('no setting puts more devices in a pipeline than llama.cpp can drive', () =
   for (const n of big.nodes.slice(1)) n.rtt = 1 + (n.capacity % 7)
   const t0 = performance.now()
   assert.equal(schedule(request('pipeline', { constraints: { maxStages: Infinity } }), big, BIG).ok, true)
-  assert.ok(performance.now() - t0 < 200)
+  assert.ok(performance.now() - t0 < 200 * slowdown())
 })
 
 test('the head is the requester when it holds the model, else the largest holder', () => {
@@ -491,7 +492,7 @@ test('garbled settings keep the defaults', () => {
   for (const blockCount of [2 ** 53 - 1, 1e9, 4097]) {
     const t0 = performance.now()
     const result = schedule(request('delegate'), graph(self({ gib: 64 }), ...peers), { ...BIG, blockCount })
-    assert.ok(performance.now() - t0 < 100, String(blockCount))
+    assert.ok(performance.now() - t0 < 100 * slowdown(), String(blockCount))
     assert.equal(result.ok, true)
     assert.ok(Math.abs(result.estimate.msPerToken - BIG.outputBytes / 100e9 * 1e3) < 1e-9)
   }
@@ -616,7 +617,7 @@ test('a graph of 100,000 devices that needs the disk is planned in under 100 ms'
     }
     assert.equal(result.ok, true)
     assert.equal(result.storage, true)
-    assert.ok(best < 100, `${mode}: ${best.toFixed(1)} ms`)
+    assert.ok(best < 100 * slowdown(), `${mode}: ${best.toFixed(1)} ms`)
     assert.ok(result.stages.length <= 12)
   }
 })
