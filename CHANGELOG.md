@@ -48,8 +48,9 @@ The first version.
   back their items, each marked with the device it came from; nothing is
   kept. Questions are one line of at most 500 characters; a device sends
   at most 16 items of 2000 characters and 16 KiB in all, answers 12
-  questions a minute from one device (4 at once in a burst, 2 at a time),
-  and gives its app 4 seconds. Turned off, it stops answering at once, a
+  questions a minute from one device (4 at once in a burst, 2 at a time)
+  and 60 a minute from all of them (16 in a burst), however often a device
+  comes back or under how many keys, and gives its app 4 seconds. Turned off, it stops answering at once, a
   question it is looking up included. Two new frame types (19 and 20) and
   an advert field `meshMemory` that only the devices that may read it get;
   a device that does not know them never says it shares, so it is never

@@ -906,7 +906,7 @@ What a device that shares does:
 | Its advert | `meshMemory: true` goes only to the private peers that may read it. A device that does not know mesh memory never sends it, so it is never asked. |
 | Question | One line, at most 500 characters (`cleanMemoryQuery`). Not text: `ERR_BAD_REQUEST`. |
 | Answer | At most `limit` items (16 at most), 16 KiB of JSON. The rest is cut off. |
-| Rate | 12 questions a minute from one device, 4 in a burst, 2 at a time, and 8 at a time from all devices together. Past that: `ERR_BUSY`. |
+| Rate | 12 questions a minute from one device, 4 in a burst, 2 at a time; 60 a minute from all devices together, 16 in a burst, 8 at a time. A device that leaves and comes back keeps its count, and a member's new keys share the count of all. Past that: `ERR_BUSY`. |
 | Time | 4 seconds for the app's search, or the asker's own timeout if shorter. Past that: `ERR_TIMEOUT`, and the search's signal aborts. |
 | Off | `configure({ meshMemory: { share: false } })` answers every question it is looking up with `ERR_NOT_SHARING` at once, aborts the searches, drops what they find later, and tells the devices it no longer shares in the same moment. Leaving a mesh, or taking it out of `meshes`, does the same for that mesh's devices. |
 | Not sharing | A question from a device it does not share with gets `ERR_NOT_SHARING`. |

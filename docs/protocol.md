@@ -382,7 +382,9 @@ devices. Not the memory a node lends to run models (`memory` in an advert).
   each item.
 - Or `{ id, code, message }`: `ERR_NOT_SHARING` (off, or not for this
   peer), `ERR_BUSY` (more than 12 a minute from one peer with a burst of 4,
-  2 at once from it, or 8 at once in all), `ERR_BAD_REQUEST`, `ERR_TIMEOUT`
+  2 at once from it, or more than 60 a minute in all with a burst of 16, or
+  8 at once in all; a peer that reconnects keeps its count),
+  `ERR_BAD_REQUEST`, `ERR_TIMEOUT`
   (its app took longer than 4 seconds, or the asker's `timeout`) or
   `ERR_FAILED`.
 - A node that turns it off answers what it is still looking up with

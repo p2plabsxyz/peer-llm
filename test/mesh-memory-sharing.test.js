@@ -206,6 +206,48 @@ test('limits: the question, the items, their size, and how often a device may as
   assert.ok(['ERR_BAD_REQUEST', 'ERR_BUSY'].includes(answers.find((a) => a.json.id === bad).json.code))
 })
 
+// A member of the mesh, straight on the studio's private side with a key of
+// its own: asks `n` questions on one visit and leaves. How many were
+// answered with items.
+async function visit (studio, keyPair, n) {
+  const { id, tokenKey } = studio.meshList[0]
+  const member = new PeerManager({ scope: 'private', keyPair, meshes: () => [{ id, tokenKey }] })
+  member.on('warning', () => {})
+  const answers = []
+  member.on('frame', (peer, type, json) => { if (type === TYPES.MESH_MEMORY_ANSWER) answers.push(json) })
+  const link = pair(studio.private.manager, member)
+  try {
+    await waitFor(() => member.peers.size === 1 && studio.private.manager.peers.has(member.id), { what: 'the member in' })
+    for (let i = 0; i < n; i++) {
+      member.send(studio.id, TYPES.MESH_MEMORY_ASK, { id: hex(), query: 'p2pmd' })
+      await sleep(5)
+    }
+    await waitFor(() => answers.length === n, { what: 'every question answered' })
+  } finally {
+    link.destroy()
+    await member.close()
+  }
+  await waitFor(() => !studio.private.manager.peers.has(member.id), { what: 'the member gone' })
+  return answers.filter((a) => Array.isArray(a.items)).length
+}
+
+test('a device that comes back, or comes under new keys, gets no more answers than the limits', async (t) => {
+  const limits = { perMinute: 1, burst: 2, allPerMinute: 1, allBurst: 5 }
+  const source = memorySource()
+  const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search, limits } })
+  await studio.create('home')
+  // Coming back does not start the count again: two in all, not two a visit.
+  const same = createKeyPair()
+  let answered = 0
+  for (let i = 0; i < 3; i++) answered += await visit(studio, same, 4)
+  assert.equal(answered, limits.burst)
+  // New keys each get a count of their own, but all of them together get
+  // no more than the device answers in all.
+  for (let i = 0; i < 4; i++) answered += await visit(studio, createKeyPair(), 4)
+  assert.equal(answered, limits.allBurst)
+  assert.equal(source.calls.length, limits.allBurst)
+})
+
 test('a device answers two questions of one device at once, and says busy to a third', async (t) => {
   const source = memorySource({ hold: true })
   const studio = await createMesh(t, net.bootstrap, { name: 'Studio', meshMemory: { share: true, search: source.search } })

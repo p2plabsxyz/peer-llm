@@ -153,7 +153,10 @@ let their other devices read. Not the memory a device lends to run models.
 - **Bounded.** A question is one line of at most 500 characters. An answer
   is at most 16 items, 2000 characters each and 16 KiB in all. A device
   answers at most 12 questions a minute from one device (4 in a burst, 2 at
-  a time), 8 at a time in all, and gives its app 4 seconds. An asker reads
+  a time), 60 a minute from all devices together (16 in a burst, 8 at a
+  time), and gives its app 4 seconds. A device that leaves and comes back
+  keeps its count, and a member that makes new keys only shares the count
+  of all, so the app's search runs at most 60 times a minute. An asker reads
   at most 16 KiB from each device and 64 items in all, from the device it
   asked, on the connection it asked on.
 - **Off is off at once.** Turning it off answers the questions being looked
