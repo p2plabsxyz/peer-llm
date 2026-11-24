@@ -190,11 +190,11 @@ test('when no model can run the request, the mesh says why', async (t) => {
   const res = await post(url, '/v1/chat/completions', { model: 'auto', messages: HELLO })
   assert.equal(res.status, 503)
   assert.match(res.json.error.message, /^The connected devices do not have the \d+\.\d GB this model needs$/)
-  // Images and no model that reads them.
+  // Images and no model that reads them: the request's own doing, a 400.
   const roomy = await start(t)
   const picture = await post(roomy.url, '/api/chat', { model: 'auto', messages: [{ role: 'user', content: 'What is this?', images: ['iVBORw0KGgo='] }], stream: false })
-  assert.equal(picture.status, 503)
-  assert.equal(typeof picture.json.error, 'string')
+  assert.equal(picture.status, 400)
+  assert.equal(picture.json.error, 'None of the models on your devices reads images')
   assert.equal(engine.calls.length, 0)
   assert.equal(roomy.engine.calls.length, 0)
 })

@@ -172,7 +172,8 @@ curl http://127.0.0.1:11435/api/chat \
   projector, `vision` in its `capabilities` on `/api/tags` and
   `/api/show`), and must be inline: Ollama's base64 `images`, or OpenAI
   `data:` URLs of PNG, JPEG or GIF (llama.cpp does not read WebP). The
-  mesh never fetches a URL.
+  mesh never fetches a URL. Images for a model that does not read them get
+  a 400 that names the model, before anything loads.
 - **Limits.** A body may be at most 32 MiB. At most 16 chats and completions
   run at once; more get 429 with `Retry-After: 1`.
 - **Answers that move.** When the device running an answer fails part way,
@@ -201,7 +202,7 @@ ends with one such error event.
 
 | Status | When |
 | --- | --- |
-| 400 | A bad request, or a prompt longer than the context (llama.cpp's own message, `code: context_length_exceeded` on OpenAI routes) |
+| 400 | A bad request, a prompt longer than the context (llama.cpp's own message, `code: context_length_exceeded` on OpenAI routes), or images for a model that does not read them (with `auto`: when no model in reach does) |
 | 401 | An API key is required and missing or wrong |
 | 403 | The `Host` header or the page's origin is not allowed |
 | 404 | No such route, or no such model |

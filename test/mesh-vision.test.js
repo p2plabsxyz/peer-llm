@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, collect, failure, tcpTransport } from './helpers/net.js'
 import { projectorNeed } from '../lib/layers.js'
+import { createServer } from '../lib/node/http.js'
 
 let net
 before(async () => { net = await testnet(27680) })
@@ -51,6 +52,32 @@ test('a device tells its own devices which models read images, and requests with
   assert.equal(final.route.executor, a.id)
   assert.equal(a.engine.calls.at(-1).modelId, eyes.id)
   assert.equal(a.engine.calls.at(-1).body.messages[0].content[1].image_url.url, PICTURE)
+})
+
+test('the local API answers 400 for images a model does not read, on both APIs', async (t) => {
+  const words = fakeModel({ name: 'Words-1B' })
+  const mesh = await createMesh(t, net.bootstrap, { name: 'Laptop', engine: new FakeEngine({ models: [words], memory: 8 * GiB }) })
+  const api = await createServer(mesh, { port: 0 })
+  t.after(() => api.close())
+  const post = async (path, body) => {
+    const res = await fetch(api.url + path, { method: 'POST', body: JSON.stringify(body) })
+    return { status: res.status, json: await res.json() }
+  }
+  const png = PICTURE.slice('data:image/png;base64,'.length)
+  // Named, and auto with no model in reach that reads them: the same every
+  // time, so not a 503 the OpenAI SDKs would retry.
+  const named = await post('/v1/chat/completions', { model: 'words-1b:q4_0', messages: withImage() })
+  assert.equal(named.status, 400)
+  assert.deepEqual(named.json.error, { message: 'words-1b:q4_0 does not read images', type: 'invalid_request_error', param: null, code: null })
+  const auto = await post('/v1/chat/completions', { model: 'auto', messages: withImage() })
+  assert.equal(auto.status, 400)
+  assert.equal(auto.json.error.message, 'None of the models on your devices reads images')
+  for (const [path, body] of [['/api/chat', { model: 'words-1b', messages: [{ role: 'user', content: 'What is this?', images: [png] }] }], ['/api/generate', { model: 'words-1b', prompt: 'What is this?', images: [png] }]]) {
+    const ollama = await post(path, body)
+    assert.equal(ollama.status, 400, path)
+    assert.deepEqual(ollama.json, { error: 'words-1b:q4_0 does not read images' })
+  }
+  assert.equal(mesh.engine.calls.length, 0)
 })
 
 test('a model named for an image must read images, and says so before anything loads', async (t) => {
