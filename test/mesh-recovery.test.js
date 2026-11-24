@@ -399,6 +399,51 @@ test('an answer whose model the mesh picked goes on with that model, or not at a
   assert.equal(b.engine.calls.length, 0)
 })
 
+// Everything a device sends from now on is lost, pongs too, as when its
+// program is killed or frozen and its connections are not closed.
+function silence (mesh) {
+  for (const peer of mesh.private.manager.peers.values()) {
+    for (const conn of peer.connections) conn.send = () => true
+  }
+}
+
+test('a device that goes silent mid-answer is left behind once a ping goes unanswered, long before the stall limit', async (t) => {
+  const { model, a, f, s } = await devices(t, { fast: { pauseAfter: 3 }, phone: { limits: { probeAfter: 300, probeTimeout: 300 } } })
+  const run = a.chat({ model: model.id, messages: MESSAGES })
+  const events = []
+  while (events.filter((e) => e.delta?.content).length < 3) events.push((await run.next()).value)
+  const quiet = Date.now()
+  silence(f)
+  for (;;) {
+    const { value, done } = await run.next()
+    if (done) break
+    events.push(value)
+  }
+  const took = Date.now() - quiet
+  const [moved] = moves(events)
+  assert.equal(moved.from, f.id)
+  assert.equal(moved.to, s.id)
+  assert.equal(moved.code, 'ERR_PEER_GONE')
+  assert.equal(moved.afterTokens, 3)
+  assert.equal(text(events), ALL)
+  // About probeAfter and probeTimeout, not the 60 s stall limit or the 20 s
+  // a silent connection takes to close.
+  assert.ok(took >= 300 && took < 3000, `${took} ms`)
+})
+
+test('a device that is slow but alive answers the pings and keeps its answer', async (t) => {
+  // Each token, the first one too (a long prompt being read), comes well
+  // after the probe would give up on a device that did not answer it.
+  const { model, a, f } = await devices(t, { fast: { delay: 900, tokens: ['Slow', ' and', ' steady'] }, phone: { limits: { probeAfter: 200, probeTimeout: 200 } } })
+  const reroutes = []
+  a.on('reroute', (info) => reroutes.push(info))
+  const { events, final } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  assert.deepEqual(moves(events), [])
+  assert.deepEqual(reroutes, [])
+  assert.equal(text(events), 'Slow and steady')
+  assert.equal(final.route.executor, f.id)
+})
+
 test('a device that stalls after its first token is left behind after stallTimeout; before it the idle timeout holds', async (t) => {
   const { model, a, f } = await devices(t, { fast: { pauseAfter: 3 }, phone: { limits: { stallTimeout: 300, idleTimeout: 1500 } } })
   const started = Date.now()

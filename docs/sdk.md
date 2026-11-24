@@ -520,9 +520,14 @@ so a request waits `limits.idleTimeout` (2 minutes) for it. After it, a
 device that sends nothing for `limits.stallTimeout` (60 seconds) has
 stalled, and the answer moves. A device running a model also stops its own
 run that long after its last token, which is how a pipeline whose stage
-hangs is found. A device that vanishes without closing its connections, in
-a power cut say, is noticed when its connection falls silent (20 seconds)
-or at the stall limit, whichever comes first.
+hangs is found. A device that vanishes without closing its connections (a
+power cut, its program killed) is noticed sooner: once the device running a
+request has sent nothing for `limits.probeAfter` (5 seconds), its
+connection is pinged, and with no answer in `limits.probeTimeout` (5
+seconds more) the device counts as gone and the answer moves, about 10
+seconds after its last word. A live device answers the ping whatever its
+model is doing, so a slow one (a token a second, a long prompt being read)
+keeps its answer.
 
 ### Planning without running
 
@@ -757,6 +762,7 @@ others:
 | `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
 | `idleTimeout` | 120 000 ms without a token |
 | `stallTimeout` | 60 000 ms without a token once the answer has begun |
+| `probeAfter`, `probeTimeout` | 5 000 ms without a frame from the device running a request, then 5 000 ms for an answer to a ping before it counts as gone (0 turns this off) |
 | `defaultTimeout`, `maxTimeout` | 10 and 30 minutes |
 | `stageTimeout` | 60 000 ms for a stage chain |
 

@@ -144,6 +144,13 @@ delivery: an answered ping moves it towards 1, a ping with no answer within
 two intervals towards 0 (weight 0.1). A connection with no frame for 20
 seconds (60 public) is closed.
 
+A connection a request is out on is watched closer. When the device running
+it has sent no frame for 5 seconds, the requester pings it at once; a live
+device answers whatever its model is doing. With no frame back within 5
+seconds more, the device is gone for that request: the requester sends
+CANCEL and plans it again, and an answer that had begun goes on on another
+device. The connection itself stays until its own 20 seconds.
+
 The average is for display. A ping that waits behind a bulk transfer on the
 same connection (a stage's layers going out) measures the queue, not the
 path, so a node also keeps the last 12 round trips and takes the smallest
