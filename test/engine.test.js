@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
+import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
@@ -12,7 +13,7 @@ import {
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
-import { LLAMA_BUILD, LLAMA_RPC, systemTool } from '../lib/node/llama/binaries.js'
+import { LLAMA_BUILD, LLAMA_RPC, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 
 const MiB = 1024 * 1024
@@ -357,6 +358,36 @@ test('sweepStale stops only our programs, and only for owners that are gone', as
   assert.ok(alive(kept.pid))
   assert.deepEqual((await fs.readdir(dir)).sort(), [`${process.pid}-feed0001.json`, 'unrelated.json'])
   assert.deepEqual(await sweepStale(path.join(dir, 'missing'), [bin]), [])
+})
+
+test('the llama.cpp download is unpacked beside its folder, not in the system temp folder', async (t) => {
+  // The system temp folder is often another disk (a tmpfs /tmp), where the
+  // unpacked build could not be renamed into place.
+  const tmp = await tempDir('download')
+  t.after(tmp.cleanup)
+  const dir = path.join(tmp.dir, 'cache', 'llama')
+  await fs.mkdir(dir, { recursive: true })
+  // A download a killed program left an hour ago goes; one going now stays.
+  const old = path.join(dir, '.download-old')
+  const going = path.join(dir, '.download-going')
+  await fs.mkdir(old)
+  await fs.mkdir(going)
+  const hours = new Date(Date.now() - 2 * 3600_000)
+  await fs.utimes(old, hours, hours)
+  const before = new Set(await fs.readdir(os.tmpdir()))
+  const fetch = globalThis.fetch
+  t.after(() => { globalThis.fetch = fetch })
+  let seen = null
+  globalThis.fetch = async (url) => {
+    seen = { url: String(url), here: (await fs.readdir(dir)).filter((n) => n.startsWith('.download-') && n !== '.download-going'), temp: (await fs.readdir(os.tmpdir())).filter((n) => !before.has(n) && n.startsWith('peer-llm-llama-')) }
+    return new Response('not the archive')
+  }
+  await assert.rejects(ensureLlama({ dir, platform: 'darwin', arch: 'arm64' }), /does not match its checksum/)
+  assert.match(seen.url, /^https:\/\/github\.com\/ggml-org\/llama\.cpp\/releases\/download\/b\d+\/llama-b\d+-bin-macos-arm64\.tar\.gz$/)
+  assert.equal(seen.here.length, 1, 'the download went into a folder beside the build')
+  assert.deepEqual(seen.temp, [])
+  // A failed one leaves nothing.
+  assert.deepEqual((await fs.readdir(dir)).sort(), ['.download-going'])
 })
 
 test('on Windows, tar and PowerShell are the system\'s, named in full', () => {

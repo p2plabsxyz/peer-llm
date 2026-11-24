@@ -486,7 +486,7 @@ With `--dir` none of this happens.
 | `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `left.json` (the secrets of the meshes it left, until `forget`), `devices.json` (the devices of its meshes it has seen), `reputation.json` (scores of public peers). The folder is readable by this user only. |
 | `models/` | `index.json` and one folder per downloaded model, named by its id |
 | `cli.json` | What the chat keeps between runs: the model and the options set with its commands |
-| `cache/llama/` | The pinned llama.cpp build, in `b12063/` |
+| `cache/llama/` | The pinned llama.cpp build, in `b12063/`. While it downloads, a `.download-` folder beside it holds the archive, so it is unpacked on the same disk |
 | `cache/run/` | The running llama.cpp programs and llama-server's keys, so the next start can stop programs a crash left behind |
 | `cache/rpc/` | Model tensors another device sent while this one lent it memory |
 
