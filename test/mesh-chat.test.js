@@ -363,6 +363,29 @@ test('strangers run a request only when the person\'s own devices cannot', async
   assert.equal(p.engine.calls.length, 1)
 })
 
+test('two different files with one name and quantization get an alias each, and each alias picks its own', async (t) => {
+  const first = fakeModel({ name: 'Twin-1B-Q4_0' })
+  const second = fakeModel({ name: 'Twin-1B-Q4_0', layers: 9 })
+  assert.notEqual(first.id, second.id)
+  const [low, high] = [first, second].sort((x, y) => (x.id < y.id ? -1 : 1))
+  const a = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const b = await createMesh(t, net.bootstrap, { name: 'Studio', engine: new FakeEngine({ models: [first] }) })
+  const c = await createMesh(t, net.bootstrap, { name: 'Server', engine: new FakeEngine({ models: [second] }) })
+  await link([a, b, c])
+  await waitFor(() => a.models().length === 2, { what: 'both twins' })
+  const aliases = () => Object.fromEntries(a.models().map((m) => [m.id, m.alias]))
+  // The one first by id keeps the plain alias; the other adds its id's start.
+  assert.deepEqual(aliases(), { [low.id]: 'twin-1b:q4_0', [high.id]: `twin-1b:q4_0-${high.id.slice(0, 8)}` })
+  assert.deepEqual(aliases(), aliases(), 'the same on every call')
+  assert.equal(a.resolveModel('twin-1b:q4_0').id, low.id)
+  assert.equal(a.resolveModel(`twin-1b:q4_0-${high.id.slice(0, 8)}`).id, high.id)
+  assert.equal(a.plan({ model: `twin-1b:q4_0-${high.id.slice(0, 8)}` }).executor, c.id)
+  // On a device that has one of them, its own keeps the plain alias.
+  const own = Object.fromEntries(c.models().map((m) => [m.id, m.alias]))
+  assert.equal(own[second.id], 'twin-1b:q4_0')
+  assert.equal(own[first.id], `twin-1b:q4_0-${first.id.slice(0, 8)}`)
+})
+
 test('models from every device carry aliases and are found by id, prefix, name or alias', async (t) => {
   const own = fakeModel({ name: 'Own-3B-Q8_0', quant: 'Q8_0', alias: 'mine:best' })
   // A mixture of experts: 17 GB, of which a token reads 2 GB.
