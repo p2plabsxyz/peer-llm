@@ -340,7 +340,8 @@ peer-llm models rm qwen3.5-0.8b:q4_0
 - `files` lists the quantizations from the smallest, with the number of
   files of a split model, and marks one with shards missing.
 - `pull` takes the quantization in any case. A split model is one download.
-  Progress goes to stderr, then it prints `ready: <alias> (<id>)`. A
+  Progress goes to stderr, on one line in a terminal and as a line at each
+  quarter into a file or a pipe, then it prints `ready: <alias> (<id>)`. A
   download that breaks off resumes, and one stopped with Ctrl-C resumes on
   the next `pull` of the same model.
 - `import` hashes the file, with its progress on stderr, and records where

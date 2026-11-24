@@ -144,15 +144,26 @@ function number (value, fallback, name, { min = 0, integer = false } = {}) {
 // A percentage on one line of stderr, written again as it grows. Without a
 // total, the bytes so far.
 function progress (label) {
+  // Into a log or a pipe, a line at each quarter instead of one line drawn
+  // again and again with carriage returns.
+  const terminal = !!process.stderr.isTTY
   let shown = null
+  let quarter = -1
   return {
     update: ({ received, total }) => {
+      if (!terminal) {
+        const now = total > 0 ? Math.min(4, Math.floor((received / total) * 4)) : -1
+        if (now <= quarter) return
+        quarter = now
+        process.stderr.write(`${label}${now * 25}% of ${size(total)}\n`)
+        return
+      }
       const text = total > 0 ? `${Math.min(100, Math.floor((received / total) * 100))}% of ${size(total)}` : size(received)
       if (text === shown) return
       shown = text
       process.stderr.write(`\r${label}${text}`)
     },
-    done: () => { if (shown !== null) process.stderr.write('\n') }
+    done: () => { if (terminal && shown !== null) process.stderr.write('\n') }
   }
 }
 

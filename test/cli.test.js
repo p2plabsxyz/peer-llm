@@ -387,6 +387,10 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   await fs.writeFile(file, tiny)
   const imported = await models('import', file)
   assert.equal(imported.code, 0, imported.stderr)
+  // Its progress, into a pipe, is plain lines: no carriage returns.
+  assert.ok(!imported.stderr.includes('\r'), JSON.stringify(imported.stderr))
+  assert.match(imported.stderr, /^checking the file: 100% of \S+ \S+$/m)
+  assert.ok(!pulled.stderr.includes('\r'), JSON.stringify(pulled.stderr))
   const id = /\(([0-9a-f]{12})\)/.exec(imported.stdout)?.[1]
   assert.ok(id)
   assert.match((await models('list')).stdout, new RegExp(`^${id} .*local file$`, 'm'))
