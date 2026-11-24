@@ -22,9 +22,12 @@ Commands:
   serve                       Join your meshes, lend this device and serve the local API
   create [name]               Create a private mesh and print its code
   join <code> [name]          Join a private mesh with a code from another device
-  meshes                      List the meshes this device is in
+  meshes                      List the meshes this device is in, and the ones it left
   invite [id]                 Print a mesh's code again (no id needed with one mesh)
-  leave <id>                  Leave a mesh
+  rename <id> <name>          What this device calls a mesh
+  leave <id>                  Leave a mesh (it keeps the code, for rejoin)
+  rejoin <id>                 Join a mesh this device left, without a code
+  forget <id>                 Drop a left mesh and its code from this device
   models search <query>       Search Hugging Face for GGUF models
   models files <repo>         List a repository's quantizations and sizes
   models pull <repo> <quant>  Download a model (checked against its SHA-256)
@@ -316,16 +319,22 @@ async function offlineMesh () {
 }
 
 // A mesh by name or id prefix. A prefix that fits two meshes is refused, so
-// `leave` never picks one by guess.
-function findMesh (mesh, ref) {
-  const list = mesh.meshes()
-  if (list.length === 0) fail('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
+// `leave` never picks one by guess. list: the meshes to look in, joined
+// ones unless said.
+function findMesh (mesh, ref, list = mesh.meshes(), { none = 'Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`', what = 'mesh' } = {}) {
+  if (list.length === 0) fail(none)
   if (!ref) fail('Which mesh? Give its id (`peer-llm meshes` lists them).')
   const byName = list.filter((m) => m.name && m.name === ref)
   const matches = byName.length ? byName : list.filter((m) => m.id.startsWith(ref.toLowerCase()))
-  if (matches.length === 0) fail(`No mesh with the id or name ${ref}`)
+  if (matches.length === 0) fail(`No ${what} with the id or name ${ref}`)
   if (matches.length > 1) fail(`${ref} fits more than one mesh: give more of the id`)
   return matches[0]
+}
+
+// "Home (0ccd38983677)", or the id alone for a mesh with no name.
+function meshLabel (m) {
+  const name = oneLine(m.name, 60)
+  return name ? `${name} (${m.id.slice(0, 12)})` : m.id.slice(0, 12)
 }
 
 async function serve () {
@@ -602,6 +611,9 @@ async function main () {
   // else (a service, a script, a pipe).
   if (command === undefined) return atTerminal() ? interactive() : serve()
   const c = ink.out
+  // The mesh invite, leave, rejoin and forget name: several words need no
+  // quotes, as for create and join.
+  const ref = args.join(' ').trim()
   switch (command) {
     case 'serve': return serve()
     case 'create': {
@@ -622,26 +634,68 @@ async function main () {
     case 'meshes': {
       const mesh = await offlineMesh()
       const list = mesh.meshes()
-      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.name) || '(no name)'}  joined ${new Date(m.joinedAt).toLocaleDateString('en-CA')}`)
-      if (list.length === 0) note('Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
+      const left = mesh.leftMeshes()
+      const day = (at) => new Date(at).toLocaleDateString('en-CA')
+      for (const m of list) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.name) || '(no name)'}  joined ${day(m.joinedAt)}`)
+      // The ones it left keep their code here, to join again without it.
+      for (const m of left) console.log(`${c.dim(m.id.slice(0, 12))}  ${oneLine(m.name) || '(no name)'}  ${c.dim(`left ${day(m.leftAt)}`)}`)
+      if (list.length === 0) note(left.length ? 'Not in a mesh now.' : 'Not in a mesh yet: run `peer-llm create` or `peer-llm join <code>`')
+      if (left.length) note('A mesh this device left joins again with `peer-llm rejoin <id>`, without a code. `peer-llm forget <id>` drops its code from this device.')
       await mesh.close()
+      return
+    }
+    case 'rename': {
+      const mesh = await offlineMesh()
+      const all = [...mesh.meshes(), ...mesh.leftMeshes()]
+      const match = findMesh(mesh, args[0], all)
+      const name = args.slice(1).join(' ')
+      if (!name.trim()) fail('rename needs the new name, for example: `peer-llm rename Home Studio`')
+      const renamed = await mesh.rename(match.id, name)
+      await mesh.close()
+      console.log(c.green(renamed.name ? `mesh ${match.id.slice(0, 12)} is ${oneLine(renamed.name)} on this device` : `mesh ${match.id.slice(0, 12)} has no name now`))
+      return
+    }
+    case 'rejoin': {
+      const mesh = await offlineMesh()
+      const left = mesh.leftMeshes()
+      const joined = ref && mesh.meshes().find((m) => m.name === ref || m.id.startsWith(ref.toLowerCase()))
+      if (joined) fail(`This device is in ${meshLabel(joined)} already`)
+      // With one left mesh the id may be left out.
+      const none = 'No mesh to join again: this device has not left one, or forgot it. Join with a code: `peer-llm join <code>`'
+      const match = !ref && left.length === 1 ? left[0] : findMesh(mesh, ref, left, { none, what: 'left mesh' })
+      await mesh.rejoin(match.id)
+      await mesh.close()
+      console.log(c.hint(`${c.green(`joined mesh ${meshLabel(match)} again.`)} Run \`peer-llm serve\` to connect (restart it if it runs already).`))
+      return
+    }
+    case 'forget': {
+      const mesh = await offlineMesh()
+      const left = mesh.leftMeshes()
+      const joined = ref && mesh.meshes().find((m) => m.name === ref || m.id.startsWith(ref.toLowerCase()))
+      if (joined) fail(`This device is in ${meshLabel(joined)}: leave it first with \`peer-llm leave ${joined.id.slice(0, 12)}\``)
+      const match = findMesh(mesh, ref, left, { none: 'No left mesh to forget', what: 'left mesh' })
+      await mesh.forget(match.id)
+      await mesh.close()
+      console.log(c.green(`forgot mesh ${meshLabel(match)}.`) + ' Joining it again takes its code.')
       return
     }
     case 'invite': {
       const mesh = await offlineMesh()
       // With one mesh the id may be left out.
       const list = mesh.meshes()
-      const match = !args[0] && list.length === 1 ? list[0] : findMesh(mesh, args[0])
+      const match = !ref && list.length === 1 ? list[0] : findMesh(mesh, ref)
       console.log(mesh.invite(match.id))
       await mesh.close()
       return
     }
     case 'leave': {
       const mesh = await offlineMesh()
-      const match = findMesh(mesh, args[0])
+      const match = findMesh(mesh, ref)
       await mesh.leave(match.id)
       await mesh.close()
       console.log(c.green(`left mesh ${match.id.slice(0, 12)}${match.name ? ` (${oneLine(match.name)})` : ''}`))
+      // The secret stays here unless it is forgotten.
+      note(`\`peer-llm rejoin ${match.id.slice(0, 12)}\` joins it again without a code. \`peer-llm forget ${match.id.slice(0, 12)}\` drops its code from this device.`)
       return
     }
     case 'models': return models(args[0], args.slice(1))

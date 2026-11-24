@@ -101,8 +101,8 @@ Type `/` to see them, with a line on each; `/help` lists them all.
 | `/files <repo\|#>` | A repository's quantizations, their sizes and how each fits here |
 | `/pull <repo> <type>` or `/pull <#>` | Download a model, checked against its SHA-256 |
 | `/rm <model>`, `/import <file.gguf>` | Remove a model, or use a GGUF file already on this device |
-| `/mesh`, `/devices` | Your meshes; the devices you reach, with their memory, models and round trip |
-| `/create [name]`, `/join <code>`, `/invite`, `/leave <mesh>` | As the commands of the same names |
+| `/mesh`, `/devices` | Your meshes and the ones you left; the devices you reach, with their memory, models and round trip |
+| `/create [name]`, `/join <code>`, `/invite`, `/rename <mesh> <name>`, `/leave <mesh>`, `/rejoin <mesh>`, `/forget <mesh>` | As the commands of the same names. `/forget` asks first |
 | `/lend on\|off`, `/memory <GB\|auto>` | Run your other devices' requests here, and with how much memory |
 | `/public on\|off` | Join the public mesh and see its devices. Nothing goes to them and nothing of theirs runs here unless one of the next two is on |
 | `/use-public on\|off` | When none of your devices can run a prompt, send it to a stranger's device, which sees it |
@@ -219,9 +219,12 @@ read.
 | `serve` | Join your meshes, lend this device and serve the local API |
 | `create [name]` | Create a private mesh and print its code |
 | `join <code> [name]` | Join a private mesh with a code from another device |
-| `meshes` | List the meshes this device is in |
+| `meshes` | List the meshes this device is in, and the ones it left |
 | `invite [id]` | Print a mesh's code again |
-| `leave <id>` | Leave a mesh |
+| `rename <id> <name>` | What this device calls a mesh |
+| `leave <id>` | Leave a mesh. Its code stays on this device, for `rejoin` |
+| `rejoin <id>` | Join a mesh this device left, without its code |
+| `forget <id>` | Drop a left mesh and its code from this device |
 | `models search <query>` | Search Hugging Face for GGUF models |
 | `models files <repo>` | List a repository's quantizations and sizes |
 | `models pull <repo> <quant>` | Download a model, checked against its SHA-256 |
@@ -234,8 +237,8 @@ read.
 
 ### Meshes
 
-`create`, `join`, `meshes`, `invite` and `leave` work on the data folder
-only and open no network connection. A `serve` that is already running
+`create`, `join`, `meshes`, `invite`, `rename`, `leave`, `rejoin` and
+`forget` work on the data folder only and open no network connection. A `serve` that is already running
 picks up a change when it restarts.
 
 ```sh
@@ -248,14 +251,29 @@ Whoever has the code can join, so share it only with your own devices.
 
 $ peer-llm meshes
 0ccd38983677  Home  joined 2026-11-03
+
+$ peer-llm leave Home
+left mesh 0ccd38983677 (Home)
+`peer-llm rejoin 0ccd38983677` joins it again without a code. `peer-llm forget 0ccd38983677` drops its code from this device.
+
+$ peer-llm meshes
+0ccd38983677  Home  left 2026-11-23
 ```
 
 The name after `create` or `join`, one word or several, is what this device
 calls the mesh; it is not sent to other devices. `join` takes the code in
 any case, and with spaces or line breaks in it when it is in quotes.
-`invite` and `leave` take the mesh's name or the start of its id, and
-refuse one that fits two meshes. `invite` needs no id when the device is in
-one mesh only.
+`invite`, `rename`, `leave`, `rejoin` and `forget` take the mesh's name or
+the start of its id, and refuse one that fits two meshes. A name of several
+words needs no quotes, except the one `rename` changes. `invite` needs no
+id when the device is in one mesh only, and `rejoin` none when it left one
+only.
+
+A mesh this device leaves keeps its code here, in `state/`, so `rejoin`
+joins it again without asking another device for it; `meshes` lists it as
+left. `forget` drops it and its code for good: joining it again then takes
+the code from another device. `rename` changes the name on this device
+only, for a mesh it is in or one it left.
 
 ### serve
 
@@ -464,7 +482,7 @@ With `--dir` none of this happens.
 
 | Path | What is in it |
 | --- | --- |
-| `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `reputation.json` (scores of public peers). The folder is readable by this user only. |
+| `state/` | `identity.json` (this device's keys), `meshes.json` (the secrets of its private meshes), `left.json` (the secrets of the meshes it left, until `forget`), `devices.json` (the devices of its meshes it has seen), `reputation.json` (scores of public peers). The folder is readable by this user only. |
 | `models/` | `index.json` and one folder per downloaded model, named by its id |
 | `cli.json` | What the chat keeps between runs: the model and the options set with its commands |
 | `cache/llama/` | The pinned llama.cpp build, in `b12063/` |

@@ -28,6 +28,12 @@ The first version.
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not
   used. Without a terminal, `peer-llm` serves as before.
+- **A left mesh can come back.** A mesh this device leaves keeps its code
+  here, so `mesh.rejoin(id)` joins it again without one, until
+  `mesh.forget(id)` drops it; `mesh.rename(id, name)` names a mesh on this
+  device only. The CLI has them as `peer-llm rename`, `rejoin` and
+  `forget` (`/rename`, `/rejoin` and `/forget` in the chat), and `meshes`
+  lists the left ones.
 - **Requests wait for room instead of failing.** A device runs as many
   requests at once as its memory holds. One with no room for another holds
   it, first come first served, and the chat says so with

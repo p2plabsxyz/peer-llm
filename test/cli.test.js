@@ -133,7 +133,7 @@ test('help, version and mistakes', async (t) => {
     assert.equal(code, 0)
     assert.match(stdout, /^Usage: peer-llm/)
     assert.match(stdout, /^ {2}\(none\) +In a terminal: chat with your mesh/m)
-    for (const command of ['serve', 'create', 'join', 'meshes', 'invite', 'leave', 'models pull', 'models import', 'chat']) {
+    for (const command of ['serve', 'create', 'join', 'meshes', 'invite', 'rename', 'leave', 'rejoin', 'forget', 'models pull', 'models import', 'chat']) {
       assert.ok(stdout.includes(`  ${command}`), `help lists ${command}`)
     }
     assert.match(stdout, /^ {2}--model <name> .* or auto for the$/m)
@@ -229,14 +229,59 @@ test('create, meshes, invite, join and leave', async (t) => {
   const left = await run(['leave', id, ...at(laptop)])
   assert.equal(left.code, 0, left.stderr)
   assert.match(left.stdout, new RegExp(`left mesh ${id} \\(Office\\)`))
-  const empty = await run(['meshes', ...at(laptop)])
-  assert.equal(empty.code, 0)
-  assert.equal(empty.stdout, '')
-  assert.match(empty.stderr, /Not in a mesh yet/)
+  assert.match(left.stderr, new RegExp(`peer-llm rejoin ${id}\` joins it again without a code`))
   for (const command of ['invite', 'leave']) {
     const notIn = await run([command, ...at(laptop)])
     assert.equal(notIn.code, 1)
     assert.match(notIn.stderr, /Not in a mesh yet/)
+  }
+
+  // It keeps the code of the mesh it left: listed as left, it joins again
+  // without the code, under its name here.
+  const gone = await run(['meshes', ...at(laptop)])
+  assert.equal(gone.code, 0)
+  assert.match(gone.stdout, new RegExp(`^${id}  Office  left \\d{4}-\\d{2}-\\d{2}$`, 'm'))
+  assert.doesNotMatch(gone.stdout, /joined/)
+  assert.match(gone.stderr, /Not in a mesh now/)
+  assert.match(gone.stderr, /peer-llm rejoin <id>/)
+  const renamed = await run(['rename', 'Office', 'Home', 'Lab', ...at(laptop)])
+  assert.equal(renamed.code, 0, renamed.stderr)
+  assert.match(renamed.stdout, new RegExp(`mesh ${id} is Home Lab on this device`))
+  const unnamed = await run(['rename', id, ...at(laptop)])
+  assert.equal(unnamed.code, 1)
+  assert.match(unnamed.stderr, /rename needs the new name/)
+  const back = await run(['rejoin', ...at(laptop)])
+  assert.equal(back.code, 0, back.stderr)
+  assert.match(back.stdout, new RegExp(`joined mesh Home Lab \\(${id}\\) again`))
+  const rejoined = await run(['meshes', ...at(laptop)])
+  assert.match(rejoined.stdout, new RegExp(`^${id}  Home Lab  joined`, 'm'))
+  assert.equal((await run(['invite', ...at(laptop)])).stdout.trim(), code)
+  const twice = await run(['rejoin', id, ...at(laptop)])
+  assert.equal(twice.code, 1)
+  assert.match(twice.stderr, /This device is in Home Lab .* already/)
+  const inIt = await run(['forget', id, ...at(laptop)])
+  assert.equal(inIt.code, 1)
+  assert.match(inIt.stderr, /leave it first/)
+
+  // Forgotten, its secret is gone from the state folder.
+  // A name of several words needs no quotes.
+  assert.equal((await run(['leave', 'Home', 'Lab', ...at(laptop)])).code, 0)
+  const forgot = await run(['forget', id.slice(0, 6), ...at(laptop)])
+  assert.equal(forgot.code, 0, forgot.stderr)
+  assert.match(forgot.stdout, new RegExp(`forgot mesh Home Lab \\(${id}\\)\\. Joining it again takes its code`))
+  const secret = /secret/i
+  for (const file of await fs.readdir(path.join(laptop, 'state'))) {
+    const text = await fs.readFile(path.join(laptop, 'state', file), 'utf8')
+    if (file !== 'identity.json') assert.doesNotMatch(text, secret, `${file} holds no mesh secret`)
+  }
+  const empty = await run(['meshes', ...at(laptop)])
+  assert.equal(empty.code, 0)
+  assert.equal(empty.stdout, '')
+  assert.match(empty.stderr, /Not in a mesh yet/)
+  for (const command of ['rejoin', 'forget']) {
+    const nothing = await run([command, 'Office', ...at(laptop)])
+    assert.equal(nothing.code, 1)
+    assert.match(nothing.stderr, command === 'rejoin' ? /No mesh to join again/ : /No left mesh to forget/)
   }
 
   // The other device is still in it.

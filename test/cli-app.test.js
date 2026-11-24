@@ -66,7 +66,32 @@ class FakeMesh extends EventEmitter {
   }
 
   invite () { return 'aimesh1' + 'x'.repeat(52) }
-  async leave (id) { this.meshList = this.meshList.filter((m) => m.id !== id) }
+  // As the Mesh does: a left mesh keeps its secret, to join again without
+  // the code, until it is forgotten.
+  async leave (id) {
+    const m = this.meshList.find((x) => x.id === id)
+    this.meshList = this.meshList.filter((x) => x.id !== id)
+    if (m) this.leftList = [{ ...m, leftAt: Date.now() }, ...(this.leftList || [])]
+  }
+
+  leftMeshes () { return this.leftList || [] }
+  async rejoin (id) {
+    const m = this.leftMeshes().find((x) => x.id === id)
+    this.leftList = this.leftMeshes().filter((x) => x !== m)
+    this.meshList.push({ id: m.id, name: m.name, joinedAt: Date.now() })
+    return { id: m.id, name: m.name }
+  }
+
+  async forget (id) {
+    this.leftList = this.leftMeshes().filter((x) => x.id !== id)
+    return true
+  }
+
+  async rename (id, name) {
+    const m = [...this.meshList, ...this.leftMeshes()].find((x) => x.id === id)
+    m.name = name.trim()
+    return { id, name: m.name }
+  }
 }
 
 class FakeStore extends EventEmitter {
@@ -514,7 +539,55 @@ test('meshes: create, list, invite and leave, with a question first', async (t) 
   await s.type('/leave Home\r')
   await s.waitFor(/\? Leave Home\?/)
   await s.type('y')
+  await s.waitFor(/Left Home\. \/rejoin joins it again without its code/, { flat: true })
+})
+
+test('meshes: a left one is listed, joins again without its code, is renamed and forgotten', async (t) => {
+  const s = await start(t)
+  await s.type('/rejoin\r')
+  await s.waitFor(/No mesh to join again/)
+  await s.type('/create Home\r')
+  await s.waitFor(/share it only with your own devices/)
+  await s.type('/forget Home\r')
+  await s.waitFor(/This device is in Home: \/leave it first/, { flat: true })
+  await s.type('/leave Home\r')
+  await s.waitFor(/\? Leave Home\?/)
+  await s.type('y')
   await s.waitFor(/Left Home\./)
+  assert.equal(s.mesh.meshes().length, 0)
+
+  await s.type('/mesh\r')
+  await s.waitFor(/eeeeeeeeeeee +Home +left \d{4}-\d{2}-\d{2}/)
+  await s.waitFor(/\/rejoin <mesh> joins a left one again/, { flat: true })
+  await s.type('/rejoin Home\r')
+  await s.waitFor(/Joined Home again\./)
+  assert.deepEqual(s.mesh.meshes().map((m) => m.name), ['Home'])
+  await s.type('/rejoin Home\r')
+  await s.waitFor(/This device is in Home already/)
+
+  // A name with spaces, in quotes or not, on this device only.
+  await s.type('/rename Home "Home Lab"\r')
+  await s.waitFor(/This device calls eeeeeeeeeeee Home Lab now\./)
+  await s.type('/rename\r')
+  await s.waitFor(/\/rename <mesh> <name>, such as/, { flat: true })
+
+  await s.type('/leave\r')
+  await s.waitFor(/\? Leave Home Lab\?/)
+  await s.type('y')
+  await s.waitFor(/Left Home Lab\./)
+  // Forgetting asks first; no keeps it.
+  await s.type('/forget\r')
+  await s.waitFor(/\? Forget Home Lab\? Joining it again will take its code/, { flat: true })
+  await s.type('n')
+  await s.waitFor(/Kept\./)
+  assert.equal(s.mesh.leftMeshes().length, 1)
+  await s.type('/forget eeee\r')
+  await s.waitFor(/\? Forget Home Lab\?/)
+  await s.type('y')
+  await s.waitFor(/Forgot Home Lab: its code is gone from this device\./)
+  assert.equal(s.mesh.leftMeshes().length, 0)
+  await s.type('/forget\r')
+  await s.waitFor(/No left mesh to forget\./)
 })
 
 test('web search: the model decides, pages are read here, sources listed', async (t) => {
