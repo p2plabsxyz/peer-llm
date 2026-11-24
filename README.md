@@ -177,6 +177,7 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
   prompt, never instructions.
 
 More, including what is not protected, in [docs/security.md](docs/security.md).
+To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
 
 ## Limits
 
@@ -210,6 +211,11 @@ b12063 release and `PEER_LLM_TEST_MODEL` a small GGUF chat model;
 `PEER_LLM_TEST_MOE_MODEL` adds a mixture of experts. The ones that read real
 headers from Hugging Face run with `PEER_LLM_LIVE_HF=1`. See
 [docs/benchmarks.md](docs/benchmarks.md).
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](.github/CONTRIBUTING.md),
+which also has our AI policy.
 
 ## License
 
