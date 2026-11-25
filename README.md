@@ -228,4 +228,4 @@ which also has our AI policy.
 
 ## License
 
-MIT
+Apache 2.0. See [LICENSE](LICENSE).

@@ -51,7 +51,7 @@
   },
   "homepage": "https://github.com/p2plabsxyz/peer-llm#readme",
   "author": "P2P Labs <contact@p2plabs.xyz>",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "publishConfig": {
     "access": "public"
   },
