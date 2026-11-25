@@ -77,7 +77,7 @@ requests there).
   private peers only.
 - **Using strangers.** A request sent to a public peer is read by that
   stranger's device, and nothing proves the answer was computed honestly,
-  or with the model asked for (paper, Section 13.4). Reputation scores
+  or with the model asked for (paper, Section 12.4). Reputation scores
   (from 0.5, up slowly with answers, down quickly with failures, never
   above 0.95) steer the choice of device but prove nothing. With `use` on,
   a request goes to a public peer only when this device and its private

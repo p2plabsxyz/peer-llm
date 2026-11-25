@@ -1,4 +1,4 @@
-// How the scheduler scales with the size of the network (paper Section 6.4):
+// How the scheduler scales with the size of the network (paper Section 5.4):
 // time to build an Execution Graph, and the size of that graph, as the number
 // of peers grows. The graph stays small however large the network gets.
 //

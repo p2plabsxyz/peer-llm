@@ -653,7 +653,7 @@ on a speed it would not reach.
 
 The scheduler and its pieces are exported too (`schedule`, `assignLayers`,
 `memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions. [The paper](../paper/paper.md)
-describes the algorithm (Section 4.5, Algorithm 1).
+describes the algorithm (Section 3.5, Algorithm 1).
 
 ### Model auto
 

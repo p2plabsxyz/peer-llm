@@ -1,4 +1,4 @@
-// Model 'auto' (paper Section 10.3): how well lib/complexity.js rates
+// Model 'auto' (paper Section 9.3): how well lib/complexity.js rates
 // requests, how long that takes, and what routing by it saves on a mesh. No
 // model is run.
 //
