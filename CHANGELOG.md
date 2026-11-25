@@ -249,4 +249,5 @@ The first version.
 - **The core runs in Bare**, so phones can join a mesh and use its models.
 - **Benchmarks** for the paper's evaluation, in `bench/`: the scheduler,
   capacity (with the SSD tier for mixtures of experts), routing, messages,
-  and throughput, latency, failure and recovery on real llama.cpp.
+  and throughput, latency, failure and recovery on real llama.cpp, and
+  `bench/devices.js` for a mesh of real devices.

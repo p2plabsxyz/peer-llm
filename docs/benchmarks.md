@@ -224,6 +224,46 @@ both. A quick run uses 1 run, 64 and 48 tokens, round trips of 0, 5 and
 the script started and deletes its temporary folder. Run on its own, the
 script prints one summary line for each section.
 
+## devices
+
+`bench/devices.js` measures a mesh of real devices, not processes on one
+machine. Each device runs a bench node in its own folder,
+`~/.peer-llm-bench` unless `--dir` names another, so a person's own
+peer-llm and PeerSky data are not used. The device that measures creates
+the mesh and prints its code; every other computer serves with it; a phone
+joins the same code in PeerSky.
+
+```sh
+node bench/devices.js code                    # on the device that measures
+node bench/devices.js serve --join <code>     # on every other computer
+node bench/devices.js run --expect 2          # on the device that measures
+```
+
+`run` waits for the devices, samples the round trip to each one for 20
+seconds from the mesh's own pings (one a second on bench nodes), then runs
+the same request as `llama` (256 tokens after a prompt of about 950, a
+4096-token context, guessing ahead off) on this device alone, delegated to
+each other device that has the model, and split over two and three
+devices with this device as the head, wherever enough devices lend memory.
+For a split, each device's share is set as in `llama`, just enough that the
+model needs all of them, and only the devices of that setup are planned
+with. Numbers are medians of `--runs` runs after a warmup. A setup that
+cannot run says why: a device without the model, too few devices that
+lend, or a stage that refuses because its memory is short now.
+
+It writes `devices.json` and `devices.md` to `bench/results` (or `--out`)
+and prints the markdown: one table of devices (name, chip, memory, how it is
+connected, the round trip) and one of setups (devices, blocks each holds,
+tokens/s at this device, llama.cpp's prompt tokens/s, first token). A serve
+node says whether it is on Wi-Fi or Ethernet in its app name; for a device
+that does not (a phone), `--link "<name>=wifi"` says it. The model is the
+Qwen3.5 0.8B file PeerSky's phone app uses (`unsloth/Qwen3.5-0.8B-GGUF`,
+Q4_K_M), downloaded on the first run, so a phone can take part;
+`--model <repo>:<quant>` or `--model-file <gguf>` picks another, the same
+on every device. The pinned llama.cpp build is downloaded into the bench
+folder unless `--llama` names one. Bench nodes use LAN discovery on port
+49803 and the internet DHT; `--bootstrap none` keeps them on the LAN.
+
 ## figures
 
 ```sh
@@ -260,6 +300,8 @@ print. The architecture figures (`fig*.svg`) come from
   most of its time.
 - The `llama` results say when and where they were made: the date, the
   platform, the GPU, the llama.cpp build and the model.
+- `devices` is the one benchmark across separate machines. Its round
+  trips come from the mesh's pings, which count whole milliseconds.
 - In `speculative`, head and stage share one GPU, so a split's round trips
   are the delay added and little else: a real network adds its own, and
   guesses save more there.

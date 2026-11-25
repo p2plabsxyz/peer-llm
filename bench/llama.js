@@ -110,7 +110,7 @@ const TUNNEL_FRAMES = [TYPES.TUNNEL_OPEN, TYPES.TUNNEL_DATA, TYPES.TUNNEL_ACK, T
 const DELEGATE_FRAMES = [TYPES.REQUEST, TYPES.CHUNK, TYPES.RESULT, TYPES.ERROR, TYPES.CANCEL]
 
 // A prompt of about 900 tokens whose answer runs past any max_tokens.
-function body (maxTokens) {
+export function body (maxTokens) {
   const numbers = Array.from({ length: 200 }, (_, i) => i + 1).join(', ')
   return {
     messages: [{
@@ -158,7 +158,7 @@ function complete (text) {
 }
 
 // One run read to the end, timed at the requester.
-async function timed (gen, { onToken = null } = {}) {
+export async function timed (gen, { onToken = null } = {}) {
   const t0 = performance.now()
   let first = null
   let last = null
@@ -206,7 +206,7 @@ async function timed (gen, { onToken = null } = {}) {
   }
 }
 
-function summary (runs) {
+export function summary (runs) {
   const pick = (key) => median(runs.map((r) => r[key]))
   return {
     generation: pick('generation'),
@@ -248,16 +248,16 @@ function limited (engine) {
 // Equal room on every device, just enough for `count` of them: the head,
 // last because it has a GPU, keeps the embeddings, the output layer and the
 // logits as well.
-function capacities (plan, count) {
+export function capacities (plan, count, contextLength = CONTEXT) {
   const logits = (plan.vocabSize || 0) * LAYERS.ubatch * 4
   const headFixed = LAYERS.reserve + plan.inputBytes + plan.otherBytes + plan.outputBytes + logits
   const stageFixed = LAYERS.reserve
   const assign = (room, n) => {
     const stages = Array.from({ length: n }, (_, i) => ({ id: 'd' + i, capacity: (i === n - 1 ? headFixed : stageFixed) + room }))
-    return assignLayers(plan, stages, { contextLength: CONTEXT, head: n - 1 })
+    return assignLayers(plan, stages, { contextLength, head: n - 1 })
   }
   let lo = 0
-  let hi = plan.layerBytes.reduce((a, b) => a + b, 0) + plan.kvBytesPerToken.reduce((a, b) => a + b, 0) * CONTEXT
+  let hi = plan.layerBytes.reduce((a, b) => a + b, 0) + plan.kvBytesPerToken.reduce((a, b) => a + b, 0) * contextLength
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2
     if (assign(mid, count).ok) hi = mid
