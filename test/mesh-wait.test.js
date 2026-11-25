@@ -156,6 +156,25 @@ test('a lender that has to load the model says so, and the answer follows', asyn
   assert.deepEqual(waitsOf(warm.events), [])
 })
 
+test('a model that has to load on this device says so, naming no device, and the answer follows', async (t) => {
+  const model = fakeModel({ name: 'Cold-here-1B' })
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', engine: new FakeEngine({ models: [model], loadDelay: 1200 }) })
+  const cold = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.deepEqual(waitsOf(cold.events), [{ reason: 'busy', ahead: 0, why: 'loading' }, false])
+  assert.equal(textOf(cold.events), 'Hello, world')
+  // Loaded, the next one says nothing of it.
+  const warm = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.deepEqual(waitsOf(warm.events), [])
+})
+
+test('a model that loads here in less than 400 ms says nothing of it', async (t) => {
+  const model = fakeModel({ name: 'Quick-1B' })
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', engine: new FakeEngine({ models: [model], loadDelay: 50 }) })
+  const { events } = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.deepEqual(waitsOf(events), [])
+  assert.equal(textOf(events), 'Hello, world')
+})
+
 test('a stranger hears only that a device is busy, never why', async (t) => {
   const model = fakeModel({ name: 'Public-1B' })
   const lender = await createMesh(t, net.bootstrap, { name: 'Lender', engine: new FakeEngine({ models: [model], memory: 4 * 1024 * MiB, pressure: 'warn' }) })

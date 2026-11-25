@@ -346,6 +346,8 @@ test('a wait names the device and why, as the device said', () => {
   // Reasons that differ, or none: busy, by name.
   assert.equal(waitingText({ reason: 'busy', ahead: 0, devices: [studio, { name: 'Laptop' }] }), 'Studio and Laptop are busy, waiting')
   assert.equal(waitingText({ reason: 'busy', ahead: 0 }), 'Waiting: your devices are busy or short of memory')
+  // The model loading on this device, which names no device.
+  assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'loading' }), 'Loading the model')
   assert.equal(waitingText({ reason: 'memory', ahead: 1, devices: [studio] }), 'Waiting for another answer on Studio to finish (1 ahead)')
   assert.equal(waitingText({ reason: 'memory', ahead: 0 }), 'Waiting for another answer to finish')
   // A name another device sent stays one line, without controls.
