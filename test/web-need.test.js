@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { webNeed, needsNoWeb } from '../lib/web/index.js'
+import { webNeed, needsNoWeb, askedToSearch } from '../lib/web/index.js'
 
 const date = new Date('2026-11-18')
 
@@ -83,4 +83,15 @@ test('sent as a search, writing, maths and code are left alone, unless their wor
     // And these were never 'no'.
     'search for haiku about snow', 'What is the capital of France?', 'How do I make slides in P2PMD?', 'Who won the match last night?'
   ]) assert.equal(needsNoWeb(q, { date }), false, q)
+})
+
+test('a message that asks in so many words to search the web, and one that does not', () => {
+  for (const q of [
+    'search the web for how to make a group in PeerChat', 'Search for PeerChat groups', 'can you look it up online?',
+    'look up peersky on the web', 'please check online', 'hi, search the internet for P2PMD', 'what does the web say about Hyperdrive?'
+  ]) assert.equal(askedToSearch(q), true, q)
+  for (const q of [
+    'how do I create a group in PeerChat?', 'how do I search my chats in PeerChat?', 'what is web search in AI Chat?',
+    'summarize https://example.com/a', '', null
+  ]) assert.equal(askedToSearch(q), false, String(q))
 })

@@ -1323,6 +1323,11 @@ needs the web. `webNeed(question, { date })` reads its words first:
 `searched` in the result says what was decided. An app can turn web search
 on when it is true.
 
+`askedToSearch(question)` is true for a message that asks in so many words
+to search ("search the web for ...", "look it up online"). An app that
+answers some questions from its own help (PeerSky answers questions about
+itself from its own) still searches one that asks for it.
+
 Without `strict`, the question was sent as a search and the model writes its
 queries. Its words still keep writing, translation, maths, code and plans
 off the web (`needsNoWeb(question, { date })`), unless they ask for

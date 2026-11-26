@@ -114,7 +114,9 @@ The first version.
   Without it, writing, translation, maths and code are still not searched
   unless their words ask for something that changes (`needsNoWeb`), since
   a small model writes queries for a haiku too and then answers from the
-  results instead of writing it.
+  results instead of writing it. `askedToSearch` tells a message that asks
+  in so many words to search, for an app that answers some questions from
+  its own help.
   `askedToMake` tells an ask for a picture or audio from a question about
   one, in English and fourteen other languages; `picturePrompt`,
   `audioKind` and `speechText` say what to draw or read aloud. `askedForPlace`,
