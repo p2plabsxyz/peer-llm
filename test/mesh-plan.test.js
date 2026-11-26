@@ -450,3 +450,15 @@ test('a head serving another device plans around a stage that could not start', 
   assert.equal(s3.engine.stages.length, 1)
   assert.equal(peer(phone, h).cooldown, 0)
 })
+
+test('a device whose engine loses a GPU offers what is left at once', async (t) => {
+  const engine = new FakeEngine({ models: [fakeModel()], memory: 8 * GiB })
+  const mesh = await createMesh(t, [], { name: 'Lost', network: false, engine })
+  t.after(() => engine.close())
+  assert.equal(mesh.budget(), 8 * GiB)
+  // llama.cpp could not start on the GPU: the engine says so, and the mesh
+  // reads what is left well before its next look (every 10 s).
+  engine.memory = 3 * GiB
+  engine.emit('devices')
+  await waitFor(() => mesh.budget() === 3 * GiB, { timeout: 2000, what: 'what is left' })
+})

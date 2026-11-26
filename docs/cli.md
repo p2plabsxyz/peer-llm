@@ -492,7 +492,10 @@ the pool.
 - `--memory` is in GB of 1024³ bytes. Without it the device lends what
   llama.cpp can use: the GPU's free memory (less a margin on Apple silicon,
   where the system shares it), or free RAM less a margin on a computer
-  without a GPU.
+  without a GPU. A GPU llama.cpp lists but cannot start on (a Raspberry
+  Pi's V3D, say) is left out: llama.cpp runs on another GPU or the CPU, and
+  the device lends only what it can run. See
+  [sdk.md](sdk.md) on how a GPU that fails is found.
 - `--bootstrap` takes `host:port` pairs separated by commas; put IPv6
   addresses in brackets.
 - `--use-public` sends a request to a public peer only when this node and

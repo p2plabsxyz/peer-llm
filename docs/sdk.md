@@ -1061,7 +1061,20 @@ already running is shared as it is.
 An engine that is an event emitter can also say when llama.cpp stops on its
 own: an `instance` event `{ model, key, state: 'crashed' }` ends the
 pipeline with that key, and a `stage` event `{ port, state: 'crashed' }`
-tells the head that this device's stage died.
+tells the head that this device's stage died. A `devices` event says what
+the engine can run changed, and the Mesh reads `capabilities()` again at
+once instead of at its next look.
+
+`LlamaEngine` keeps llama.cpp off a GPU it lists but cannot start on. A
+known one (a Raspberry Pi's V3D) is left out from the start. Any other is
+found when a start on it fails before it is ready, with a backend that
+would not start rather than memory that ran out: the start is tried once
+more on the next GPU or the CPU, the log says so, and for the rest of the
+session no start uses that GPU and `capabilities()` leave it out. From then
+on every start names the devices it may use. Where every Vulkan device is
+one llama.cpp cannot use, an empty `GGML_VK_VISIBLE_DEVICES` hides them as
+well (not on Windows, and not over a value you set), and a device list
+that Vulkan crashed is asked for once more that way.
 
 `LlamaEngine` stops a llama-server of a model run here alone that stopped
 working (`watchdog`). llama-server answers `/slots` between two steps of its

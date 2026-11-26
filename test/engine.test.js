@@ -66,6 +66,29 @@ test('serverArgs: a vision projector loads with the model, and stays on a pipeli
   assert.ok(!serverArgs({ ...base, mmproj: null }).includes('--mmproj'))
 })
 
+test('serverArgs: a model alone names its devices only when it is given them', () => {
+  const base = { model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', mmproj: '/p.gguf', guess: { kind: 'draft', draft: '/d.gguf' } }
+  const after = (args, name) => args[args.indexOf(name) + 1]
+  // As always when every GPU works: llama.cpp picks.
+  const left = serverArgs(base)
+  for (const name of ['--device', '-devd', '--mmproj-device', '--no-mmproj-offload']) assert.ok(!left.includes(name), name)
+  // None it may use: the model, its draft and its projector stay off them.
+  const none = serverArgs({ ...base, devices: [] })
+  assert.equal(after(none, '--device'), 'none')
+  assert.equal(after(none, '-devd'), 'none')
+  assert.ok(none.includes('--no-mmproj-offload') && !none.includes('--mmproj-device'))
+  const some = serverArgs({ ...base, devices: ['Vulkan1', 'CUDA0'] })
+  assert.equal(after(some, '--device'), 'Vulkan1,CUDA0')
+  assert.equal(after(some, '-devd'), 'Vulkan1,CUDA0')
+  assert.equal(after(some, '--mmproj-device'), 'Vulkan1')
+  // Only llama.cpp's device names go on the command line.
+  assert.equal(after(serverArgs({ ...base, devices: ['Vulkan1', '--rpc', 'a b'] }), '--device'), 'Vulkan1')
+  // A pipeline head names its devices itself.
+  const head = serverArgs({ ...base, guess: null, layout: { key: 'k', rpc: ['127.0.0.1:2001'], split: [8, 16], head: 1 }, gpu: 'MTL0', blockCount: 24, devices: [] })
+  assert.equal(after(head, '--device'), 'RPC0,MTL0')
+  assert.equal(after(head, '--mmproj-device'), 'MTL0')
+})
+
 test('serverArgs: a CPU head goes first and keeps the first blocks', () => {
   const layout = { key: 'k', rpc: ['127.0.0.1:2001', '127.0.0.1:2002'], split: [4, 12, 8], head: 0 }
   const args = serverArgs({ model: '/m.gguf', port: 4321, keyFile: '/k', alias: 'qwen', layout, blockCount: 24 })
@@ -434,11 +457,12 @@ async function setup (t, { models = null, storeDir, Engine = LlamaEngine, ...opt
   return { engine, dir, binDir, cacheDir, events }
 }
 
-// Set an environment variable while fn runs: the engine copies the
-// environment for its children when it is made.
+// Set an environment variable while fn runs (undefined: unset it): the
+// engine copies the environment for its children when it is made.
 async function withEnv (name, value, fn) {
   const before = process.env[name]
-  process.env[name] = value
+  if (value === undefined) delete process.env[name]
+  else process.env[name] = value
   try {
     return await fn()
   } finally {
@@ -1209,6 +1233,154 @@ test('a stage without a GPU names the CPU, so it is one device', { skip: fakeSki
   const [spawned] = await readRecords(cacheDir, 'fake-rpc.jsonl')
   assert.deepEqual(spawned.argv, ['-H', '127.0.0.1', '-p', String(stage.port), '-c', '-d', 'CPU'])
   await stage.stop()
+})
+
+// GPUs llama.cpp lists but cannot start on. A Raspberry Pi's V3D is known
+// up front ("Shared memory size too small for matrix multiplication");
+// others are found when a start fails.
+const PI = 'Available devices:\n  Vulkan0: V3D 7.1.10.2 (4096 MiB, 4096 MiB free)\n'
+const RADEON = '  Vulkan1: AMD Radeon RX 7600 (8176 MiB, 8000 MiB free)\n'
+const CARD = 'Available devices:\n  Vulkan0: AMD Radeon RX 7600 (8176 MiB, 8000 MiB free)\n'
+const TWO = CARD + '  Vulkan1: Intel(R) Arc(TM) A770 Graphics (16032 MiB, 16000 MiB free)\n'
+// Windows keeps no empty variable, so Vulkan is never hidden there.
+const HIDES = process.platform !== 'win32'
+
+// An engine on the fake llama.cpp with these devices listed and this
+// GGML_VK_VISIBLE_DEVICES (undefined: none), its log and its 'devices'
+// events.
+async function gpuSetup (t, devices, { own, env = {}, models } = {}) {
+  const logs = []
+  let made = () => setup(t, { log: (line) => logs.push(line), ...(models ? { models } : {}) })
+  for (const [name, value] of Object.entries({ ...env, FAKE_DEVICES: devices, GGML_VK_VISIBLE_DEVICES: own })) {
+    const inner = made
+    made = () => withEnv(name, value, inner)
+  }
+  const out = await made()
+  const changed = []
+  out.engine.on('devices', () => changed.push(Date.now()))
+  await out.engine.ready()
+  return { ...out, logs, changed }
+}
+const kinds = async (engine) => (await engine.capabilities()).devices.map((d) => d.kind + (d.api && d.kind !== 'cpu' ? ':' + d.api : ''))
+const flag = (argv, name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null)
+
+test('a GPU llama.cpp is known not to start on is left out up front', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, logs } = await gpuSetup(t, PI)
+  assert.deepEqual(logs.filter((line) => line.includes('V3D')), ['llama.cpp: leaving out V3D 7.1.10.2, which it cannot run models on'])
+  assert.deepEqual(await kinds(engine), ['cpu'])
+  // A model on its own names no device, and nothing else sees Vulkan.
+  await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [server] = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(flag(server.argv, '--device'), 'none')
+  assert.equal(server.vulkan, HIDES ? '' : null)
+  await engine.release(modelId('a'), 'local', { now: true })
+  const stage = await engine.startStage({ budget: 1024 })
+  const [rpc] = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(rpc.argv, ['-H', '127.0.0.1', '-p', String(stage.port), '-c', '-d', 'CPU'])
+  assert.equal(rpc.vulkan, HIDES ? '' : null)
+  await stage.stop()
+  // A fresh list, which no longer shows it, changes nothing and says nothing.
+  assert.deepEqual((await engine.capabilities({ refresh: true })).devices.map((d) => d.kind), ['cpu'])
+  assert.equal(logs.filter((line) => line.includes('V3D')).length, 1)
+})
+
+test('a GGML_VK_VISIBLE_DEVICES the caller set stands; starts still name their devices', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await gpuSetup(t, PI, { own: '0' })
+  await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [server] = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(flag(server.argv, '--device'), 'none')
+  assert.equal(server.vulkan, '0')
+})
+
+test('with every GPU usable, command lines stay as they were', { skip: fakeSkip }, async (t) => {
+  const plain = await gpuSetup(t, CARD)
+  await collect(plain.engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [server] = await readRecords(plain.cacheDir, 'fake-server.jsonl')
+  assert.equal(flag(server.argv, '--device'), null)
+  assert.equal(server.vulkan, null)
+  assert.equal(plain.logs.filter((line) => /leaving out| instead$/.test(line)).length, 0)
+  // Beside a V3D (a Pi with a graphics card), starts name the card and
+  // nothing is hidden: the card is Vulkan too.
+  const both = await gpuSetup(t, PI + RADEON)
+  await collect(both.engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [mixed] = await readRecords(both.cacheDir, 'fake-server.jsonl')
+  assert.equal(flag(mixed.argv, '--device'), 'Vulkan1')
+  assert.equal(mixed.vulkan, null)
+  await both.engine.release(modelId('a'), 'local', { now: true })
+  const stage = await both.engine.startStage({ budget: 1024 })
+  const [rpc] = await readRecords(both.cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(rpc.argv.slice(-2), ['-d', 'Vulkan1'])
+  await stage.stop()
+})
+
+test('a stage on a GPU llama.cpp cannot start on starts on the next one, then the CPU', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, logs, changed } = await gpuSetup(t, TWO, { env: { FAKE_RPC_FAIL: 'Vulkan0' } })
+  assert.deepEqual(await kinds(engine), ['gpu:vulkan', 'gpu:vulkan', 'cpu'])
+  const stage = await engine.startStage({ budget: 1024 })
+  const tries = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(tries.map((r) => r.argv.at(-1)), ['Vulkan0', 'Vulkan1'])
+  assert.ok(logs.includes('llama.cpp: AMD Radeon RX 7600 could not start (ggml_vulkan: Error: Shared memory size too small for matrix multiplication.); using Intel(R) Arc(TM) A770 Graphics instead'))
+  assert.equal(changed.length, 1)
+  // The device stops offering it, and the next stage does not try it again.
+  const [left] = (await engine.capabilities()).devices
+  assert.equal(left.name, 'Intel(R) Arc(TM) A770 Graphics')
+  assert.deepEqual(await kinds(engine), ['gpu:vulkan', 'cpu'])
+  await stage.stop()
+  const next = await engine.startStage({ budget: 1024 })
+  assert.equal((await readRecords(cacheDir, 'fake-rpc.jsonl')).at(-1).argv.at(-1), 'Vulkan1')
+  await next.stop()
+})
+
+test('a stage on the only GPU, which llama.cpp cannot start on, lends from the CPU', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, logs } = await gpuSetup(t, CARD, { env: { FAKE_RPC_FAIL: 'Vulkan0' } })
+  const stage = await engine.startStage({ budget: 1024 })
+  const tries = await readRecords(cacheDir, 'fake-rpc.jsonl')
+  assert.deepEqual(tries.map((r) => r.argv.at(-1)), ['Vulkan0', 'CPU'])
+  // Every Vulkan device failed: hidden as well, where that works.
+  assert.equal(tries[1].vulkan, HIDES ? '' : null)
+  assert.ok(logs.includes('llama.cpp: AMD Radeon RX 7600 could not start (ggml_vulkan: Error: Shared memory size too small for matrix multiplication.); using the CPU instead'))
+  assert.deepEqual(await kinds(engine), ['cpu'])
+  await stage.stop()
+})
+
+test('a model alone on a GPU llama.cpp cannot start on runs without it', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-gpufail')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [{ id: modelId('a'), path: await scenario(dir, 'a', { gpuFail: 'Vulkan0' }) }]
+  const { engine, cacheDir, logs, changed } = await gpuSetup(t, CARD, { models })
+  const { deltas } = await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  assert.ok(deltas.length > 0, 'it answered')
+  const tries = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.deepEqual(tries.map((r) => flag(r.argv, '--device')), [null, 'none'])
+  assert.ok(logs.includes('llama.cpp: AMD Radeon RX 7600 could not start (ggml_vulkan: Error: Shared memory size too small for matrix multiplication.); using the CPU instead'))
+  assert.equal(changed.length, 1)
+  assert.deepEqual(await kinds(engine), ['cpu'])
+})
+
+test('a start that ran out of memory or has a bad model file is not the GPU\'s fault', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-notgpu')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [
+    { id: modelId('a'), path: await scenario(dir, 'a', { gpuOom: 'Vulkan0' }) },
+    { id: modelId('b'), path: await scenario(dir, 'b', { failStart: 'invalid magic characters: \'abcd\', expected \'GGUF\'' }) }
+  ]
+  const { engine, cacheDir, logs, changed } = await gpuSetup(t, CARD, { models })
+  await assert.rejects(collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 }))))
+  await assert.rejects(collect(engine.run(modelId('b'), chat('hello', { max_tokens: 5 }))))
+  assert.ok((await readRecords(cacheDir, 'fake-server.jsonl')).every((r) => flag(r.argv, '--device') === null))
+  // llama-server's own failure is logged as always; no GPU gave way.
+  assert.equal(logs.filter((line) => / instead$/.test(line)).length, 0)
+  assert.equal(changed.length, 0)
+  assert.deepEqual(await kinds(engine), ['gpu:vulkan', 'cpu'])
+})
+
+test('a device list that crashes in Vulkan is asked again without Vulkan', { skip: process.platform === 'win32' ? 'Vulkan is not hidden on Windows' : fakeSkip }, async (t) => {
+  const { engine, cacheDir, logs } = await gpuSetup(t, CARD, { env: { FAKE_DEVICES_CRASH: '1' } })
+  assert.ok(logs.includes('llama.cpp: its Vulkan driver stopped it while it listed its GPUs; it lists them again without Vulkan'))
+  assert.deepEqual(await kinds(engine), ['cpu'])
+  await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 5 })))
+  const [server] = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(server.vulkan, '')
 })
 
 test('close() while a stage server is starting leaves none behind', { skip: fakeSkip }, async (t) => {

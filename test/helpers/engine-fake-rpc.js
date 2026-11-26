@@ -26,9 +26,18 @@ const cacheDir = process.env.LLAMA_CACHE || process.cwd()
 const host = opt('-H', '--host') || '127.0.0.1'
 const port = Number(opt('-p', '--port') || 50052)
 const version = (process.env.FAKE_RPC_VERSION || '8.0.1').split('.').map(Number)
-fs.appendFileSync(path.join(cacheDir, 'fake-rpc.jsonl'), JSON.stringify({ pid: process.pid, argv, cache: process.env.LLAMA_CACHE }) + '\n')
+fs.appendFileSync(path.join(cacheDir, 'fake-rpc.jsonl'), JSON.stringify({ pid: process.pid, argv, cache: process.env.LLAMA_CACHE, vulkan: process.env.GGML_VK_VISIBLE_DEVICES ?? null }) + '\n')
 
 process.on('SIGTERM', () => process.exit(0))
+
+// FAKE_RPC_FAIL: a GPU llama.cpp cannot start on, as ggml-rpc-server ends on
+// a Raspberry Pi's V3D.
+if (process.env.FAKE_RPC_FAIL && opt('-d', '--device') === process.env.FAKE_RPC_FAIL) {
+  log('ggml_vulkan: Error: Shared memory size too small for matrix multiplication.')
+  log("terminate called after throwing an instance of 'std::runtime_error'")
+  log('  what():  Shared memory size too small for matrix multiplication.')
+  process.exit(134)
+}
 
 log(`Starting RPC server v${version.join('.')}`)
 log(`  endpoint       : ${host}:${port}`)

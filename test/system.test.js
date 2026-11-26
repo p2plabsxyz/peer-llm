@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { parseDevices, describeSystem, usableMemory, lendMemory, memoryPressure, pressureByFree, parseStall, pressureByStall, KEEP, pickGpu, listDevices, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
+import { parseDevices, describeSystem, usableMemory, lendMemory, memoryPressure, pressureByFree, parseStall, pressureByStall, KEEP, pickGpu, listDevices, unusableDevices, crashedBackend, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { tempDir, fakeLlama } from './helpers/engine-fixture.js'
 
@@ -203,6 +203,50 @@ test('describeSystem gives the capabilities shape', () => {
   assert.ok(now.memory.total > 0 && now.memory.free > 0 && now.memory.free <= now.memory.total)
   assert.ok(now.load.utilization >= 0 && now.load.utilization <= 1)
   assert.deepEqual(now.devices.map((d) => d.kind), ['cpu'])
+})
+
+test('parseDevices leaves out a GPU llama.cpp cannot run models on, and says which', () => {
+  const skipped = []
+  const out = parseDevices([
+    'Available devices:',
+    '  Vulkan0: V3D 7.1.10.2 (4096 MiB, 4096 MiB free)',
+    '  BLAS: OpenBLAS (0 MiB, 0 MiB free)',
+    '  Vulkan1: AMD Radeon RX 7600 (8176 MiB, 8000 MiB free)',
+    '  Vulkan2: V3D 4.2.14.0 (2048 MiB, 2048 MiB free)'
+  ].join('\n'), skipped)
+  // The Pi 5's and the Pi 4's V3D are left out; a graphics card beside them stays.
+  assert.deepEqual(out.map((d) => d.id), ['Vulkan1'])
+  assert.deepEqual(skipped, [
+    { id: 'Vulkan0', api: 'vulkan', name: 'V3D 7.1.10.2' },
+    { id: 'Vulkan2', api: 'vulkan', name: 'V3D 4.2.14.0' }
+  ])
+  // Without an array to fill it is only left out, and others still pass.
+  assert.deepEqual(parseDevices('  Vulkan0: V3D 7.1.10.2 (4096 MiB, 4096 MiB free)\n'), [])
+  assert.deepEqual(parseDevices('  MTL0: Apple M5 (25559 MiB, 25558 MiB free)\n  CUDA0: NVIDIA RTX A2000 (6144 MiB, 6000 MiB free)\n').map((d) => d.id), ['MTL0', 'CUDA0'])
+})
+
+test('listDevices remembers the GPUs llama.cpp cannot use, even once they are hidden', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('system-unusable')
+  t.after(cleanup)
+  const binDir = await fakeLlama(path.join(dir, 'bin'))
+  const server = path.join(binDir, 'llama-server')
+  const env = (devices) => ({ ...process.env, LLAMA_CACHE: dir, FAKE_DEVICES: devices })
+  assert.deepEqual(unusableDevices(server), [])
+  assert.deepEqual(await listDevices(server, { env: env('  Vulkan0: V3D 7.1.10.2 (4096 MiB, 4096 MiB free)\n') }), [])
+  assert.deepEqual(unusableDevices(server), [{ id: 'Vulkan0', api: 'vulkan', name: 'V3D 7.1.10.2' }])
+  // Hidden from llama.cpp, a fresh list no longer shows it.
+  assert.deepEqual(await listDevices(server, { env: env(''), refresh: true }), [])
+  assert.deepEqual(unusableDevices(server).map((d) => d.name), ['V3D 7.1.10.2'])
+  assert.deepEqual(unusableDevices(null), [])
+  assert.equal(crashedBackend(server), null)
+  // A listing a Vulkan driver took down says so; the next one that works does not.
+  assert.deepEqual(await listDevices(server, { env: { ...env(''), FAKE_DEVICES_CRASH: '1' }, refresh: true }), [])
+  assert.equal(crashedBackend(server), 'vulkan')
+  await listDevices(server, { env: { ...env(''), FAKE_DEVICES_CRASH: '1', GGML_VK_VISIBLE_DEVICES: '' }, refresh: true })
+  assert.equal(crashedBackend(server), null)
+  // One that ran out of time after naming a working Vulkan GPU did not crash.
+  assert.deepEqual(await listDevices(server, { env: { ...env(''), FAKE_DEVICES_SLOW: '1' }, refresh: true, timeout: 500 }), [])
+  assert.equal(crashedBackend(server), null)
 })
 
 test('listDevices asks llama-server once, until a refresh', { skip: fakeSkip }, async (t) => {

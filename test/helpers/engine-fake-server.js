@@ -14,8 +14,25 @@ import path from 'node:path'
 
 const argv = process.argv.slice(2)
 
+const DEVICES = process.env.FAKE_DEVICES ?? 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 25558 MiB free)\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n'
+// An empty GGML_VK_VISIBLE_DEVICES leaves llama.cpp no Vulkan device.
+const vulkanHidden = process.env.GGML_VK_VISIBLE_DEVICES === ''
+const listed = DEVICES.split('\n').filter((line) => !(vulkanHidden && /^\s*Vulkan\d+:/.test(line)))
+
 if (argv.includes('--list-devices')) {
-  process.stdout.write(process.env.FAKE_DEVICES ?? 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 25558 MiB free)\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n')
+  // FAKE_DEVICES_SLOW: a working Vulkan machine whose listing runs out of
+  // time after llama.cpp named its GPU.
+  if (process.env.FAKE_DEVICES_SLOW) {
+    process.stderr.write('ggml_vulkan: Found 1 Vulkan devices:\n')
+    await new Promise((resolve) => setTimeout(resolve, 30_000))
+  }
+  // FAKE_DEVICES_CRASH: a Vulkan driver that takes listing down with it.
+  if (process.env.FAKE_DEVICES_CRASH && !vulkanHidden) {
+    process.stderr.write('ggml_vulkan: Error: vk::Instance::enumeratePhysicalDevices: ErrorInitializationFailed\n')
+    process.stderr.write("terminate called after throwing an instance of 'vk::InitializationFailedError'\n")
+    process.exit(134)
+  }
+  process.stdout.write(listed.join('\n'))
   process.exit(0)
 }
 
@@ -41,6 +58,7 @@ record('fake-server.jsonl', {
   argv,
   cache: process.env.LLAMA_CACHE,
   llamaVars: Object.keys(process.env).filter((k) => /^LLAMA_/i.test(k)),
+  vulkan: process.env.GGML_VK_VISIBLE_DEVICES ?? null,
   keyMode: fs.statSync(opt('--api-key-file')).mode & 0o777
 })
 
@@ -91,6 +109,25 @@ if (scenario.oomWhenPlaced && argv.includes('--fit') && argv[argv.indexOf('--fit
   log('E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9000.00 MiB on device 0: cudaMalloc failed: out of memory')
   log('E alloc_tensor_range: failed to allocate CUDA0 buffer of size 9437184000')
   log('E llama_model_load: error loading model: unable to allocate CUDA0 buffer')
+  process.exit(1)
+}
+// The accelerators this start uses: --device's, else every one listed, as
+// llama.cpp takes them by default. scenario.gpuFail names one it cannot
+// start on (a V3D, say) and scenario.gpuOom one whose memory runs out.
+const named = opt('--device', '-dev')
+const using = named !== null
+  ? (named === 'none' ? [] : named.split(','))
+  : listed.map((line) => /^\s*([A-Za-z][\w-]*):/.exec(line)?.[1]).filter((id) => id && id !== 'BLAS' && id !== 'Available')
+if (scenario.gpuFail && using.includes(scenario.gpuFail)) {
+  log('ggml_vulkan: Error: Shared memory size too small for matrix multiplication.')
+  log('E llama_model_load: error loading model: Shared memory size too small for matrix multiplication.')
+  log(`E srv    load_model: failed to load model, '${opt('-m', '--model')}'`)
+  process.exit(1)
+}
+if (scenario.gpuOom && using.includes(scenario.gpuOom)) {
+  log('E ggml_vulkan: Device memory allocation of size 9437184000 failed.')
+  log('E ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory')
+  log(`E llama_model_load: error loading model: unable to allocate ${scenario.gpuOom} buffer`)
   process.exit(1)
 }
 if (scenario.failStart) {
