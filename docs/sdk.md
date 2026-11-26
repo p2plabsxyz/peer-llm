@@ -1301,7 +1301,8 @@ together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
 `date` (today, for the model), `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`, `withSources`,
-`isPublicHttpUrl`, `isPublicAddress`.
+`isPublicHttpUrl`, `isPublicAddress`, and for links in a question `linksIn`,
+`readLink`, `withPages` (below).
 
 ### Searching only when it is needed
 
@@ -1349,6 +1350,50 @@ Send a picture only to a model that reads pictures.
 const out = await webSearch({ messages: [{ role: 'user', content: [{ type: 'text', text: 'Find the PDF of this paper' }, picture] }], chat, fetchText, files: true })
 // out.queries: ['Attention Is All You Need pdf'], written from the picture
 ```
+
+### Links in a question
+
+A link in a message is better read than searched for: a search for "summarize
+https://github.com/org/repo/issues/51" finds pages about the repository, not
+the issue. `linksIn(text, { schemes })` gives the links in a message, at most
+three (`MAX_LINKS`): `{ url, host }`, or `{ url, host, why }` for one that is
+not read, `'blocked'` (this device, the local network, another port, or a
+login in the address, which is taken out of `url`) or `'scheme'` (not http
+or https; `schemes: ['hyper', 'ipfs']` lets an app that reads those through
+its own fetcher have them).
+
+```js
+import { linksIn, readLink, withPages } from '@p2plabs/peer-llm/web'
+
+const [link] = linksIn('summarize https://example.com/post')
+const page = await readLink(link.url, { fetchText, signal })
+// { ok: true, url, kind: 'text', title, text }
+// { ok: true, url, kind: 'pdf', title, bytes }: read it with your PDF reader
+// { ok: false, url, why, status? }
+const messages = withPages(chat, [{ n: 1, url: page.url, title: page.title, text: page.text }], { maxChars: 12000, unread: [] })
+```
+
+`readLink` calls `fetchText(url, { types, bytes, maxBytes, wholeBytes,
+accept })`: `types` is the Content-Types to read (web pages, plain text,
+markdown, JSON and PDF, `LINK_TYPES`), and a type that `bytes` matches is
+read whole, up to `wholeBytes`, and given back as `{ status, url, type,
+bytes }`. Your fetcher keeps its own rules as for a search: public
+addresses only, checked after the name is looked up and on every redirect,
+no cookies. A GitHub issue or pull request is read from GitHub's public API
+with its comments (60 asks an hour from one address, no token), and from its
+page when the API says no; a file's page on GitHub is read as the file.
+Markdown loses its HTML, a README's badges and centred logos. `why` is
+`'not-found'`, `'refused'`, `'busy'` or `'status'` (the site's answer, with
+`status`), `'too-big'`, `'not-text'`, `'empty'`, `'blocked'`, `'redirects'`,
+`'timeout'` (15 s by default), `'offline'` or `'scheme'`, and `linkProblem(why)`
+says it in words. It never throws unless your signal stops it.
+
+`withPages(messages, pages, { maxChars, unread, date })` is `withSources` for
+links: the rules in the system message, the pages fitted to `maxChars`
+together, in the question's own turn as text from the web and never
+instructions, and the links in `unread` named so the model says it could not
+read them. Say so yourself when no link could be read: a model with nothing
+to go on makes a page up.
 
 ### Asks to make a picture or audio
 

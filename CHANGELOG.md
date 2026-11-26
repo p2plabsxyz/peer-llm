@@ -121,6 +121,17 @@ The first version.
   `nominatimRequest`, `parseNominatim`, `mapTiles` and `duckDuckGoMapsUrl`
   draw a small OpenStreetMap map for a place question, and `faviconUrl` with
   `imageDataUrl` shows each source's site icon, raster pictures only.
+- **Links read as sources.** "Summarize https://..." is answered from that
+  page, not from a search for the question's words. `linksIn` finds up to
+  three links in a message and says which cannot be read (this device, the
+  local network, another port, a login in the address, another scheme);
+  `readLink` reads one with the app's fetcher (web pages, plain text,
+  markdown without its HTML, JSON, and a PDF's bytes for the app to read),
+  a GitHub issue or pull request through GitHub's public API with its
+  comments and no token, and says why one could not be read ('not-found',
+  'too-big', 'blocked' and the rest) instead of guessing; `withPages` puts
+  the pages in the question's own turn as numbered sources, marked as text
+  from the web, and tells the model which links could not be read.
 - **Private meshes.** Create one, join it with a code from another device,
   leave it. Every connection proves membership with tokens bound to its
   Noise handshake, and every device signs its node key into the same
