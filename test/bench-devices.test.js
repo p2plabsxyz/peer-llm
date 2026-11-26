@@ -8,7 +8,7 @@ import { FakeEngine, fakeModel, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, tcpTransport } from './helpers/net.js'
 import {
   defaultInterface, portOf, linkOf, linuxDefault, field, deviceName, appTag, readTag,
-  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure
+  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure, lendShare
 } from '../bench/devices.js'
 import { capacities } from '../bench/llama.js'
 
@@ -128,6 +128,32 @@ test('plans one setup per device and per split, and says why a setup cannot run'
   assert.equal(new Set(splits.map((s) => s.row.id)).size, 3)
 })
 
+test('auto shares leave each device its own memory, for a model only all of them hold', () => {
+  const plan = fakeModel({ layers: 8 }).plan
+  const self = { id: 'a'.repeat(64), name: 'MacBook Air M5' }
+  const mini = device('b', 'Mac mini M1', { min: 2 })
+  const pi = device('f', 'Raspberry Pi 5', { model: false, min: 4 })
+  const list = setups({ self, devices: [mini, pi], plan, sizes: [3], ctx: 4096, shares: 'auto' })
+  const three = list.find((s) => s.row.id === 'split-3')
+  assert.equal(three.count, 3)
+  assert.deepEqual(three.row.devices, ['MacBook Air M5', 'Mac mini M1', 'Raspberry Pi 5'])
+  // No caps: the planner sees what each device lends.
+  assert.equal(three.focus.caps, null)
+  // A device without the model still lends memory to a split.
+  assert.match(list.find((s) => s.row.label === 'Delegated to Raspberry Pi 5').skip, /does not have the model/)
+  // Even shares stay the default.
+  const even = setups({ self, devices: [mini, pi], plan, sizes: [3], ctx: 4096 }).find((s) => s.row.id === 'split-3')
+  assert.deepEqual(even.focus.caps, capacities(plan, 3, 4096))
+})
+
+test('a serve node lends at most --memory GB, and what it can spare without it', () => {
+  assert.deepEqual(lendShare(false, '5'), { enabled: false, why: 'off' })
+  assert.deepEqual(lendShare(true, undefined), { enabled: true, stage: true, memoryLimit: 0 })
+  assert.deepEqual(lendShare(true, '5'), { enabled: true, stage: true, memoryLimit: 5 * GiB })
+  assert.deepEqual(lendShare(true, '5.5'), { enabled: true, stage: true, memoryLimit: Math.floor(5.5 * GiB) })
+  for (const bad of [true, '', 'lots', '-1', '0', '99999']) assert.equal(lendShare(true, bad).memoryLimit, 0, String(bad))
+})
+
 test('writes a table with every device and every setup, failures included', () => {
   const result = {
     date: '2026-11-25T12:00:00.000Z',
@@ -221,5 +247,38 @@ test('narrows what the planner sees to one setup, and measures it on a mesh', as
   focus({ ids: new Set([c.id]), self: false })
   const none = await measure({ mesh: a }, { row: { id: 'delegate-c', label: 'Delegated to C', devices: ['C'] }, mode: 'delegate' }, { model, tokens: 8, runs: 1, names, log })
   assert.match(none.error, /no-|memory|model/)
+  focus(null)
+})
+
+test('auto shares let a device that lends more hold more of a split', async (t) => {
+  const model = fakeModel({ layers: 8 })
+  const loose = { contextLength: 4096, constraints: { maxStageLatencyMs: 1000 } }
+  // A cannot hold the model alone and B with A is still short, so the split
+  // needs all three; A, with the most memory, should hold the most blocks.
+  const a = await createMesh(t, net.bootstrap, { name: 'A', transport: tcpTransport, scheduler: loose, engine: new FakeEngine({ models: [model], memory: 790_000_000 }) })
+  const b = await createMesh(t, net.bootstrap, { name: 'B', transport: tcpTransport, engine: new FakeEngine({ memory: 580_000_000, stageKey: 0x33 }) })
+  const c = await createMesh(t, net.bootstrap, { name: 'C', transport: tcpTransport, engine: new FakeEngine({ memory: 580_000_000, stageKey: 0x44 }) })
+  t.after(() => Promise.all([a, b, c].map((m) => m.engine.close())))
+  await link([a, b, c])
+
+  const focus = focusable(a)
+  const plan = () => a.plan({ model: model.id, mode: 'pipeline' })
+  focus({ ids: new Set([b.id]), self: true, caps: null })
+  assert.equal(plan().ok, false, 'A and B together are short')
+  focus({ ids: new Set([b.id, c.id]), self: true, caps: null })
+  const p = plan()
+  assert.equal(p.ok, true)
+  assert.equal(p.stages.length, 3)
+  const layers = Object.fromEntries(p.stages.map((s) => [s.id, s.layers]))
+  assert.ok(layers[a.id] > layers[b.id] && layers[a.id] > layers[c.id], JSON.stringify(p.stages.map((s) => s.layers)))
+  // Even shares on these devices cannot run it: B and C lend less than a third.
+  focus({ ids: new Set([b.id, c.id]), self: true, caps: capacities(model.plan, 3, 4096) })
+  assert.equal(plan().ok, false)
+
+  const names = new Map([[a.id, 'A'], [b.id, 'B'], [c.id, 'C']])
+  focus({ ids: new Set([b.id, c.id]), self: true, caps: null })
+  const split = await measure({ mesh: a }, { row: { id: 'split-3', label: 'Split over 3 devices', devices: ['A', 'B', 'C'] }, mode: 'pipeline', count: 3 }, { model, tokens: 8, runs: 1, names, log: () => {} })
+  assert.equal(split.error, undefined)
+  assert.equal(split.layers.reduce((x, y) => x + y, 0), 8)
   focus(null)
 })

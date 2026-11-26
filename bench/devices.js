@@ -33,6 +33,10 @@
 //   --bootstrap <host:port,...>  DHT bootstrap nodes, or none for the LAN only
 //   --ctx <tokens>        context (default 4096)
 //   --guesses             let llama.cpp guess tokens ahead (off by default)
+// For serve:
+//   --memory <GB>         the most memory to lend; without it a machine whose
+//                         models share the RAM with its apps keeps 6 GiB of it,
+//                         so an 8 GB device lends about 2 GB
 // For run:
 //   --expect <n>          other devices to wait for (default: those that
 //                         join within --wait)
@@ -42,6 +46,10 @@
 //   --runs <n>            timed runs per setup, after a warmup (default 3)
 //   --tokens <n>          tokens each run generates (default 256)
 //   --sizes 2,3           the splits to try (default 2,3)
+//   --shares auto         let the mesh size each device's part of a split from
+//                         what it lends, as it does outside the bench, instead
+//                         of parts just large enough that the model needs every
+//                         device; for a model only several devices together hold
 //   --link <name>=<wifi|ethernet>,...  how a device that does not say is
 //                         connected, a phone for one
 //   --loose               lift the scheduler's latency bounds (25 ms to a
@@ -213,6 +221,15 @@ export function choices (list, k, max = MAX_CHOICES) {
 
 // The node.
 
+// What a node lends: nothing for the device that measures; for a serve node
+// what it can spare, or at most --memory GB when given.
+export function lendShare (lend, memory) {
+  if (!lend) return { enabled: false, why: 'off' }
+  const gb = Number(memory)
+  const limit = typeof memory === 'string' && memory !== '' && Number.isFinite(gb) && gb > 0 && gb <= 4096 ? Math.floor(gb * 2 ** 30) : 0
+  return { enabled: true, stage: true, memoryLimit: limit }
+}
+
 function modelSpec (value) {
   if (typeof value !== 'string' || !value) return MODEL
   const at = value.lastIndexOf(':')
@@ -235,7 +252,7 @@ export async function openNode (opts, { lend, log }) {
     ...(bootstrap ? { bootstrap } : {}),
     llama: { binDir: typeof opts.llama === 'string' ? path.resolve(opts.llama) : null, contextLength: ctx, parallel: 1, speculative: !!opts.guesses },
     scheduler: { contextLength: ctx, ...(opts.loose ? { constraints: LOOSE } : {}) },
-    share: lend ? { enabled: true, stage: true, memoryLimit: 0 } : { enabled: false, why: 'off' },
+    share: lendShare(lend, opts.memory),
     // A ping a second, so a short wait gives enough round trips.
     peerOptions: { pingInterval: 1000 }
   })
@@ -400,7 +417,7 @@ export async function measure (node, setup, { model, tokens, runs, names, log })
 }
 
 // The setups for this device and its peers, in the order they run.
-export function setups ({ self, devices, plan, sizes, ctx }) {
+export function setups ({ self, devices, plan, sizes, ctx, shares = 'even' }) {
   const out = [{ row: { id: 'local', label: 'This device alone', mode: 'delegate', devices: [self.name] }, mode: 'delegate', focus: { ids: new Set(), self: true } }]
   for (const d of devices) {
     const row = { id: `delegate-${d.id.slice(0, 8)}`, label: `Delegated to ${d.name}`, mode: 'delegate', devices: [d.name] }
@@ -416,12 +433,15 @@ export function setups ({ self, devices, plan, sizes, ctx }) {
       out.push({ row: { ...base, devices: [self.name] }, skip: `${lenders.length} other device${lenders.length === 1 ? '' : 's'} lend${lenders.length === 1 ? 's' : ''} memory, ${count - 1} needed` })
       continue
     }
+    // With auto shares the planner sees what each device really lends.
     let caps = null
-    try {
-      caps = capacities(plan, count, ctx)
-    } catch (err) {
-      out.push({ row: { ...base, devices: [self.name] }, skip: err.message })
-      continue
+    if (shares !== 'auto') {
+      try {
+        caps = capacities(plan, count, ctx)
+      } catch (err) {
+        out.push({ row: { ...base, devices: [self.name] }, skip: err.message })
+        continue
+      }
     }
     for (const pick of picks) {
       const names = [self.name, ...pick.map((d) => d.name)]
@@ -440,7 +460,7 @@ export function markdown (result) {
   const lines = []
   const m = result.model
   const title = m.quant && !String(m.name).toUpperCase().includes(m.quant.toUpperCase()) ? `${m.name} ${m.quant}` : m.name
-  lines.push(`${title}, ${result.settings.tokens} tokens after a prompt of about ${result.settings.promptTokens ?? 950}, medians of ${result.settings.runs} runs after a warmup, ${result.settings.ctx}-token context, llama.cpp b${result.llama?.build ?? '?'}, guessing ahead ${result.settings.guesses ? 'on' : 'off'}, ${result.date.slice(0, 10)}.`)
+  lines.push(`${title}, ${result.settings.tokens} tokens after a prompt of about ${result.settings.promptTokens ?? 950}, medians of ${result.settings.runs} runs after a warmup, ${result.settings.ctx}-token context, llama.cpp b${result.llama?.build ?? '?'}, guessing ahead ${result.settings.guesses ? 'on' : 'off'}${result.settings.shares === 'auto' ? ', each device\'s part of a split sized by what it lends' : ''}, ${result.date.slice(0, 10)}.`)
   lines.push('')
   lines.push('| Device | Chip | Memory | Connection | Round trip (ms) | Lends memory |')
   lines.push('|--------|------|--------|------------|-----------------|--------------|')
@@ -546,7 +566,8 @@ async function measureAll (opts, log) {
     const names = new Map([self, ...devices].map((d) => [d.id, d.name]))
     const focus = focusable(node.mesh)
     const results = []
-    for (const setup of setups({ self, devices, plan, sizes, ctx: node.ctx })) {
+    const shares = opts.shares === 'auto' ? 'auto' : 'even'
+    for (const setup of setups({ self, devices, plan, sizes, ctx: node.ctx, shares })) {
       if (setup.skip) {
         log(`  ${setup.row.label}: ${setup.skip}`)
         results.push({ ...setup.row, skipped: setup.skip })
@@ -570,7 +591,7 @@ async function measureAll (opts, log) {
       sdk: pkg.version,
       llama: node.engine.info?.() || null,
       model: { id: model.id, name: model.name, quant: model.quant || null, bytes: model.bytes ?? null, blocks: plan?.blockCount ?? null },
-      settings: { ctx: node.ctx, tokens, runs, guesses: !!opts.guesses, loose: !!opts.loose, promptTokens },
+      settings: { ctx: node.ctx, tokens, runs, guesses: !!opts.guesses, loose: !!opts.loose, shares, promptTokens },
       devices: [self, ...devices],
       results
     }

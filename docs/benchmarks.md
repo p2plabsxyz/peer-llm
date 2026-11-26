@@ -264,6 +264,21 @@ on every device. The pinned llama.cpp build is downloaded into the bench
 folder unless `--llama` names one. Bench nodes use LAN discovery on port
 49803 and the internet DHT; `--bootstrap none` keeps them on the LAN.
 
+A model that only several devices together can hold, such as a 70B on a
+32 GB laptop and two 8 GB devices, needs two more flags. A machine whose
+models share the RAM with its apps keeps 6 GiB of it, so an 8 GB device
+lends about 2 GB; `serve --memory <GB>` lets it lend more. And the even
+parts above would ask each device for a third of the model; `run --shares
+auto` lets the mesh size each part from what each device lends, as it does
+outside the bench, so the device with the most memory holds the most
+blocks. Only the device that measures needs the model file; the others
+receive their blocks from it.
+
+```sh
+node bench/devices.js serve --join <code> --memory 5 --bootstrap none
+node bench/devices.js run --expect 2 --model bartowski/Llama-3.3-70B-Instruct-GGUF:IQ2_M --shares auto --sizes 3 --tokens 128 --bootstrap none
+```
+
 ## figures
 
 ```sh
