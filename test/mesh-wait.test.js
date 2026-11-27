@@ -221,7 +221,10 @@ test('the route of a split names every device and the memory each holds', async 
   const plan = head.plan({ model: model.id })
   assert.equal(plan.mode, 'pipeline')
   const names = { [head.id]: 'Head', [one.id]: 'One', [two.id]: 'Two' }
-  assert.deepEqual(plan.route.devices, plan.stages.map((s) => ({ id: s.id, name: names[s.id], bytes: Math.round(s.bytes), self: s.id === head.id })))
+  assert.deepEqual(plan.route.devices.map(({ layers, modelBytes, ...d }) => d), plan.stages.map((s) => ({ id: s.id, name: names[s.id], bytes: Math.round(s.bytes), self: s.id === head.id })))
+  // And the layers each one runs, its part of the model within what it holds.
+  assert.deepEqual(plan.route.devices.map((d) => d.layers), plan.stages.map((s) => s.layers))
+  assert.ok(plan.route.devices.every((d) => d.modelBytes > 0 && d.modelBytes <= d.bytes))
   assert.ok(plan.route.devices.length >= 2)
   assert.ok(plan.route.devices.every((d) => d.bytes > 0))
   // Together they hold the whole model.

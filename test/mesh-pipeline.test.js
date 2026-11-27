@@ -153,6 +153,15 @@ test('a chat that needs three devices builds the pipeline once and hands llama.c
   assert.equal(events[0].route.local, true)
   assert.deepEqual(events[0].route.stages.map((s) => s.name).sort(), ['Head', 'One', 'Two'])
   assert.equal(final.finish_reason, 'stop')
+  // Each device of the split: the layers it runs and its part of the model,
+  // which together are the whole model.
+  const devices = events[0].route.devices
+  assert.deepEqual(devices.map((d) => [d.name, d.layers]), plan.stages.map((s) => [s.id === h.id ? 'Head' : s.id === s1.id ? 'One' : 'Two', s.layers]))
+  assert.equal(devices.reduce((sum, d) => sum + d.modelBytes, 0), model.plan.totalBytes)
+  // The head keeps the input embedding, and as the last stage the output.
+  const head = plan.stages.at(-1)
+  assert.equal(devices.at(-1).modelBytes, head.layers * model.plan.layerBytes[0] + model.plan.inputBytes + model.plan.outputBytes)
+  assert.ok(devices.every((d) => d.bytes >= d.modelBytes))
 
   const [call] = h.engine.calls
   const layout = call.layout

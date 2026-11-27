@@ -290,7 +290,7 @@ llama.cpp has fixed rules for those.
 the route, then each event carries a delta:
 
 ```js
-{ delta: {}, route: { mode, executor, executorName, local, public, stages: [{ id, name, layers }], devices: [{ id, name, bytes, self }] } }
+{ delta: {}, route: { mode, executor, executorName, local, public, stages: [{ id, name, layers }], devices: [{ id, name, bytes, self, layers?, modelBytes? }] } }
 { delta: { reasoning_content: '...' } }
 { delta: { content: '...' } }
 { delta: { tool_calls: [...] } }
@@ -311,10 +311,16 @@ its layers, their part of the KV cache and the room llama.cpp keeps, for
 a mixture of experts the experts it keeps in RAM, and on this device what
 it guesses tokens ahead with. `self` is `true` for
 this device. One device for a request that runs here alone or on another
-device, one per stage for a split. When the other device splits it with
-devices of its own, the route only knows that device, and `route.served`
-in the final event says it ran as a pipeline. An app can show it as
-"MacBook 3.1 GB · Studio 5.2 GB".
+device, one per stage for a split. In a split each device also has
+`layers`, the number of the model's blocks it runs, and `modelBytes`, its
+part of the model's weights as the layer plan counts them (its blocks, the
+input embedding on the head and the output layer on the last stage). When
+the other device splits it with devices of its own, the route only knows
+that device, and `route.served` in the final event says it ran as a
+pipeline, with `devices: [{ name, bytes, layers, modelBytes }]` from that
+device, by name only, when it is one of yours. An app can show it as
+"MacBook 3.1 GB · Studio 5.2 GB", or for a split "MacBook 40 layers
+19.8 GB · Studio 40 layers 19.6 GB".
 
 `route.local` says this device runs it, and `route.public` that a stranger's
 device does. `route.storage` is `true` when the device reads experts from
@@ -340,7 +346,7 @@ end of the answer:
 `usage` and `timings` are what llama-server reported. When the device that
 ran it guessed tokens ahead, `guesses` is `{ kind, drafted, accepted }`:
 its guesser, and how many tokens it guessed and how many of them were kept.
-When another device ran it, `route.served` says how: `{ mode, stages }`. The route of an answer
+When another device ran it, `route.served` says how: `{ mode, stages }`, and for a split on one of your devices `devices` too. The route of an answer
 that moved is the one of the device that finished it, with the moves in
 `route.recovered`. A `for await` loop gets the deltas but not the return
 value; use `next()` as in the example above when you need it.

@@ -560,7 +560,10 @@ test('a head running another device\'s answer names the stage it lost, and the a
   assert.equal(moved.code, 'ERR_PEER_GONE')
   assert.equal(text(events), ALL)
   assert.equal(final.route.executor, h.id)
-  assert.deepEqual(final.route.served, { mode: 'pipeline', stages: 3 })
+  assert.deepEqual({ ...final.route.served, devices: undefined }, { mode: 'pipeline', stages: 3, devices: undefined })
+  // The head says how it split it: every device by name, with its layers.
+  assert.equal(final.route.served.devices.length, 3)
+  assert.ok(final.route.served.devices.every((d) => d.name && Number.isInteger(d.layers) && d.layers > 0))
   // The head did nothing wrong, and is not left out.
   assert.equal(phone.cooldowns.has(h.id), false)
   assert.ok(phone.cooldowns.has(lost.id))

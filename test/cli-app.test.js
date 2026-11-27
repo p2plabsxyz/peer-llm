@@ -390,6 +390,26 @@ test('an answer that moves goes on in place: no error, the header names the new 
   await s.waitFor(/○ ready · last answer auto on Mac mini 2\.9 GB/)
 })
 
+test('a split says the layers each device ran and its part of the model, here or on the device that split it', async (t) => {
+  const s = await start(t)
+  const devices = [{ name: 'Studio', bytes: 21 * GiB, layers: 40, modelBytes: 19.5 * GiB, self: true }, { name: 'Laptop', bytes: 20 * GiB, layers: 40, modelBytes: 18.6 * GiB }]
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { mode: 'pipeline', executorName: 'Studio', stages: [{ name: 'Studio', layers: 40 }, { name: 'Laptop', layers: 40 }], devices } }
+    yield { delta: { content: 'Split.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 1 }, route: { mode: 'pipeline', executorName: 'Studio', stages: [], devices } }
+  }
+  await s.type('Run the big one.\r')
+  await s.waitFor(/auto · Studio 40 layers 20 GB, Laptop 40 layers 19 GB · /, { flat: true })
+  // Another device split it: the line says how, from what it said.
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'MacBook', devices: [{ name: 'MacBook', bytes: 30 * GiB }] } }
+    yield { delta: { content: 'Far.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 1 }, route: { executorName: 'MacBook', devices: [{ name: 'MacBook', bytes: 30 * GiB }], served: { mode: 'pipeline', stages: 2, devices: [{ name: 'MacBook', bytes: 30 * GiB, layers: 60, modelBytes: 28 * GiB }, { name: 'Mac mini', bytes: 7 * GiB, layers: 20, modelBytes: 6 * GiB }] } } }
+  }
+  await s.type('And again.\r')
+  await s.waitFor(/auto · MacBook 60 layers 28 GB, Mac mini 20 layers 6\.0 GB · /, { flat: true })
+})
+
 test('an answer that begins with spaces or blank lines starts at its first word', async (t) => {
   const s = await start(t)
   s.mesh.reply = async function * () {

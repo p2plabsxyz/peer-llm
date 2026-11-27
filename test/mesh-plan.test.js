@@ -121,7 +121,10 @@ test('a request from another device runs on the pipeline its head has loaded', a
   await waitFor(() => [s1, s2].every((s) => peer(h, s).memory.budget < 100 * MiB), { what: 'the lenders to offer less' })
   const { final } = await collect(phone.chat({ model: model.id, messages: MESSAGES }))
   assert.equal(final.route.executor, h.id)
-  assert.deepEqual(final.route.served, { mode: 'pipeline', stages: 3 })
+  assert.deepEqual({ ...final.route.served, devices: undefined }, { mode: 'pipeline', stages: 3, devices: undefined })
+  // The head says how it split it: every device by name, with its layers.
+  assert.equal(final.route.served.devices.length, 3)
+  assert.ok(final.route.served.devices.every((d) => d.name && Number.isInteger(d.layers) && d.layers > 0))
   assert.equal(h.engine.calls.length, 2)
   assert.equal(h.engine.calls[1].layout.key, h.engine.calls[0].layout.key)
 })
@@ -445,7 +448,10 @@ test('a head serving another device plans around a stage that could not start', 
   await joinMesh(s3, h)
   const { final } = await collect(phone.chat({ model: model.id, messages: MESSAGES }))
   assert.equal(final.route.executor, h.id)
-  assert.deepEqual(final.route.served, { mode: 'pipeline', stages: 3 })
+  assert.deepEqual({ ...final.route.served, devices: undefined }, { mode: 'pipeline', stages: 3, devices: undefined })
+  // The head says how it split it: every device by name, with its layers.
+  assert.equal(final.route.served.devices.length, 3)
+  assert.ok(final.route.served.devices.every((d) => d.name && Number.isInteger(d.layers) && d.layers > 0))
   assert.equal(s1.engine.stages.length, 0)
   assert.equal(s3.engine.stages.length, 1)
   assert.equal(peer(phone, h).cooldown, 0)

@@ -333,6 +333,37 @@ test('a public device is not served unless serving the public is on', async (t) 
   assert.equal(run.seen.requests.at(-1).request.body.max_tokens, 2048)
 })
 
+test('how a split ran comes back from the person\'s own device, by name and numbers only, and never from a stranger\'s', async (t) => {
+  const evil = '\u202e' + 'x'.repeat(100)
+  const devices = [
+    { name: 'Studio', bytes: 21e9, layers: 40, modelBytes: 19e9, id: 'ab'.repeat(32), extra: 'dropped' },
+    { name: evil, bytes: -5, layers: 9999, modelBytes: 2 ** 60 },
+    ...Array.from({ length: 30 }, (_, i) => ({ name: 'D' + i, bytes: 1, layers: 1 }))
+  ]
+  const split = (exec) => async function * (request, opts) {
+    yield * exec(request, opts)
+    return { done: true, finish_reason: 'stop', route: { mode: 'pipeline', stages: 2, devices } }
+  }
+  const mesh = meshOf()
+  const a = node(t, { meshes: [mesh] })
+  const b = node(t, { meshes: [mesh], executor: split(executor({ tokens: [] })) })
+  await connect(a, b)
+  const request = { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }
+  const { final } = await collect(a.router.remote(b.id, request))
+  assert.equal(final.route.mode, 'pipeline')
+  assert.equal(final.route.devices.length, 16)
+  assert.deepEqual(final.route.devices[0], { name: 'Studio', bytes: 21e9, layers: 40, modelBytes: 19e9 })
+  // Text a terminal or page would act on, and numbers out of bounds, go.
+  assert.ok(!final.route.devices[1].name.includes('\u202e') && final.route.devices[1].name.length <= 40)
+  assert.deepEqual([final.route.devices[1].bytes, final.route.devices[1].layers, final.route.devices[1].modelBytes], [0, undefined, undefined])
+
+  const p = node(t, { scope: 'public' })
+  const q = node(t, { scope: 'public', executor: split(executor({ tokens: [] })), servePublic: true })
+  await connect(p, q)
+  const stranger = await collect(p.router.remote(q.id, request))
+  assert.deepEqual(stranger.final.route, { mode: 'pipeline', stages: 2 })
+})
+
 // An executor that never stops: the same delta again and again, until it is
 // told to stop. It waits a turn now and then, as one reading a model would.
 function forever (delta) {

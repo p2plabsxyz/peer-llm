@@ -25,7 +25,7 @@ does what it always did. Options may come before or after the command.
 ```
  peer-llm  Studio                                             Home · 2 devices online
  this device lends 23 GB · 537 MB in use · model qwen3.5-0.8b:q4_0 · pipeline
- ● qwen3.5-0.8b:q4_0 on Laptop 566 MB, Studio 1.5 GB · 75.8 tok/s · 68 tokens
+ ● qwen3.5-0.8b:q4_0 on Laptop 12 layers 254 MB, Studio 12 layers 254 MB · 75.8 tok/s · 68 tokens
 ──────────────────────────────────────────────────────────────────────────────────────
 › In a short paragraph, how can computers at home share one AI model?
 
@@ -53,8 +53,10 @@ so and goes on without it). Then it opens a chat with the mesh.
 The top stays put while the conversation scrolls under it. It shows your
 meshes and how many of your devices are online, what this device lends and
 how much the models loaded here take, and the answer being written: the
-model, each device running it with the memory it holds, and tokens per
-second. When the answer waits for another one to finish first, it says so
+model, each device running it with the memory it holds (for a split, the
+layers it runs and its part of the model), and tokens per second. The line
+under the answer says the same once it ends, also for a split another
+device made. When the answer waits for another one to finish first, it says so
 there. What the mesh notes in passing, such as a device on the local
 network it could not reach, stays out of the conversation: the top counts
 it (`2 notes, /log`) and `/log` shows it. What needs you, such as a port in
@@ -475,9 +477,10 @@ over the DHT can take that long. Models that reason answer straight away,
 as in the chat and PeerSky's apps, unless `--think` lets them think first. The
 answer goes to stdout; reasoning, with `--think`, and the line that says
 where it ran go to stderr. That line
-names the mode and the device, with the number of devices for a split, such
-as `(pipeline on Studio, 3 devices)`, and says `on the public mesh` after
-the device when a stranger's device ran it.
+names the mode and the device, with the number of devices for a split and
+the layers each one ran, such as
+`(pipeline on Studio, 2 devices: Studio 40 layers 19.8 GB, Laptop 40 layers 19.6 GB)`,
+and says `on the public mesh` after the device when a stranger's device ran it.
 
 `--model` picks the model by its alias, name or id. `--model auto` lets the
 mesh pick the smallest model that is up to the prompt

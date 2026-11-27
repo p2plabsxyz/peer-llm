@@ -332,7 +332,14 @@ test('a public request runs on the device it reaches alone; a private one may us
   const own = await collect(r.chat({ model: wide.id, messages: MESSAGES }))
   assert.equal(own.final.route.executor, b.id)
   assert.equal(own.final.route.public, false)
-  assert.deepEqual(own.final.route.served, { mode: 'pipeline', stages: 2 })
+  // How b split it, by name: the layers each device ran and its part of
+  // the model. The stranger heard none of that.
+  const { devices, ...served } = own.final.route.served
+  assert.deepEqual(served, { mode: 'pipeline', stages: 2 })
+  assert.deepEqual(devices.map((d) => d.name).sort(), ['B', 'S'])
+  assert.equal(devices.reduce((sum, d) => sum + d.layers, 0), wide.layers)
+  assert.ok(devices.every((d) => Object.keys(d).every((k) => ['name', 'bytes', 'layers', 'modelBytes'].includes(k))))
+  assert.ok(devices.every((d) => d.modelBytes > 0 && d.bytes >= d.modelBytes))
   assert.equal(s.engine.stages.length, 1)
   assert.equal(b.engine.calls[1].layout.rpc.length, 1)
 })

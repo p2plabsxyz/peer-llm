@@ -285,7 +285,10 @@ brings its JSON to a multiple of 64 bytes, so frame sizes do not show how
 long each token is; a receiver ignores `pad`. It ends with RESULT, or with
 ERROR and a code such as `ERR_BUSY`, `ERR_NO_MODEL`, `ERR_NOT_SERVING`,
 `ERR_NO_ROUTE`, `ERR_TIMEOUT` or `ERR_BAD_REQUEST`. RESULT's `route` says how
-the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. When it
+the executor ran it: `{ mode: 'delegate' | 'pipeline', stages }`. For a
+private request it split, `devices` lists its stages in device order,
+`{ name, bytes, layers, modelBytes }`, at most 16, names cleaned and
+numbers bounded; a receiver drops `devices` from a public peer. When it
 guessed tokens ahead, RESULT has `guesses: { kind, drafted, accepted }`,
 with `kind` one of `'mtp'`, `'draft'` and `'ngram'` and the two counts whole
 numbers, accepted at most drafted; a receiver keeps them only so. A device

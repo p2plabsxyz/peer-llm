@@ -590,7 +590,9 @@ async function chat (prompt) {
     if (route) {
       const devices = route.served?.stages || route.stages?.length || 1
       const where = route.public ? `${route.executorName} on the public mesh` : route.executorName
-      const notes = devices > 1 ? [`${devices} devices`] : []
+      // A split names the layers each device ran, and its part of the model.
+      const split = splitDevices(route)
+      const notes = devices > 1 ? [`${devices} devices${split ? ': ' + split : ''}`] : []
       // Model auto says which model it picked, and why.
       const choice = route.choice
       if (choice?.model) notes.push(`${choice.model.alias || choice.model.name} picked for a level ${choice.level} request: ${choice.reasons.join(', ')}`)
@@ -777,3 +779,16 @@ async function main () {
 }
 
 main().catch((err) => fail(err.message || String(err)))
+
+// "Studio 40 layers 19.8 GB, Laptop 40 layers 19.6 GB" for a split, here or
+// on the device that ran it; '' for one device.
+function splitDevices (route) {
+  const list = route.served?.mode === 'pipeline' && Array.isArray(route.served.devices) ? route.served.devices : route.devices
+  if (!Array.isArray(list) || list.length < 2 || !list.some((d) => Number.isInteger(d.layers))) return ''
+  return list.slice(0, 16).map((d) => {
+    const parts = [d.name || 'a device']
+    if (Number.isInteger(d.layers)) parts.push(`${d.layers} ${d.layers === 1 ? 'layer' : 'layers'}`)
+    if (d.modelBytes > 0) parts.push(size(d.modelBytes))
+    return parts.join(' ')
+  }).join(', ')
+}
