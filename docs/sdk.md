@@ -490,7 +490,16 @@ each time it fails again, up to 10 minutes. A success ends it, and failures
 are forgotten 10 minutes after the last sit-out ended. Failures of one
 device less than 5 seconds apart count once. A busy device, the request's
 own errors, a stop and this device itself never count. Plans leave such a
-device out (reason `cooldown`) unless no plan works without it.
+device out (reason `cooldown`) unless no plan works without it, and so they
+do a device whose connections have sent nothing, not even the answer to a
+ping, for longer than a ping and its answer take (the peer `pingInterval`
+plus `limits.probeTimeout`, 10 seconds on the defaults): its power went or
+its program froze, with its connections left open. Without that, devices
+that lost their power together were tried one after another until their
+connections timed out (20 seconds). A try that never reached its device
+(gone silent, or not connected any more) does not count against a request's
+3 tries, up to 6 such tries in a request, each to another device; the
+request's time bounds them all.
 
 ### When a device fails
 
@@ -553,7 +562,13 @@ that cut it off, also when the next device refuses the longer prompt
 A pipeline that loses a stage goes the same way. Its head says which stage
 failed, that stage sits out, and the next plan builds another pipeline or
 runs the model on one device. A pipeline this device heads that stalls is
-built again, with no stage blamed: it cannot tell which one hung.
+built again, with no stage blamed: it cannot tell which one hung. A head
+watches each stage's connection while it runs, as a request watches the
+device running it (below), so a stage that loses its power ends the
+pipeline in seconds. A pipeline another device headed for this one, whose
+head lost its power, is planned again with another head; a stage still
+holding a part for a head that went silent lets it go when another head
+asks for one.
 
 The final event's route is the one of the device that finished, with
 `recovered: [{ from, fromName, to, toName, afterTokens, code }]`, one entry
@@ -571,10 +586,14 @@ hangs is found. A device that vanishes without closing its connections (a
 power cut, its program killed) is noticed sooner: once the device running a
 request has sent nothing for `limits.probeAfter` (5 seconds), its
 connection is pinged, and with no answer in `limits.probeTimeout` (5
-seconds more) the device counts as gone and the answer moves, about 10
-seconds after its last word. A live device answers the ping whatever its
-model is doing, so a slow one (a token a second, a long prompt being read)
-keeps its answer.
+seconds more) the device counts as gone and the answer moves. Once the
+answer is coming, both follow its own pace: the ping goes after 8 times the
+time between its words (at least 1 second) and the device is gone with no
+answer in 4 round trips (at least 2 seconds), never later than the two
+limits. An answer at 10 words a second on a near link moves about 3 seconds
+after its last word instead of 10. A live device answers the ping whatever
+its model is doing, so a slow one (a token a second, a long prompt being
+read, a pause while its own split is built again) keeps its answer.
 
 ### Planning without running
 
@@ -809,7 +828,7 @@ others:
 | `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
 | `idleTimeout` | 120 000 ms without a token |
 | `stallTimeout` | 60 000 ms without a token once the answer has begun |
-| `probeAfter`, `probeTimeout` | 5 000 ms without a frame from the device running a request, then 5 000 ms for an answer to a ping before it counts as gone (0 turns this off) |
+| `probeAfter`, `probeTimeout` | 5 000 ms without a frame from the device running a request, then 5 000 ms for an answer to a ping before it counts as gone (0 turns this off); sooner once an answer comes at a pace (8 times its time between words, at least 1 s; 4 round trips, at least 2 s). A head watches its stages the same way. |
 | `memoryWait` | 60 000 ms a request waits while every device that can run it is short of memory (0: its whole time) |
 | `defaultTimeout`, `maxTimeout` | 10 and 30 minutes |
 | `stageTimeout` | 60 000 ms for a stage chain |
