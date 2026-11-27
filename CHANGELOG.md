@@ -127,6 +127,12 @@ The first version.
   Without the web, `mayBeOutOfDate` and the result's `stale` say the answer
   may be out of date. The results are said to be newer than what the model
   learned, and it uses only the links, prices and dates they give.
+  Asks to book or buy a trip, a stay or a seat need the web, and are
+  answered with the sites in the results where it can be done. When
+  DuckDuckGo turns a search away, its lite page is asked once
+  (`DUCKDUCKGO_LITE_URL`); with nothing found, the model gets a link to the
+  same search to pass on. Two or three capitals ("LA") map only a place of
+  that name, never a country by its code.
   `askedToMake` tells an ask for a picture or audio from a question about
   one, in English and fourteen other languages; `picturePrompt`,
   `audioKind` and `speechText` say what to draw or read aloud. `askedForPlace`,

@@ -72,7 +72,9 @@ export const GROUPS = {
     currencies: { langs: EN },
     now: { langs: EN },
     outing: { langs: EN },
-    state: { langs: EN }
+    state: { langs: EN },
+    travel: { langs: EN },
+    booked: { langs: EN }
   },
   // lib/intent.js: asks for a picture or for audio.
   make: {

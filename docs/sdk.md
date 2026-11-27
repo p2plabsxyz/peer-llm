@@ -1298,6 +1298,16 @@ or times. `stale: true` says it was not searched although its answer may be
 out of date without the web (`mayBeOutOfDate`, below): the app says so under
 the answer, with how to turn web search on.
 
+When DuckDuckGo turns every query away (its page asks to prove a person is
+searching, as it does now and then after many searches in a short time,
+more so on a VPN), a second later (`retryDelay`) the first query is asked
+once more of its lite page (`DUCKDUCKGO_LITE_URL`, read with
+`parseDuckDuckGo(html, { lite: true })`). With no results at all, the model
+is given a link to the same search on DuckDuckGo, which it may pass on, so
+an ask such as booking a flight still gets a real link. With results, an ask
+the model cannot do itself (booking, buying, ordering) is answered with the
+sites in the results where it can be done, and their links.
+
 The rules tell the model the results are from today and newer than what it
 learned, so where they differ it goes by them, and to use only the links,
 prices, dates and numbers they give. The question's own turn says it again
@@ -1322,6 +1332,7 @@ results come from anyone, so it should:
 
 Options: `results` (8), `pages` (4), `maxChars` for all the page text
 together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
+`retryDelay` (1000 ms),
 `date` (today, for the model), `small`, `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`,
@@ -1335,9 +1346,11 @@ too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 example with web search turned off. It searches only when the question
 needs the web. `webNeed(question, { date })` reads its words first:
 
-- `'yes'`: it asks to search, names a website, or asks for something that
+- `'yes'`: it asks to search, names a website, asks for something that
   changes (news, weather, prices, scores, opening hours, places near by, or
-  "today", "latest" and the like in a question). It is searched, with the
+  "today", "latest" and the like in a question), or asks to book or buy a
+  trip, a stay or a seat ("book a flight from SF to LA", "cheap hotels in
+  Lisbon", "train tickets to Boston"). It is searched, with the
   question itself when the model writes no queries.
 - `'no'`: small talk, writing, translation, math or code. No model, no
   network.
@@ -1538,7 +1551,9 @@ name ("koregaon park", "sinhagad fort") however little known, but not a
 street: `nominatimRequest` asks for `namedetails`, and `parseNominatim`
 gives the place's other names in `names` ("Alibaug" for Alibag, "Bombay"
 for Mumbai), which `namedAs(asked, found)` compares without case or
-accents. Not for words only a capital would make a place ("where is the
+accents. Two or three capitals ("LA", "SF", "NYC") fit only a place with
+that very name: they stand for many places, and for countries by their
+codes, so "a flight from SF to LA" once got a map of Laos. Not for words only a capital would make a place ("where is the
 remote" finds a village called Remote).
 
 A name on its own, as typed in a search box ("Eiffel tower", "Goa"), "show
@@ -1617,7 +1632,7 @@ From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 
 From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,
-`pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
+`DUCKDUCKGO_LITE_URL`, `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
 `withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`, `webNeed`,
 `needsNoWeb`, `askedToSearch`, `asksForFacts`, `isQuestion`,

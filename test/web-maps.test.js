@@ -422,3 +422,14 @@ test('Nominatim is asked one at a time, a second apart, in order', async () => {
   await assert.rejects(find('d', { signal: controller.signal }))
   assert.equal(starts.length, 3)
 })
+
+// "a flight from SF to LA" found Laos, whose code is LA. Two or three
+// capitals fit only a place with that very name.
+test('an abbreviation fits only a place with that name, never a country by its code', () => {
+  const asked = askedForPlace('i want to book a flight from SF to LA')
+  assert.equal(asked.place, 'LA')
+  assert.equal(placeFits(asked, { importance: 0.85, category: 'boundary', name: 'Laos', names: ['ລາວ', 'Lao PDR'] }), false)
+  assert.equal(placeFits(asked, { importance: 0.5, category: 'place', name: 'LA', names: [] }), true)
+  // A name in full is as before.
+  assert.equal(placeFits(askedForPlace('flights from San Francisco to Los Angeles'), { importance: 0.8, category: 'place', name: 'Los Angeles' }), true)
+})

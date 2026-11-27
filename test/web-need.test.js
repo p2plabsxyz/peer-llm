@@ -130,3 +130,15 @@ test('a small model: up to 10B parameters, or a small file when the count is not
   assert.equal(smallModel({ bytes: 20e9 }), false)
   for (const m of [null, undefined, {}, { params: 'big' }, { params: -1 }]) assert.equal(smallModel(m), false)
 })
+
+// "I want to book a flight from SF to LA": what is free and what it costs
+// changes, and the web has the sites that do it.
+test('asks to book or buy a trip, a stay or a seat need the web', () => {
+  for (const q of [
+    'i want to book a flight from SF to LA', 'book a table for two tonight', 'find me cheap hotels in lisbon', 'train tickets to boston',
+    'i need a cheap flight to rome next week', 'cheap flights to tokyo', 'book a room', 'how do i book a flight', 'bus from pune to mumbai'
+  ]) assert.equal(webNeed(q, { date }), 'yes', q)
+  for (const q of ['read a good book', 'find the table in this file', 'a book about trains']) assert.notEqual(webNeed(q, { date }), 'yes', q)
+  // Writing about one is still the model's own work.
+  assert.equal(webNeed('write an email to book a table', { date }), 'no')
+})

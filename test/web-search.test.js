@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   webSearch, parseDuckDuckGo, duckDuckGoRequest, resultUrl, pageText, decodeEntities, cut,
-  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, isSmallTalk, fitSources, withSources, withoutResults, DUCKDUCKGO_URL
+  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, isSmallTalk, fitSources, withSources, withoutResults, DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL
 } from '../lib/web/index.js'
 import { RESULTS_FIRST } from '../lib/web/prompts.js'
 
@@ -623,4 +623,58 @@ test('the results are said to be newer than what the model learned, before the q
   assert.ok(out[1].content.endsWith(`${RESULTS_FIRST}\n\nQuestion: is it still open?`))
   const none = withoutResults([{ role: 'user', content: 'flights to Rome' }], 'blocked')
   assert.match(none[0].content, /so the answer may be out of date\. Never make up links, prices or times\./)
+})
+
+// DuckDuckGo's lite page: its links and snippets by other names, and its
+// ads linked through DuckDuckGo itself.
+const LITE = `<table>
+<tr class="result-sponsored"><td>1.</td><td><a rel="nofollow" href="https://duckduckgo.com/y.js?ad_domain=shop.example.com&amp;u3=x" class='result-link'>Book Flight Deals Today</a> (Sponsored link - <a href="https://duckduckgo.com/duckduckgo-help-pages/company/ads/" class="result-link">more info</a>)</td></tr>
+<tr class="result-sponsored"><td></td><td class='result-snippet'>An ad.</td></tr>
+<tr><td>2.</td><td><a rel="nofollow" href="https://flights.example.com/sfo/lax" class='result-link'>Cheap Flights from SFO to LAX</a></td></tr>
+<tr><td></td><td class='result-snippet'>Fares from <b>$19</b> one way.</td></tr>
+<tr><td>3.</td><td><a rel="nofollow" href="https://air.example.org/book" class='result-link'>Book a flight</a></td></tr>
+<tr><td></td><td class='result-snippet'>Book on our site.</td></tr>
+</table>`
+
+test('reads DuckDuckGo\'s lite page, without its ads', () => {
+  assert.deepEqual(parseDuckDuckGo(LITE, { lite: true }).results, [
+    { title: 'Cheap Flights from SFO to LAX', url: 'https://flights.example.com/sfo/lax', snippet: 'Fares from $19 one way.' },
+    { title: 'Book a flight', url: 'https://air.example.org/book', snippet: 'Book on our site.' }
+  ])
+  assert.equal(duckDuckGoRequest('x', { lite: true }).url, DUCKDUCKGO_LITE_URL)
+  assert.equal(duckDuckGoRequest('x').url, DUCKDUCKGO_URL)
+})
+
+// "I want to book a flight from SF to LA" was answered with "I could not
+// check the web": DuckDuckGo turned the search away. It asks the lite page
+// once, and with nothing at all the answer has a real link to search.
+test('when DuckDuckGo turns every query away, the first is asked of its lite page', async () => {
+  const blocked = '<html><body><div class="anomaly-modal__title">Unfortunately, bots use DuckDuckGo too.</div></body></html>'
+  const calls = []
+  const fetchText = async (url, opts) => {
+    calls.push(url)
+    if (url === DUCKDUCKGO_URL) return { status: 202, url, type: 'text/html', text: blocked }
+    if (url === DUCKDUCKGO_LITE_URL) return { status: 200, url, type: 'text/html', text: LITE }
+    return { status: 200, url, type: 'text/html', text: '<p>Fares from $19 one way, SFO to LAX.</p>' }
+  }
+  const out = await webSearch({ messages: [{ role: 'user', content: 'i want to book a flight from SF to LA' }], chat: async () => 'flights SF to LA', fetchText })
+  assert.equal(out.reason, null)
+  assert.deepEqual(out.sources.map((s) => s.url), ['https://flights.example.com/sfo/lax', 'https://air.example.org/book'])
+  assert.equal(calls.filter((u) => u === DUCKDUCKGO_URL).length, 2)
+  assert.equal(calls.filter((u) => u === DUCKDUCKGO_LITE_URL).length, 1)
+  // The answer is told to point to where it can be done, with the links.
+  assert.match(out.messages[0].content, /such as booking, buying or ordering, say so in a few words, then point to the sites in the results where they can, with their links\./)
+
+  // Refused there too: no results, and a link the person can open.
+  const none = await webSearch({
+    messages: [{ role: 'user', content: 'i want to book a flight from SF to LA' }],
+    chat: async () => 'flights SF to LA',
+    fetchText: async (url) => ({ status: 202, url, type: 'text/html', text: blocked })
+  })
+  assert.equal(none.reason, 'blocked')
+  assert.match(none.messages[0].content, /could not check the web, so the answer may be out of date\. Never make up links, prices or times\. The person can run the search themselves at this link, which you may give them: https:\/\/duckduckgo\.com\/\?q=i\+want\+to\+book\+a\+flight\+from\+SF\+to\+LA$/)
+  // A search that only found nothing is not asked again.
+  const empty = []
+  await webSearch({ messages: [{ role: 'user', content: 'zzqx flights' }], chat: async () => 'zzqx', fetchText: async (url) => { empty.push(url); return { status: 200, url, type: 'text/html', text: '<html></html>' } } })
+  assert.equal(empty.includes(DUCKDUCKGO_LITE_URL), false)
 })
