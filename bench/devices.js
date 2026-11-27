@@ -452,6 +452,17 @@ export function setups ({ self, devices, plan, sizes, ctx, shares = 'even' }) {
   return out
 }
 
+// The order the setups run in, as indexes into them: this device alone,
+// then the splits, then each device alone. A device that ran a model for
+// this one keeps it loaded for a while, and on an 8 GB machine that memory
+// is what a split would ask it to lend next: the splits go first, on devices
+// that hold nothing yet. The tables keep the order of `list`.
+export function runOrder (list) {
+  const order = list.map((_, i) => i)
+  const rank = (s) => (s.row.id === 'local' ? 0 : s.mode === 'pipeline' || s.row.mode === 'pipeline' ? 1 : 2)
+  return order.sort((a, b) => rank(list[a]) - rank(list[b]) || a - b)
+}
+
 // The tables for the paper's evaluation.
 
 const cell = (v) => (v === null || v === undefined ? 'n/a' : String(v).replace(/\|/g, '/'))
@@ -567,17 +578,19 @@ async function measureAll (opts, log) {
     const focus = focusable(node.mesh)
     const results = []
     const shares = opts.shares === 'auto' ? 'auto' : 'even'
-    for (const setup of setups({ self, devices, plan, sizes, ctx: node.ctx, shares })) {
+    const list = setups({ self, devices, plan, sizes, ctx: node.ctx, shares })
+    for (const i of runOrder(list)) {
+      const setup = list[i]
       if (setup.skip) {
         log(`  ${setup.row.label}: ${setup.skip}`)
-        results.push({ ...setup.row, skipped: setup.skip })
+        results[i] = { ...setup.row, skipped: setup.skip }
         continue
       }
       log(setup.row.label)
       await reset(node)
       focus(setup.focus)
       try {
-        results.push(await measure(node, setup, { model, tokens, runs, names, log }))
+        results[i] = await measure(node, setup, { model, tokens, runs, names, log })
       } finally {
         focus(null)
       }

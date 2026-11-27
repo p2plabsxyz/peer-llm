@@ -8,7 +8,7 @@ import { FakeEngine, fakeModel, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, tcpTransport } from './helpers/net.js'
 import {
   defaultInterface, portOf, linkOf, linuxDefault, field, deviceName, appTag, readTag,
-  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure, lendShare
+  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure, lendShare, runOrder
 } from '../bench/devices.js'
 import { capacities } from '../bench/llama.js'
 
@@ -118,6 +118,17 @@ test('plans one setup per device and per split, and says why a setup cannot run'
   assert.deepEqual(two.focus.caps, capacities(plan, 2, 4096))
   // Phones lend no memory to splits, so one lender is not enough for three.
   assert.match(byLabel['Split over 3 devices'].skip, /1 other device lends memory, 2 needed/)
+  // They run with the splits before the other devices alone, so a model a
+  // device keeps loaded after its own row takes nothing from a split.
+  assert.deepEqual(runOrder(list).map((i) => list[i].row.label), [
+    'This device alone',
+    'Split over 2 devices',
+    'Split over 3 devices',
+    'Delegated to Mac mini M1',
+    'Delegated to iPhone 13 mini',
+    'Delegated to Old laptop'
+  ])
+  assert.equal(runOrder(list).length, list.length)
 
   // Two lenders: each pair with this device, the nearest first, and one
   // split over all three.
