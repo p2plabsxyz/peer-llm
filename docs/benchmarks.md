@@ -279,6 +279,20 @@ node bench/devices.js serve --join <code> --memory 5 --bootstrap none
 node bench/devices.js run --expect 2 --model bartowski/Llama-3.3-70B-Instruct-GGUF:IQ2_M --shares auto --sizes 3 --tokens 128 --bootstrap none
 ```
 
+`bench/results/home` holds the runs on one home network that the paper's
+Section 9.3 reports. `devices.json` and `devices.md` are a short check: one
+run of 8 tokens after a warmup, so its generation speeds are rough, while
+its prompt speeds, first tokens and round trips hold. `deepseek-70b-alone.json`
+and `.md` are DeepSeek R1 Distill Llama 70B (UD-IQ2_XXS) on the 32 GB
+MacBook alone, run with llama-server directly and the arguments the engine
+gives a model on its own device (an 8192-token context, one slot, no
+guessing ahead): two runs of 128 tokens after a warmup while other heavy
+work ran on the machine, and the same run on the quiet machine, which its
+watchdog stopped while the model loaded, when memory pressure reached
+critical. They record where llama.cpp put its layers, the memory and load
+before and during, and the layer manager's plan from the file's header.
+Dates in the markdown are local (Pacific); the JSON keeps UTC times.
+
 ## figures
 
 ```sh

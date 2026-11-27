@@ -1,0 +1,220 @@
+{
+ "date": "2026-11-27T05:44:14.713Z",
+ "localDate": "2026-11-26",
+ "machine": "busy: other agents' builds and test suites ran at the same time (load average not recorded by this run; 731 at the next reading, about 50 minutes later)",
+ "device": {
+  "name": "MacBook Air M5",
+  "chip": "Apple M5",
+  "memory": 34359738368,
+  "platform": "darwin-arm64"
+ },
+ "llama": {
+  "name": "llama.cpp",
+  "build": 12063
+ },
+ "model": {
+  "name": "DeepSeek-R1-Distill-Llama-70B-UD-IQ2_XXS",
+  "quantizedBy": "Unsloth",
+  "quant": "UD-IQ2_XXS",
+  "bytes": 19447628448,
+  "blocks": 80
+ },
+ "how": "llama-server alone with the arguments peer-llm gives a model on its own device (lib/node/llama/engine.js serverArgs without a layout), one slot, no guessing ahead; the bench request of bench/llama.js (body) with 128 tokens; a warmup of 8 tokens, then two runs. DeepSeek R1 thinks before it answers whatever the request asks.",
+ "args": [
+  "-m",
+  "<model>",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "29914",
+  "--api-key-file",
+  "<key>",
+  "--alias",
+  "deepseek-70b",
+  "--no-webui",
+  "--offline",
+  "-c",
+  "8192",
+  "-np",
+  "1",
+  "--kv-unified",
+  "-lv",
+  "3",
+  "--jinja",
+  "--fit",
+  "on"
+ ],
+ "settings": {
+  "ctx": 8192,
+  "tokens": 128,
+  "runs": 2,
+  "guesses": false,
+  "parallel": 1
+ },
+ "placement": {
+  "gpuLayers": "81/81 (80 blocks and the output layer)",
+  "metalWorkingSetMB": 26800.6,
+  "deviceMiB": {
+   "model": 18108,
+   "kv": 2560,
+   "compute": 240,
+   "total": 20908
+  },
+  "hostMiB": {
+   "model": 430,
+   "compute": 144
+  },
+  "fit": "llama.cpp --fit on: projected 20908 MiB against 25558 MiB of free device memory, no changes needed"
+ },
+ "plan": {
+  "needGiB": 21.22,
+  "weightsGiB": 18.1,
+  "kvGiB": 2.5,
+  "fixedGiB": 1.34,
+  "reserveGiB": 0.38,
+  "devices": {
+   "16": 2,
+   "32": 1,
+   "64": 1,
+   "128": 1,
+   "512": 1
+  },
+  "lend": 0.75
+ },
+ "memory": {
+  "unit": "GiB, from vm_stat",
+  "before": {
+   "free": 1.67,
+   "inactive": 8.59,
+   "speculative": 3.76,
+   "wired": 3.86,
+   "active": 12.37,
+   "compressed": 1.11
+  },
+  "loaded": {
+   "free": 0.05,
+   "inactive": 1.27,
+   "speculative": 0.08,
+   "wired": 24.55,
+   "active": 1.38,
+   "compressed": 4.03
+  },
+  "after": {
+   "free": 0.06,
+   "inactive": 1.41,
+   "speculative": 0.04,
+   "wired": 24.84,
+   "active": 1.48,
+   "compressed": 3.53
+  },
+  "pressureBefore": 1,
+  "pressureDuring": 2,
+  "swapUsedMB": {
+   "before": 9152.69,
+   "after": 12710.12
+  }
+ },
+ "loadMs": 25441,
+ "tokensPerSecond": 1.41,
+ "generation": 1.41,
+ "prompt": [
+  16.4,
+  19.3
+ ],
+ "firstTokenMs": [
+  39095,
+  34172.1
+ ],
+ "promptTokens": 640.5,
+ "runs": [
+  {
+   "firstTokenMs": 39095,
+   "totalMs": 129474.7,
+   "deltas": 128,
+   "client": 1.41,
+   "generation": 1.41,
+   "prompt": 16.4,
+   "promptTokens": 641,
+   "completionTokens": 128,
+   "finish": "length"
+  },
+  {
+   "firstTokenMs": 34172.1,
+   "totalMs": 124019.5,
+   "deltas": 128,
+   "client": 1.41,
+   "generation": 1.41,
+   "prompt": 19.3,
+   "promptTokens": 640,
+   "completionTokens": 128,
+   "finish": "length"
+  }
+ ],
+ "quiet": {
+  "date": "2026-11-27T11:14:15.887Z",
+  "localDate": "2026-11-27",
+  "machine": "quiet: load average 2.85 before; the dev PeerSky open, its llama-server for Qwen3.5 4B running (7 MB resident before, 2 MB after, so asleep with its model unloaded)",
+  "stopped": "memory pressure 4 (critical), 11 s after the start, before any token",
+  "before": {
+   "pressure": 1,
+   "load": [
+    2.85,
+    2.75,
+    7.47
+   ],
+   "memory": {
+    "free": 13.78,
+    "inactive": 5,
+    "speculative": 0.34,
+    "wired": 3.31,
+    "active": 5.35,
+    "compressed": 3.47
+   },
+   "swapUsed": "total = 10240.00M  used = 9062.62M  free = 1177.38M  (encrypted)"
+  },
+  "during": {
+   "pressure": 1,
+   "load": [
+    2.72,
+    2.72,
+    7.41
+   ],
+   "memory": {
+    "free": 0.05,
+    "inactive": 4.9,
+    "speculative": 0.02,
+    "wired": 16.43,
+    "active": 4.93,
+    "compressed": 5.01
+   }
+  },
+  "atStop": {
+   "pressure": 4,
+   "load": [
+    2.72,
+    2.72,
+    7.41
+   ],
+   "memory": {
+    "free": 0.17,
+    "inactive": 1.13,
+    "speculative": 0.1,
+    "wired": 23.7,
+    "active": 1.23,
+    "compressed": 5.02
+   }
+  },
+  "after": {
+   "pressure": 2,
+   "memory": {
+    "free": 0.4,
+    "inactive": 1.22,
+    "speculative": 0.13,
+    "wired": 23.73,
+    "active": 1.36,
+    "compressed": 4.51
+   },
+   "swapUsed": "total = 11264.00M  used = 10520.50M  free = 743.50M  (encrypted)"
+  }
+ }
+}
