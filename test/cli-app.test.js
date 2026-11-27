@@ -962,6 +962,29 @@ test('memory from other devices is never searched; a file\'s text never goes to 
   assert.match(JSON.stringify(s.mesh.requests.find((r) => r.body.max_tokens === 64).body.messages[0]), /The person attached files to their question/)
 })
 
+// A question about what was said before points to mesh memory: /mesh-memory
+// on when it is off, /recall when it is on. One about a device's memory as
+// in RAM points to /memory and /lend. Neither goes to the web.
+test('memory questions point to /mesh-memory and /recall, or to /memory and /lend', async (t) => {
+  const fetched = []
+  const s = await start(t, { cfg: { web: true }, fetchText: async (url) => { fetched.push(url); return { status: 200, url, type: 'text/html', text: '' } } })
+  await s.type('do you remember what i asked yesterday about kyoto?\r')
+  await s.waitFor(/\/mesh-memory on lets this device read their memory, then \/recall <words> asks them about it/, { flat: true })
+  assert.match(s.mesh.requests.at(-1).body.messages[0].content, /This chat keeps no memory of earlier conversations, only this one\. Never make up what was said before\./)
+  assert.equal(fetched.length, 0)
+  await s.type('/mesh-memory on\r/new\r')
+  await s.type('¿Te acuerdas de lo que te dije?\r')
+  await s.waitFor(/\/recall <words> asks your devices in the mesh memory pool what they remember about it/, { flat: true })
+  assert.equal(fetched.length, 0)
+  await s.type('/new\rhow much memory do i lend?\r')
+  await s.waitFor(/\/memory <GB> sets the most memory this device lends \(\/memory auto lends what it can spare\), \/lend on\|off turns lending on or off/, { flat: true })
+  // Not every question.
+  await s.type('/clear\rWrite a haiku about snow\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(100)
+  assert.doesNotMatch(s.vt.text(), /\/recall|\/memory <GB>/)
+})
+
 test('a message longer than the context is not sent', async (t) => {
   const s = await start(t, { cfg: { ctx: 2048 } })
   await s.type('\x1b[200~' + 'word '.repeat(2000) + '\x1b[201~\r')

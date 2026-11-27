@@ -1490,6 +1490,18 @@ For an ask it can make:
   colon, in quotes, or "say ... out loud"), else `null` for what came before
   ("read this aloud").
 
+### Questions about memory
+
+`memoryAsk(text)` says what a message asks about memory: `'remember'` for
+what was said or asked before, here or on the person's other devices ("do
+you remember what I said?", "what do my other devices know about Kyoto?"),
+`'device'` for a device's memory as in RAM, what it lends and whether a model
+fits ("how much memory do I lend?", "why can't this device run the
+model?"), or `null`. A message that is both is `'device'`. It reads how the
+question is put, in English and the languages `askedToMake` reads (the
+`memory` lists in `lib/words`), never one phrase. An app answers a
+`'remember'` question from its memory, never from the web, or points to it.
+
 ### Maps
 
 For a question about a place, a small map with a pin. All pure; the app
@@ -1644,4 +1656,4 @@ From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `ICON_SERVICE`, `ICON_TYPES`, `MAX_ICON_BYTES`.
 
 From `@p2plabs/peer-llm/intent`: `askedToMake`, `picturePrompt`, `audioKind`,
-`speechText`, `MAKE_KINDS`.
+`speechText`, `memoryAsk`, `MAKE_KINDS`.

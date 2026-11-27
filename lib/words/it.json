@@ -216,5 +216,26 @@
       "salve",
       "grazie"
     ]
+  },
+  "memory": {
+    "recall": [
+      "ti ricordi",
+      "ricordi cosa",
+      "cosa ti ho detto",
+      "cosa ho detto",
+      "cosa ti ho chiesto",
+      "di cosa abbiamo parlato",
+      "conversazione precedente"
+    ],
+    "device": [
+      "quanta memoria",
+      "memoria sufficiente",
+      "memoria esaurita",
+      "memoria libera",
+      "prestare memoria",
+      "eseguire il modello",
+      "far girare il modello",
+      "gb di memoria"
+    ]
   }
 }

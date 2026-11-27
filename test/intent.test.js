@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { askedToMake, MAKE_KINDS } from '../lib/intent.js'
+import { askedToMake, memoryAsk, MAKE_KINDS } from '../lib/intent.js'
 import * as web from '../lib/web/index.js'
 
 test('asks for a picture, in English and the big languages', () => {
@@ -88,4 +88,34 @@ test('the words to read aloud, when the ask gives them', async () => {
   assert.equal(speechText('Say hello everyone out loud'), 'hello everyone')
   // "this", "it", "that": what came before.
   for (const t of ['read this aloud', 'read it aloud', 'turn this into audio', 'make an audio of this', 'say that out loud']) assert.equal(speechText(t), null, t)
+})
+
+// A question about memory: what was said before or what the person's other
+// devices remember, or a device's memory as in RAM. Never on one phrase:
+// how the question is put, in the languages asks to make are read in.
+test('questions about what was said before, or what other devices remember', () => {
+  for (const q of [
+    'do you remember what i said', 'Do you remember my sister\'s name?', 'what did i ask you yesterday', 'what did we talk about last time?',
+    'what do my other devices know about kyoto', 'can you recall our last chat', 'remember what we talked about?', 'I told you my name earlier',
+    'show me my previous conversations',
+    '¿te acuerdas de lo que te dije?', 'você lembra o que eu disse?', 'tu te souviens de ce que j\'ai dit ?', 'Erinnerst du dich an gestern?',
+    'ti ricordi cosa ti ho detto?', 'ты помнишь, что я говорил?', 'ne demiştim?', 'kamu ingat apa yang saya katakan?', 'bạn có nhớ tôi đã nói gì không?',
+    'هل تتذكر ماذا قلت؟', 'क्या तुम्हें याद है मैंने क्या कहा?', '你还记得我说过什么吗', '覚えてる？', '기억해?'
+  ]) assert.equal(memoryAsk(q), 'remember', q)
+})
+
+test('questions about a device\'s memory: what it lends, whether a model fits', () => {
+  for (const q of [
+    'how much memory do i lend', "why can't this device run the model?", 'how much RAM does qwen need', 'how do my other devices lend memory',
+    'is there enough memory to run this model?', 'out of memory again', '¿cuánta memoria presto?', 'combien de mémoire faut-il ?',
+    'wie viel Speicher brauche ich', 'сколько памяти нужно', 'कितनी मेमोरी चाहिए', '内存不足怎么办', 'メモリが足りない', '메모리 부족'
+  ]) assert.equal(memoryAsk(q), 'device', q)
+})
+
+test('anything else is neither', () => {
+  for (const q of [
+    'how do i remember names better', 'what is the capital of france', 'when was the last time spain won the cup', 'buy a 64gb phone',
+    'write a poem about memories', 'draw a cat', '', 'hi'
+  ]) assert.equal(memoryAsk(q), null, q)
+  assert.equal(web.memoryAsk, memoryAsk)
 })

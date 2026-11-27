@@ -257,5 +257,31 @@
       "buenas",
       "gracias"
     ]
+  },
+  "memory": {
+    "recall": [
+      "te acuerdas",
+      "recuerdas",
+      "qué te dije",
+      "que te dije",
+      "qué te pregunté",
+      "que te pregunte",
+      "qué dije",
+      "de qué hablamos",
+      "conversación anterior",
+      "chats anteriores"
+    ],
+    "device": [
+      "cuánta memoria",
+      "cuanta memoria",
+      "memoria suficiente",
+      "sin memoria",
+      "memoria libre",
+      "prestar memoria",
+      "presto memoria",
+      "ejecutar el modelo",
+      "ejecutar este modelo",
+      "gb de memoria"
+    ]
   }
 }

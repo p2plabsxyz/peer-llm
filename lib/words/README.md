@@ -2,7 +2,7 @@
 
 The words the SDK reads requests with, one file per language: `en.json`,
 `es.json` and so on. `npm run words` makes the modules next to them
-(`places.js`, `web.js`, `make.js`, `complexity.js`) from these files. Those
+(`places.js`, `web.js`, `make.js`, `memory.js`, `complexity.js`) from these files. Those
 are what the SDK imports; never change them by hand. `npm test` fails when
 they are out of date.
 
@@ -41,13 +41,20 @@ something else: `notAPlace`, `notWhere`, `notLocated`, `notAReply`,
 `web` (English, lib/web/need.js and prompts.js): `smallTalk`, `greetings`,
 `personal`, `writingVerbs`, `writingForms`, `languages`, `mathVerbs`,
 `mathWords`, `mathNouns`, `codeWords`, `live` (news, prices, scores),
-`currencies`, `now` (today, latest) and `outing` (trips, dinner).
+`currencies`, `now` (today, latest), `outing` (trips, dinner), `state` (how
+something stands now: still, solved), `travel` and `booked` (what is booked
+or bought: flights, hotels, tables).
 
 `make` (lib/intent.js): `draw`, `make`, `sing`, `image` and `audio` in each
 language it reads; in English also `textWork` (code and text art, never a
 picture), `notModifier`, `notAfter`, `drawNot`, `sketchNot`, `speech` and
 `composeAudio`; `notAsk` in Chinese, Japanese and Korean; `gapNot` (words
 between the verb and the thing that make it something else) and `music`.
+
+`memory` (lib/intent.js `memoryAsk`), in English and the languages of
+`make`: `recall` (asks about what was said before, "do you remember", "what
+did I say") and `device` (a device's memory as in RAM, "how much memory",
+"run the model"). English has patterns of its own there too.
 
 `complexity` (lib/complexity.js), in every language but English, which has
 its own patterns there:

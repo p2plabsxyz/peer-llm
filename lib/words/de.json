@@ -233,5 +233,28 @@
       "danke",
       "tschüss"
     ]
+  },
+  "memory": {
+    "recall": [
+      "erinnerst du dich",
+      "weißt du noch",
+      "was habe ich gesagt",
+      "was habe ich gefragt",
+      "worüber haben wir gesprochen",
+      "vorheriges gespräch",
+      "früheren chats"
+    ],
+    "device": [
+      "arbeitsspeicher",
+      "wie viel speicher",
+      "genug speicher",
+      "zu wenig speicher",
+      "freier speicher",
+      "speicher verleihen",
+      "speicher leihen",
+      "das modell ausführen",
+      "modell laufen",
+      "gb speicher"
+    ]
   }
 }

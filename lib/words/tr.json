@@ -196,5 +196,23 @@
       "teşekkürler",
       "sağ ol"
     ]
+  },
+  "memory": {
+    "recall": [
+      "hatırlıyor musun",
+      "ne demiştim",
+      "ne sormuştum",
+      "ne konuşmuştuk",
+      "önceki sohbet"
+    ],
+    "device": [
+      "ne kadar bellek",
+      "yeterli bellek",
+      "bellek yetersiz",
+      "boş bellek",
+      "bellek ödünç",
+      "modeli çalıştır",
+      "gb bellek"
+    ]
   }
 }

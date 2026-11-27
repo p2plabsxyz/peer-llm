@@ -182,5 +182,24 @@
       "selamat sore",
       "selamat malam"
     ]
+  },
+  "memory": {
+    "recall": [
+      "kamu ingat",
+      "apa kamu ingat",
+      "ingat apa",
+      "apa yang saya katakan",
+      "apa yang saya tanyakan",
+      "percakapan sebelumnya"
+    ],
+    "device": [
+      "berapa memori",
+      "memori cukup",
+      "kehabisan memori",
+      "memori bebas",
+      "meminjamkan memori",
+      "menjalankan model",
+      "gb memori"
+    ]
   }
 }

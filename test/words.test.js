@@ -11,10 +11,11 @@ import * as places from '../lib/words/places.js'
 import * as web from '../lib/words/web.js'
 import * as make from '../lib/words/make.js'
 import * as complexity from '../lib/words/complexity.js'
+import * as memory from '../lib/words/memory.js'
 import { lexiconWords } from '../lib/complexity.js'
 
 const DIR = new URL('../lib/words/', import.meta.url)
-const MODULES = { places, web, make, complexity }
+const MODULES = { places, web, make, complexity, memory }
 const constName = (key) => key.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase()
 
 test('each word file parses, has only the groups and lists the SDK reads, and no word twice', () => {

@@ -170,5 +170,23 @@
       "cảm ơn",
       "cám ơn"
     ]
+  },
+  "memory": {
+    "recall": [
+      "bạn có nhớ",
+      "bạn nhớ",
+      "tôi đã nói gì",
+      "tôi đã hỏi gì",
+      "cuộc trò chuyện trước"
+    ],
+    "device": [
+      "bao nhiêu bộ nhớ",
+      "đủ bộ nhớ",
+      "hết bộ nhớ",
+      "bộ nhớ trống",
+      "cho mượn bộ nhớ",
+      "chạy mô hình",
+      "gb bộ nhớ"
+    ]
   }
 }

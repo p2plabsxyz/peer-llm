@@ -235,6 +235,17 @@ What my other devices remember, as they sent it. It is quoted data from those de
 `/recall` with no words asks for the newest. Your words go to those
 devices; nothing they send is saved here.
 
+A question about what was said before, or what your other devices
+remember ("do you remember what I asked yesterday?", "what do my other
+devices know about Kyoto?"), is never searched on the web. The model is told
+the chat keeps no memory of past conversations, and a line under the answer
+says where that memory is: `/mesh-memory on`, then `/recall <words>`, while
+mesh memory is off, and `/recall <words>` once it is on. A question about a
+device's memory as in RAM ("how much memory do I lend?", "why can't this
+device run the model?") gets `/memory`, `/lend` and `/models` instead. Both
+are read from how the question is put, in English and the languages PeerSky
+reads asks in (the SDK's `memoryAsk`).
+
 ### Guessing ahead
 
 The device that runs an answer, alone or as the head of a split, guesses

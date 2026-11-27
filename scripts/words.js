@@ -94,6 +94,13 @@ export const GROUPS = {
     gapNot: { set: true, merge: 'set' },
     music: { stems: true, merge: 'script' }
   },
+  // lib/intent.js: questions about memory, what was said before ('recall')
+  // or a device's memory as in RAM ('device'), in the languages asks to
+  // make are read in.
+  memory: {
+    recall: { langs: [...EN, ...OTHER, ...CJK], merge: 'script' },
+    device: { langs: [...EN, ...OTHER, ...CJK], merge: 'script' }
+  },
   // lib/complexity.js: words that make a request harder or easier. English
   // has its own patterns there.
   complexity: {

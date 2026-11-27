@@ -245,5 +245,28 @@
       "coucou",
       "merci"
     ]
+  },
+  "memory": {
+    "recall": [
+      "tu te souviens",
+      "vous vous souvenez",
+      "te rappelles",
+      "je t'ai dit",
+      "ce que j'ai dit",
+      "ce que je t'ai demandé",
+      "de quoi on a parlé",
+      "conversation précédente"
+    ],
+    "device": [
+      "combien de mémoire",
+      "assez de mémoire",
+      "manque de mémoire",
+      "mémoire libre",
+      "prêter de la mémoire",
+      "prête de la mémoire",
+      "faire tourner le modèle",
+      "exécuter le modèle",
+      "go de mémoire"
+    ]
   }
 }

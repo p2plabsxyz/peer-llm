@@ -240,5 +240,28 @@
       "obrigada",
       "valeu"
     ]
+  },
+  "memory": {
+    "recall": [
+      "você lembra",
+      "voce lembra",
+      "se lembra",
+      "lembra o que",
+      "o que eu disse",
+      "o que eu perguntei",
+      "sobre o que falamos",
+      "conversa anterior"
+    ],
+    "device": [
+      "quanta memória",
+      "quanta memoria",
+      "memória suficiente",
+      "sem memória",
+      "memória livre",
+      "emprestar memória",
+      "rodar o modelo",
+      "executar o modelo",
+      "gb de memória"
+    ]
   }
 }

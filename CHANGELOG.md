@@ -27,7 +27,9 @@ The first version.
   are answered from its own help and docs, which ship in the package, and
   are never searched. A link in a message is read and answered from, with
   web search on; memory from other devices and the text of attached files
-  never go to the web as a search. Files dropped on the window are attached: text inline,
+  never go to the web as a search. A question about what was said before
+  points to `/mesh-memory on` and `/recall`, and one about a device's memory
+  to `/memory` and `/lend` (`memoryAsk`, in fifteen languages). Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not
