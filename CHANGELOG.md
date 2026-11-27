@@ -130,6 +130,10 @@ The first version.
   Without the web, `mayBeOutOfDate` and the result's `stale` say the answer
   may be out of date. The results are said to be newer than what the model
   learned, and it uses only the links, prices and dates they give.
+  Small talk is never searched and never reaches a model, whatever its
+  size: a greeting, a thanks, a goodbye, "how are you" or "ok", alone or a
+  few in a row, in each of the twenty-five languages of `lib/words`
+  (`isSmallTalk`), and any message with no letter or digit in it.
   Asks to book or buy a trip, a stay or a seat need the web, and are
   answered with the sites in the results where it can be done. When
   DuckDuckGo turns a search away, its lite page is asked once

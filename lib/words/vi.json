@@ -1,4 +1,40 @@
 {
+  "web": {
+    "smallTalk": [
+      "xin chào mọi người",
+      "chào bạn",
+      "chào mọi người",
+      "chào buổi sáng",
+      "chào buổi tối",
+      "chúc ngủ ngon",
+      "bạn khỏe không",
+      "bạn có khỏe không",
+      "khỏe không",
+      "dạo này thế nào",
+      "cảm ơn bạn",
+      "cảm ơn nhiều",
+      "cám ơn nhiều",
+      "cảm ơn rất nhiều",
+      "cảm ơn nhé",
+      "không có gì",
+      "tạm biệt",
+      "hẹn gặp lại",
+      "ok",
+      "được",
+      "được rồi",
+      "không",
+      "tốt",
+      "tốt lắm",
+      "rất tốt",
+      "tuyệt vời",
+      "tuyệt",
+      "hiểu rồi",
+      "xin lỗi",
+      "chào mừng",
+      "chúc may mắn",
+      "chúc mừng"
+    ]
+  },
   "make": {
     "draw": [
       "vẽ"

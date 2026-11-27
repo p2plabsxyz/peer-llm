@@ -27,6 +27,8 @@ code, such as `ta.json`, with the lists you have words for. For asks to make a p
 file needs `draw`, `make`, `image`, `audio` and `sing`, and `lib/intent.js`
 needs a line for the language: how an ask starts there, and whether the verb
 comes last. `scripts/words.js` says which lists are read in which languages.
+Every language has `web.smallTalk`, so a hello or a thanks in it is never
+web searched; `npm test` asks each file for it.
 
 ## The lists
 
@@ -38,7 +40,12 @@ comes last. `scripts/words.js` says which lists are read in which languages.
 something else: `notAPlace`, `notWhere`, `notLocated`, `notAReply`,
 `notSomewhereStart`, `notSomewhere`, `notAName`.
 
-`web` (English, lib/web/need.js and prompts.js): `smallTalk`, `greetings`,
+`web` (lib/web/need.js and prompts.js): `smallTalk` in every language, what
+a person says that asks for nothing (goodbyes, "how are you", "ok", "got
+it", "sorry"; the hellos and thanks of `complexity.greetings` are read with
+it, so they are listed once). A message made only of these is never
+searched. Leave out a plain yes and a please, which may answer an offer to
+search. The rest are English: `greetings`,
 `personal`, `writingVerbs`, `writingForms`, `languages`, `mathVerbs`,
 `mathWords`, `mathNouns`, `codeWords`, `live` (news, prices, scores),
 `currencies`, `now` (today, latest), `outing` (trips, dinner), `state` (how
@@ -78,7 +85,7 @@ its own patterns there:
 | `math` | equation, derivative, matrix |
 | `quantity` | how many, how much |
 | `not` | words that only contain one of the others: 证明书 is a certificate, not a proof |
-| `greetings` | hello, thanks (English too) |
+| `greetings` | hello, thanks (English too; small talk for web search as well) |
 
 A phrase matches across any spaces there. Words in scripts written without
 spaces (Chinese, Japanese, Korean, Thai) match inside longer words, and in

@@ -34,7 +34,8 @@ const EN = ['en']
 // `except`). set: words looked up whole. stems: a '*' at a word's end means
 // the word may go on. merge: one pattern of the list in every language,
 // 'script' split into words written with spaces and those without (Chinese,
-// Japanese, Korean, Thai), 'lexicon' as complexity.js reads its kinds.
+// Japanese, Korean, Thai), 'lexicon' as complexity.js reads its kinds. also:
+// lists of other groups whose words a merged list takes in too.
 export const GROUPS = {
   // lib/web/maps.js: which questions are about a place.
   places: {
@@ -56,9 +57,10 @@ export const GROUPS = {
     oneWordSights: { langs: EN },
     sightWords: { langs: EN }
   },
-  // lib/web/need.js and prompts.js: whether a question needs the web.
+  // lib/web/need.js and prompts.js: whether a question needs the web. Small
+  // talk is read in every language, with the greetings of `complexity`.
   web: {
-    smallTalk: { langs: EN },
+    smallTalk: { merge: 'script', also: [['complexity', 'greetings']] },
     greetings: { langs: EN },
     personal: { langs: EN },
     writingVerbs: { langs: EN },
@@ -410,8 +412,10 @@ function letter (ch) {
 function byScript (files, group, key, spec) {
   const spaced = []
   const unspaced = []
-  for (const lang of Object.keys(files).sort()) {
-    for (const word of files[lang][group]?.[key] || []) (UNSPACED.test(word) ? unspaced : spaced).push(word)
+  for (const [g, k] of [[group, key], ...(spec.also || [])]) {
+    for (const lang of Object.keys(files).sort()) {
+      for (const word of files[lang][g]?.[k] || []) (UNSPACED.test(word) ? unspaced : spaced).push(word)
+    }
   }
   return { spaced: alternation(spaced, spec), unspaced: alternation(unspaced, spec) }
 }

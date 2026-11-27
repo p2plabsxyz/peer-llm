@@ -1293,8 +1293,8 @@ console.log(`${plan.blockCount} blocks, ${(need.total / 2 ** 30).toFixed(1)} GiB
 `@p2plabs/peer-llm/web` answers a question from the web with your own model.
 The model writes search queries (or none, when the web would not help), and
 the question itself is searched too, since a small model may answer it
-instead of writing queries; up to three in all. A greeting or a thanks on its
-own skips the web without asking the model. DuckDuckGo finds pages, this
+instead of writing queries; up to three in all. Small talk on its own skips
+the web without asking the model (see `isSmallTalk` below). DuckDuckGo finds pages, this
 device reads the best four, and the chat comes back ready for the model to
 answer with sources like [1]: the rules in the system message, the pages'
 text in the question's own turn, marked as text from web pages, never in the
@@ -1419,6 +1419,16 @@ The model's NONE is not taken, and the question itself is searched, for:
 Small talk, personal chat ("who are you"), writing, translation, maths and
 code are never searched for this, nor is a statement such as "I feel sad
 today".
+
+`isSmallTalk(question)` is true for a message that is small talk and nothing
+else: a greeting, a thanks, a goodbye, "how are you", "ok", "got it", alone
+or a few in a row ("hola, buenos días", "ok thanks, bye"), in every language
+`lib/words` has a file for, and for a message with no letter or digit in it
+(a thumbs up, "?"). `webSearch` never searches such a message and never asks
+a model about it, with any model and with or without `strict`. A yes or a
+please is not small talk: it may answer an offer to search. For a language
+with no words here, the model decides, and its none is taken for anything
+that is not a question.
 
 `mayBeOutOfDate(question, { date })` is true when `webNeed` says `'yes'` or
 the question asks for facts. An app with web search off says under such an
@@ -1637,8 +1647,9 @@ PNG, ICO, GIF, JPEG, WebP; never SVG) and within `maxBytes`
 
 The words the SDK reads requests with are plain lists, one file per
 language: `lib/words/en.json`, `lib/words/es.json` and so on. They hold the
-kinds of places and the words for small talk, writing, code, maths and the
-news (maps and `webNeed`), the words of an ask for a picture or audio
+kinds of places and the words for writing, code, maths and the news (maps
+and `webNeed`), small talk in every language (`isSmallTalk`), the words of
+an ask for a picture or audio
 (`askedToMake`), and the words that make a request harder or easier
 (`assessRequest`). `npm run words` turns them into the patterns in
 `lib/words/<group>.js`, which the SDK imports, so nothing reads JSON at run

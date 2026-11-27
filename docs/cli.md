@@ -169,7 +169,8 @@ With web search on, a question the web helps with is searched first, the way
 PeerSky's AI Chat does it: the model writes up to three searches (or says
 none would help), DuckDuckGo finds pages, this device reads up to four of
 them, and the model answers from them, with the sources listed under the
-answer. Small talk, writing, math and code are not searched, unless they
+answer. Small talk (a greeting, a thanks, a goodbye, "ok", in any of the
+SDK's languages) is never searched. Writing, math and code are not searched, unless they
 ask for something that changes or name a site, the same rule as the SDK's
 web search: "Write a haiku about snow" is not searched, "Write a summary of
 today's news" is. Only the searches and the page requests leave this
