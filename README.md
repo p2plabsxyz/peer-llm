@@ -18,10 +18,11 @@ of them.
 **It is private.** Your questions, the answers and the models stay on your
 own devices. They talk to each other directly, over encrypted connections,
 and only devices with your mesh's code can join. There is no account to make
-and no server of ours in between. A question leaves your devices only when
-you ask for that: a web search sends its searches to DuckDuckGo and a place
-name to OpenStreetMap for a map, and the public mesh, off unless you turn it
-on, sends a request to a stranger's device when yours cannot run it.
+and no server of ours in between. A question leaves your devices only for
+a web search, which sends its searches to DuckDuckGo and a place name to
+OpenStreetMap for a map (in the chat it is on until `/web off`, as in
+PeerSky's apps), and for the public mesh, off unless you turn it on, which
+sends a request to a stranger's device when yours cannot run it.
 
 ```mermaid
 flowchart LR

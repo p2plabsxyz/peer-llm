@@ -103,11 +103,12 @@ From a terminal: `peer-llm recall <words>`.
 
 ## Web search: search the web
 
-`/web on` searches the web for questions that need it: the model writes
-searches, DuckDuckGo finds pages, this device reads them, and the answer
-lists its sources. `/web off` turns it off. Only the searches and the page
-requests leave this device. A link in a message is read the same way, with
-web search on.
+Web search is on at first, as in PeerSky's apps. For a question that needs
+it, the model writes searches, DuckDuckGo finds pages, this device reads
+them, and the answer lists its sources. `/web off` turns it off and `/web
+on` back on; the choice is kept. Only the searches and the page requests
+leave this device. A link in a message is read the same way, with web
+search on.
 
 ## Thinking: let a model think first
 
@@ -134,8 +135,8 @@ first.
 
 Your chats stay in this process and go when it ends. Prompts go only to
 your own devices, inside your private meshes, encrypted, unless you turn
-on `/use-public`. With `/web on`, the searches go to DuckDuckGo and the
-pages it finds are opened. With mesh memory on, your `/recall` words go to
+on `/use-public`. With web search on (it is at first, until `/web off`),
+the searches go to DuckDuckGo and the pages it finds are opened. With mesh memory on, your `/recall` words go to
 your devices in the pool. A mesh code is the key to the mesh: whoever has
 it can join. The data folder (`~/.peer-llm`, or `--dir`) holds this
 device's keys: keep it private.

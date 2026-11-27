@@ -23,7 +23,8 @@ The first version.
   starter models that fit, Hugging Face search, quantizations with their
   fit, downloads with progress), manage meshes and devices, and set
   lending, the public mesh, the mode, thinking, web search and the colors
-  (PeerSky's browser themes), kept in `cli.json`. Questions about peer-llm
+  (PeerSky's browser themes), kept in `cli.json`. Web search is on until
+  `/web off`, as the globe is in PeerSky's apps. Questions about peer-llm
   are answered from its own help and docs, which ship in the package, and
   are never searched. A link in a message is read and answered from, with
   web search on; memory from other devices and the text of attached files

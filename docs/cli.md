@@ -103,7 +103,7 @@ nothing it needs run at once; the others say they wait for it.
 | --- | --- |
 | `/model [name\|auto]` | Chat with this model, or `auto` to let the mesh pick the smallest one up to each question. Alone, it lists the models you can pick |
 | `/think on\|off` | Let models that reason think before they answer. Off until you turn it on, as in PeerSky's apps |
-| `/web on\|off` | Web search, below |
+| `/web on\|off` | Web search, below. On at first, as in PeerSky's apps |
 | `/attach <file>` | Attach a file to the next message, as dropping it does |
 | `/recall [words]` | Ask your other devices what they remember about this, and send it with the next message ([Memory](#memory)) |
 | `/mesh-memory on\|off` | Let `/recall` read what your other devices remember. Off at first ([Memory](#memory)) |
@@ -155,7 +155,15 @@ a pipe.
 
 ### Web search
 
-With `/web on`, a question the web helps with is searched first, the way
+Web search is on at first, as the globe is in PeerSky's AI Chat, and
+`/web off` turns it off; the choice is kept in `cli.json`. Someone who never
+chose gets it on, and under the first answer it searched for, a dim line
+says once that web search is on and `/web off` turns it off. A `cli.json`
+that says off because `/web off` was typed keeps it off. A `cli.json` from
+the first versions, which held every option whether chosen or not, cannot
+tell an off that was typed from the default of then, so it goes on too.
+
+With web search on, a question the web helps with is searched first, the way
 PeerSky's AI Chat does it: the model writes up to three searches (or says
 none would help), DuckDuckGo finds pages, this device reads up to four of
 them, and the model answers from them, with the sources listed under the
@@ -171,9 +179,9 @@ the model says none would help, and so is one whose words need the web
 (news, prices, a site). With a small model (up to 10B parameters) any
 question is: it knows less, and what it knows is older.
 
-Web search is off until `/web on`. With it off, an answer to such a
-question ends with a line saying it is from the model alone, so it may be
-out of date, and that `/web on` searches the web for questions like it.
+With web search off, an answer to such a question ends with a line saying
+it is from the model alone, so it may be out of date, and that `/web on`
+searches the web for questions like it.
 
 A link in a message is read instead of searched for, as in PeerSky's AI
 Chat: up to three links, web pages, text, Markdown and JSON (a GitHub issue
@@ -268,7 +276,8 @@ setting.
 What you set with commands is kept in `cli.json` in the data folder and used
 the next time. Only what you set is kept there, so an option you never set
 follows the default of the version you run. Thinking is off unless `/think
-on` (or `--think` for one run) turns it on. Options on the command line,
+on` (or `--think` for one run) turns it on, and web search is on unless
+`/web off` turns it off. Options on the command line,
 such as `--model`, `--think` or `--no-think`, win for that run and are not
 saved. The conversation is kept in memory only.
 

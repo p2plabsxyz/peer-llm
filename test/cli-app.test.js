@@ -153,7 +153,9 @@ async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: '
   const app = new App({
     node: { mesh, store, engine, hf },
     settings,
-    cfg: { ...DEFAULTS, tipShown: true, ...cfg },
+    // Web search off unless a test turns it on: its own step, with its own
+    // replies from the stand-in mesh, would come before every answer.
+    cfg: { ...DEFAULTS, tipShown: true, web: false, ...cfg },
     input,
     output,
     env,
@@ -807,6 +809,52 @@ test('web search: the model decides, pages are read here, sources listed', async
   await s.type('/clear\rWrite a summary of today\'s news\r')
   await s.waitFor(/Searched: .*Write a summary of today's news/)
   assert.equal(searches(), 4)
+})
+
+// Web search is on at first, as in PeerSky's apps: the first answer it
+// searched for says so once, with how to turn it off, and /web off keeps it
+// off, saved.
+test('web search starts on: one line under the first answer searched, and /web off is kept', async (t) => {
+  const results = '<div class="result results_links web-result"><div class="links_main result__body"><h2 class="result__title"><a class="result__a" href="https://people.example.com/dana">Dana Whitlock</a></h2><a class="result__snippet" href="https://people.example.com/dana">A marine biologist.</a></div></div>'
+  const searched = []
+  const fetchText = async (url) => {
+    if (url.startsWith('https://html.duckduckgo.com/')) {
+      searched.push(url)
+      return { status: 200, url, type: 'text/html', text: results }
+    }
+    return { status: 200, url, type: 'text/html', text: '<p>Dana Whitlock is a marine biologist.</p>' }
+  }
+  // As a fresh data folder gives it.
+  const s = await start(t, { cfg: { web: DEFAULTS.web, webNoteShown: DEFAULTS.webNoteShown }, fetchText })
+  assert.equal(DEFAULTS.web, true)
+  await s.type('who is dana whitlock\r')
+  await s.waitFor(/Searched: who is dana whitlock/)
+  await s.waitFor(/Web search is on\. \/web off turns it off\./, { flat: true })
+  await s.settings.saving
+  assert.equal((await s.settings.load()).webNoteShown, true)
+  const first = searched.length
+  // Once only.
+  await s.type('/clear\r/new\rwho is dana whitlock\r')
+  await s.waitFor(/Searched: who is dana whitlock/)
+  await sleep(150)
+  assert.doesNotMatch(s.vt.text(), /Web search is on\. \/web off/)
+  assert.ok(searched.length > first)
+  // Off: not searched, saved, and the answer says it may be out of date.
+  const before = searched.length
+  await s.type('/web off\r/clear\r/new\rwho is dana whitlock\r')
+  await s.waitFor(/may be out of date/, { flat: true })
+  assert.equal(searched.length, before)
+  await s.settings.saving
+  assert.equal((await s.settings.load()).web, false)
+})
+
+test('someone who turned web search on themselves is not told it is on', async (t) => {
+  const fetchText = async (url) => ({ status: 200, url, type: 'text/html', text: '<div class="result"><a class="result__a" href="https://people.example.com/dana">Dana</a></div>' })
+  const s = await start(t, { cfg: { webNoteShown: false }, fetchText })
+  await s.type('/web on\r/clear\rwho is dana whitlock\r')
+  await s.waitFor(/Searched: who is dana whitlock/)
+  await sleep(150)
+  assert.doesNotMatch(s.vt.text(), /\/web off turns it off/)
 })
 
 // Facts a model may have wrong or out of date: with web search off the

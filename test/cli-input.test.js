@@ -183,7 +183,10 @@ test('settings: only known keys of the right kind, saved privately', async (t) =
   assert.equal(odd.mode, 'auto')
   assert.equal(odd.ctx, 8192)
   assert.equal(odd.memory, 0)
-  assert.equal(odd.web, false)
+  // Web search is on unless it was turned off, as in PeerSky's apps.
+  assert.equal(DEFAULTS.web, true)
+  assert.equal(odd.web, true)
+  assert.equal(cleanSettings({ web: false }).web, false)
   assert.equal(odd.extra, undefined)
   // Serving the public means being on it.
   assert.equal(odd.public, true)
@@ -232,6 +235,37 @@ test('settings: thinking is off unless it was turned on, also in a file from bef
   await s.load()
   await s.save({ tipShown: true })
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { model: 'qwen', tipShown: true })
+})
+
+// His Pi's chat never searched "who is <name>": web search was off unless
+// turned on. It is on now for whoever never chose, and an off that was
+// typed stays off.
+test('settings: web search is on for whoever never chose, and a /web off that was saved stays off', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-web-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const file = path.join(dir, 'cli.json')
+  // A fresh data folder, and one with other choices only.
+  assert.equal((await new Settings(dir).load()).web, true)
+  await fs.writeFile(file, JSON.stringify({ model: 'qwen', theme: 'violet', tipShown: true }))
+  assert.equal((await new Settings(dir).load()).web, true)
+  // /web off, saved: kept off, and still off on the next start.
+  const s = new Settings(dir)
+  await s.load()
+  await s.save({ web: false })
+  assert.equal(JSON.parse(await fs.readFile(file, 'utf8')).web, false)
+  assert.equal((await new Settings(dir).load()).web, false)
+  // /web on again: kept.
+  await s.save({ web: true })
+  assert.equal((await new Settings(dir).load()).web, true)
+  // A cli.json from the first versions held every option, its off the
+  // default of then: it cannot say off was typed, so it goes on.
+  await fs.writeFile(file, JSON.stringify({ model: 'auto', think: true, web: false, mode: 'auto', ctx: 8192, lend: true, stage: true, memory: 0, public: false, usePublic: false, servePublic: false, tipShown: true }))
+  assert.equal((await new Settings(dir).load()).web, true)
+  // One with an option changed from the default of then is still one of
+  // those, and the same goes.
+  await fs.writeFile(file, JSON.stringify({ model: 'auto', think: false, web: false, mode: 'pipeline', ctx: 8192, lend: true, stage: true, memory: 0, public: false, usePublic: false, servePublic: false, tipShown: true }))
+  const old = await new Settings(dir).load()
+  assert.deepEqual([old.web, old.mode, old.think], [true, 'pipeline', false])
 })
 
 test('settings: guessing ahead is on unless /guesses off saved it off, and an old cli.json keeps it on', async (t) => {
