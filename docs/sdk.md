@@ -1285,7 +1285,7 @@ const result = await webSearch({
   fetchText: async (url, { method, headers, body, signal }) => ({ status, url, type, text }),
   onStep: (step) => console.log(step.step)
 })
-// result: { searched, queries, sources: [{ n, title, url }], messages, reason }
+// result: { searched, queries, sources: [{ n, title, url }], messages, reason, stale? }
 // Stream the answer from result.messages as usual.
 ```
 
@@ -1293,7 +1293,18 @@ const result = await webSearch({
 then the chat as it came. `reason` says why there are no sources:
 `'blocked'` (DuckDuckGo asked to prove a person is searching), `'offline'`
 or `'no-results'`; the chat then tells the model to answer from what it
-knows and say so.
+knows, say so and that it may be out of date, and make up no links, prices
+or times. `stale: true` says it was not searched although its answer may be
+out of date without the web (`mayBeOutOfDate`, below): the app says so under
+the answer, with how to turn web search on.
+
+The rules tell the model the results are from today and newer than what it
+learned, so where they differ it goes by them, and to use only the links,
+prices, dates and numbers they give. The question's own turn says it again
+after the results (`RESULTS_FIRST`), where a small model reads last. On
+Qwen3.5 0.8B, with results that said something had changed beside older
+pages that did not, answers that gave the new state went from 8 of 16 to
+14 of 16.
 
 Steps, in order: `queries`, `searching` `{ queries }`, `searched`
 `{ query, count }` for each query, `reading` `{ sources }`, `answering`
@@ -1311,9 +1322,10 @@ results come from anyone, so it should:
 
 Options: `results` (8), `pages` (4), `maxChars` for all the page text
 together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
-`date` (today, for the model), `strict` and `files` (below). The pieces are exported
+`date` (today, for the model), `small`, `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
-`parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`, `withSources`,
+`parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`,
+`asksForFacts`, `isQuestion`, `mayBeOutOfDate`, `smallModel`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`, and for links in a question `linksIn`,
 `readLink`, `withPages` (below).
 
@@ -1348,6 +1360,29 @@ something that changes or name a site: "Write a haiku about snow" is not
 searched, "Write a summary of today's news" is. Small models write queries
 for anything, and then answer from the results instead of doing what was
 asked.
+
+The model's NONE is not taken, and the question itself is searched, for:
+
+- a question whose words need the web (`webNeed` says `'yes'`);
+- a question for facts a model may have wrong or out of date
+  (`asksForFacts(question)`): who someone is (not "who are you"), what
+  something is or was, what is known about it or what became of it, or how
+  it stands now ("is it still", "has it been solved", "yet"). A model
+  learned these once, from text that has aged since;
+- with `small: true`, any question (`isQuestion(question)`): a small model
+  knows too little to say a search would not help, and what it knows is
+  older. `smallModel({ params, bytes })` says whether a model is one: up to
+  10B parameters (`SMALL_MODEL_PARAMS`), or a file up to 6.5 GB when the
+  count is not known. A plan's `model` has both.
+
+Small talk, personal chat ("who are you"), writing, translation, maths and
+code are never searched for this, nor is a statement such as "I feel sad
+today".
+
+`mayBeOutOfDate(question, { date })` is true when `webNeed` says `'yes'` or
+the question asks for facts. An app with web search off says under such an
+answer that it may be out of date, and how to turn web search on; with
+`strict`, the result's `stale` says it.
 
 ### A question with files
 
@@ -1585,7 +1620,8 @@ From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
 `withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`, `webNeed`,
-`askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `placeFits`, `namedAs`, `nominatimRequest`,
+`needsNoWeb`, `askedToSearch`, `asksForFacts`, `isQuestion`,
+`mayBeOutOfDate`, `smallModel`, `SMALL_MODEL_PARAMS`, `askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `placeFits`, `namedAs`, `nominatimRequest`,
 `parseNominatim`, `mapTiles`, `worldPixel`, `tileUrl`, `duckDuckGoMapsUrl`,
 `mapsSearch`, `oneAtATime`, `NOMINATIM_INTERVAL`, `PLACE_KINDS`, `NOMINATIM_URL`,
 `OSM_TILE_URL`, `OSM_ATTRIBUTION`, `OSM_COPYRIGHT_URL`, `TILE_SIZE`,

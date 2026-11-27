@@ -165,6 +165,16 @@ web search: "Write a haiku about snow" is not searched, "Write a summary of
 today's news" is. Only the searches and the page requests leave this
 device.
 
+A question for facts a model may have wrong or out of date, such as who
+someone is, what something is or how it stands now, is searched even when
+the model says none would help, and so is one whose words need the web
+(news, prices, a site). With a small model (up to 10B parameters) any
+question is: it knows less, and what it knows is older.
+
+Web search is off until `/web on`. With it off, an answer to such a
+question ends with a line saying it is from the model alone, so it may be
+out of date, and that `/web on` searches the web for questions like it.
+
 Pages are fetched by Node with the same rules as the SDK's web module: public
 web pages only, on the usual ports, with every address a name resolves to
 checked, and checked again at each redirect (at most 3); no cookies and no

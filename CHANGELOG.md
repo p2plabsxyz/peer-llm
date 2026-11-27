@@ -116,7 +116,13 @@ The first version.
   a small model writes queries for a haiku too and then answers from the
   results instead of writing it. `askedToSearch` tells a message that asks
   in so many words to search, for an app that answers some questions from
-  its own help.
+  its own help. Sent as a search, a question for facts a model may have
+  wrong or out of date (who someone is, what something is, how it stands
+  now: `asksForFacts`) is searched whatever the model says, and with a
+  small model (`webSearch({ small })`, `smallModel`) any question is.
+  Without the web, `mayBeOutOfDate` and the result's `stale` say the answer
+  may be out of date. The results are said to be newer than what the model
+  learned, and it uses only the links, prices and dates they give.
   `askedToMake` tells an ask for a picture or audio from a question about
   one, in English and fourteen other languages; `picturePrompt`,
   `audioKind` and `speechText` say what to draw or read aloud. `askedForPlace`,

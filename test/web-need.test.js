@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { webNeed, needsNoWeb, askedToSearch } from '../lib/web/index.js'
+import { webNeed, needsNoWeb, askedToSearch, asksForFacts, isQuestion, mayBeOutOfDate, smallModel } from '../lib/web/index.js'
 
 const date = new Date('2026-11-18')
 
@@ -94,4 +94,39 @@ test('a message that asks in so many words to search the web, and one that does 
     'how do I create a group in PeerChat?', 'how do I search my chats in PeerChat?', 'what is web search in AI Chat?',
     'summarize https://example.com/a', '', null
   ]) assert.equal(askedToSearch(q), false, String(q))
+})
+
+test('a question for facts a model may have wrong or out of date', () => {
+  for (const q of [
+    'who is dana whitlock', 'Who is Dana Whitlock?', "who's the founder of example corp", 'what is the whitlock conjecture',
+    "what's Example Corp", 'What was the Treaty of Example?', 'tell me about Example Corp', 'what do you know about dana whitlock',
+    'what happened to example airlines', 'is the example bridge still open?', 'has the example puzzle been solved yet?',
+    'Is Dana Whitlock still the CEO of Example Corp?', 'hi, who is dana whitlock?'
+  ]) assert.equal(asksForFacts(q), true, q)
+  for (const q of [
+    'who are you', 'who made you?', 'who is your creator', 'what is your name', 'what is this?', 'what is it',
+    'what is the best way to learn guitar', 'what is the difference between tcp and udp', 'what are some tips for sleep',
+    'how does photosynthesis work', 'what is 2+2', 'Write a poem about who I am', 'what is a javascript closure', 'hi', 'thanks',
+    'I feel sad today', 'Translate "who is there" into French', 'plan a birthday party', 'the bridge is still open'
+  ]) assert.equal(asksForFacts(q), false, q)
+})
+
+test('a question, for a small model to search: not a statement, and nothing the web is ruled out for', () => {
+  for (const q of ['how does photosynthesis work', 'why is the sky blue?', 'explain how tides work', 'when did the example bridge open', 'tell me about tides']) assert.equal(isQuestion(q), true, q)
+  for (const q of ['I feel sad today', 'my cat is asleep', 'hi', 'who are you', 'Write a haiku about snow', 'what is 2+2', 'fix this python bug: TypeError', 'Translate good morning to French']) assert.equal(isQuestion(q), false, q)
+})
+
+test('an answer may be out of date without the web: words that need it, or a question for facts', () => {
+  for (const q of ['who is dana whitlock', 'latest news about the Mars mission', 'is the example bridge still open?', 'What is the weather in Paris tomorrow?']) assert.equal(mayBeOutOfDate(q, { date }), true, q)
+  for (const q of ['how does photosynthesis work', 'Write a haiku about snow', 'hi', 'what is 2+2', 'who are you']) assert.equal(mayBeOutOfDate(q, { date }), false, q)
+})
+
+test('a small model: up to 10B parameters, or a small file when the count is not known', () => {
+  assert.equal(smallModel({ params: 752393024 }), true)
+  assert.equal(smallModel({ params: 4e9, bytes: 99e9 }), true)
+  assert.equal(smallModel({ params: 10e9 }), true)
+  assert.equal(smallModel({ params: 32e9 }), false)
+  assert.equal(smallModel({ bytes: 2.5e9 }), true)
+  assert.equal(smallModel({ bytes: 20e9 }), false)
+  for (const m of [null, undefined, {}, { params: 'big' }, { params: -1 }]) assert.equal(smallModel(m), false)
 })

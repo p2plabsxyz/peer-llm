@@ -809,6 +809,55 @@ test('web search: the model decides, pages are read here, sources listed', async
   assert.equal(searches(), 4)
 })
 
+// Facts a model may have wrong or out of date: with web search off the
+// answer says so and how to turn it on; with it on, they are searched
+// whatever the model says, and with a small model so is any question.
+test('web search off: an answer that may be out of date says so, and how to turn search on', async (t) => {
+  const fetched = []
+  const s = await start(t, { fetchText: async (url) => { fetched.push(url); return { status: 200, url, type: 'text/html', text: '' } } })
+  await s.type('who is dana whitlock\r')
+  await s.waitFor(/may be out of date\. \/web on searches the web for questions like this\./, { flat: true })
+  await s.type('/clear\rWrite a haiku about snow\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(100)
+  assert.doesNotMatch(s.vt.text(), /out of date/)
+  assert.equal(fetched.length, 0)
+})
+
+test('web search on: a question for facts, or any question to a small model, is searched though the model says none', async (t) => {
+  const results = '<div class="result results_links web-result"><div class="links_main result__body"><h2 class="result__title"><a class="result__a" href="https://people.example.com/dana">Dana Whitlock</a></h2><a class="result__snippet" href="https://people.example.com/dana">A marine biologist.</a></div></div>'
+  const searched = []
+  const fetchText = async (url, opts) => {
+    if (url.startsWith('https://html.duckduckgo.com/')) {
+      searched.push(decodeURIComponent(String(opts?.body || '').replace(/\+/g, ' ')))
+      return { status: 200, url, type: 'text/html', text: results }
+    }
+    return { status: 200, url, type: 'text/html', text: '<p>Dana Whitlock is a marine biologist.</p>' }
+  }
+  const s = await start(t, { cfg: { web: true }, fetchText })
+  let params = 32e9
+  s.mesh.plan = () => ({ ok: true, model: { id: TINY.id, params, bytes: 20 * GiB } })
+  s.mesh.reply = async function * (req) {
+    if (req.body.max_tokens === 64) {
+      yield { delta: { content: 'NONE' } }
+      return { finish_reason: 'stop' }
+    }
+    yield { delta: { content: 'An answer.' } }
+    return { finish_reason: 'stop' }
+  }
+  await s.type('who is dana whitlock\r')
+  await s.waitFor(/Searched: who is dana whitlock/)
+  // A big model's none stands for a question that is not for facts.
+  await s.type('/clear\rhow does photosynthesis work?\r')
+  await s.waitFor(/No web search needed for this one\./)
+  assert.equal(searched.length, 1)
+  // A small one's does not.
+  params = 0.8e9
+  await s.type('/clear\rhow does photosynthesis work?\r')
+  await s.waitFor(/Searched: how does photosynthesis work\?/)
+  assert.equal(searched.length, 2)
+})
+
 test('a message longer than the context is not sent', async (t) => {
   const s = await start(t, { cfg: { ctx: 2048 } })
   await s.type('\x1b[200~' + 'word '.repeat(2000) + '\x1b[201~\r')

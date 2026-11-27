@@ -71,7 +71,8 @@ export const GROUPS = {
     live: { langs: EN },
     currencies: { langs: EN },
     now: { langs: EN },
-    outing: { langs: EN }
+    outing: { langs: EN },
+    state: { langs: EN }
   },
   // lib/intent.js: asks for a picture or for audio.
   make: {
