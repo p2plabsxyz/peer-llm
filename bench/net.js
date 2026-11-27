@@ -187,6 +187,70 @@ export function delayFrames (meshes, ms, types) {
   return { undo: () => { for (const f of undo.splice(0)) f() }, delays }
 }
 
+// Every frame `meshes` send each other held before it goes, pings and
+// adverts too, as on a slower link: the round trip between two of them
+// grows by twice the delay, and the mesh measures it so, as the scheduler
+// then sees it. `ms` is the one-way delay in ms, or (fromId, toId) => ms for
+// links of different lengths. add(meshes) takes in connections made since,
+// those of a device that came back say; each connection is delayed once.
+// Returns { add, undo, delays }: undo() sends what is still waiting and ends
+// the delay; delays are the one-way delays frames really had.
+export function delayLinks (meshes, ms) {
+  const delayOf = typeof ms === 'function' ? ms : () => ms
+  const wrapped = new WeakSet()
+  const delays = []
+  const undo = []
+  const add = (list = meshes) => {
+    const ids = new Set(list.map((m) => m.id))
+    for (const mesh of list) {
+      for (const conn of connections(mesh)) {
+        const message = conn.message
+        if (!message || wrapped.has(message) || !conn.peer || !ids.has(conn.peer.id)) continue
+        const wait = delayOf(mesh.id, conn.peer.id)
+        if (!(wait > 0)) continue
+        wrapped.add(message)
+        const send = message.send
+        const line = new DelayLine((frame) => send.call(message, frame), wait, delays)
+        message.send = (frame) => {
+          line.push(frame)
+          return true
+        }
+        undo.push(() => {
+          message.send = send
+          line.close()
+        })
+      }
+    }
+  }
+  add(meshes)
+  return { add, undo: () => { for (const f of undo.splice(0)) f() }, delays }
+}
+
+// Forget the round trips `meshes` measured to each other and wait until
+// each has `samples` new ones to every other, so a plan made next sees the
+// link as it is now. Resolves to { [fromName]: { [toName]: ms } }, the
+// smallest of them, as the scheduler takes it.
+export async function settleRtts (meshes, { samples = 3, timeout = 30_000 } = {}) {
+  const ids = new Set(meshes.map((m) => m.id))
+  const conns = () => meshes.flatMap((mesh) => connections(mesh).filter((c) => c.peer && ids.has(c.peer.id) && !c.closed).map((conn) => ({ mesh, conn })))
+  for (const { conn } of conns()) {
+    if (Array.isArray(conn.samples)) conn.samples.length = 0
+  }
+  await waitFor(() => meshes.every((mesh) => meshes.every((other) => other === mesh || conns().some(({ mesh: m, conn }) => m === mesh && conn.peer.id === other.id && conn.samples?.length >= samples))), { timeout, interval: 100, what: `${samples} round trips between every pair` })
+  const out = {}
+  for (const mesh of meshes) {
+    const row = {}
+    for (const peer of mesh.peers()) {
+      if (!ids.has(peer.id)) continue
+      const other = meshes.find((m) => m.id === peer.id)
+      const min = mesh.private?.manager?.peers.get(peer.id)?.minRtt
+      row[other?.name || peer.id.slice(0, 8)] = Number.isFinite(min) ? min : null
+    }
+    out[mesh.name || mesh.id.slice(0, 8)] = row
+  }
+  return out
+}
+
 // A TCP proxy on 127.0.0.1 in front of `port` (a pipeline stage's RPC
 // server) that holds every chunk `delay` ms each way before it goes on, in
 // order, as a slower link would: llama.cpp's own TCP gets a round trip of

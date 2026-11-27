@@ -1,0 +1,4037 @@
+{
+ "rtt": 10,
+ "seen": {
+  "A": {
+   "B": 11,
+   "C": 11
+  },
+  "B": {
+   "A": 11,
+   "C": 10
+  },
+  "C": {
+   "B": 10,
+   "A": 10
+  }
+ },
+ "count": 100,
+ "breakAt": 40,
+ "maxTokens": 128,
+ "baseline": {
+  "split": {
+   "runs": 3,
+   "totalMs": 10239,
+   "tokensPerSecond": 38.5,
+   "complete": 3
+  },
+  "delegate": {
+   "runs": 3,
+   "totalMs": 2482,
+   "tokensPerSecond": 159.9,
+   "complete": 3
+  }
+ },
+ "summary": {
+  "stageServer": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 4056,
+    "gapRange": [
+     4028.4,
+     4102.5
+    ],
+    "stallMs": 4056,
+    "heardMs": 11.6,
+    "nextTokenMs": 4056,
+    "pastMs": 4103,
+    "tokensPerSecond": 28.4,
+    "totalMs": 17661,
+    "inFlight": 0,
+    "codes": {
+     "ERR_STAGE_ENDED": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 11.8,
+    "errors": {
+     "ERR_STAGE_ENDED": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 3988,
+     "pastMs": 7822,
+     "complete": 5
+    }
+   }
+  },
+  "stageDevice": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 4048,
+    "gapRange": [
+     4017,
+     4060.4
+    ],
+    "stallMs": 4048,
+    "heardMs": 3.4,
+    "nextTokenMs": 4048,
+    "pastMs": 4096,
+    "tokensPerSecond": 28.6,
+    "totalMs": 17602,
+    "inFlight": 0,
+    "codes": {
+     "ERR_PEER_GONE": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 4.8,
+    "errors": {
+     "ERR_PEER_GONE": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 3948,
+     "pastMs": 7798,
+     "complete": 5
+    }
+   }
+  },
+  "executorServer": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 92,
+    "gapRange": [
+     87.3,
+     94.3
+    ],
+    "stallMs": 92,
+    "heardMs": 14,
+    "nextTokenMs": 92,
+    "pastMs": 105,
+    "tokensPerSecond": 149.5,
+    "totalMs": 2654,
+    "inFlight": 0,
+    "codes": {
+     "ERR_ENGINE_CRASHED": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 15.2,
+    "errors": {
+     "ERR_ENGINE_CRASHED": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 65,
+     "pastMs": 1093,
+     "complete": 5
+    }
+   }
+  },
+  "executorServerCold": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 458,
+    "gapRange": [
+     441.8,
+     477.2
+    ],
+    "stallMs": 458,
+    "heardMs": 16.1,
+    "nextTokenMs": 458,
+    "pastMs": 471,
+    "tokensPerSecond": 126.8,
+    "totalMs": 3486,
+    "inFlight": 0,
+    "codes": {
+     "ERR_ENGINE_CRASHED": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 17.6,
+    "errors": {
+     "ERR_ENGINE_CRASHED": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 441,
+     "pastMs": 1524,
+     "complete": 5
+    }
+   }
+  },
+  "executorDevice": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 95,
+    "gapRange": [
+     75,
+     99.5
+    ],
+    "stallMs": 95,
+    "heardMs": 0.9,
+    "nextTokenMs": 95,
+    "pastMs": 111,
+    "tokensPerSecond": 127.4,
+    "totalMs": 3107,
+    "inFlight": 0,
+    "codes": {
+     "ERR_PEER_GONE": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 0.9,
+    "errors": {
+     "ERR_PEER_GONE": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 53,
+     "pastMs": 1188,
+     "complete": 5
+    }
+   }
+  },
+  "executorDeviceCold": {
+   "runs": 15,
+   "notMeasured": 0,
+   "on": {
+    "runs": 10,
+    "carriedOn": 10,
+    "complete": 10,
+    "gapMs": 398,
+    "gapRange": [
+     370,
+     509
+    ],
+    "stallMs": 398,
+    "heardMs": 0.8,
+    "nextTokenMs": 398,
+    "pastMs": 412,
+    "tokensPerSecond": 122.4,
+    "totalMs": 3545,
+    "inFlight": 0,
+    "codes": {
+     "ERR_PEER_GONE": 10
+    }
+   },
+   "off": {
+    "runs": 5,
+    "errorAfterMs": 0.8,
+    "errors": {
+     "ERR_PEER_GONE": 5
+    },
+    "again": {
+     "ok": 5,
+     "firstTokenMs": 388,
+     "pastMs": 1495,
+     "complete": 5
+    }
+   }
+  }
+ },
+ "trials": {
+  "stageServer": [
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7718.5,
+    "lastBeforeAt": 7718.4,
+    "heardMs": 12.8,
+    "movedMs": 4102.4,
+    "nextTokenMs": 4102.4,
+    "gapMs": 4102.5,
+    "stallMs": 4102.5,
+    "pastMs": 4147.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17715,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7732.5,
+    "lastBeforeAt": 7732.4,
+    "heardMs": 11.4,
+    "movedMs": 4030.5,
+    "nextTokenMs": 4030.6,
+    "gapMs": 4030.7,
+    "stallMs": 4030.6,
+    "pastMs": 4077,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17655,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7679.4,
+    "lastBeforeAt": 7679.3,
+    "heardMs": 11.6,
+    "movedMs": 4030.1,
+    "nextTokenMs": 4030.1,
+    "gapMs": 4030.2,
+    "stallMs": 4030.2,
+    "pastMs": 4077.9,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17679,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7715.4,
+    "lastBeforeAt": 7715.3,
+    "heardMs": 10.4,
+    "movedMs": 4052.9,
+    "nextTokenMs": 4052.9,
+    "gapMs": 4053,
+    "stallMs": 4053,
+    "pastMs": 4099.1,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17645,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7702.5,
+    "lastBeforeAt": 7702.4,
+    "heardMs": 11.5,
+    "movedMs": 4068.6,
+    "nextTokenMs": 4068.6,
+    "gapMs": 4068.7,
+    "stallMs": 4068.7,
+    "pastMs": 4115.9,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.1,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17765,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7546.2,
+    "lastBeforeAt": 7546.1,
+    "heardMs": 11.7,
+    "movedMs": 4086.7,
+    "nextTokenMs": 4086.7,
+    "gapMs": 4086.8,
+    "stallMs": 4086.8,
+    "pastMs": 4132.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17543,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7704.5,
+    "lastBeforeAt": 7704.4,
+    "heardMs": 11.9,
+    "movedMs": 4058.3,
+    "nextTokenMs": 4058.3,
+    "gapMs": 4058.4,
+    "stallMs": 4058.4,
+    "pastMs": 4105.9,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17730,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7746.5,
+    "lastBeforeAt": 7746.4,
+    "heardMs": 11.6,
+    "movedMs": 4052.1,
+    "nextTokenMs": 4052.1,
+    "gapMs": 4052.2,
+    "stallMs": 4052.2,
+    "pastMs": 4097.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 29.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17287,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7720.9,
+    "lastBeforeAt": 7720.8,
+    "heardMs": 13,
+    "movedMs": 4028.4,
+    "nextTokenMs": 4028.4,
+    "gapMs": 4028.4,
+    "stallMs": 4028.5,
+    "pastMs": 4074.1,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.5,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17602,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7695.3,
+    "lastBeforeAt": 7695.3,
+    "heardMs": 9.2,
+    "movedMs": 4076.1,
+    "nextTokenMs": 4076.1,
+    "gapMs": 4076.1,
+    "stallMs": 4076.2,
+    "pastMs": 4122.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_STAGE_ENDED"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17666,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7703.1,
+    "lastBeforeAt": 7703,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 32.7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.3,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 13.1,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7716,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3935,
+     "pastMs": 7822,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7793.9,
+    "lastBeforeAt": 7793.8,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 32.9,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 38.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 11.9,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7806,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 4019,
+     "pastMs": 7888,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7613.5,
+    "lastBeforeAt": 7613.4,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 32.8,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 40.4,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 11,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7624,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3950,
+     "pastMs": 7792,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7732.8,
+    "lastBeforeAt": 7732.7,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 34.6,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.9,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 11.8,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7745,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 4038,
+     "pastMs": 7894,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7734.9,
+    "lastBeforeAt": 7734.8,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 69.3,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.6,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 10.2,
+    "error": {
+     "code": "ERR_STAGE_ENDED",
+     "message": "A device in the pipeline ended its part"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7745,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3988,
+     "pastMs": 7800,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   }
+  ],
+  "stageDevice": [
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7703.5,
+    "lastBeforeAt": 7703.5,
+    "heardMs": 5,
+    "movedMs": 4060.4,
+    "nextTokenMs": 4060.4,
+    "gapMs": 4060.4,
+    "stallMs": 4060.5,
+    "pastMs": 4108.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "14961570b27712084d4e43c5417414d834993b21003ee8dad0b701adaa1a8bdc",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17609,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7671.4,
+    "lastBeforeAt": 7671.4,
+    "heardMs": 3.6,
+    "movedMs": 4059.9,
+    "nextTokenMs": 4059.9,
+    "gapMs": 4059.9,
+    "stallMs": 4060,
+    "pastMs": 4106.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "676cda932b18ce550896727da0e7f78d4edeb2ef0a7b58c7b41dbcabc3427879",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17607,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7508.5,
+    "lastBeforeAt": 7508.4,
+    "heardMs": 3.9,
+    "movedMs": 4047.6,
+    "nextTokenMs": 4047.6,
+    "gapMs": 4047.7,
+    "stallMs": 4047.7,
+    "pastMs": 4096.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "41fbd118206ac4c47ceef588e04da3f577e8b671d0b7930c646b9106102ff4ca",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17478,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "C",
+    "killAt": 7733.1,
+    "lastBeforeAt": 7733.1,
+    "heardMs": 3.2,
+    "movedMs": 4050.6,
+    "nextTokenMs": 4050.7,
+    "gapMs": 4050.7,
+    "stallMs": 4050.7,
+    "pastMs": 4097.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "35549c3a468b5a4ce635c13ef6290e91965f2e27acc0f37e36de1941ef953779",
+      "fromName": "C",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17698,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7759.2,
+    "lastBeforeAt": 7759.2,
+    "heardMs": 2.7,
+    "movedMs": 4016.9,
+    "nextTokenMs": 4017,
+    "gapMs": 4017,
+    "stallMs": 4017,
+    "pastMs": 4062.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4aec9b62cfa454cab1c1ba1472e9ae9cb9b142f2078e3904077aaef983ad6965",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17626,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 7713.2,
+    "lastBeforeAt": 7713.1,
+    "heardMs": 3.5,
+    "movedMs": 4048.3,
+    "nextTokenMs": 4048.3,
+    "gapMs": 4048.5,
+    "stallMs": 4048.4,
+    "pastMs": 4095.2,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "46f32ea00772593179c7f550e42147a7e34bb2dbcd59d6dfc5b1e6591075bfc8",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17678,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "C",
+    "killAt": 7743.4,
+    "lastBeforeAt": 7743.3,
+    "heardMs": 3.3,
+    "movedMs": 4021.9,
+    "nextTokenMs": 4021.9,
+    "gapMs": 4022,
+    "stallMs": 4022,
+    "pastMs": 4067.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 29,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "e9eee60cd23ae42f0645d136d380e31ff0302dc1934cf1f71ee2d4171a779b1a",
+      "fromName": "C",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17407,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "C",
+    "killAt": 7715.2,
+    "lastBeforeAt": 7715.2,
+    "heardMs": 3,
+    "movedMs": 4029.2,
+    "nextTokenMs": 4029.3,
+    "gapMs": 4029.3,
+    "stallMs": 4029.3,
+    "pastMs": 4073.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4da57de556509883e5a1bfd8d88c24950844cd2716dae20649e03fcb6b7f3378",
+      "fromName": "C",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17592,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "C",
+    "killAt": 7668.7,
+    "lastBeforeAt": 7668.6,
+    "heardMs": 3.1,
+    "movedMs": 4048.2,
+    "nextTokenMs": 4048.3,
+    "gapMs": 4048.3,
+    "stallMs": 4048.3,
+    "pastMs": 4096,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "dea6e642a6dd166aeb327bbffbf04e0f44187eada681061c0a09279298560184",
+      "fromName": "C",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17597,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": true,
+    "victim": "C",
+    "killAt": 7710.3,
+    "lastBeforeAt": 7710.2,
+    "heardMs": 4.5,
+    "movedMs": 4033,
+    "nextTokenMs": 4033,
+    "gapMs": 4033.1,
+    "stallMs": 4033.1,
+    "pastMs": 4079,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 28.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "939da7ee0eda9f419ee0103261b9bd09208b8ddd24265901a797584e8a1b2dc1",
+      "fromName": "C",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 17558,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "stage-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7778.9,
+    "lastBeforeAt": 7778.9,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 33,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.8,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 3.5,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7785,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3948,
+     "pastMs": 7769,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-device",
+    "recover": false,
+    "victim": "C",
+    "killAt": 7786.6,
+    "lastBeforeAt": 7786.5,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 33.5,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.2,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 3.4,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "C",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7792,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3915,
+     "pastMs": 7769,
+     "devices": [
+      "B",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7737.4,
+    "lastBeforeAt": 7737.3,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 33.1,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.5,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 4.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7746,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3960,
+     "pastMs": 7827,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7764,
+    "lastBeforeAt": 7763.9,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 33.1,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.5,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 4.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7771,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3998,
+     "pastMs": 7886,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "stage-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 7725.4,
+    "lastBeforeAt": 7725.4,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 33.5,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 39.5,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 6.7,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "A device in the pipeline went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "pipeline",
+     "executor": "A",
+     "stages": [
+      "B",
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 7735,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 3913,
+     "pastMs": 7798,
+     "devices": [
+      "C",
+      "A"
+     ],
+     "complete": true
+    }
+   }
+  ],
+  "executorServer": [
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 976.1,
+    "lastBeforeAt": 976.1,
+    "heardMs": 13.1,
+    "movedMs": 87.3,
+    "nextTokenMs": 87.3,
+    "gapMs": 87.3,
+    "stallMs": 87.3,
+    "pastMs": 100.1,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 154.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2572,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 983.9,
+    "lastBeforeAt": 983.9,
+    "heardMs": 14,
+    "movedMs": 89,
+    "nextTokenMs": 89,
+    "gapMs": 89,
+    "stallMs": 89,
+    "pastMs": 102,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 153,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2594,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 991.1,
+    "lastBeforeAt": 991.1,
+    "heardMs": 13,
+    "movedMs": 88.6,
+    "nextTokenMs": 88.6,
+    "gapMs": 88.6,
+    "stallMs": 88.6,
+    "pastMs": 101.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 152.1,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2609,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1001.8,
+    "lastBeforeAt": 1001.8,
+    "heardMs": 14.2,
+    "movedMs": 91.6,
+    "nextTokenMs": 91.6,
+    "gapMs": 91.6,
+    "stallMs": 91.6,
+    "pastMs": 104.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 149.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2652,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 985,
+    "lastBeforeAt": 985,
+    "heardMs": 13.6,
+    "movedMs": 91.7,
+    "nextTokenMs": 91.7,
+    "gapMs": 91.7,
+    "stallMs": 91.7,
+    "pastMs": 104.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 150.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2631,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1009.5,
+    "lastBeforeAt": 1009.5,
+    "heardMs": 14.7,
+    "movedMs": 92.8,
+    "nextTokenMs": 92.8,
+    "gapMs": 92.8,
+    "stallMs": 92.8,
+    "pastMs": 106.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 148.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2677,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1003.8,
+    "lastBeforeAt": 1003.8,
+    "heardMs": 13.7,
+    "movedMs": 92.3,
+    "nextTokenMs": 92.3,
+    "gapMs": 92.3,
+    "stallMs": 92.3,
+    "pastMs": 105.3,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 149.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2656,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1007.6,
+    "lastBeforeAt": 1007.6,
+    "heardMs": 15.5,
+    "movedMs": 94.3,
+    "nextTokenMs": 94.3,
+    "gapMs": 94.3,
+    "stallMs": 94.3,
+    "pastMs": 107.3,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 146.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2701,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 997.9,
+    "lastBeforeAt": 997.9,
+    "heardMs": 14.3,
+    "movedMs": 94.1,
+    "nextTokenMs": 94.1,
+    "gapMs": 94.1,
+    "stallMs": 94.1,
+    "pastMs": 107.3,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 149.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2659,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1004,
+    "lastBeforeAt": 1004,
+    "heardMs": 14,
+    "movedMs": 93.3,
+    "nextTokenMs": 93.3,
+    "gapMs": 93.3,
+    "stallMs": 93.3,
+    "pastMs": 106.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 146.5,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2708,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 999.2,
+    "lastBeforeAt": 999.2,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 156.2,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 13.9,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.354.978 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 18, t_last = 1903154408449 | 0.00.357.611 I slot launch_slot_: id  0 | task 6 | "
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1013,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 63,
+     "pastMs": 1059,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1018.7,
+    "lastBeforeAt": 1018.7,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 153.1,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 15.7,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.748.241 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 18, t_last = 1903158495624 | 0.00.750.794 I slot launch_slot_: id  0 | task 6 | "
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1034,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 68,
+     "pastMs": 1088,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1024.5,
+    "lastBeforeAt": 1024.5,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.4,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 152.1,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 21.6,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.351.318 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 18, t_last = 1903163352875 | 0.00.353.892 I slot launch_slot_: id  0 | task 6 | "
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1046,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 71,
+     "pastMs": 1094,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1027.1,
+    "lastBeforeAt": 1027.1,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 8,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 151.8,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 15.2,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.758.192 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 18, t_last = 1903167533536 | 0.00.760.884 I slot launch_slot_: id  0 | task 6 | "
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1042,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 65,
+     "pastMs": 1093,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1033.9,
+    "lastBeforeAt": 1033.9,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.8,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 150.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 14.9,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.365.372 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 18, t_last = 1903172426621 | 0.00.368.159 I slot launch_slot_: id  0 | task 6 | "
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1049,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 65,
+     "pastMs": 1099,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   }
+  ],
+  "executorServerCold": [
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1387.5,
+    "lastBeforeAt": 1387.5,
+    "heardMs": 16.1,
+    "movedMs": 461.5,
+    "nextTokenMs": 461.5,
+    "gapMs": 461.5,
+    "stallMs": 461.5,
+    "pastMs": 474.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 125.8,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3504,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1393.8,
+    "lastBeforeAt": 1393.8,
+    "heardMs": 16.7,
+    "movedMs": 465.4,
+    "nextTokenMs": 465.4,
+    "gapMs": 465.5,
+    "stallMs": 465.4,
+    "pastMs": 478.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 126.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3486,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1434.1,
+    "lastBeforeAt": 1434.1,
+    "heardMs": 17.4,
+    "movedMs": 477.2,
+    "nextTokenMs": 477.2,
+    "gapMs": 477.2,
+    "stallMs": 477.2,
+    "pastMs": 490,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 126,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3521,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1392.9,
+    "lastBeforeAt": 1392.9,
+    "heardMs": 15.9,
+    "movedMs": 452.8,
+    "nextTokenMs": 452.8,
+    "gapMs": 452.8,
+    "stallMs": 452.8,
+    "pastMs": 465.7,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 126.8,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3476,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1389.4,
+    "lastBeforeAt": 1389.4,
+    "heardMs": 15.8,
+    "movedMs": 469.2,
+    "nextTokenMs": 469.2,
+    "gapMs": 469.2,
+    "stallMs": 469.2,
+    "pastMs": 482,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 127.1,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3473,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1409,
+    "lastBeforeAt": 1409,
+    "heardMs": 16.3,
+    "movedMs": 441.8,
+    "nextTokenMs": 441.8,
+    "gapMs": 441.8,
+    "stallMs": 441.8,
+    "pastMs": 455.3,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 126.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3486,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1423.2,
+    "lastBeforeAt": 1423.2,
+    "heardMs": 16.2,
+    "movedMs": 451.8,
+    "nextTokenMs": 451.8,
+    "gapMs": 451.8,
+    "stallMs": 451.8,
+    "pastMs": 464.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 127.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3494,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1407.3,
+    "lastBeforeAt": 1407.3,
+    "heardMs": 15.8,
+    "movedMs": 449.9,
+    "nextTokenMs": 449.9,
+    "gapMs": 449.9,
+    "stallMs": 449.9,
+    "pastMs": 462.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 127.1,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3479,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1398.7,
+    "lastBeforeAt": 1398.7,
+    "heardMs": 16.2,
+    "movedMs": 453.8,
+    "nextTokenMs": 453.8,
+    "gapMs": 453.8,
+    "stallMs": 453.8,
+    "pastMs": 466.7,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 127.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3467,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1397.3,
+    "lastBeforeAt": 1397.3,
+    "heardMs": 16.1,
+    "movedMs": 471.4,
+    "nextTokenMs": 471.4,
+    "gapMs": 471.5,
+    "stallMs": 471.4,
+    "pastMs": 484.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 124.2,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_ENGINE_CRASHED"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3541,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1465.9,
+    "lastBeforeAt": 1465.9,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 150,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 15.9,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.412.427 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1 | 0.00.412.442 I slot launch_slot_: id  0 | task 0 | processing t"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1482,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 431,
+     "pastMs": 1444,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1428.2,
+    "lastBeforeAt": 1428.2,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 15.9,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 146,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 17.6,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.352.341 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1 | 0.00.352.356 I slot launch_slot_: id  0 | task 0 | processing t"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1446,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 466,
+     "pastMs": 1509,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1395.4,
+    "lastBeforeAt": 1395.4,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.4,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 149.4,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 17.8,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.343.290 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1 | 0.00.343.304 I slot launch_slot_: id  0 | task 0 | processing t"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1413,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 499,
+     "pastMs": 1528,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1412.6,
+    "lastBeforeAt": 1412.6,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.4,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 147.4,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 16.7,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.346.480 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1 | 0.00.346.496 I slot launch_slot_: id  0 | task 0 | processing t"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1429,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 431,
+     "pastMs": 1530,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-server",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1426.5,
+    "lastBeforeAt": 1426.5,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.9,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 146.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 19.9,
+    "error": {
+     "code": "ERR_ENGINE_CRASHED",
+     "message": "llama.cpp stopped while answering: 0.00.355.202 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1 | 0.00.355.217 I slot launch_slot_: id  0 | task 0 | processing t"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1446,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 441,
+     "pastMs": 1524,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   }
+  ],
+  "executorDevice": [
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1054.1,
+    "lastBeforeAt": 1054,
+    "heardMs": 2.5,
+    "movedMs": 98.5,
+    "nextTokenMs": 98.5,
+    "gapMs": 98.5,
+    "stallMs": 98.5,
+    "pastMs": 114.9,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 125.5,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4f1c99bb95549c7cd273bcd32e25f75a0f59a31afbf35a75fcf0395b9df114a7",
+      "fromName": "B",
+      "to": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3153,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1016.8,
+    "lastBeforeAt": 1016.7,
+    "heardMs": 1.3,
+    "movedMs": 94.5,
+    "nextTokenMs": 94.5,
+    "gapMs": 94.6,
+    "stallMs": 94.5,
+    "pastMs": 110.7,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 125.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "f7dcf3cd8337cb52a52128c7908aa52d9ad925aace81a0dd387cfc554f683f44",
+      "fromName": "A",
+      "to": "3145d27fdb34b0823da864f718ac225388dce0c92dc3de1115efe7b0c0fed870",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3155,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 980.5,
+    "lastBeforeAt": 980.5,
+    "heardMs": 0.7,
+    "movedMs": 76.7,
+    "nextTokenMs": 76.7,
+    "gapMs": 76.7,
+    "stallMs": 76.7,
+    "pastMs": 90.2,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 152.5,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "3145d27fdb34b0823da864f718ac225388dce0c92dc3de1115efe7b0c0fed870",
+      "fromName": "B",
+      "to": "a63c28c22bd97d63e5184384ff2b65c56f1ebf3869a00b7ce1d4624b77430a28",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2603,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1016.8,
+    "lastBeforeAt": 1016.8,
+    "heardMs": 1,
+    "movedMs": 99.5,
+    "nextTokenMs": 99.5,
+    "gapMs": 99.5,
+    "stallMs": 99.6,
+    "pastMs": 116,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 123.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "a63c28c22bd97d63e5184384ff2b65c56f1ebf3869a00b7ce1d4624b77430a28",
+      "fromName": "A",
+      "to": "24e36f7f69f08aaaeb1adce82b00fe9afaaf59a683b046964ef7b7a098b8b2b1",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3209,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 975.2,
+    "lastBeforeAt": 975.2,
+    "heardMs": 0.7,
+    "movedMs": 75.1,
+    "nextTokenMs": 75.1,
+    "gapMs": 75,
+    "stallMs": 75.1,
+    "pastMs": 88.1,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 154.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "24e36f7f69f08aaaeb1adce82b00fe9afaaf59a683b046964ef7b7a098b8b2b1",
+      "fromName": "B",
+      "to": "112af47d2afb4879879f28fb06cab6fa55b45b96d1f5c28e6f90e3cbfb6fb83c",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2573,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 974,
+    "lastBeforeAt": 974,
+    "heardMs": 0.7,
+    "movedMs": 75.6,
+    "nextTokenMs": 75.6,
+    "gapMs": 75.6,
+    "stallMs": 75.6,
+    "pastMs": 88.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 153.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "112af47d2afb4879879f28fb06cab6fa55b45b96d1f5c28e6f90e3cbfb6fb83c",
+      "fromName": "A",
+      "to": "fa6c61896a1d738d84989f9470b8c83b485f923dc293c4224f23b53bb1ed31ed",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 2579,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1024.7,
+    "lastBeforeAt": 1024.7,
+    "heardMs": 1.1,
+    "movedMs": 97.5,
+    "nextTokenMs": 97.5,
+    "gapMs": 97.5,
+    "stallMs": 97.5,
+    "pastMs": 114.5,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 123.5,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "fa6c61896a1d738d84989f9470b8c83b485f923dc293c4224f23b53bb1ed31ed",
+      "fromName": "B",
+      "to": "4fda0d4df66e930f5e3cc8319ba553c52a13c2d05885840373c822192383a709",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3203,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1006.1,
+    "lastBeforeAt": 1006.1,
+    "heardMs": 0.9,
+    "movedMs": 97.8,
+    "nextTokenMs": 97.8,
+    "gapMs": 97.8,
+    "stallMs": 97.8,
+    "pastMs": 113.7,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 126.1,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "4fda0d4df66e930f5e3cc8319ba553c52a13c2d05885840373c822192383a709",
+      "fromName": "A",
+      "to": "92301d43c7232b20c484dd961c7b582e48428b76441eb5dd70f6b1ab38481d51",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3139,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1001.3,
+    "lastBeforeAt": 1001.3,
+    "heardMs": 0.9,
+    "movedMs": 95.2,
+    "nextTokenMs": 95.2,
+    "gapMs": 95.2,
+    "stallMs": 95.2,
+    "pastMs": 110.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 128.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "92301d43c7232b20c484dd961c7b582e48428b76441eb5dd70f6b1ab38481d51",
+      "fromName": "B",
+      "to": "46e6ad0a9474bdc6ff594dc2d07d0186238eb3795f9915af6a0c91a684a7e4ac",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3075,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 989.5,
+    "lastBeforeAt": 989.5,
+    "heardMs": 0.9,
+    "movedMs": 89.8,
+    "nextTokenMs": 89.8,
+    "gapMs": 89.8,
+    "stallMs": 89.8,
+    "pastMs": 105.2,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 129.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "46e6ad0a9474bdc6ff594dc2d07d0186238eb3795f9915af6a0c91a684a7e4ac",
+      "fromName": "A",
+      "to": "928bc1490c4acdb02972c7ae4018dcdae160cbc2f0967dfc82dc3d8d7a7f88e4",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3054,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 991.2,
+    "lastBeforeAt": 991.2,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7.8,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 157.3,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 993,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 62,
+     "pastMs": 1262,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "A",
+    "killAt": 979.3,
+    "lastBeforeAt": 979.3,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 6.9,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 159.4,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 1,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 981,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 56,
+     "pastMs": 1203,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 977.3,
+    "lastBeforeAt": 977.3,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 159.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 979,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 52,
+     "pastMs": 1165,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "A",
+    "killAt": 975.3,
+    "lastBeforeAt": 975.3,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 160,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 977,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 53,
+     "pastMs": 1157,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 977.2,
+    "lastBeforeAt": 977.2,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 6.8,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 159.8,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 979,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 51,
+     "pastMs": 1188,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   }
+  ],
+  "executorDeviceCold": [
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1274.8,
+    "lastBeforeAt": 1274.8,
+    "heardMs": 0.8,
+    "movedMs": 390.4,
+    "nextTokenMs": 390.4,
+    "gapMs": 390.4,
+    "stallMs": 390.4,
+    "pastMs": 403.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 129,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "2e07d9a1b0142ef98b33c356e10fe6fbd7abdee932786ba2179cfcbb13fa2c04",
+      "fromName": "A",
+      "to": "9a24206c5cf1129ce04e002206e3c8dc9c928c67118f9012cf548ad00dcac4e3",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3371,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1272.1,
+    "lastBeforeAt": 1272.1,
+    "heardMs": 0.7,
+    "movedMs": 398.6,
+    "nextTokenMs": 398.6,
+    "gapMs": 398.6,
+    "stallMs": 398.6,
+    "pastMs": 411.9,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 129.8,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "9a24206c5cf1129ce04e002206e3c8dc9c928c67118f9012cf548ad00dcac4e3",
+      "fromName": "B",
+      "to": "21980c51aea6219be269876f18161c34bdd945b581ee9c9f9b2a7eb52c78a874",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3351,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1274,
+    "lastBeforeAt": 1274,
+    "heardMs": 0.7,
+    "movedMs": 411.2,
+    "nextTokenMs": 411.2,
+    "gapMs": 411.2,
+    "stallMs": 411.2,
+    "pastMs": 424.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 129.4,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "21980c51aea6219be269876f18161c34bdd945b581ee9c9f9b2a7eb52c78a874",
+      "fromName": "A",
+      "to": "df8075d6922ff3ad00ddc981806fb2c2843e4aa8ebe99728c6667d4697cc9af0",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3356,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1273.7,
+    "lastBeforeAt": 1273.7,
+    "heardMs": 0.7,
+    "movedMs": 370,
+    "nextTokenMs": 370,
+    "gapMs": 370,
+    "stallMs": 370,
+    "pastMs": 382.8,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 131.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "df8075d6922ff3ad00ddc981806fb2c2843e4aa8ebe99728c6667d4697cc9af0",
+      "fromName": "B",
+      "to": "d0382ed342c591f1b71ce3063ef7d6d0324c80f3a2337d8d3b759c10818b663e",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3301,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1728.1,
+    "lastBeforeAt": 1728.1,
+    "heardMs": 1.1,
+    "movedMs": 509,
+    "nextTokenMs": 509,
+    "gapMs": 509,
+    "stallMs": 509,
+    "pastMs": 526.1,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 98.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "d0382ed342c591f1b71ce3063ef7d6d0324c80f3a2337d8d3b759c10818b663e",
+      "fromName": "A",
+      "to": "c008cb2e8a654a7d5237de7022bb0785ac62461f4b37c2556538189131733f01",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 4353,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1325.9,
+    "lastBeforeAt": 1325.9,
+    "heardMs": 0.6,
+    "movedMs": 388.5,
+    "nextTokenMs": 388.5,
+    "gapMs": 388.5,
+    "stallMs": 388.5,
+    "pastMs": 404.2,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 121.6,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "c008cb2e8a654a7d5237de7022bb0785ac62461f4b37c2556538189131733f01",
+      "fromName": "B",
+      "to": "79ffdb3f6fd51a10dd40498b49a391c837115cdd9bf935847ed64e6bc925cace",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3568,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1531.2,
+    "lastBeforeAt": 1531.1,
+    "heardMs": 1.1,
+    "movedMs": 442,
+    "nextTokenMs": 442,
+    "gapMs": 442,
+    "stallMs": 442,
+    "pastMs": 458.6,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 113.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "79ffdb3f6fd51a10dd40498b49a391c837115cdd9bf935847ed64e6bc925cace",
+      "fromName": "A",
+      "to": "e4bc4aead66e9d9b099e46055ec4ceff01eae1dd1b1a8bd596b6ebaaed078657",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3778,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1549.2,
+    "lastBeforeAt": 1549.2,
+    "heardMs": 0.8,
+    "movedMs": 440.5,
+    "nextTokenMs": 440.5,
+    "gapMs": 440.5,
+    "stallMs": 440.5,
+    "pastMs": 456.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 108.7,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "e4bc4aead66e9d9b099e46055ec4ceff01eae1dd1b1a8bd596b6ebaaed078657",
+      "fromName": "B",
+      "to": "afd82f345182e114cdeb4b09cc43af5f0897d64bc413e6a7e86284773423d80a",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3990,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "A",
+    "killAt": 1375.3,
+    "lastBeforeAt": 1375.2,
+    "heardMs": 0.8,
+    "movedMs": 389,
+    "nextTokenMs": 389,
+    "gapMs": 389,
+    "stallMs": 389,
+    "pastMs": 404.2,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 115.9,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "afd82f345182e114cdeb4b09cc43af5f0897d64bc413e6a7e86284773423d80a",
+      "fromName": "A",
+      "to": "b9e3c1eb92da75c72713aa8f5d1028a0f092f53dbd4742f25f66e4263a9b8d5e",
+      "toName": "B",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3739,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": true,
+    "victim": "B",
+    "killAt": 1331.3,
+    "lastBeforeAt": 1331.3,
+    "heardMs": 0.8,
+    "movedMs": 397.9,
+    "nextTokenMs": 397.9,
+    "gapMs": 397.9,
+    "stallMs": 397.9,
+    "pastMs": 411.4,
+    "inFlight": 0,
+    "tokens": 390,
+    "tokensPerSecond": 123.3,
+    "complete": true,
+    "finish": "stop",
+    "errorAfterMs": null,
+    "error": null,
+    "moves": [
+     {
+      "from": "b9e3c1eb92da75c72713aa8f5d1028a0f092f53dbd4742f25f66e4263a9b8d5e",
+      "fromName": "B",
+      "to": "777af56c0ffecde57698fbbe50afb11488dfd0c9975985b58cbf7cc2b06a4632",
+      "toName": "A",
+      "afterTokens": 150,
+      "code": "ERR_PEER_GONE"
+     }
+    ],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 1
+    },
+    "totalMs": 3521,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100"
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1395.7,
+    "lastBeforeAt": 1395.7,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 11.1,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 145.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.7,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1397,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 349,
+     "pastMs": 1478,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1330.4,
+    "lastBeforeAt": 1330.4,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 12.1,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 153.6,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1332,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 388,
+     "pastMs": 1548,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1408.1,
+    "lastBeforeAt": 1408.1,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 12.7,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 143.6,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1410,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 390,
+     "pastMs": 1448,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "B",
+    "killAt": 1355.9,
+    "lastBeforeAt": 1355.9,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 10.4,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 148.7,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.8,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "B",
+     "stages": [
+      "B"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1357,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 373,
+     "pastMs": 1539,
+     "devices": [
+      "A"
+     ],
+     "complete": true
+    }
+   },
+   {
+    "how": "executor-device",
+    "recover": false,
+    "victim": "A",
+    "killAt": 1393.7,
+    "lastBeforeAt": 1393.7,
+    "heardMs": null,
+    "movedMs": null,
+    "nextTokenMs": null,
+    "gapMs": null,
+    "stallMs": 12.5,
+    "pastMs": null,
+    "inFlight": 0,
+    "tokens": 150,
+    "tokensPerSecond": 145.4,
+    "complete": false,
+    "finish": null,
+    "errorAfterMs": 0.9,
+    "error": {
+     "code": "ERR_PEER_GONE",
+     "message": "The other device went away"
+    },
+    "moves": [],
+    "route": {
+     "mode": "delegate",
+     "executor": "A",
+     "stages": [
+      "A"
+     ],
+     "recovered": 0
+    },
+    "totalMs": 1396,
+    "text": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,",
+    "again": {
+     "ok": true,
+     "firstTokenMs": 392,
+     "pastMs": 1495,
+     "devices": [
+      "B"
+     ],
+     "complete": true
+    }
+   }
+  ]
+ },
+ "note": "The devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU. Guessing ahead off.",
+ "date": "2026-11-27T18:25:46.128Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-0.8B-Q4_K_M",
+  "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+  "bytes": 532517120,
+  "blocks": 24
+ },
+ "contextLength": 4096,
+ "runs": 3,
+ "load": {
+  "start": [
+   2.38,
+   2.68,
+   2.42
+  ],
+  "end": [
+   3.38,
+   3.37,
+   3.03
+  ]
+ },
+ "pressure": 1,
+ "seconds": 1026
+}

@@ -135,6 +135,26 @@ export async function draw ({ results = RESULTS, out = FIGURES, log = () => {} }
     }))
   }
 
+  // Real llama.cpp with every frame between the devices delayed, pings
+  // included: tokens per second where the request was asked, against the
+  // round trip between the devices.
+  const distances = await load('real-distances.json')
+  if (distances?.points?.length) {
+    const at = (key) => distances.points.filter((p) => p[key]?.tokensPerSecond > 0).map((p) => [p.rtt, p[key].tokensPerSecond])
+    await write('bench-distances.svg', () => lineChart({
+      series: [
+        { name: 'Delegated to another device', points: at('delegate') },
+        { name: 'Split over 2 devices', points: at('mesh2') },
+        { name: 'Split over 3 devices', points: at('mesh3') }
+      ].filter((x) => x.points.length),
+      xLabel: 'Round trip between the devices (ms)',
+      yLabel: 'Tokens per second (generation)',
+      logY: true,
+      xMin: 0,
+      legendAt: 'top-right'
+    }))
+  }
+
   // An answer broken part way: how long until it has gone past the break,
   // carried on by another device, or asked again from the start.
   const recovery = (await load('failure.json'))?.recovery?.summary

@@ -11,7 +11,9 @@ node bench/run.js --only scheduler,messages
 ```
 
 `bench/run.js` runs the five benchmarks in turn: `scheduler`, `capacity`,
-`routing`, `messages` and `llama`. `--only` picks some of them. A quick run
+`routing`, `messages` and `llama`. `--only` picks some of them, and a sixth,
+`real`, runs only when `--only` names it, since it takes about an hour and
+large models. A quick run
 writes to `peer-llm-bench-quick` in the system's temporary folder unless
 `--out <dir>` names another, so it never replaces the results in the repo. A
 benchmark that fails is reported and the others still run; the exit code is
@@ -28,6 +30,7 @@ full run takes about eight and a half minutes, seven and a half of them in
 | `routing` | How model `auto` rates labelled prompts, how long that takes, and what it saves on a made-up mesh | Nothing | `routing.json` |
 | `messages` | Frames per request as a mesh grows from 2 to 32 devices | Nothing (a local DHT testnet on UDP port 29100) | `messages.json` |
 | `llama` | Throughput, latency, failure and recovery with real llama.cpp, and guessing tokens ahead | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them. Guessing ahead needs `PEER_LLM_TEST_MTP_MODEL` too, and `PEER_LLM_TEST_DRAFT_MODEL` for a draft | `throughput.json`, `latency.json`, `failure.json`, `speculative.json` |
+| `real` (only with `--only real`) | Real llama.cpp at different distances, a model no single device holds split over several, and answers whose device is killed part way | `PEER_LLM_LLAMA_DIR`, and `PEER_LLM_TEST_MODEL`, `PEER_LLM_SPLIT_MODEL` or `PEER_LLM_LARGE_MODEL` for its sections (a local DHT testnet on UDP port 29600) | `real-distances`, `real-split`, `real-large` and `real-recovery`, each `.json` and `.md` |
 
 A quick run plans networks of up to 10,000 peers, reads three models (one of
 them a mixture of experts), rates each routing prompt 20 times, grows the
@@ -224,6 +227,125 @@ both. A quick run uses 1 run, 64 and 48 tokens, round trips of 0, 5 and
 the script started and deletes its temporary folder. Run on its own, the
 script prints one summary line for each section.
 
+## real
+
+`bench/real.js` answers three questions with real llama.cpp: how fast a
+model runs between devices at different distances, whether a model that no
+single device holds runs split over several, and what happens to an answer
+when its device is killed part way. The setup is that of `llama`: meshes in
+one process on a local DHT testnet, each with its own `LlamaEngine` and
+cache folder, all sharing this machine's GPU, so a split shows what
+splitting and distance cost, never a speedup from pooling memory. Guessing
+ahead is off everywhere.
+
+A distance is a delay on every frame two devices send each other, pings and
+adverts included (`delayLinks` in `bench/net.js`), so the mesh measures the
+round trip and the scheduler plans with what it measured, as on a slower
+link. For llama.cpp's own TCP the same split runs through a proxy in front
+of each stage that holds each chunk for half the round trip each way.
+
+```sh
+PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_TEST_MODEL=<small gguf> \
+PEER_LLM_SPLIT_MODEL=<gguf> PEER_LLM_LARGE_MODEL=<gguf> \
+  node bench/real.js [--only distances,split,large,recovery] [--runs 3] [--tokens 128] \
+  [--rtts 0,10,15,20,80,150] [--split-rtts 0,10] [--trials 10] [--off-trials 5] \
+  [--recovery-rtt 10] [--count 100] [--break-at 40] [--large-devices 4] \
+  [--large-memory 6] [--port 29600] [--out <dir>]
+node bench/run.js --only real    # the same with its defaults; --quick for a short check
+```
+
+- **distances** (`real-distances.json`, `PEER_LLM_TEST_MODEL`): at each
+  round trip, the model delegated to another device (C, which has none,
+  asks A), and split over two and over three devices, through peer-llm
+  tunnels and over llama.cpp's own TCP, 128 tokens after a prompt of about
+  950, medians of 3 runs after a warmup. These runs lift the scheduler's
+  latency bounds (`LOOSE`), so the far ones run at all. `defaults` says what
+  the bounds the scheduler ships with (250 ms to a device that runs the
+  model alone, 25 ms to a stage) plan for a new request from the same mesh:
+  when one other device holds the model (`oneHolds`), when two devices
+  together do (`twoHold`) and when only all three do (`noneHolds`). `seen`
+  is the round trip each device measured, as the scheduler takes it, and
+  `hopMs` what each device past the first adds to a token: (ms per token of
+  the split - ms per token of A alone) / (devices - 1), with A alone, no
+  mesh, in `local`. `mixed` is one more set of plans with A and B 10 ms
+  apart and C 80 ms from both.
+- **split** (`real-split.json`, `PEER_LLM_SPLIT_MODEL`): three devices,
+  each capped just enough for a third of the model as in `llama`, so it
+  fits on none of them and on all three together, planned with the shipped
+  bounds; what each device plans when asked to run it alone, what model
+  `auto` plans, and tokens per second split at each of `--split-rtts`,
+  against the model on A alone with room for it.
+- **large** (`real-large.json`, `PEER_LLM_LARGE_MODEL`): `--large-devices`
+  devices that each lend `--large-memory` GB, 6 by default, as 8 GB devices
+  lending three quarters, so the model fits on none alone; the same
+  measurements, with A alone last and only if memory pressure stayed normal
+  through the split. It starts only while memory pressure is normal and no
+  other llama.cpp process on the machine holds over 1 GiB.
+- **recovery** (`real-recovery.json`, `PEER_LLM_TEST_MODEL`): with every
+  frame between devices delayed for a round trip of `--recovery-rtt` ms, an
+  answer counts from 1 to 100 and is killed once it has said "40,",
+  `--trials` times with recovery on and `--off-trials` times with it off, in
+  six ways. For a delegated answer (C asks; A and B both have the model):
+  the executor's llama-server killed, its device staying
+  (`executorServer`), or the whole device killed, its llama-server killed
+  and its mesh closed (`executorDevice`), each with the model loaded on the
+  other device that has it, or loaded nowhere (`...Cold`). For a split over
+  two of A, B and C: the stage's rpc-server killed (`stageServer`), or the
+  whole stage device (`stageDevice`); a split always builds a new pipeline,
+  so its new stage loads its blocks. A run has, in ms: `gapMs`, from the
+  last token before the kill to the first token from the device that took
+  the answer on; `stallMs`, the longest wait between two tokens of the
+  answer; `nextTokenMs` and `pastMs` from the kill; `tokensPerSecond` over
+  the whole answer, the kill included; and `complete`, every number once
+  and in order, none lost and none said twice. With recovery off it has the
+  error and `again`, the count asked again right away. `baseline` is the
+  same count unbroken, and `summary` has the medians and counts.
+
+The round trips are given in milliseconds. 10 ms is the home Wi-Fi of
+`bench/results/home`, whose pings were 7.5 to 10 ms; at 15 ms the fit of
+the paper's Section 10 gives the 21.5 ms per hop measured on that Wi-Fi;
+20, 80 and 150 ms stand for devices in one city, far apart and on other
+continents, with no claim about what such links measure. Every section
+writes a short `.md` beside its `.json`, with the date, the machine, the
+load averages at the start and end, and the highest memory pressure seen.
+A watchdog reads memory pressure every second and at critical (level 4 on
+macOS) kills every llama.cpp process the run started and ends it.
+
+`bench/results/real-*.json` and `.md` are the runs on an Apple M5 with 32 GB
+on 27 November 2026, his PeerSky and other apps open, load averages 2 to 3.4
+and memory pressure normal unless said:
+
+- Distances, Qwen3.5 0.8B Q4_K_M: delegated, the model ran at 159 to 165
+  tokens/s at every round trip from 0 to 150 ms, against 165 on A alone; only
+  its first token grew, from 222 to 476 ms. Split, each device past the
+  first added about one round trip and 6 ms to every token: 16 ms at a
+  10 ms round trip, 23 at 15, 29 at 20, 92 at 80 and 164 at 150. Over two
+  devices that is 128, 45, 34, 28, 10 and 5.9 tokens/s at 0, 10, 15, 20, 80
+  and 150 ms, and over three 111, 26, 20, 16, 5.5 and 3.1. From 10 ms on,
+  llama.cpp's own TCP through the same delay ran within 6% of the tunnels.
+  At 15 ms a hop cost the 21.5 ms measured over the home Wi-Fi, whose ping
+  was 10 ms. With its shipped bounds the scheduler delegated at every
+  distance, split up to 20 ms, and planned no split at 80 and 150 ms
+  (`stage-latency`); with A and B 10 ms apart and C 80 ms away it split over
+  A and B and left C out. Its estimate counts three round trips per token
+  for each stage where about one was measured, so it expects splits to be
+  slower than they are.
+- Split, Qwen3.5 4B Q6_K, which needs 4.73 GiB at this context: with A
+  capped at 2.84 GiB and B and C at 1.40, none of them could run it alone,
+  and model `auto` split it 11 + 10 + 11 over all three. It ran at 27.9
+  tokens/s with no delay, 14.6 at 10 ms and 10.8 at 20 ms, against 29.1 on
+  A alone with room for it.
+- Recovery, at 10 ms: 60 of 60 answers were carried on, each with every
+  number from 1 to 100 once and in order. A delegated answer went on after
+  92 ms (median) when its executor's llama-server was killed and 95 ms when
+  the whole device was, with the model loaded on the other device, and
+  after 458 and 398 ms when it had to load there first; asked again after
+  the error instead, the count was past the kill point after 1.1 to 1.5 s.
+  A split went on after 4.05 s, the time to build a new pipeline whose new
+  stage loads its blocks, against 7.8 s asked again. Over the whole answer,
+  the kill included, delegated counts ran at 122 to 150 tokens/s against 160
+  unbroken, and split ones at 28.4 and 28.6 against 38.5.
+
 ## devices
 
 `bench/devices.js` measures a mesh of real devices, not processes on one
@@ -306,6 +428,7 @@ node bench/figures.js [--results <dir>] [--out <dir>]
 | `bench-messages.svg` | `messages.json` |
 | `bench-throughput.svg`, `bench-prompt.svg` | `throughput.json` |
 | `bench-latency.svg` | `latency.json` |
+| `bench-distances.svg` | `real-distances.json` |
 | `bench-recovery.svg` | `failure.json` (its `recovery` block) |
 | `bench-routing.svg`, `bench-routing-speed.svg`, `bench-routing-memory.svg` | `routing.json` |
 
@@ -334,3 +457,9 @@ print. The architecture figures (`fig*.svg`) come from
 - In `speculative`, head and stage share one GPU, so a split's round trips
   are the delay added and little else: a real network adds its own, and
   guesses save more there.
+- `real` delays pings too, so its plans use the round trips the mesh
+  measured; `latency` leaves pings alone and plans as if the link were
+  fast. A delay made with timers has no jitter and loses no packets, which
+  a real link does.
+
+The 27B (Qwen3.8 27B UD-Q4_K_M, 16.6 GB) fit on no device capped at 6 GB; model auto split it 19+18+18+10 blocks over four, at 4.55 tokens/s, 4.13 with 10 ms between devices (real-large).

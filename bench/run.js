@@ -4,7 +4,7 @@
 //                                  figures in paper/figures
 //   npm run bench -- --quick       small sizes, to see that it all runs;
 //                                  writes to a temporary folder
-//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama]
+//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real]
 //                     [--out <dir>]
 //
 // scheduler  the scheduler on made-up networks of 10 to 100k peers, in memory
@@ -24,6 +24,14 @@
 //            PEER_LLM_TEST_MTP_MODEL (and PEER_LLM_TEST_DRAFT_MODEL) also
 //            guessing tokens ahead (speculative.json).
 //
+// real       only with --only real: real llama.cpp at different distances,
+//            a model no single device holds split over several, and answers
+//            whose device is killed part way, on a testnet at port 29600
+//            (real-distances.json, real-split.json, real-large.json,
+//            real-recovery.json, each with a .md). Needs PEER_LLM_LLAMA_DIR,
+//            and PEER_LLM_TEST_MODEL, PEER_LLM_SPLIT_MODEL or
+//            PEER_LLM_LARGE_MODEL for its sections; see bench/real.js.
+//
 // On an Apple M5 the full run took eight and a half minutes (llama seven
 // and a half, capacity under a minute on a home connection). The quick run
 // reads three models, one of them a mixture of experts.
@@ -38,17 +46,21 @@ import { run as capacity, summarize as capacityLine, MODELS } from './capacity.j
 import { run as routing, summarize as routingLine } from './routing.js'
 import { run as messages, summarize as messagesLine } from './messages.js'
 import { run as llama, summarize as llamaLines } from './llama.js'
+import { run as real, summarize as realLines, save as saveReal } from './real.js'
 import { draw } from './figures.js'
 import { writeResult, outputs, args, isMain } from './common.js'
 
 export const BENCHMARKS = ['scheduler', 'capacity', 'routing', 'messages', 'llama']
+// Run only when --only names them: they take an hour, and large models.
+export const OPTIONAL = ['real']
 
 const QUICK = {
   scheduler: { sizes: [10, 100, 1000, 10000] },
   capacity: { models: [...MODELS.slice(0, 2), MODELS.find((m) => m.label === 'Qwen3.5 35B-A3B')] },
   routing: { repeat: 20 },
   messages: { sizes: [2, 4, 8], repeat: 1 },
-  llama: { runs: 1, tokens: 64, latencyTokens: 48, guessTokens: 48, rtts: [0, 5, 20], guessRtts: [0, 20], failures: 1 }
+  llama: { runs: 1, tokens: 64, latencyTokens: 48, guessTokens: 48, rtts: [0, 5, 20], guessRtts: [0, 20], failures: 1 },
+  real: { runs: 1, tokens: 32, rtts: [0, 20], splitRtts: [0], trials: 1, offTrials: 1 }
 }
 
 // Resolves to { failed, summary, results, figures }: the benchmarks that
@@ -123,6 +135,23 @@ export async function bench ({ quick = false, only = BENCHMARKS, out = null, log
     }
   })
 
+  await step('real', async () => {
+    const dir = process.env.PEER_LLM_LLAMA_DIR
+    const models = { model: process.env.PEER_LLM_TEST_MODEL || null, splitModel: process.env.PEER_LLM_SPLIT_MODEL || null, largeModel: process.env.PEER_LLM_LARGE_MODEL || null }
+    if (!dir || !Object.values(models).some(Boolean)) {
+      summary.real = 'skipped: set PEER_LLM_LLAMA_DIR, and PEER_LLM_TEST_MODEL, PEER_LLM_SPLIT_MODEL or PEER_LLM_LARGE_MODEL, to run it'
+      return log('  ' + summary.real)
+    }
+    const results = await real({ llama: dir, ...models, ...sizes('real'), log, onResult: async (name, data) => log(`  wrote ${await saveReal(name, data, dirs.results)}`) })
+    describe('real', () => realLines(results))
+    const errors = Object.entries(results.errors || {})
+    for (const [name, error] of errors) summary[`real-${name}`] = `failed: ${error}`
+    if (errors.length) {
+      summary.real = 'some sections failed'
+      throw new Error(`${errors.map(([name]) => name).join(', ')} did not finish`)
+    }
+  })
+
   log('figures')
   await draw({ results: dirs.results, out: dirs.figures, log: (line) => log('  ' + line) })
   return { failed, summary, ...dirs }
@@ -134,9 +163,9 @@ if (isMain(import.meta.url)) {
   process.once('SIGTERM', () => process.exit(143))
   const opts = args()
   const only = typeof opts.only === 'string' ? opts.only.split(',').map((s) => s.trim()).filter(Boolean) : BENCHMARKS
-  const unknown = only.filter((name) => !BENCHMARKS.includes(name))
+  const unknown = only.filter((name) => !BENCHMARKS.includes(name) && !OPTIONAL.includes(name))
   if (unknown.length) {
-    console.error(`No benchmark called ${unknown.join(', ')}: there are ${BENCHMARKS.join(', ')}`)
+    console.error(`No benchmark called ${unknown.join(', ')}: there are ${[...BENCHMARKS, ...OPTIONAL].join(', ')}`)
     process.exit(1)
   }
   const t0 = Date.now()

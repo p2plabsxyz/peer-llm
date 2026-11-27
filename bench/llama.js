@@ -95,13 +95,13 @@ import { TYPES } from '../lib/protocol.js'
 import { testnet, createMesh, link, isLinked, delayFrames, delayProxy } from './net.js'
 import { waitFor, sleep, median, writeResult, outputs, args, list, isMain } from './common.js'
 
-const CONTEXT = 4096
+export const CONTEXT = 4096
 const RTTS = [0, 1, 2, 5, 10, 20, 50]
 // The three devices share one event loop, so a ping waits behind whatever
 // the others do: while a stage loads its layers through the tunnel, round
 // trips of hundreds of milliseconds are measured on loopback. The latency
 // limits would then drop the very stage under test, so they are lifted here.
-const LOOSE = Object.freeze({ maxLatencyMs: 60_000, maxStageLatencyMs: 60_000 })
+export const LOOSE = Object.freeze({ maxLatencyMs: 60_000, maxStageLatencyMs: 60_000 })
 const SECTIONS = ['throughput', 'latency', 'failure', 'speculative']
 // Round trips the speculative section adds between a split's head and its
 // stage, in ms.
@@ -149,7 +149,7 @@ function countBody () {
 
 // A short answer of another prompt, which also replaces what llama-server
 // keeps of the last prompt.
-const OK_BODY = Object.freeze({ messages: [{ role: 'user', content: 'Say OK.' }], max_tokens: 4, temperature: 0, chat_template_kwargs: { enable_thinking: false } })
+export const OK_BODY = Object.freeze({ messages: [{ role: 'user', content: 'Say OK.' }], max_tokens: 4, temperature: 0, chat_template_kwargs: { enable_thinking: false } })
 
 // Whether a count has every number from 1 to COUNT once, in order.
 function complete (text) {
@@ -270,9 +270,14 @@ export function capacities (plan, count, contextLength = CONTEXT) {
   return { head: headFixed + room, stage: stageFixed + room, split: assignment.stages.map((s) => s.layers) }
 }
 
-class Bench {
-  // extra: more model files for device A, a draft model say.
-  constructor ({ llama, model, extra = [], port, runs, tokens, log }) {
+// The devices of a benchmark, A first, which holds the model. bench/real.js
+// uses it too.
+export class Bench {
+  // extra: more model files for device A, a draft model say. names: the
+  // devices. constraints: the scheduler's, LOOSE unless given; null for the
+  // ones it ships with. peerOptions: for every mesh, a ping a second say.
+  // speculative: the engines' guessing ahead, as LlamaEngine takes it.
+  constructor ({ llama, model, extra = [], port, runs, tokens, log, names = ['A', 'B', 'C'], constraints = LOOSE, peerOptions = null, speculative = true }) {
     this.llama = llama
     this.modelFile = model
     this.extraFiles = extra
@@ -280,6 +285,10 @@ class Bench {
     this.runs = runs
     this.tokens = tokens
     this.log = log
+    this.names = names
+    this.constraints = constraints
+    this.peerOptions = peerOptions
+    this.speculative = speculative
     this.devices = []
     this.net = null
     this.dir = null
@@ -293,11 +302,11 @@ class Bench {
     this.onexit = () => rmSync(dir, { recursive: true, force: true })
     process.once('exit', this.onexit)
     this.net = await testnet(this.port)
-    for (const name of ['A', 'B', 'C']) {
+    for (const name of this.names) {
       const root = path.join(this.dir, name)
       const store = new ModelStore({ dir: path.join(root, 'models') })
       await store.ready()
-      const engine = new LlamaEngine({ binDir: this.llama, cacheDir: path.join(root, 'cache'), store, contextLength: CONTEXT, parallel: 1, idleSleepSeconds: 0 })
+      const engine = new LlamaEngine({ binDir: this.llama, cacheDir: path.join(root, 'cache'), store, contextLength: CONTEXT, parallel: 1, idleSleepSeconds: 0, speculative: this.speculative })
       // In the list before ready(), so close() stops whatever it started.
       const device = { name, root, store, engine, box: null, proxy: null, mesh: null }
       this.devices.push(device)
@@ -320,7 +329,8 @@ class Bench {
   }
 
   createMesh (device) {
-    return createMesh(this.net.bootstrap, { name: device.name, engine: device.proxy, transport: tcpTransport, scheduler: { contextLength: CONTEXT, constraints: LOOSE } })
+    const scheduler = { contextLength: CONTEXT, ...(this.constraints ? { constraints: this.constraints } : {}) }
+    return createMesh(this.net.bootstrap, { name: device.name, engine: device.proxy, transport: tcpTransport, scheduler, ...(this.peerOptions ? { peerOptions: this.peerOptions } : {}) })
   }
 
   // A device that left comes back as a new one: a new mesh on the same
