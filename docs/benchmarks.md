@@ -31,6 +31,7 @@ full run takes about eight and a half minutes, seven and a half of them in
 | `messages` | Frames per request as a mesh grows from 2 to 32 devices | Nothing (a local DHT testnet on UDP port 29100) | `messages.json` |
 | `llama` | Throughput, latency, failure and recovery with real llama.cpp, and guessing tokens ahead | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them. Guessing ahead needs `PEER_LLM_TEST_MTP_MODEL` too, and `PEER_LLM_TEST_DRAFT_MODEL` for a draft | `throughput.json`, `latency.json`, `failure.json`, `speculative.json` |
 | `real` (only with `--only real`) | Real llama.cpp at different distances, a model no single device holds split over several, and answers whose device is killed part way | `PEER_LLM_LLAMA_DIR`, and `PEER_LLM_TEST_MODEL`, `PEER_LLM_SPLIT_MODEL` or `PEER_LLM_LARGE_MODEL` for its sections (a local DHT testnet on UDP port 29600) | `real-distances`, `real-split`, `real-large` and `real-recovery`, each `.json` and `.md` |
+| `sim` | Meshes of 10 to 100 emulated devices of thirteen kinds on peer-llm's own code: what they can run, distance, many requests at once, failures, frames per request. Only with `--only sim` | Nothing (a local DHT testnet on UDP port 29650) | `sim-*.json` and `sim-*.md` |
 
 A quick run plans networks of up to 10,000 peers, reads three models (one of
 them a mixture of experts), rates each routing prompt 20 times, grows the
@@ -415,6 +416,70 @@ critical. They record where llama.cpp put its layers, the memory and load
 before and during, and the layer manager's plan from the file's header.
 Dates in the markdown are local (Pacific); the JSON keeps UTC times.
 
+## sim
+
+`bench/sim` runs meshes of many devices on one machine with peer-llm's own
+code: `Mesh`, the scheduler, the router, adverts, pipeline tunnels and
+recovery are the real ones, on a local DHT testnet, and every device runs
+the real `LlamaEngine`. What is emulated is the device under it:
+
+- Each device has a type (`bench/sim/devices.js`): phones, Macs, Windows
+  and Linux machines with and without a GPU, a Raspberry Pi. Its engine
+  describes it with peer-llm's own rules (`describeSystem`: what llama.cpp
+  can use, the 6 GiB a machine whose models share its RAM keeps, a discrete
+  GPU's free memory); a phone follows the phone app's rules and never takes
+  part in a split.
+- Its llama-server and ggml-rpc-server are stand-ins (`fake-server.js`,
+  `fake-rpc.js`) with the command line, health checks, SSE chunks and HELLO
+  of the real ones, as the test fakes in `test/helpers` have. They take the
+  time the device would: loading reads its part off its disk, a part that
+  does not fit its memory fails, and every step of the model passes through
+  the devices of a split in order, the activations sent over the real
+  tunnels to each stage, which answers after the time its blocks take.
+  Answers are `w1 w2 w3 ...`, so a lost or repeated word shows.
+- Every frame a device sends waits as on its link (`links.js`): one Wi-Fi,
+  one city, one continent or the world, by where each device is, at the
+  link's rate, in order.
+
+Speeds are measured, fitted or modeled, and the results say which. The
+three devices of `bench/results/home` keep their measured speeds on Qwen3.5
+0.8B. Every other type gets the bandwidth of its spec sheet times the
+efficiency fitted on the measured devices of its class (GPU: the M5 and the
+M1; CPU: the Pi), and a token takes the bytes it reads at that speed. The
+two measured splits fit the cost of a Wi-Fi hop and how much slower a CPU
+runs a part of a split; the hop's fixed part and its 1.19 round trips a
+token come from real llama.cpp on one machine (`throughput.json`,
+`latency.json`). `sim-devices` runs the home results again on emulated
+devices, a check against the numbers the emulation was fitted on.
+
+```sh
+node bench/run.js --only sim                      # every scenario
+node bench/sim/index.js --only capacity,failures  # some
+node bench/sim/index.js --quick                   # small sizes
+```
+
+| Result | What it runs |
+| --- | --- |
+| `sim-devices` | The device table, the fit and its error, and the home results on emulated devices |
+| `sim-capacity` | On meshes of ordinary devices (10 to 100) and one of every kind (100): every model's plan from an iPhone, the largest model no single device holds, and 70B answers run (4-bit and 2-bit) and a 405B where it fits |
+| `sim-distance` | The same 70B request on one Wi-Fi, across a city, a continent and the world, with and without a Mac Studio that holds it: what the scheduler picks, and delegated and split runs |
+| `sim-load` | A third of the devices asking one request after another (model `auto`, prompts from `bench/routing.js`), meshes of 10 to 100: tokens/s in all and per request |
+| `sim-failures` | 1, 5, 10 and 25% of the devices lose their power while 70B answers run: answers finished intact, the gap, what reloads would cost |
+| `sim-cost` | Frames and bytes of one delegated answer and one split answer as the mesh grows |
+
+The results in `bench/results` are from `devices`, `capacity` (ordinary
+and mixed meshes of 50), `distance` (home, city, world) and `failures` (5%
+and 25% of 50 devices; four 70B answers and eight small ones). `load` and
+`cost` have not been run for them yet.
+
+Model plans are in `bench/sim/plans.json`: Qwen3.5 0.8B and DeepSeek R1
+Distill Llama 70B from their real headers, the others from the totals of
+their real headers in `capacity.json` (`node bench/sim/models.js` rewrites
+it). The mixtures of experts are planned, never run. Devices are taken to
+have held their parts of a model before, so a part loads from the device's
+disk; one it never had would come over the network, which the results
+report and do not wait for. One process hosts about twelve devices.
+
 ## figures
 
 ```sh
@@ -431,6 +496,7 @@ node bench/figures.js [--results <dir>] [--out <dir>]
 | `bench-distances.svg` | `real-distances.json` |
 | `bench-recovery.svg` | `failure.json` (its `recovery` block) |
 | `bench-routing.svg`, `bench-routing-speed.svg`, `bench-routing-memory.svg` | `routing.json` |
+| `bench-sim-load.svg`, `bench-sim-70b.svg`, `bench-sim-failures.svg` | `sim-load.json`, `sim-capacity.json`, `sim-failures.json` |
 
 Each figure is drawn only when its results are there. `bench/plot.js` draws
 the charts: black and white, told apart by marker, dash and shade, so they
@@ -454,6 +520,12 @@ print. The architecture figures (`fig*.svg`) come from
   platform, the GPU, the llama.cpp build and the model.
 - `devices` is the one benchmark across separate machines. Its round
   trips come from the mesh's pings, which count whole milliseconds.
+- `sim` is an emulation: the code that plans, routes, splits and recovers
+  is real, the devices are not. Its speeds hold only as far as the device
+  model does; types no one measured are modeled from their bandwidth, and a
+  small model on a fast GPU is likely faster in the emulation than on the
+  device. The link classes past one Wi-Fi are modeled from published round
+  trips.
 - In `speculative`, head and stage share one GPU, so a split's round trips
   are the delay added and little else: a real network adds its own, and
   guesses save more there.

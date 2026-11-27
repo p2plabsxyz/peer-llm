@@ -4,7 +4,7 @@
 //                                  figures in paper/figures
 //   npm run bench -- --quick       small sizes, to see that it all runs;
 //                                  writes to a temporary folder
-//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real]
+//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real,sim]
 //                     [--out <dir>]
 //
 // scheduler  the scheduler on made-up networks of 10 to 100k peers, in memory
@@ -23,6 +23,9 @@
 //            PEER_LLM_TEST_MODEL are set; see bench/llama.js. With
 //            PEER_LLM_TEST_MTP_MODEL (and PEER_LLM_TEST_DRAFT_MODEL) also
 //            guessing tokens ahead (speculative.json).
+// sim        only with --only sim: meshes of 10 to 100 emulated devices on
+//            peer-llm's own code, UDP port 29650 (sim-*.json); see
+//            bench/sim/index.js. About an hour and a half.
 //
 // real       only with --only real: real llama.cpp at different distances,
 //            a model no single device holds split over several, and answers
@@ -47,12 +50,13 @@ import { run as routing, summarize as routingLine } from './routing.js'
 import { run as messages, summarize as messagesLine } from './messages.js'
 import { run as llama, summarize as llamaLines } from './llama.js'
 import { run as real, summarize as realLines, save as saveReal } from './real.js'
+import { run as sim, summarize as simLine } from './sim/index.js'
 import { draw } from './figures.js'
 import { writeResult, outputs, args, isMain } from './common.js'
 
 export const BENCHMARKS = ['scheduler', 'capacity', 'routing', 'messages', 'llama']
 // Run only when --only names them: they take an hour, and large models.
-export const OPTIONAL = ['real']
+export const OPTIONAL = ['real', 'sim']
 
 const QUICK = {
   scheduler: { sizes: [10, 100, 1000, 10000] },
@@ -150,6 +154,12 @@ export async function bench ({ quick = false, only = BENCHMARKS, out = null, log
       summary.real = 'some sections failed'
       throw new Error(`${errors.map(([name]) => name).join(', ')} did not finish`)
     }
+  })
+
+  await step('sim', async () => {
+    const { written, failed: simFailed } = await sim({ quick, out, log })
+    summary.sim = simLine(written)
+    if (simFailed.length) throw new Error(`${simFailed.join(', ')} did not finish`)
   })
 
   log('figures')

@@ -198,6 +198,44 @@ export async function draw ({ results = RESULTS, out = FIGURES, log = () => {} }
     }))
   }
 
+  // The emulated meshes (bench/sim): tokens a second in all as devices are
+  // added, the 70B over ordinary devices, and answers that finish when
+  // devices fail.
+  const simLoad = await load('sim-load.json')
+  const mixed = simLoad?.rows?.filter((r) => (r.requests || 'mixed') === 'mixed') || []
+  if (mixed.length) {
+    await write('bench-sim-load.svg', () => lineChart({
+      series: [
+        { name: 'All answers together', points: mixed.map((r) => [r.size, r.totalTokensPerSecond]) },
+        { name: 'One answer (median)', points: mixed.filter((r) => r.perRequest).map((r) => [r.size, r.perRequest.median]) }
+      ],
+      xLabel: 'Devices in the mesh (emulated)',
+      yLabel: 'Tokens per second',
+      xMin: 0,
+      yMin: 0,
+      legendAt: 'top-left'
+    }))
+  }
+  const simCapacity = await load('sim-capacity.json')
+  const ordinary = simCapacity?.meshes?.filter((m) => m.mix === 'ordinary' && !m.mbps) || []
+  if (ordinary.length) {
+    const tps = (m, key) => m.runs?.[key]?.tokensPerSecond ?? null
+    await write('bench-sim-70b.svg', () => barChart({
+      groups: ordinary.map((m) => ({ label: `${m.size} devices`, values: [tps(m, 'deepseek-70b-q2'), tps(m, 'llama-70b-q4')] })),
+      names: ['70B, 2-bit', '70B, 4-bit'],
+      yLabel: 'Tokens per second, split (emulated)'
+    }))
+  }
+  const simFailures = await load('sim-failures.json')
+  if (simFailures?.rows?.length) {
+    await write('bench-sim-failures.svg', () => barChart({
+      groups: simFailures.rows.map((r) => ({ label: `${Math.round(r.share * 100)}% lost\n(${r.kills} of ${r.size})`, values: [r.big.answers ? (100 * r.big.finished) / r.big.answers : null, r.small.answers ? (100 * r.small.finished) / r.small.answers : null] })),
+      names: ['70B answers', 'Other answers'],
+      yLabel: 'Answers finished, every word once (%)',
+      yMax: 115
+    }))
+  }
+
   return written
 }
 
