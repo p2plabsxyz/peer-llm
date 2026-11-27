@@ -18,6 +18,8 @@
     "index.js",
     "lib",
     "bin",
+    "docs/cli.md",
+    "docs/security.md",
     "README.md",
     "LICENSE"
   ],

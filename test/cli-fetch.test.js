@@ -115,3 +115,30 @@ test('a stop ends the request', async (t) => {
   setTimeout(() => controller.abort(), 50)
   await assert.rejects(pending)
 })
+
+// The links in a question also read JSON and Markdown (a GitHub issue comes
+// as JSON), with the Accept and API version they ask for. A PDF is never
+// read here, whatever is asked.
+test('a caller may ask for JSON and Markdown, never a PDF, with its own Accept', async (t) => {
+  const { fetchText, seen, base } = await stand(t, (req, res) => {
+    const u = new URL(req.url, 'http://x')
+    if (u.pathname === '/issue') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end('{"title":"A bug"}')
+    }
+    res.writeHead(200, { 'content-type': 'application/pdf' })
+    return res.end('%PDF-1.7')
+  })
+  const types = /^(text\/html|application\/json)\b/i
+  const json = await fetchText(`${base}/issue`, { types, accept: 'application/vnd.github+json', headers: { 'X-GitHub-Api-Version': '2022-11-28', Cookie: 'id=1' } })
+  assert.equal(json.text, '{"title":"A bug"}')
+  assert.equal(seen[0].headers.accept, 'application/vnd.github+json')
+  assert.equal(seen[0].headers['x-github-api-version'], '2022-11-28')
+  assert.equal(seen[0].headers.cookie, undefined)
+  // Without types, JSON is not read; a PDF never is.
+  assert.equal((await fetchText(`${base}/issue`)).text, '')
+  assert.equal((await fetchText(`${base}/paper.pdf`, { types: /^application\/pdf\b/i })).text, '')
+  // An Accept that is not one is not sent.
+  await fetchText(`${base}/issue`, { accept: 'text/html\r\nCookie: x' })
+  assert.match(seen.at(-1).headers.accept, /^text\/html,application\/xhtml\+xml/)
+})

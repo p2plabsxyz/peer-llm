@@ -175,10 +175,37 @@ Web search is off until `/web on`. With it off, an answer to such a
 question ends with a line saying it is from the model alone, so it may be
 out of date, and that `/web on` searches the web for questions like it.
 
+A link in a message is read instead of searched for, as in PeerSky's AI
+Chat: up to three links, web pages, text, Markdown and JSON (a GitHub issue
+or pull request through GitHub's API, with its comments), and the answer is
+from them, with the pages as its sources. A link that cannot be read is
+named with why; when none can, the chat says so itself and no model guesses.
+PDFs are not read here. With web search off, links are not opened at all,
+and the chat says `/web on` reads them.
+
+What other devices remember (`/recall`) never goes to the web, and neither
+does a question with files: the model sees them and searches only for
+something on the web about them, with words from what they show, never the
+question's own text with the file in it.
+
+Under an answer from the web, its sources are listed, and they stay with the
+answer for the next questions ("what does the second one say?").
+
 Pages are fetched by Node with the same rules as the SDK's web module: public
 web pages only, on the usual ports, with every address a name resolves to
 checked, and checked again at each redirect (at most 3); no cookies and no
 logins; at most 1.5 MB of a page, and only text.
+
+### Questions about peer-llm
+
+A question about peer-llm itself, its commands, options, meshes, lending,
+memory, models or privacy, is answered from peer-llm's own help: the steps
+in `lib/cli/help.md`, the chat's commands as `/help` lists them, this page,
+the README and [security.md](security.md). The few parts that match the
+question go to the model with it, so "what commands are there?" or "how do
+I add my phone to my mesh?" gets the real commands. These docs ship in the
+npm package. Such a question is never searched on the web, since other
+projects use the same words, unless it asks in so many words to search.
 
 ### Memory
 

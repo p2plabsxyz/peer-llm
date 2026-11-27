@@ -23,7 +23,11 @@ The first version.
   starter models that fit, Hugging Face search, quantizations with their
   fit, downloads with progress), manage meshes and devices, and set
   lending, the public mesh, the mode, thinking, web search and the colors
-  (PeerSky's browser themes), kept in `cli.json`. Files dropped on the window are attached: text inline,
+  (PeerSky's browser themes), kept in `cli.json`. Questions about peer-llm
+  are answered from its own help and docs, which ship in the package, and
+  are never searched. A link in a message is read and answered from, with
+  web search on; memory from other devices and the text of attached files
+  never go to the web as a search. Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not

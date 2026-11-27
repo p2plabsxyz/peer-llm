@@ -858,6 +858,110 @@ test('web search on: a question for facts, or any question to a small model, is 
   assert.equal(searched.length, 2)
 })
 
+// Questions about peer-llm are answered from its own help and docs, as
+// PeerSky's AI Chat answers questions about PeerSky, and never searched.
+test('a question about peer-llm gets its help and stays off the web; a search ask is searched', async (t) => {
+  const fetched = []
+  const fetchText = async (url) => { fetched.push(url); return { status: 200, url, type: 'text/html', text: '' } }
+  const s = await start(t, { cfg: { web: true }, fetchText })
+  await s.type('what commands are there?\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(50)
+  const system = s.mesh.requests.at(-1).body.messages[0]
+  assert.equal(system.role, 'system')
+  assert.match(system.content, /^Below are parts of peer-llm's own help and docs that match the question\./)
+  assert.match(system.content, /\/mesh-memory on\|off: Let \/recall read what your other devices remember/)
+  assert.equal(fetched.length, 0)
+  assert.doesNotMatch(s.vt.text(), /Searched|No web search/)
+  await s.type('/new\rhow do i create a mesh and add my phone?\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(50)
+  assert.match(s.mesh.requests.at(-1).body.messages[0].content, /Meshes: create a mesh and add a device/)
+  assert.equal(fetched.length, 0)
+  // Asked in so many words to search, it is searched.
+  await s.type('/new\rsearch the web for peer-llm mesh setup\r')
+  await s.waitFor(/Searched/)
+  assert.ok(fetched.some((url) => url.startsWith('https://html.duckduckgo.com/')))
+  // With web search off, no note that it may be out of date.
+  await s.type('/web off\r/new\rwhat is peer-llm?\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(100)
+  assert.doesNotMatch(s.vt.text(), /out of date/)
+})
+
+// A link in a question: its page is read here and the answer is from it, as
+// in AI Chat. With web search off nothing is opened.
+test('a link in a question is read and answered from, with web search on only', async (t) => {
+  const fetched = []
+  const fetchText = async (url, opts) => {
+    fetched.push({ url, opts })
+    if (url === 'https://blog.example.com/post') return { status: 200, url, type: 'text/html', text: '<html><title>A post</title><body><p>Peers talk directly, with no server.</p></body></html>' }
+    return { status: 404, url, type: 'text/html', text: 'Not found' }
+  }
+  const s = await start(t, { fetchText })
+  await s.type('summarize https://blog.example.com/post\r')
+  await s.waitFor(/Reading links needs web search\. \/web on turns it on; then send it again\./, { flat: true })
+  assert.equal(fetched.length, 0)
+  assert.equal(s.mesh.requests.length, 0)
+  await s.type('/web on\r/new\rsummarize https://blog.example.com/post\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(50)
+  assert.deepEqual(fetched.map((f) => f.url), ['https://blog.example.com/post'])
+  const asked = s.mesh.requests.at(-1).body.messages
+  assert.match(asked.at(-1).content, /^Text of the linked page:\n\n\[1\] A post\nhttps:\/\/blog\.example\.com\/post\nPeers talk directly, with no server\./)
+  assert.ok(asked.at(-1).content.endsWith('Message: summarize https://blog.example.com/post'))
+  await s.waitFor(/\[1\] A post +https:\/\/blog\.example\.com\/post/)
+  // The answer is kept with its sources, for the next question.
+  await s.type('and who wrote it?\r')
+  await s.waitFor(/› and who wrote it\?/)
+  await sleep(100)
+  assert.match(JSON.stringify(s.mesh.requests.at(-1).body.messages), /Hi there\.\\n\\nSources:\\n1\. A post \(https:\/\/blog\.example\.com\/post\)/)
+  // A link that cannot be read is said so, with no model.
+  const before = s.mesh.requests.length
+  await s.type('/new\rwhat does https://example.com/gone say?\r')
+  await s.waitFor(/I couldn't read example\.com\/gone: the page was not found\./, { flat: true })
+  assert.equal(s.mesh.requests.length, before)
+})
+
+// What other devices remember never goes to the web, and a question with a
+// file is searched only for what the file shows, never for its own text.
+test('memory from other devices is never searched; a file\'s text never goes to the web as the question', async (t) => {
+  const searched = []
+  const fetchText = async (url, opts) => {
+    if (url.startsWith('https://html.duckduckgo.com/')) searched.push(decodeURIComponent(String(opts?.body || '').replace(/\+/g, ' ')))
+    return { status: 200, url, type: 'text/html', text: '' }
+  }
+  const s = await start(t, { cfg: { web: true, meshMemory: true }, fetchText })
+  s.mesh.meshList = [{ id: 'e'.repeat(64), name: 'home', joinedAt: 1 }]
+  s.mesh.peerList = [{ id: 'd'.repeat(64), scope: 'private', name: 'Laptop', meshMemory: true, models: [], memory: { budget: 0 } }]
+  s.mesh.memory = { items: [{ text: 'My doctor is Dr. Example at 12 Example Street', role: 'user', app: 'ai-chat', at: Date.UTC(2026, 10, 22), device: { id: 'd'.repeat(64), name: 'Laptop' } }], devices: [{ id: 'd'.repeat(64), name: 'Laptop', ok: true, count: 1 }] }
+  await s.type('/recall doctor\r')
+  await s.waitFor(/◌ memory from Laptop/)
+  await s.type('What is the latest news about my doctor?\r')
+  await s.waitFor(/Hi there\./)
+  await sleep(100)
+  assert.equal(searched.length, 0)
+  // A file: the model writes the searches from it, or none; the question's
+  // own words, file and all, are not searched.
+  const file = path.join(s.dir, 'notes.txt')
+  await fs.writeFile(file, 'Private notes: the launch is moved to Friday.')
+  s.mesh.reply = async function * (req) {
+    if (req.body.max_tokens === 64) {
+      yield { delta: { content: 'NONE' } }
+      return { finish_reason: 'stop' }
+    }
+    yield { delta: { content: 'Done.' } }
+    return { finish_reason: 'stop' }
+  }
+  await s.type(`/attach ${file}\r`)
+  await s.waitFor(/≡ notes\.txt/)
+  await s.type('What is the latest news on this?\r')
+  await s.waitFor(/Done\./)
+  await sleep(100)
+  assert.equal(searched.length, 0)
+  assert.match(JSON.stringify(s.mesh.requests.find((r) => r.body.max_tokens === 64).body.messages[0]), /The person attached files to their question/)
+})
+
 test('a message longer than the context is not sent', async (t) => {
   const s = await start(t, { cfg: { ctx: 2048 } })
   await s.type('\x1b[200~' + 'word '.repeat(2000) + '\x1b[201~\r')
