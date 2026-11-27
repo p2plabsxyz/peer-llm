@@ -155,7 +155,9 @@ curl http://127.0.0.1:11435/api/chat \
   `chat_template_kwargs: { "enable_thinking": false }`. On Ollama routes,
   `think` takes `true`, `false`, `"low"`, `"medium"`, `"high"` or `"max"`.
   Reasoning comes back as `reasoning_content` (OpenAI) or `thinking`
-  (Ollama). A request that says nothing gets the model's own default, which
+  (Ollama), never in the answer's text: also for a model that thinks in a
+  block its prompt opened and writes no opening tag (DeepSeek R1 and its
+  distills), and for one that thinks whatever the request asks. A request that says nothing gets the model's own default, which
   for many models is to think; the CLI's chat and PeerSky's apps turn it
   off unless asked.
 - **Ollama options.** `temperature`, `top_p`, `top_k`, `min_p`, `seed`,

@@ -114,7 +114,9 @@ search on.
 
 `/think on` lets models that reason think before they answer, and `/think
 off` makes them answer straight away. Off at first. `--think` or
-`--no-think` sets it for one run.
+`--no-think` sets it for one run. A few models think whatever they are asked
+(DeepSeek R1 and its distills): their thinking stays hidden like any other,
+and only the answer is shown.
 
 ## Files: attach a file or a picture
 

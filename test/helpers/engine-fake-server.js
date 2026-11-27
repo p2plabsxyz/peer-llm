@@ -255,6 +255,13 @@ const server = http.createServer(async (req, res) => {
     await loop()
     return send(res, 200, [0, 1].map((id) => ({ id, n_ctx: 4096, ...(scenario.oldSlots ? {} : { speculative: guessing }), is_processing: false })))
   }
+  // The prompt of a chat, as the model's template writes it. The scenario
+  // has one (`prompt`) when its template opens a thinking block; without
+  // it this is a llama-server that has no such route.
+  if (req.method === 'POST' && req.url === '/apply-template' && typeof scenario.prompt === 'string') {
+    record('fake-templates.jsonl', { body: JSON.parse(await readBody(req)) })
+    return send(res, 200, { prompt: scenario.prompt })
+  }
   const chat = req.url === '/v1/chat/completions'
   if (req.method !== 'POST' || (!chat && req.url !== '/v1/completions')) {
     return send(res, 404, { error: { message: 'File Not Found', type: 'not_found_error', code: 404 } })
@@ -311,6 +318,13 @@ const server = http.createServer(async (req, res) => {
     parts = ['Done']
   }
   if (text.includes('count')) parts = ['1,', ' 2,', ' 3,', ' 4,', ' 5,', ' 6.']
+  // Thinking that comes as answer text: with no opening tag, as from a
+  // template that opened the block in the prompt (the closing tag in two
+  // pieces), or between its tags.
+  if (text.includes('unopened')) parts = ['Let me ', 'look.', '\n</th', 'ink>\n\n', 'Done', '.']
+  if (text.includes('tagged')) parts = ['<thi', 'nk>Let me look.', '</think>', '\n\nDone']
+  // A long thought with no opening tag: more than one delta may carry.
+  if (text.includes('pondered')) parts = ['Hm. '.repeat(10000), '\n</think>\n\n', 'Done']
   // Past what the assistant's message has: its text, or its reasoning
   // while it has no text yet.
   if (prefill) {

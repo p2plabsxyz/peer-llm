@@ -104,7 +104,7 @@ nothing it needs run at once; the others say they wait for it.
 | Command | What it does |
 | --- | --- |
 | `/model [name\|auto]` | Chat with this model, or `auto` to let the mesh pick the smallest one up to each question. Alone, it lists the models you can pick |
-| `/think on\|off` | Let models that reason think before they answer. Off until you turn it on, as in PeerSky's apps |
+| `/think on\|off` | Let models that reason think before they answer. Off until you turn it on, as in PeerSky's apps. A model that thinks whatever it is asked (DeepSeek R1) still does, hidden like any thinking |
 | `/web on\|off` | Web search, below. On at first, as in PeerSky's apps |
 | `/attach <file>` | Attach a file to the next message, as dropping it does |
 | `/recall [words]` | Ask your other devices what they remember about this, and send it with the next message ([Memory](#memory)) |
@@ -476,7 +476,8 @@ for the first one when this device has a model, and up to 20 seconds for a
 device that can run the request when it has none, since a first connection
 over the DHT can take that long. Models that reason answer straight away,
 as in the chat and PeerSky's apps, unless `--think` lets them think first. The
-answer goes to stdout; reasoning, with `--think`, and the line that says
+answer goes to stdout; reasoning (with `--think`, or from a model that
+thinks whatever it is asked) and the line that says
 where it ran go to stderr. That line
 names the mode and the device, with the number of devices for a split and
 the layers each one ran, such as

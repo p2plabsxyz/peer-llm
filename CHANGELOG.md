@@ -241,6 +241,19 @@ The first version.
   An answer that goes quiet for `limits.stallTimeout` (60 seconds) after its
   first token counts as a failure too, and ERROR frames say which pipeline
   stage failed and whether the answer stalled.
+- **Thinking stays apart from the answer.** A model's thinking comes in
+  `reasoning_content`, never in `content`, whichever way it wrote it.
+  DeepSeek R1 and its distills think in a block their prompt opens, with no
+  opening tag of their own, and llama.cpp reads only the one block an
+  answer starts with: a model that closed it at once and thought on had its
+  thinking sent as the answer, closing tag and all. The engine now holds
+  the first text of such an answer until its closing tag says it was
+  thinking, moves thinking between tags in the text to its field, and
+  leaves tags inside code alone (`ThinkingStream`, `splitThinking`,
+  `opensThinking`, also at `@p2plabs/peer-llm/think`). The web search's
+  queries are never read out of thinking, the local API's whole answers
+  carry it in `reasoning_content` or `thinking`, and the chat no longer
+  says `/think off` helps with a model that thinks whatever it is asked.
 - **Model `auto`** picks the smallest model that is up to a request, rated
   from its text with no model (`assessRequest`, levels 1 to 4) and with
   models in four tiers by parameters (`modelTier`). It works in `chat`,

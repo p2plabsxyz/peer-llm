@@ -297,6 +297,9 @@ the route, then each event carries a delta:
 { delta: {}, recovered: { from, fromName, to, toName, afterTokens, code, model? } }
 ```
 
+A model's thinking comes in `reasoning_content`, never in `content`,
+whichever way the model wrote it ([Thinking](#thinking)).
+
 A request that has to wait before its answer starts says so first, with
 events of their own ([Waiting for room](#waiting-for-room)):
 
@@ -366,6 +369,52 @@ try {
   if (err.code !== 'ERR_ABORTED') throw err
 }
 ```
+
+### Thinking
+
+A model that reasons writes its thinking before its answer. An answer's
+deltas keep the two apart: thinking in `reasoning_content`, the answer in
+`content`. llama.cpp reads the tags most models think between (`<think>`
+and `</think>`), but only the one block an answer starts with. Some chat
+templates open that block in the prompt (DeepSeek R1 and its distills end
+it with `<think>`), so the model writes no opening tag, only `</think>`
+where its thinking ends. When such a model closes the block at once and
+goes on thinking, or the server does not know the template's tags, the
+thinking comes from llama.cpp as answer text. The engine puts it back in
+its field:
+
+- Text between a block's tags at the start of the answer goes to
+  `reasoning_content` as it comes.
+- When the prompt leaves a thinking block open, the answer's first text is
+  held until it is known what it is: a closing tag after it says it was
+  thinking, and it goes out in `reasoning_content`, with the answer
+  streaming after it; an answer the model ends with no closing tag was the
+  answer, and goes out whole; one cut off at the length limit before any
+  closing tag was still thinking. While text is held, a delta with no words
+  goes out every few seconds, so nothing waiting on the run takes it for
+  stalled, and text that was held goes out in deltas of at most 16 KiB
+  (`deltaPieces`), which another device takes whole. Nothing is held once
+  the model thinks where llama.cpp reads it, which is the usual case, or
+  for a model whose prompt opens no block. The engine asks llama-server how
+  the prompt ends (a one-line chat through `/apply-template`, never the
+  person's own), once for each way a chat sets thinking.
+- A tag inside a code block or a code span is text.
+
+`chat_template_kwargs: { enable_thinking: false }` turns thinking off for a
+model whose template can. One that thinks whatever it is asked still
+thinks, and its thinking still comes in `reasoning_content`, so an app that
+shows no thinking shows a clean answer.
+
+For text from anywhere else (another server, a device on an older
+version), `splitThinking(text)` gives `{ thinking, answer }` for a whole
+answer: thinking between its tags, or before a closing tag that nothing
+opened when an answer follows it. `withoutThinking(text)` is the answer
+alone. `ThinkingStream` does it for a stream (`push(delta)`, `end(finish)`),
+with `{ open: true }` when the prompt left a block open
+(`opensThinking(prompt)`). They are also at `@p2plabs/peer-llm/think`, on
+their own, for an app that needs nothing else. The web search never reads
+its queries out of thinking (`parseQueries`), and the local API answers
+with thinking in `reasoning_content` (OpenAI) or `thinking` (Ollama).
 
 ### Waiting for room
 
@@ -1674,7 +1723,12 @@ From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
 `assessRequest`, `modelTier`, `AUTO`, `encodeInvite`, `decodeInvite`,
 `TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,
-`MAX_IMAGE_BYTES`.
+`MAX_IMAGE_BYTES`, `splitThinking`, `withoutThinking`, `opensThinking`,
+`ThinkingStream`, `deltaPieces`, `THINK_TAGS`.
+
+From `@p2plabs/peer-llm/think`: `splitThinking`, `withoutThinking`,
+`opensThinking`, `ThinkingStream`, `deltaPieces`, `MAX_DELTA_TEXT`,
+`THINK_TAGS`.
 
 From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,

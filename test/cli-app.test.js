@@ -657,6 +657,27 @@ test('commands typed fast run in the order typed, their lines never crossing', a
   await s.waitFor(/^ ○ ready/m)
 })
 
+test('a model that only thought says so, and names /think off only when thinking is on', async (t) => {
+  const s = await start(t)
+  s.mesh.reply = async function * () {
+    yield { delta: { reasoning_content: 'Alright, the user said hola.' } }
+    return { finish_reason: 'length', usage: { completion_tokens: 8 } }
+  }
+  // Thinking is off, and the model thought all the same: /think off is no help.
+  await s.type('hola amigo\r')
+  await s.waitFor(/even with thinking off/)
+  assert.doesNotMatch(s.vt.text(), /`?\/think off`? makes it answer/)
+  // None of the thinking was printed, and none is kept as the answer.
+  assert.doesNotMatch(s.vt.text(), /the user said hola/)
+  assert.deepEqual(s.app.messages, [])
+  await s.type('/think on\r')
+  await s.waitFor(/think before they answer/)
+  await s.type('hola amiga\r')
+  await s.waitFor(/\/think off makes it answer straight away/)
+  await s.type('\x03\x03')
+  await s.done
+})
+
 test('thinking is off until /think on, and the header says when it is on', async (t) => {
   const s = await start(t)
   assert.doesNotMatch(s.vt.lines()[1], /thinking/)

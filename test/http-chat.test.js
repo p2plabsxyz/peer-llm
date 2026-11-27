@@ -175,6 +175,36 @@ test('/api/chat with stream false answers with one object', async (t) => {
   assert.equal(body.eval_count, 2)
 })
 
+// A device on an older version sends thinking as answer text. A whole
+// answer puts it in its own field all the same, as for other models.
+test('a whole answer keeps thinking that came as its text apart, in both APIs', async (t) => {
+  const { url, mesh } = await start(t)
+  const shapes = [
+    // No opening tag: the prompt opened the block (DeepSeek R1).
+    [[{ delta: { content: 'The user says hola.\n' } }, { delta: { content: '</think>\n\n' } }, { delta: { content: 'Hello!' } }], 'The user says hola.', 'Hello!'],
+    // Between its tags.
+    [[{ delta: { content: '<think>The user says hola.</think>\n\nHello!' } }], 'The user says hola.', 'Hello!'],
+    // Some in its field already, more as text.
+    [[{ delta: { reasoning_content: 'First.' } }, { delta: { content: 'Then this.\n</think>\nHello!' } }], 'First.\nThen this.', 'Hello!'],
+    // No thinking: the answer as it is.
+    [[{ delta: { content: ' Hello!\n' } }], undefined, ' Hello!\n'],
+    // A tag shown in code is part of the answer.
+    [[{ delta: { content: 'It ends with `</think>`.' } }], undefined, 'It ends with `</think>`.']
+  ]
+  for (const [deltas, thinking, content] of shapes) {
+    mesh.script = [{ delta: { role: 'assistant' } }, ...deltas, { final: FINAL }]
+    const openai = (await post(url, '/v1/chat/completions', { model: 'qwen3.5:0.8b', messages: user('hola') })).json.choices[0].message
+    assert.equal(openai.content, content)
+    assert.equal(openai.reasoning_content, thinking)
+    const ollama = (await post(url, '/api/chat', { model: 'qwen3.5:0.8b', messages: user('hola'), stream: false })).json.message
+    assert.equal(ollama.content, content)
+    assert.equal(ollama.thinking, thinking)
+    const generate = (await post(url, '/api/generate', { model: 'qwen3.5:0.8b', prompt: 'hola', stream: false })).json
+    assert.equal(generate.response, content)
+    assert.equal(generate.thinking, thinking)
+  }
+})
+
 test('Ollama requests reach the mesh as the OpenAI bodies llama-server takes', async (t) => {
   const { url, mesh } = await start(t)
   const png = 'iVBORw0KGgo' + 'A'.repeat(64)

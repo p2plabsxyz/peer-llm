@@ -13,6 +13,7 @@ import {
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
+import { MAX_DELTA_TEXT } from '../lib/think.js'
 import { LLAMA_BUILD, LLAMA_RPC, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 
@@ -617,6 +618,119 @@ test('the API key keeps other programs out', { skip: fakeSkip }, async (t) => {
   })
   assert.equal(await status(''), 401)
   assert.equal(await status('Authorization: Bearer nope\r\n'), 401)
+})
+
+// A model whose template opens the thinking block in the prompt (DeepSeek
+// R1) writes no opening tag. When its thinking comes as answer text, the
+// engine holds it until its closing tag and sends it in its own field.
+const joined = (deltas) => {
+  const out = []
+  for (const delta of deltas) {
+    for (const field of ['reasoning_content', 'content']) {
+      if (typeof delta[field] !== 'string') continue
+      if (out.at(-1)?.[0] === field) out.at(-1)[1] += delta[field]
+      else out.push([field, delta[field]])
+    }
+  }
+  return out
+}
+
+test('thinking that comes as answer text goes to its own field: a template that opens the block', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('engine-think')
+  t.after(cleanup)
+  const models = [
+    // Its prompt ends with the block open, as DeepSeek R1's does.
+    { id: modelId('a'), path: await scenario(dir, 'a', { prompt: '<｜begin▁of▁sentence｜><｜User｜>Hi<｜Assistant｜><think>\n' }) },
+    // A model that does not think first.
+    { id: modelId('b'), path: await scenario(dir, 'b', { prompt: '<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n' }) },
+    // A llama-server that cannot say what its prompt looks like.
+    { id: modelId('c'), path: await scenario(dir, 'c', {}) }
+  ]
+  const { engine, cacheDir } = await setup(t, { models })
+
+  // No opening tag, the closing one cut in two: thinking, then the answer.
+  const first = await collect(engine.run(modelId('a'), chat('unopened please', { chat_template_kwargs: { enable_thinking: false } })))
+  assert.deepEqual(first.deltas, [{}, { reasoning_content: 'Let me look.\n', content: 'Done' }, { content: '.' }])
+  // An answer with no thinking at all is held, then given whole. The
+  // caller hears at once that the run goes on (a delta with no words).
+  const plain = await collect(engine.run(modelId('a'), chat('hello', { chat_template_kwargs: { enable_thinking: false } })))
+  assert.deepEqual(plain.deltas, [{}, { content: 'Hello!' }])
+  // Cut off at the length limit before any closing tag, it was still
+  // thinking: a model whose prompt opens the block thinks first.
+  const cut = await collect(engine.run(modelId('a'), chat('length please', { chat_template_kwargs: { enable_thinking: false } })))
+  assert.deepEqual(joined(cut.deltas), [['reasoning_content', 'Hello!']])
+  assert.equal(cut.final.finish_reason, 'length')
+  // A long thought that was held goes out in pieces another device takes
+  // whole (a delta past 64 KiB of text is cut on the way), nothing lost.
+  const long = await collect(engine.run(modelId('a'), chat('pondered please')))
+  assert.deepEqual(joined(long.deltas), [['reasoning_content', 'Hm. '.repeat(10000) + '\n'], ['content', 'Done']])
+  assert.ok(long.deltas.length > 3)
+  assert.ok(long.deltas.every((delta) => (delta.reasoning_content || '').length <= MAX_DELTA_TEXT && (delta.content || '').length <= MAX_DELTA_TEXT))
+  // Thinking llama.cpp sent in its field streams as before.
+  const thought = await collect(engine.run(modelId('a'), chat('think first', { chat_template_kwargs: { enable_thinking: false } })))
+  assert.deepEqual(thought.deltas, [{ reasoning_content: 'Let me ' }, { reasoning_content: 'think.' }, { content: 'Done' }])
+  // The prompt was asked for once for these three, with their setting,
+  // and again for a chat that sets thinking another way.
+  await collect(engine.run(modelId('a'), chat('hello')))
+  const asked = (await readRecords(cacheDir, 'fake-templates.jsonl')).map((r) => r.body)
+  assert.deepEqual(asked, [
+    { messages: [{ role: 'user', content: 'Hi' }], chat_template_kwargs: { enable_thinking: false } },
+    { messages: [{ role: 'user', content: 'Hi' }] }
+  ])
+  // Nothing of the person's chat went with it.
+  assert.doesNotMatch(JSON.stringify(asked), /unopened|hello/)
+
+  // A model that does not think first: nothing is held, and a closing tag
+  // that comes after its first words stays in the text.
+  const other = await collect(engine.run(modelId('b'), chat('unopened please')))
+  assert.deepEqual(other.deltas.slice(0, 2), [{ content: 'Let me ' }, { content: 'look.' }])
+  assert.deepEqual(joined(other.deltas), [['content', 'Let me look.\n</think>\n\nDone.']])
+  assert.deepEqual((await collect(engine.run(modelId('b'), chat('hello')))).deltas, [{ content: 'Hel' }, { content: 'lo' }, { content: '!' }])
+  // The same with a llama-server that has no /apply-template.
+  assert.deepEqual(joined((await collect(engine.run(modelId('c'), chat('unopened please')))).deltas), [['content', 'Let me look.\n</think>\n\nDone.']])
+
+  // Thinking between its tags goes to its field with any model.
+  for (const id of ['a', 'b', 'c']) {
+    assert.deepEqual(joined((await collect(engine.run(modelId(id), chat('tagged please')))).deltas), [['reasoning_content', 'Let me look.'], ['content', 'Done']], id)
+  }
+  // A completion is text as it is.
+  assert.deepEqual(joined((await collect(engine.run(modelId('a'), { kind: 'completion', body: { prompt: 'unopened' } }))).deltas), [['content', 'Let me look.\n</think>\n\nDone.']])
+})
+
+test('a held answer keeps saying it is running, so no one takes it for stalled', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('engine-think-held')
+  t.after(cleanup)
+  const models = [{ id: modelId('a'), path: await scenario(dir, 'a', { prompt: '<｜User｜>Hi<｜Assistant｜><think>\n' }) }]
+  const { engine } = await setup(t, { models, holdPing: 300 })
+  // A hundred pieces over ten seconds, none of them a thinking tag.
+  const times = []
+  const deltas = []
+  const started = Date.now()
+  for await (const event of engine.run(modelId('a'), chat('slow please'))) {
+    times.push(Date.now() - started)
+    deltas.push(event.delta)
+    if (deltas.length === 5) break
+  }
+  // Wordless deltas, about every 300 ms, while the text is held.
+  assert.deepEqual(deltas, [{}, {}, {}, {}, {}])
+  for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 250 && times[i] - times[i - 1] < 1500, String(times))
+})
+
+test('an answer carried on inside its thinking keeps the rest of it apart too', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('engine-think-on')
+  t.after(cleanup)
+  const models = [{ id: modelId('a'), path: await scenario(dir, 'a', { prompt: '<｜User｜>Hi<｜Assistant｜><think>\n' }) }]
+  const { engine, cacheDir } = await setup(t, { models })
+  // The chat ends with the assistant's thinking so far: what comes next is
+  // still thinking, until its closing tag.
+  const messages = [{ role: 'user', content: 'unopened please' }, { role: 'assistant', content: '', reasoning_content: 'First,' }]
+  const on = await collect(engine.run(modelId('a'), { kind: 'chat', body: { messages } }))
+  assert.deepEqual(joined(on.deltas), [['reasoning_content', 'Let me look.\n'], ['content', 'Done.']])
+  // And with words of the answer already there, the rest is the answer.
+  const said = [{ role: 'user', content: 'count please' }, { role: 'assistant', content: '1, 2,' }]
+  assert.deepEqual((await collect(engine.run(modelId('a'), { kind: 'chat', body: { messages: said } }))).deltas, [{ content: ' 3,' }, { content: ' 4,' }, { content: ' 5,' }, { content: ' 6.' }])
+  // Neither asked llama-server for its prompt.
+  assert.deepEqual(await readRecords(cacheDir, 'fake-templates.jsonl'), [])
 })
 
 test('completions, reasoning, tool calls and finish reasons', { skip: fakeSkip }, async (t) => {
