@@ -1,7 +1,8 @@
 // A small terminal for tests: it takes what the interactive mode writes and
 // keeps the screen as a grid of cells, with the colors, the scroll region
 // and the cursor, so a test can read the screen the way a person would see
-// it. It also records what a terminal would act on beyond drawing: window
+// it. Erased cells and rows scrolled in take the background in effect, as
+// in xterm and the terminals that follow it. It also records what a terminal would act on beyond drawing: window
 // titles, clipboard writes and other OSC strings, and bells.
 
 import { graphemes, charWidth } from '../../lib/cli/text.js'
@@ -45,10 +46,15 @@ export class VT {
     this.scrollback = []
   }
 
-  _line () {
+  // A blank row, in the background in effect when `erase`.
+  _line (erase = false) {
     const l = []
-    for (let c = 0; c < this.cols; c++) l.push(blank())
+    for (let c = 0; c < this.cols; c++) l.push(erase ? this._erased() : blank())
     return l
+  }
+
+  _erased () {
+    return this.attr.bg ? blank({ bg: this.attr.bg }) : blank()
   }
 
   resize (rows, cols) {
@@ -72,14 +78,14 @@ export class VT {
     for (let i = 0; i < n; i++) {
       const gone = this.grid.splice(this.top, 1)[0]
       if (this.top === 0) this.scrollback.push(gone)
-      this.grid.splice(this.bottom, 0, this._line())
+      this.grid.splice(this.bottom, 0, this._line(true))
     }
   }
 
   _scrollDown (n = 1) {
     for (let i = 0; i < n; i++) {
       this.grid.splice(this.bottom, 1)
-      this.grid.splice(this.top, 0, this._line())
+      this.grid.splice(this.top, 0, this._line(true))
     }
   }
 
@@ -162,20 +168,20 @@ export class VT {
       case 'd': this.r = Math.min(this.rows - 1, Math.max(0, n(0) - 1)); break
       case 'J': {
         const mode = n(0, 0)
-        if (mode === 2 || mode === 3) for (let r = 0; r < this.rows; r++) this.grid[r] = this._line()
+        if (mode === 2 || mode === 3) for (let r = 0; r < this.rows; r++) this.grid[r] = this._line(true)
         else if (mode === 0) {
-          for (let c = this.c; c < this.cols; c++) this.grid[this.r][c] = blank()
-          for (let r = this.r + 1; r < this.rows; r++) this.grid[r] = this._line()
+          for (let c = this.c; c < this.cols; c++) this.grid[this.r][c] = this._erased()
+          for (let r = this.r + 1; r < this.rows; r++) this.grid[r] = this._line(true)
         } else if (mode === 1) {
-          for (let r = 0; r < this.r; r++) this.grid[r] = this._line()
-          for (let c = 0; c <= this.c; c++) this.grid[this.r][c] = blank()
+          for (let r = 0; r < this.r; r++) this.grid[r] = this._line(true)
+          for (let c = 0; c <= this.c; c++) this.grid[this.r][c] = this._erased()
         }
         break
       }
       case 'K': {
         const mode = n(0, 0)
         const [from, to] = mode === 0 ? [this.c, this.cols] : mode === 1 ? [0, this.c + 1] : [0, this.cols]
-        for (let c = from; c < to; c++) this.grid[this.r][c] = blank()
+        for (let c = from; c < to; c++) this.grid[this.r][c] = this._erased()
         break
       }
       case 'r':

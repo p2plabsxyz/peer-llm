@@ -91,38 +91,104 @@ test('colors: true color, 256, 16 or none, and NO_COLOR', () => {
 })
 
 test('themes: PeerSky\'s browser themes by name, Dark for anything else', () => {
-  // As the browser's settings list them.
-  assert.deepEqual(THEMES.map((t) => t.label), ['Transparent', 'Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet'])
-  assert.deepEqual(THEMES.map((t) => t.name), ['transparent', 'light', 'dark', 'green', 'cyan', 'yellow', 'violet'])
+  // As the browser's settings list them, but Transparent, which in a
+  // terminal was Dark.
+  assert.deepEqual(THEMES.map((t) => t.label), ['Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet'])
+  assert.deepEqual(THEMES.map((t) => t.name), ['light', 'dark', 'green', 'cyan', 'yellow', 'violet'])
   assert.equal(findTheme('Green').name, 'green')
   assert.equal(findTheme(' VIOLET ').name, 'violet')
-  for (const bad of ['blue', '', 'dark mode', '__proto__', 'constructor', 'x'.repeat(100), 42, null, undefined, {}, ['dark']]) assert.equal(findTheme(bad), null, String(bad))
+  for (const bad of ['transparent', 'Transparent', 'blue', '', 'dark mode', '__proto__', 'constructor', 'x'.repeat(100), 42, null, undefined, {}, ['dark']]) assert.equal(findTheme(bad), null, String(bad))
   // Dark is the colors the chat has always had, and the default; a name
-  // it does not know is Dark too.
+  // it does not know, Transparent too, is Dark.
   assert.equal(makeTheme(16777216).name, 'dark')
   assert.equal(makeTheme(16777216, 'neon').name, 'dark')
+  assert.equal(makeTheme(16777216, 'transparent').name, 'dark')
   assert.deepEqual({ ...findTheme('dark').colors }, { ...COLORS })
   assert.equal(COLORS.sky, '#34acff')
-  // Transparent is Dark: no theme paints a background in a terminal.
-  assert.deepEqual(findTheme('transparent').colors, findTheme('dark').colors)
-  assert.deepEqual(findTheme('transparent').basic, findTheme('dark').basic)
   // Every theme has every color the chat draws with.
   for (const t of THEMES) assert.deepEqual(Object.keys(t.colors).sort(), Object.keys(COLORS).sort(), t.name)
+  // Dark paints nothing; every other theme paints the browser's background.
+  for (const t of THEMES) assert.equal(!!t.colors.paper, t.name !== 'dark', t.name)
+  assert.deepEqual([findTheme('light').colors.paper, findTheme('light').colors.ink], ['#ffffff', '#000000'])
+})
+
+// How far a color is from grey: 0 for a grey, 255 for a pure hue.
+function chroma (hex) {
+  const n = parseInt(hex.slice(1), 16)
+  const c = [n >> 16, (n >> 8) & 255, n & 255]
+  return Math.max(...c) - Math.min(...c)
+}
+
+// The color of a 256-color index, as xterm draws it.
+function from256 (i) {
+  if (i >= 232) {
+    const v = 8 + (i - 232) * 10
+    return '#' + [v, v, v].map((x) => x.toString(16).padStart(2, '0')).join('')
+  }
+  const lv = [0, 95, 135, 175, 215, 255]
+  const k = i - 16
+  return '#' + [lv[Math.floor(k / 36)], lv[Math.floor(k / 6) % 6], lv[k % 6]].map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+
+test('Light is white: white paper, black text, a light grey bar and grey lines, in true color and in 256', () => {
+  const light = findTheme('light')
+  // Everything but the highlights is grey, as near white as the browser's.
+  for (const name of ['paper', 'bar', 'line', 'ink', 'grey']) assert.ok(chroma(light.colors[name]) <= 20, `${name} ${light.colors[name]} is not grey`)
+  assert.equal(light.colors.paper, '#ffffff')
+  assert.ok(contrast(light.colors.bar, '#ffffff') < 1.15, 'the bar is near white')
+  // In 256 colors they stay grey and white, never a blue.
+  for (const name of ['paper', 'bar', 'line', 'ink', 'grey']) {
+    const shown = from256(to256(light.colors[name]))
+    assert.ok(chroma(shown) <= 20, `${name} shows as ${shown} in 256 colors`)
+  }
+  assert.equal(to256(light.colors.paper), 231)
+  // Each row starts from black on white, or black on the bar.
+  assert.equal(makeTheme(16777216, 'light').fill(), '\x1b[0;38;2;0;0;0;48;2;255;255;255m')
+  assert.equal(makeTheme(16777216, 'light').fill('bar'), '\x1b[0;38;2;0;0;0;48;2;243;244;246m')
+  assert.equal(makeTheme(256, 'light').fill(), '\x1b[0;38;5;16;48;5;231m')
+  // Plain text is black on white; the brand is the browser's blue on it.
+  const x = (depth, segs, under) => makeTheme(depth, 'light').ansi(segs, under)
+  assert.equal(x(16777216, [seg('a'), seg('b', { fg: 'sky', b: true })]), '\x1b[0;38;2;0;0;0;48;2;255;255;255ma\x1b[0;1;38;2;37;99;235;48;2;255;255;255mb\x1b[0m')
+  // On the bar, the bar's grey under every piece.
+  assert.match(x(16777216, [seg('a'), seg('b', { fg: 'sky' })], 'bar'), /^\x1b\[0;38;2;0;0;0;48;2;243;244;246ma\x1b\[0;38;2;37;99;235;48;2;243;244;246mb\x1b\[0m$/) // eslint-disable-line no-control-regex
+  // Dim text is the theme's grey, not a dimmed black a terminal may draw
+  // its own way.
+  assert.equal(x(16777216, [seg('d', { d: true })]), '\x1b[0;38;2;82;90;99;48;2;255;255;255md\x1b[0m')
+  // Lines across are grey, not blue.
+  assert.match(x(16777216, [seg('─', { fg: 'line' })]), /38;2;209;213;219/)
+  assert.match(x(256, [seg('─', { fg: 'line' })]), /38;5;188;48;5;231/)
+  // In 16 colors, or none, nothing is painted: the 16 are each terminal's
+  // own, and some would not read on white.
+  for (const depth of [16, 0]) assert.equal(makeTheme(depth, 'light').fill(), '')
+  assert.equal(x(16, [seg('a'), seg('b', { fg: 'sky', b: true }), seg('─', { fg: 'line' })]), 'a\x1b[1;34mb\x1b[0m\x1b[34m─\x1b[0m')
+  assert.equal(x(0, [seg('a'), seg('b', { fg: 'sky', b: true })]), 'a\x1b[1mb\x1b[0m')
+})
+
+test('Dark paints nothing: rows as they always were', () => {
+  const dark = makeTheme(16777216, 'dark')
+  assert.equal(dark.fill(), '')
+  assert.equal(dark.fill('bar'), '')
+  assert.equal(dark.ansi([seg('a'), seg('b', { fg: 'sky' }), seg('c', { d: true })], 'bar'), 'a\x1b[38;2;52;172;255mb\x1b[0m\x1b[2mc\x1b[0m')
+  // Its lines are the deep blue they were.
+  assert.equal(dark.ansi([seg('─', { fg: 'line' })]), '\x1b[38;2;39;120;191m─\x1b[0m')
+  assert.equal(makeTheme(16, 'dark').ansi([seg('─', { fg: 'line' })]), '\x1b[34m─\x1b[0m')
 })
 
 test('each theme in true color, in 256 colors, in 16, and in none', () => {
   const x = (depth, name, s) => makeTheme(depth, name).ansi([seg('x', s)])
-  // The brand in each theme's own color.
-  assert.equal(x(16777216, 'green', { fg: 'sky', b: true }), '\x1b[1;38;2;21;128;61mx\x1b[0m')
-  assert.equal(x(16777216, 'violet', { fg: 'sky' }), '\x1b[38;2;124;58;237mx\x1b[0m')
+  // The brand in each theme's own color, on its own background.
+  assert.equal(x(16777216, 'green', { fg: 'sky', b: true }), '\x1b[0;1;38;2;19;112;58;48;2;232;245;232mx\x1b[0m')
+  assert.equal(x(16777216, 'violet', { fg: 'sky' }), '\x1b[0;38;2;124;58;237;48;2;250;245;255mx\x1b[0m')
   assert.equal(x(16777216, 'dark', { fg: 'sky' }), '\x1b[38;2;52;172;255mx\x1b[0m')
   // 256 colors: the nearest one.
-  assert.equal(x(256, 'cyan', { fg: 'sky' }), `\x1b[38;5;${to256('#00838f')}mx\x1b[0m`)
+  assert.equal(x(256, 'cyan', { fg: 'sky' }), `\x1b[0;38;5;${to256('#00707a')};48;5;${to256('#e0f7fa')}mx\x1b[0m`)
   assert.equal(x(256, 'dark', { fg: 'sky' }), '\x1b[38;5;75mx\x1b[0m')
-  assert.notEqual(to256('#00838f'), 75)
-  // 16 colors: the theme's hue, plain for text and bright for the bird.
-  const sixteen = { transparent: 94, light: 34, dark: 94, green: 32, cyan: 36, yellow: 33, violet: 35 }
+  assert.notEqual(to256('#00707a'), 75)
+  // 16 colors: the theme's hue, plain for text and lines and bright for the
+  // bird.
+  const sixteen = { light: 34, dark: 94, green: 32, cyan: 36, yellow: 33, violet: 35 }
   for (const [name, code] of Object.entries(sixteen)) assert.equal(x(16, name, { fg: 'sky' }), `\x1b[${code}mx\x1b[0m`, name)
+  assert.equal(x(16, 'green', { fg: 'line' }), '\x1b[32mx\x1b[0m')
   assert.equal(x(16, 'green', { fg: 'body' }), '\x1b[92mx\x1b[0m')
   assert.equal(x(16, 'green', { fg: 'white', bg: 'deep' }), '\x1b[97;42mx\x1b[0m')
   // No colors in any theme, but bold stays.
@@ -149,12 +215,19 @@ function contrast (a, b) {
   return (x + 0.05) / (y + 0.05)
 }
 
-test('text reads on the background each theme is for: light ones on white, dark ones on black', () => {
+test('text reads on what each theme paints: its background and its bar, or a dark terminal for Dark', () => {
   for (const t of THEMES) {
-    const back = t.light ? '#ffffff' : '#000000'
-    for (const name of ['sky', 'blue', 'green', 'yellow', 'red', 'grey']) {
-      const ratio = contrast(t.colors[name], back)
-      assert.ok(ratio >= 4.5, `${t.name} ${name} ${t.colors[name]} on ${back}: ${ratio.toFixed(2)}`)
+    const backs = t.colors.paper ? [t.colors.paper, t.colors.bar] : ['#000000']
+    for (const back of backs) {
+      for (const name of ['sky', 'blue', 'green', 'yellow', 'red', 'grey', ...(t.colors.ink ? ['ink'] : [])]) {
+        const ratio = contrast(t.colors[name], back)
+        assert.ok(ratio >= 4.5, `${t.name} ${name} ${t.colors[name]} on ${back}: ${ratio.toFixed(2)}`)
+      }
+    }
+    // The lines show, and the bar is a light one.
+    if (t.colors.paper) {
+      assert.ok(contrast(t.colors.line, t.colors.paper) >= 1.2, `${t.name}: its lines on its background`)
+      assert.ok(contrast(t.colors.bar, '#ffffff') < 1.5, `${t.name}: its bar is light`)
     }
     // White on the chips, as the browser puts white on its highlights.
     assert.ok(contrast('#ffffff', t.colors.deep) >= 3, `${t.name}: white on ${t.colors.deep}`)

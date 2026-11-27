@@ -876,21 +876,25 @@ test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept',
   const s = await start(t)
   await s.type('/theme\r')
   let text = await s.waitFor(/Violet/)
-  for (const name of ['Transparent', 'Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet']) assert.match(text, new RegExp(`^ {2}[● ] {2}${name} `, 'm'))
-  assert.match(text, /^ {2}● {2}Dark +██████ +For a dark terminal \(the default\)$/m)
-  assert.match(text, /^ {2} {3}Green +██████ +For a light terminal$/m)
+  for (const name of ['Light', 'Dark', 'Green', 'Cyan', 'Yellow', 'Violet']) assert.match(text, new RegExp(`^ {2}[● ] {2}${name} `, 'm'))
+  assert.doesNotMatch(text, /Transparent/)
+  assert.match(text, /^ {2}● {2}Dark +██████ +On the terminal's own background \(the default\)$/m)
+  assert.match(text, /^ {2} {3}Light +██████ +On white$/m)
+  assert.match(text, /^ {2} {3}Green +██████ +On light green$/m)
   // In the colors of each.
   const row = s.vt.lines().findIndex((l) => /^ {2} {3}Green/.test(l))
   const swatch = s.vt.lines()[row].indexOf('█')
-  assert.deepEqual([s.vt.cell(row, swatch).fg, s.vt.cell(row, swatch + 2).fg, s.vt.cell(row, swatch + 4).fg], ['#22c55e', '#16a34a', '#15803d'])
+  assert.deepEqual([s.vt.cell(row, swatch).fg, s.vt.cell(row, swatch + 2).fg, s.vt.cell(row, swatch + 4).fg], ['#22c55e', '#16a34a', '#13703a'])
   assert.equal(s.vt.cell(0, 1).fg, '#34acff')
 
   await s.type('/theme Green\r')
-  await s.waitFor(/Theme Green\. It is made for a light terminal\./)
+  await s.waitFor(/Theme Green\./)
   // Everything on the screen, drawn again in it: the brand, the rules, the
-  // bird and the conversation.
-  assert.equal(s.vt.cell(0, 1).fg, '#15803d')
-  assert.equal(s.vt.cell(3, 0).fg, '#16a34a')
+  // bird and the conversation, on the browser's light green.
+  assert.equal(s.vt.cell(0, 1).fg, '#13703a')
+  assert.equal(s.vt.cell(0, 1).bg, '#dcfce7')
+  assert.equal(s.vt.cell(3, 0).fg, '#a7eabf')
+  assert.equal(s.vt.cell(10, 50).bg, '#e8f5e8')
   // (But the list of themes, each in its own colors.)
   const colors = new Set(s.vt.grid.filter((r, i) => !s.vt.lines()[i].includes('██████')).flatMap((r) => r.map((c) => c.fg)))
   assert.ok(colors.has('#22c55e'), 'the bird is green')
@@ -904,11 +908,17 @@ test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept',
   await s.type('\r')
   await s.waitFor(/Theme Violet\./)
   assert.equal(s.vt.cell(0, 1).fg, '#7c3aed')
+  // Transparent is gone: in a terminal it was Dark.
   await s.type('/theme transparent\r')
-  await s.waitFor(/Theme Transparent: Dark's colors, over the terminal's own background\./)
+  await s.waitFor(/No theme transparent\. The themes: Light, Dark, Green, Cyan, Yellow and Violet\./)
+  assert.equal(s.vt.cell(0, 1).fg, '#7c3aed')
+  await s.type('/theme dark\r')
+  await s.waitFor(/Theme Dark\./)
+  // Dark paints nothing: the terminal's own background stays.
   assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  assert.ok(s.vt.grid.every((r) => r.every((c) => !c.bg || c.ch === '▀')), 'Dark painted a background')
   await s.type('/theme neon\r')
-  await s.waitFor(/No theme neon\. The themes: Transparent, Light, Dark, Green, Cyan, Yellow and Violet\./)
+  await s.waitFor(/No theme neon\. The themes: Light, Dark, Green, Cyan, Yellow and Violet\./)
   await s.type('/theme yellow\r')
   await s.waitFor(/Theme Yellow\./)
   await s.type('/settings\r')
@@ -919,7 +929,7 @@ test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept',
   const saved = await s.settings.load()
   assert.equal(saved.theme, 'yellow')
   const next = await start(t, { cfg: saved })
-  assert.equal(next.vt.cell(0, 1).fg, '#b45309')
+  assert.equal(next.vt.cell(0, 1).fg, '#a14a07')
   assert.ok(new Set(next.vt.grid.flatMap((r) => r.map((c) => c.fg))).has('#f59e0b'), 'the bird is amber')
 })
 
@@ -927,11 +937,14 @@ test('/theme in 256 colors, in 16, and with NO_COLOR', async (t) => {
   const s256 = await start(t, { env: { TERM: 'xterm-256color' } })
   await s256.type('/theme cyan\r')
   await s256.waitFor(/Theme Cyan\./)
-  assert.match(s256.written(), new RegExp(`\\x1b\\[1;38;5;${to256('#00838f')}mpeer-llm`))
+  assert.match(s256.written(), new RegExp(`\\x1b\\[0;1;38;5;${to256('#00707a')};48;5;${to256('#b7fef5')}mpeer-llm`))
   const s16 = await start(t, { env: { TERM: 'xterm' } })
   await s16.type('/theme violet\r')
   await s16.waitFor(/Theme Violet\./)
+  // In 16 colors the theme's hue, and nothing painted: each terminal has
+  // its own 16.
   assert.match(s16.written(), /\x1b\[1;35mpeer-llm/) // eslint-disable-line no-control-regex
+  assert.equal(s16.vt.cell(10, 50).bg, undefined)
   // No swatches where a color cannot be shown as it is.
   await s16.type('/theme\r')
   await s16.waitFor(/^ {2}● {2}Violet {2,}For a light terminal$/m)
@@ -943,6 +956,43 @@ test('/theme in 256 colors, in 16, and with NO_COLOR', async (t) => {
   // Bold and dim, but no color code.
   assert.doesNotMatch(none.written(), /\x1b\[[\d;]*(?:3|4|9|10)\d(?:;[\d;]*)?m/) // eslint-disable-line no-control-regex
   assert.equal((await none.settings.load()).theme, 'light')
+})
+
+test('/theme light paints the screen white: black text, a light grey top, grey lines, blue only for highlights', async (t) => {
+  for (const [env, white, bar, line] of [[{ COLORTERM: 'truecolor' }, '#ffffff', '#f3f4f6', '#d1d5db'], [{ TERM: 'xterm-256color' }, '#ffffff', '#eeeeee', '#d7d7d7']]) {
+    const s = await start(t, { env })
+    await s.type('hello\r')
+    await s.waitFor(/Hi there\./)
+    await s.type('/theme light\r')
+    await s.waitFor(/Theme Light\./)
+    const { grid } = s.vt
+    const bird = (c) => c.ch === '▀' || c.ch === '▄' || c.ch === '█'
+    // Every cell is on white, or on the bar in the top three rows: none is
+    // left on the terminal's own background, and none is blue.
+    for (let r = 0; r < grid.length; r++) {
+      for (const c of grid[r]) {
+        if (bird(c) && c.bg !== undefined && c.bg !== white && c.bg !== bar) continue
+        assert.equal(c.bg, r < 3 ? bar : white, `row ${r} ${JSON.stringify(c)}`)
+      }
+    }
+    // The text is black, the lines grey, and the brand the browser's blue.
+    assert.equal(s.vt.cell(1, 30).fg, '#000000')
+    assert.equal(s.vt.cell(3, 0).fg, line)
+    assert.equal(s.vt.cell(grid.length - 3, 0).fg, line)
+    assert.notEqual(s.vt.cell(0, 1).fg, '#000000')
+    const answer = s.vt.lines().findIndex((l) => l.includes('Hi there.'))
+    assert.equal(s.vt.cell(answer, s.vt.lines()[answer].indexOf('Hi')).fg, '#000000')
+    // Blue only where a highlight is: on the bird, the brand, the commands
+    // and the marks, a small part of the screen.
+    const blue = (hex) => {
+      const n = parseInt(hex.slice(1), 16)
+      return (n & 255) > ((n >> 16) & 255) + 60
+    }
+    const cells = grid.flat().filter((c) => c.ch.trim() && !bird(c))
+    const blues = cells.filter((c) => c.fg && blue(c.fg))
+    assert.ok(blues.length / cells.length < 0.15, `${blues.length} of ${cells.length} cells are blue`)
+    assert.ok(!grid.flat().some((c) => c.bg && blue(c.bg) && !bird(c)), 'a blue background')
+  }
 })
 
 test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark', async (t) => {
@@ -957,7 +1007,9 @@ test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark'
   assert.equal(DEFAULTS.theme, 'dark')
   assert.equal((await load(JSON.stringify({ theme: 'violet' }))).theme, 'violet')
   assert.equal((await load(JSON.stringify({ theme: 'VIOLET', web: true }))).theme, 'violet')
-  for (const theme of ['neon', '', 5, true, null, ['green'], { name: 'green' }, '__proto__', 'x'.repeat(1000)]) {
+  // Transparent, from before it went, too: Dark, the default, and nothing
+  // is said.
+  for (const theme of ['transparent', 'Transparent', 'neon', '', 5, true, null, ['green'], { name: 'green' }, '__proto__', 'x'.repeat(1000)]) {
     const saved = await load(JSON.stringify({ theme, web: true }))
     assert.equal(saved.theme, 'dark', JSON.stringify(theme).slice(0, 40))
     // The rest of the file still counts.
@@ -975,6 +1027,17 @@ test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark'
   // And the chat opens in Dark with a name it does not know.
   const s = await start(t, { cfg: { theme: 'neon' } })
   assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  // A cli.json from before still naming Transparent: Dark, without a word,
+  // and the name is gone once something is saved.
+  await fs.writeFile(file, JSON.stringify({ theme: 'transparent', web: true }))
+  const old = new Settings(dir)
+  const cfg = await old.load()
+  assert.equal(cfg.theme, 'dark')
+  const back = await start(t, { cfg })
+  assert.equal(back.vt.cell(0, 1).fg, '#34acff')
+  assert.doesNotMatch(back.vt.text(), /theme|Transparent/i)
+  await old.save({ think: true })
+  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { web: true, think: true })
 })
 
 test('/recall asks only with mesh memory on, the devices in the pool, shows it safely, and sends it with the next message as data', async (t) => {

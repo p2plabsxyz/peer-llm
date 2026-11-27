@@ -232,20 +232,22 @@ the nearest of 256 colors where it does not, and the plain 16 otherwise.
 ### Themes
 
 `/theme <name>` gives the chat the colors of one of PeerSky's browser
-themes, with the same names: Transparent, Light, Dark, Green, Cyan, Yellow
-and Violet. The brand, the commands, links, lines and the bird change at
-once, and the next start opens in the same theme. Dark is PeerSky's blues
-and the default.
+themes, with the same names: Light, Dark, Green, Cyan, Yellow and Violet.
+The brand, the commands, links, lines and the bird change at once, and the
+next start opens in the same theme. Dark is PeerSky's blues and the
+default.
 
-A theme changes the colors, never the background: the terminal's own
-stays. Light, Green, Cyan, Yellow and Violet are the browser's light themes,
-so their text is dark enough to read on a light terminal. Transparent is
-the browser's Dark with no background of its own; the chat never paints
-one, so in a terminal it looks the same as Dark.
+Dark keeps the terminal's own background. The others paint the browser's
+own, whatever the terminal's is: Light is black text on white, with the top
+on the light grey of the browser's bar and grey lines, and Green, Cyan,
+Yellow and Violet are their light tints. The brand, the commands and the
+bird keep the theme's highlight color. In 256 colors each color is the
+nearest one. In 16 colors nothing is painted, since each terminal picks its
+own 16, so there a light theme is for a light terminal.
 
 The theme is kept in `cli.json` with the other settings. A name there that
-is not one of these opens in Dark, and so does a `cli.json` that cannot be
-read.
+is not one of these, such as Transparent from an older version, opens in
+Dark, and so does a `cli.json` that cannot be read.
 
 ## Commands
 
