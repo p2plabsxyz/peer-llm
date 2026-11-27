@@ -188,6 +188,9 @@ async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: '
   return { app, vt, mesh, store, hf, input, output, type, waitFor, resize, done, settings, dir, raw, written: () => written }
 }
 
+// The first cell of the name in the header, wherever the small bird puts it.
+const brand = (vt) => vt.cell(0, vt.lines()[0].indexOf('peer-llm'))
+
 test('opens with the bird, the header pinned in a scroll region, and the input', async (t) => {
   const s = await start(t)
   const lines = s.vt.lines()
@@ -835,6 +838,127 @@ test('PageUp scrolls back through the conversation; new lines wait for PageDown'
   await s.waitFor(/\/help commands/)
 })
 
+// Whether the welcome's big bird shows in the conversation, and whether the
+// small one stands in the header's first row.
+function birds (vt) {
+  const blocks = /[▀▄█]/
+  const big = vt.grid.slice(vt.top, vt.bottom + 1).some((row) => blocks.test(row.slice(2, 18).map((c) => c.ch).join('')))
+  const small = blocks.test(vt.lines()[0].slice(0, 8))
+  return { big, small }
+}
+
+// Checks after every write the terminal gets: once the welcome is out, the
+// small bird is in the header exactly when the big one is not on screen, so
+// no frame ever shows both, or neither.
+function watchBirds (s) {
+  const write = s.output.write
+  const seen = { frames: 0, both: 0, neither: 0, small: 0 }
+  let welcomed = false
+  s.output.write = (data) => {
+    const r = write(data)
+    welcomed ||= /peer-llm 9\.9\.9/.test(s.vt.text())
+    if (welcomed && s.vt.top > 0) {
+      const { big, small } = birds(s.vt)
+      seen.frames++
+      if (big && small) seen.both++
+      if (!big && !small) seen.neither++
+      if (small) seen.small++
+    }
+    return r
+  }
+  return seen
+}
+
+test('once the welcome bird scrolls away a small one stands in the header, and goes when the big one is back', async (t) => {
+  const s = await start(t, { rows: 24, cols: 100 })
+  const seen = watchBirds(s)
+  // At first the big bird is there, and the header is as it was.
+  assert.deepEqual(birds(s.vt), { big: true, small: false })
+  assert.match(s.vt.lines()[0], /^ peer-llm {2}Studio /)
+  // The conversation moves on until the welcome is gone.
+  for (let i = 0; birds(s.vt).big && i < 10; i++) {
+    await s.type(`hello ${i}\r`)
+    await s.waitFor(new RegExp(`hello ${i}[\\s\\S]*Hi there\\.`))
+  }
+  assert.deepEqual(birds(s.vt), { big: false, small: true })
+  const top = s.vt.lines()[0]
+  assert.match(top, /^ [▀▄█ ]{6} peer-llm {2}Studio +not in a mesh$/)
+  // In the bird's own colors, PeerSky's blues in Dark.
+  const colors = new Set(s.vt.grid[0].slice(1, 7).flatMap((c) => [c.fg, c.bg]))
+  for (const hex of ['#34acff', '#1595ed', '#1f5f99', '#c8a77a']) assert.ok(colors.has(hex), `${hex} in the small bird`)
+  // Still one row: the next header row is the device's.
+  assert.match(s.vt.lines()[1], /^ this device lends/)
+
+  // PageUp back to the welcome: the big bird is there, so the small one
+  // goes; PageDown, and it is back.
+  await s.type('\x1b[5~\x1b[5~\x1b[5~')
+  await s.waitFor(/peer-llm 9\.9\.9/)
+  assert.deepEqual(birds(s.vt), { big: true, small: false })
+  await s.type('\x1b[6~\x1b[6~\x1b[6~')
+  await s.waitFor(/\/help commands/)
+  assert.deepEqual(birds(s.vt), { big: false, small: true })
+
+  // A theme: the small bird in its colors, drawn once with the rest.
+  await s.type('/theme green\r')
+  await s.waitFor(/Theme Green\./)
+  assert.ok(s.vt.grid[0].slice(1, 7).some((c) => c.fg === '#22c55e'), 'the small bird is green')
+  // On the theme's bar, as the rest of the header.
+  assert.deepEqual([s.vt.cell(0, 0).bg, s.vt.cell(0, 7).bg], ['#dcfce7', '#dcfce7'])
+  // /clear: the welcome is gone too, so the small bird stays.
+  await s.type('/clear\r')
+  await s.waitFor(/Ask anything/)
+  assert.deepEqual(birds(s.vt), { big: false, small: true })
+
+  // Never both and never neither, in any frame, while the big bird left
+  // and came back.
+  assert.ok(seen.frames > 10 && seen.small > 0, JSON.stringify(seen))
+  assert.equal(seen.both, 0, 'a frame showed both birds')
+  assert.equal(seen.neither, 0, 'a frame showed no bird')
+})
+
+test('the small bird is left out first on a narrow terminal, comes and goes with a resize in one frame, and stays out without colors', async (t) => {
+  // One-row header (12 rows): at 60 columns there is room for it.
+  const s = await start(t, { rows: 12, cols: 60 })
+  const seen = watchBirds(s)
+  await s.type('hello\r')
+  await s.waitFor(/Hi there\./)
+  await s.type('hello again\r')
+  await s.waitFor(/hello again[\s\S]*Hi there\./)
+  assert.deepEqual(birds(s.vt), { big: false, small: true })
+  assert.match(s.vt.lines()[0], /^ [▀▄█ ]{6} peer-llm · 1 device · lends 8\.0 GB · ○ ready/)
+  // At 50 there is not: it goes, and the stats stay whole.
+  s.resize(12, 50)
+  await sleep(30)
+  assert.match(s.vt.lines()[0], /^ peer-llm · 1 device · lends 8\.0 GB · ○ ready/)
+  // Wide again with room to show the welcome: the big bird, not the small.
+  s.resize(40, 120)
+  await sleep(30)
+  assert.deepEqual(birds(s.vt), { big: true, small: false })
+  assert.match(s.vt.lines()[0], /^ peer-llm {2}Studio /)
+  s.resize(12, 60)
+  await sleep(30)
+  assert.deepEqual(birds(s.vt), { big: false, small: true })
+  assert.equal(seen.both, 0, JSON.stringify(seen))
+
+  // A long mesh name leaves no room: the bird goes, the mesh stays.
+  const named = await start(t, { rows: 24, cols: 80 })
+  named.mesh.meshList = [{ id: 'e'.repeat(64), name: 'The house on the hill by the old harbour', joinedAt: 1 }]
+  for (let i = 0; birds(named.vt).big && i < 10; i++) {
+    await named.type(`hello ${i}\r`)
+    await named.waitFor(new RegExp(`hello ${i}[\\s\\S]*Hi there\\.`))
+  }
+  assert.match(named.vt.lines()[0], /^ peer-llm {2}Studio +The house on the hill by the old harbour · 1 device online$/)
+
+  // Without colors there is no small bird at all.
+  const none = await start(t, { rows: 24, cols: 100, env: { NO_COLOR: '1', TERM: 'xterm-256color' } })
+  for (let i = 0; birds(none.vt).big && i < 10; i++) {
+    await none.type(`hello ${i}\r`)
+    await none.waitFor(new RegExp(`hello ${i}[\\s\\S]*Hi there\\.`))
+  }
+  assert.equal(birds(none.vt).big, false)
+  assert.match(none.vt.lines()[0], /^ peer-llm {2}Studio +not in a mesh$/)
+})
+
 test('a moved data folder is said once, under the welcome', async (t) => {
   const s = await start(t, { notes: [{ text: 'Moved ~/.ai-mesh to ~/.peer-llm, the data folder\'s new name.', kind: 'ok' }] })
   const lines = s.vt.lines()
@@ -885,14 +1009,14 @@ test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept',
   const row = s.vt.lines().findIndex((l) => /^ {2} {3}Green/.test(l))
   const swatch = s.vt.lines()[row].indexOf('█')
   assert.deepEqual([s.vt.cell(row, swatch).fg, s.vt.cell(row, swatch + 2).fg, s.vt.cell(row, swatch + 4).fg], ['#22c55e', '#16a34a', '#13703a'])
-  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  assert.equal(brand(s.vt).fg, '#34acff')
 
   await s.type('/theme Green\r')
   await s.waitFor(/Theme Green\./)
   // Everything on the screen, drawn again in it: the brand, the rules, the
   // bird and the conversation, on the browser's light green.
-  assert.equal(s.vt.cell(0, 1).fg, '#13703a')
-  assert.equal(s.vt.cell(0, 1).bg, '#dcfce7')
+  assert.equal(brand(s.vt).fg, '#13703a')
+  assert.equal(brand(s.vt).bg, '#dcfce7')
   assert.equal(s.vt.cell(3, 0).fg, '#a7eabf')
   assert.equal(s.vt.cell(10, 50).bg, '#e8f5e8')
   // (But the list of themes, each in its own colors.)
@@ -907,15 +1031,15 @@ test('/theme lists PeerSky\'s themes, switches at once, and the choice is kept',
   assert.match(s.vt.text(), /› \/theme violet$/m)
   await s.type('\r')
   await s.waitFor(/Theme Violet\./)
-  assert.equal(s.vt.cell(0, 1).fg, '#7c3aed')
+  assert.equal(brand(s.vt).fg, '#7c3aed')
   // Transparent is gone: in a terminal it was Dark.
   await s.type('/theme transparent\r')
   await s.waitFor(/No theme transparent\. The themes: Light, Dark, Green, Cyan, Yellow and Violet\./)
-  assert.equal(s.vt.cell(0, 1).fg, '#7c3aed')
+  assert.equal(brand(s.vt).fg, '#7c3aed')
   await s.type('/theme dark\r')
   await s.waitFor(/Theme Dark\./)
   // Dark paints nothing: the terminal's own background stays.
-  assert.equal(s.vt.cell(0, 1).fg, '#34acff')
+  assert.equal(brand(s.vt).fg, '#34acff')
   assert.ok(s.vt.grid.every((r) => r.every((c) => !c.bg || c.ch === '▀')), 'Dark painted a background')
   await s.type('/theme neon\r')
   await s.waitFor(/No theme neon\. The themes: Light, Dark, Green, Cyan, Yellow and Violet\./)
@@ -979,7 +1103,7 @@ test('/theme light paints the screen white: black text, a light grey top, grey l
     assert.equal(s.vt.cell(1, 30).fg, '#000000')
     assert.equal(s.vt.cell(3, 0).fg, line)
     assert.equal(s.vt.cell(grid.length - 3, 0).fg, line)
-    assert.notEqual(s.vt.cell(0, 1).fg, '#000000')
+    assert.notEqual(brand(s.vt).fg, '#000000')
     const answer = s.vt.lines().findIndex((l) => l.includes('Hi there.'))
     assert.equal(s.vt.cell(answer, s.vt.lines()[answer].indexOf('Hi')).fg, '#000000')
     // Blue only where a highlight is: on the bird, the brand, the commands

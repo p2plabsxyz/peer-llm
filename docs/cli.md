@@ -61,6 +61,12 @@ it (`2 notes, /log`) and `/log` shows it. What needs you, such as a port in
 use or a download that failed, shows in the conversation. A terminal smaller
 than 60 by 16 gets one line instead.
 
+Once the bird that opens the conversation scrolls away, a small one stands
+before the name at the top, in the theme's colors. It goes again when the
+big one is back on screen, after PageUp or a taller window. On a terminal
+too narrow for the top line and the small bird, the bird is left out first,
+and without colors (`NO_COLOR`) there is none.
+
 Answers are drawn as Markdown for a terminal: bold, italics, code, lists,
 quotes, tables, and links as their text with the address after it. A model
 that thinks first shows one line, `Thinking… <model>`, until its answer

@@ -7,7 +7,8 @@ import { safe, oneLine, width, truncate, padEnd, padStart, bytes, count } from '
 import { render, MarkdownStream, inline } from '../lib/cli/markdown.js'
 import { wrap, indented } from '../lib/cli/lines.js'
 import { seg, colorDepth, to256, makeTheme, THEMES, findTheme, COLORS } from '../lib/cli/style.js'
-import { bird, BIRD_WIDTH, BIRD_HEIGHT } from '../lib/cli/bird.js'
+import { bird, smallBird, BIRD_WIDTH, BIRD_HEIGHT, SMALL_BIRD_WIDTH } from '../lib/cli/bird.js'
+import { statsRow, spread, fitRow } from '../lib/cli/views.js'
 
 // Anything a terminal would act on.
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/ // eslint-disable-line no-control-regex
@@ -240,6 +241,61 @@ test('the bird fits its box at every color depth', () => {
     assert.equal(rows.length, BIRD_HEIGHT)
     for (const row of rows) assert.equal(width(row.map((s) => s.t).join('')), BIRD_WIDTH)
   }
+})
+
+test('the small bird: one row, in the theme\'s bird colors, and none without colors', () => {
+  for (const depth of [16, 256, 16777216]) {
+    const row = smallBird(depth)
+    assert.equal(width(row.map((s) => s.t).join('')), SMALL_BIRD_WIDTH)
+    assert.ok(row.every((s) => /^[▀▄█ ]$/.test(s.t)), 'half blocks only')
+  }
+  assert.equal(SMALL_BIRD_WIDTH, 6)
+  // Its colors are the big bird's: body, edge, wing, eye and beak.
+  const names = new Set(smallBird(16777216).flatMap((s) => [s.s?.fg, s.s?.bg]).filter(Boolean))
+  assert.deepEqual([...names].sort(), ['beak', 'body', 'edge', 'pupil', 'white', 'wing'])
+  assert.match(makeTheme(16777216, 'green').ansi(smallBird(16777216)), /38;2;34;197;94/)
+  assert.match(makeTheme(16777216, 'dark').ansi(smallBird(16777216)), /38;2;52;172;255/)
+  // Without colors its shape is a smudge, so it is left out.
+  assert.deepEqual(smallBird(0), [])
+})
+
+test('the stats row: the small bird when it has room, the first thing left out when not', () => {
+  const plain = (row) => row.map((s) => s.t).join('')
+  const left = [seg(' '), seg('peer-llm'), seg('  '), seg('Studio')]
+  const right = [seg('Home · 2 devices online'), seg(' ')]
+  const small = smallBird(16777216)
+  // Room: the bird, then the name, and the right part where it was.
+  let row = statsRow(left, right, 100, small)
+  assert.match(plain(row), /^ [▀▄█ ]{6} peer-llm {2}Studio +Home · 2 devices online $/)
+  assert.equal(width(plain(row)), 100)
+  // One column short for the bird: no bird, and nothing else moves.
+  const need = width(plain(left)) + width(plain(right)) + 2
+  for (const cols of [need, need + SMALL_BIRD_WIDTH]) {
+    row = statsRow(left, right, cols, small)
+    assert.equal(plain(row), plain(spread(left, right, cols)), String(cols))
+    assert.match(plain(row), /Home · 2 devices online $/)
+  }
+  assert.match(plain(statsRow(left, right, need + SMALL_BIRD_WIDTH + 1, small)), /^ [▀▄█ ]{6} peer-llm.*online $/)
+  // Never a second row: never wider than the terminal.
+  for (let cols = 10; cols <= 120; cols++) assert.ok(width(plain(statsRow(left, right, cols, small))) <= cols, String(cols))
+  // No bird given: as before.
+  assert.equal(plain(statsRow(left, right, 100)), plain(spread(left, right, 100)))
+
+  // One row: what runs now follows and is cut as it grows; the bird keeps
+  // room for a short one, so it stays as the answer goes on.
+  const stats = [seg(' peer-llm'), seg(' · 1 device · '), seg('lends 8.0 GB'), seg(' · ')]
+  const idle = [seg('○ ready')]
+  const busy = [seg('● qwen3.5-0.8b:q4_k_m on Studio 1.6 GB · 61.2 tok/s · 300 tokens')]
+  for (let cols = 30; cols <= 90; cols++) {
+    const a = plain(statsRow(stats, [], cols, small, idle))
+    const b = plain(statsRow(stats, [], cols, small, busy))
+    assert.equal(/^ [▀▄█ ]{6} peer-llm/.test(a), /^ [▀▄█ ]{6} peer-llm/.test(b), `the bird came and went at ${cols}`)
+    assert.ok(width(a) <= cols && width(b) <= cols, String(cols))
+    // Where there is no room for it, the row is what it was.
+    if (!/^ [▀▄█ ]{6}/.test(a)) assert.equal(a, plain(fitRow([...stats, ...idle], cols)))
+  }
+  assert.match(plain(statsRow(stats, [], 60, small, busy)), /^ [▀▄█ ]{6} peer-llm · 1 device · lends 8\.0 GB · ● qwen.*…$/)
+  assert.doesNotMatch(plain(statsRow(stats, [], 50, small, idle)), /[▀▄█]/)
 })
 
 const text = (rows) => rows.map((r) => r.map((s) => s.t).join(''))
