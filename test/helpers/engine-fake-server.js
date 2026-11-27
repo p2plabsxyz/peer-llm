@@ -199,6 +199,17 @@ const started = Date.now()
 const loadMs = scenario.loadMs ?? 50
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// How many of `pieces` the text `said` ends with all of, from the first.
+function after (pieces, said) {
+  let text = ''
+  let at = 0
+  for (let i = 0; i < pieces.length; i++) {
+    text += pieces[i]
+    if (said.endsWith(text)) at = i + 1
+  }
+  return at
+}
+
 function send (res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify(body))
@@ -257,7 +268,12 @@ const server = http.createServer(async (req, res) => {
   }
   const body = JSON.parse(await readBody(req))
   record('fake-requests.jsonl', { url: req.url, body })
-  const text = chat ? String(body.messages?.at(-1)?.content ?? '') : String(body.prompt ?? '')
+  // A chat that ends with the assistant's message goes on from it, as
+  // llama.cpp's assistant prefill does: what it does is read from the
+  // question before it.
+  const prefill = chat && body.messages?.at(-1)?.role === 'assistant' ? body.messages.at(-1) : null
+  const asked = prefill ? body.messages.findLast((m) => m.role === 'user') : body.messages?.at(-1)
+  const text = chat ? String(asked?.content ?? '') : String(body.prompt ?? '')
   if (text.includes('pause')) pausedUntil = Date.now() + (scenario.pauseMs ?? 800)
   await loop()
 
@@ -286,13 +302,27 @@ const server = http.createServer(async (req, res) => {
   const deltaChunk = (delta, finish = null, extra = {}) => sse({ choices: [choice(delta, finish)], ...base, ...extra })
 
   let parts = ['Hel', 'lo', '!']
+  let thoughts = []
   let finish = 'stop'
   const out = []
   if (chat) out.push(deltaChunk({ role: 'assistant', content: null }))
   if (text.includes('think')) {
-    out.push(deltaChunk({ reasoning_content: 'Let me ' }), deltaChunk({ reasoning_content: 'think.' }))
+    thoughts = ['Let me ', 'think.']
     parts = ['Done']
   }
+  if (text.includes('count')) parts = ['1,', ' 2,', ' 3,', ' 4,', ' 5,', ' 6.']
+  // Past what the assistant's message has: its text, or its reasoning
+  // while it has no text yet.
+  if (prefill) {
+    const said = String(prefill.content || '')
+    if (said) {
+      thoughts = []
+      parts = parts.slice(after(parts, said))
+    } else {
+      thoughts = thoughts.slice(after(thoughts, String(prefill.reasoning_content || '')))
+    }
+  }
+  for (const thought of thoughts) out.push(deltaChunk({ reasoning_content: thought }))
   if (text.includes('tools')) {
     out.push(deltaChunk({ tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: 'get_time', arguments: '{}' } }] }))
     parts = []
@@ -304,6 +334,32 @@ const server = http.createServer(async (req, res) => {
     ? [deltaChunk({}, finish, { timings: TIMINGS }), sse({ choices: [], ...base, usage: USAGE, timings: TIMINGS }), sse('[DONE]')]
     : [deltaChunk({}, finish, { usage: USAGE, timings: TIMINGS }), sse('[DONE]')]
 
+  // The scenario's process dies part way, as one the system stops for
+  // memory does: the role and this many pieces (reasoning or text), then
+  // gone.
+  if (Number.isInteger(scenario.crashAfter)) {
+    for (const event of out.slice(0, (chat ? 1 : 0) + scenario.crashAfter)) {
+      res.write(event)
+      await sleep(10)
+    }
+    log('ggml_metal: out of memory')
+    setTimeout(() => process.exit(134), 20)
+    return
+  }
+  // A stage that goes away part way takes llama-server down with it.
+  if (text.includes('staged')) {
+    for (const event of [...out, ...tail]) {
+      if (gone) return
+      if (stages.some((stage) => stage.lost)) {
+        log('ggml-rpc.cpp:688: Remote RPC server crashed or returned malformed response')
+        process.exit(134)
+      }
+      res.write(event)
+      await sleep(scenario.pieceMs ?? 10)
+    }
+    res.end()
+    return
+  }
   if (text.includes('mid-error')) {
     res.write(out[0])
     res.write(out[1])

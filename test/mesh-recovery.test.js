@@ -121,17 +121,18 @@ test('a completion goes on from its prompt and the text so far', async (t) => {
   assert.equal(final.route.recovered.length, 1)
 })
 
-test('an answer cut off while it was still thinking starts over, and the thinking is not said twice', async (t) => {
+test('an answer cut off while it was still thinking goes on inside the thinking, and nothing is said twice', async (t) => {
   const tokens = [{ reasoning_content: 'Let' }, { reasoning_content: ' me' }, { reasoning_content: ' count.' }, ...COUNT.slice(0, 3)]
-  const { model, a, f, s } = await devices(t, { fast: { tokens, failAfter: 2 }, slow: { tokens } })
+  const { model, a, s } = await devices(t, { fast: { tokens, failAfter: 2 }, slow: { tokens } })
   const { events } = await collect(a.chat({ model: model.id, body: { messages: MESSAGES, max_tokens: 50 } }))
   assert.equal(reasoning(events), 'Let me count.')
   assert.equal(text(events), '1, 2, 3,')
   assert.equal(moves(events)[0].afterTokens, 2)
-  // The request as it was: llama.cpp cannot go on from inside a reasoning
-  // block.
-  assert.deepEqual(s.engine.calls[0].body, f.engine.calls[0].body)
-  assert.equal(s.engine.calls[0].body.max_tokens, 50)
+  // The thinking so far, with no text yet: llama.cpp goes on inside it.
+  const [call] = s.engine.calls
+  assert.deepEqual(call.body.messages, [...MESSAGES, { role: 'assistant', content: '', reasoning_content: 'Let me' }])
+  assert.equal(call.body.max_tokens, 48)
+  assert.equal(call.resumed, 2)
 })
 
 test('an answer that goes on from its text is passed on as it comes, even when it begins the way the answer did', async (t) => {
@@ -141,16 +142,6 @@ test('an answer that goes on from its text is passed on as it comes, even when i
   const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
   assert.equal(text(events), '11 apples')
   assert.equal(s.engine.calls[0].tokens, 2)
-})
-
-test('an answer that starts over and thinks differently is passed on whole', async (t) => {
-  const first = [{ reasoning_content: 'Let' }, { reasoning_content: ' me' }, { reasoning_content: ' count.' }, ...COUNT.slice(0, 3)]
-  const second = [{ reasoning_content: 'Let' }, { reasoning_content: ' us' }, { reasoning_content: ' count.' }, ...COUNT.slice(0, 3)]
-  const { model, a } = await devices(t, { fast: { tokens: first, failAfter: 2 }, slow: { tokens: second } })
-  const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
-  // None of what either said is lost.
-  assert.equal(reasoning(events), 'Let me' + 'Let us count.')
-  assert.equal(text(events), '1, 2, 3,')
 })
 
 test('an answer the caller began goes on in the caller\'s own message, as text or as parts', async (t) => {
@@ -237,8 +228,8 @@ test('an answer that moves gets tries of its own', async (t) => {
   assert.equal(final.route.executor, d4.id)
 })
 
-test('a timeout after the first token that is not a stall ends the answer', async (t) => {
-  // The device's own limit for a request, not a stall.
+test('an answer cut off by its device\'s own time limit goes on while the request has time', async (t) => {
+  // The device's own limit for a request, shorter than the request's.
   const model = fakeModel()
   const f = await createMesh(t, net.bootstrap, { name: 'Fast', limits: { maxTimeout: 400 }, engine: new FakeEngine({ models: [model], compute: 1000, tokens: COUNT, delay: 50 }) })
   const s = await createMesh(t, net.bootstrap, { name: 'Slow', engine: new FakeEngine({ models: [model], compute: 50, tokens: COUNT, prefill: true }) })
@@ -246,11 +237,13 @@ test('a timeout after the first token that is not a stall ends the answer', asyn
   t.after(() => Promise.all([f, s].map((m) => m.engine.close())))
   await link([f, s, a])
   assert.equal(a.plan({ model: model.id }).executor, f.id)
-  const { error, events } = await failure(a.chat({ model: model.id, messages: MESSAGES }))
-  assert.equal(error.code, 'ERR_TIMEOUT')
-  assert.ok(text(events).length > 0)
-  assert.equal(moves(events).length, 0)
-  assert.equal(s.engine.calls.length, 0)
+  const { events, final } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  const [moved] = moves(events)
+  assert.equal(moved.code, 'ERR_TIMEOUT')
+  assert.equal(moved.from, f.id)
+  assert.equal(moved.to, s.id)
+  assert.equal(text(events), ALL)
+  assert.equal(final.route.executor, s.id)
 })
 
 test('a device that sees its own answer stall says so, and the answer goes on', async (t) => {
@@ -366,7 +359,7 @@ test('a device that will not carry the answer on is passed over, and the move na
   assert.equal(final.route.executor, d3.id)
 })
 
-test('an answer whose model the mesh picked goes on with that model, or not at all', async (t) => {
+test('an answer whose model the mesh picked goes on with that model, or with the one it picks next', async (t) => {
   const small = fakeModel({ name: 'Small-1B' })
   const large = fakeModel({ name: 'Large-30B-Q4_K_M', quant: 'Q4_K_M', layers: 48, layerBytes: 360 * MiB })
   const f = await createMesh(t, net.bootstrap, { name: 'Fast', engine: new FakeEngine({ models: [small], compute: 1000, tokens: COUNT, failAfter: 3 }) })
@@ -381,22 +374,77 @@ test('an answer whose model the mesh picked goes on with that model, or not at a
   const { events, final } = await collect(a.chat({ model: 'auto', messages: MESSAGES }))
   assert.equal(text(events), ALL)
   assert.equal(moves(events)[0].to, s.id)
+  // The same model: the move names none.
+  assert.equal(moves(events)[0].model, undefined)
   assert.equal(final.route.executor, s.id)
   // Why the mesh picked the model stays on the route.
   assert.equal(final.route.choice.model.id, small.id)
+  assert.equal(b.engine.calls.length, 0)
 
-  // With no other device for it, the answer ends rather than go on with
-  // another model.
+  // With no other device for that model, the answer goes on with the one
+  // the mesh picks now, from where it stopped.
   await s.close()
   await waitFor(() => !a.peers().some((p) => p.id === s.id), { what: 'the slow one to go' })
   a.cooldowns.clear()
   a.observed.clear()
-  // Picked again without the fast device, it would be the large model.
+  // Picked again without the fast device, it is the large model.
   assert.equal(a.plan({ model: 'auto', messages: MESSAGES }, { exclude: [f.id] }).model.id, large.id)
-  const { error, events: cut } = await failure(a.chat({ model: 'auto', messages: MESSAGES }))
+  const again = await collect(a.chat({ model: 'auto', messages: MESSAGES }))
+  assert.equal(text(again.events), ALL)
+  const [moved] = moves(again.events)
+  assert.deepEqual([moved.from, moved.to, moved.afterTokens], [f.id, b.id, 3])
+  assert.deepEqual(moved.model, { id: large.id, name: large.name, alias: a.models().find((m) => m.id === large.id).alias })
+  assert.deepEqual(b.engine.calls[0].body.messages.at(-1), { role: 'assistant', content: '1, 2, 3,' })
+  assert.equal(again.final.route.executor, b.id)
+  assert.equal(again.final.route.choice.model.id, large.id)
+  assert.deepEqual(again.final.route.recovered, [moved])
+})
+
+test('an answer for a model asked by name goes on with that model only', async (t) => {
+  const small = fakeModel({ name: 'Small-1B' })
+  const large = fakeModel({ name: 'Large-30B-Q4_K_M', quant: 'Q4_K_M', layers: 48, layerBytes: 360 * MiB })
+  const f = await createMesh(t, net.bootstrap, { name: 'Fast', engine: new FakeEngine({ models: [small], compute: 1000, tokens: COUNT, failAfter: 3 }) })
+  const b = await createMesh(t, net.bootstrap, { name: 'Big', engine: new FakeEngine({ models: [large], memory: 32 * GiB, tokens: COUNT, prefill: true }) })
+  const a = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  await link([f, b, a])
+  const { error, events } = await failure(a.chat({ model: small.id, messages: MESSAGES }))
   assert.equal(error.code, 'ERR_ENGINE')
-  assert.equal(text(cut), '1, 2, 3,')
+  assert.equal(text(events), '1, 2, 3,')
   assert.equal(b.engine.calls.length, 0)
+})
+
+test('any failure of a device part way moves the answer, as one before it begins would', async (t) => {
+  const { model, a, f, s } = await devices(t, { fast: { failAfter: 3 } })
+  // Short of memory and stopped, a run the app lost, a model let go, a
+  // device that stopped lending or turned busy, bad output, and failures
+  // with codes of their own.
+  for (const code of ['ERR_ENGINE', 'ERR_NOT_FOUND', 'ERR_NO_MODEL', 'ERR_NO_ENGINE', 'ERR_NOT_SERVING', 'ERR_BUSY', 'ERR_BAD_OUTPUT', 'ERR_MESH', 'ERR_SOMETHING_NEW']) {
+    forget(a, model, f)
+    f.engine.failCode = code
+    const calls = s.engine.calls.length
+    const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+    const [moved] = moves(events)
+    assert.equal(moved?.code, code, code)
+    assert.equal(moved.to, s.id, code)
+    assert.equal(text(events), ALL, code)
+    assert.equal(s.engine.calls.length, calls + 1, code)
+  }
+})
+
+test('an answer whose only other device is busy waits for it, without a word, and goes on', async (t) => {
+  const { model, a, s } = await devices(t, { fast: { failAfter: 3 }, slow: { refuse: { code: 'ERR_BUSY', message: 'This device is busy', times: 1 } } })
+  const started = Date.now()
+  const { events, final } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  // Asked again after BUSY_WAIT.
+  assert.ok(Date.now() - started >= 1900, `${Date.now() - started} ms`)
+  assert.equal(text(events), ALL)
+  assert.deepEqual(moves(events).map((m) => [m.toName, m.afterTokens]), [['Slow', 3]])
+  // The caller has its text: no waiting line under it.
+  assert.equal(events.filter((e) => e.waiting !== undefined).length, 0)
+  assert.equal(s.engine.calls.length, 2)
+  assert.equal(final.route.executor, s.id)
+  // Busy is not a failure.
+  assert.equal(peer(a, s).cooldown, 0)
 })
 
 // Everything a device sends from now on is lost, pongs too, as when its

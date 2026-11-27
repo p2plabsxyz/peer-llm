@@ -294,7 +294,7 @@ the route, then each event carries a delta:
 { delta: { reasoning_content: '...' } }
 { delta: { content: '...' } }
 { delta: { tool_calls: [...] } }
-{ delta: {}, recovered: { from, fromName, to, toName, afterTokens, code } }
+{ delta: {}, recovered: { from, fromName, to, toName, afterTokens, code, model? } }
 ```
 
 A request that has to wait before its answer starts says so first, with
@@ -503,24 +503,27 @@ for await (const event of mesh.chat({ messages })) {
 ```
 
 This device plans the request again for the same model without the device
-that failed (with model `'auto'` too: an answer keeps the model it began
-with), and asks the new one to carry on:
+that failed, by the same rules as its first plan, and asks the new device
+to carry on. With model `'auto'` the mesh picked the model, so when no
+device can run that model now it picks again, as it would for a new
+request, and the answer goes on with that model; `recovered.model` names
+it. A model asked by name goes on with that model only.
 
 - **A chat** goes with the answer so far as the last assistant message,
   which llama.cpp continues instead of starting a new one (its assistant
-  prefill). The reasoning goes with it once the answer's text has begun. If
-  the request ended with an assistant message of its own, the text goes on
-  in that message.
+  prefill). The reasoning goes with it once the answer's text has begun. An
+  answer that had only begun to reason goes with its reasoning and no text,
+  and llama.cpp b12063 goes on inside the reasoning. If the request ended
+  with an assistant message of its own, the text goes on in that message.
 - **A completion** goes with the text so far after its prompt.
-- **An answer that had only begun to reason** starts over: llama.cpp cannot
-  continue an unfinished reasoning block. What the new device says again of
-  the reasoning the caller has is held back, and dropped once all of it has
-  come again. If it reasons differently, it is passed on as it comes.
 
-`max_tokens` becomes what is left of it (at least 1), and the new device
-gets what is left of the request's `timeout`. A device that refuses to
-carry it on is passed over, 3 tries for each move, so `to` names the device
-that really did.
+Nothing the caller has is said again. `max_tokens` becomes what is left of
+it (at least 1), and the new device gets what is left of the request's
+`timeout`. A device that refuses to carry it on is passed over, 3 tries for
+each move, so `to` names the device that really did. When every device
+that could carry it on is busy, the answer waits for one, as a request
+that has not begun does, but with no `waiting` events: the caller has its
+text, and hears only of the move.
 
 An answer moves when all of these hold:
 
@@ -529,17 +532,17 @@ An answer moves when all of these hold:
 - the body has no `response_format`, or no text went out yet (a grammar
   would start again from its beginning);
 - it moved fewer than 2 times so far, and the request has time left;
-- the error is the device's: it went away (`ERR_PEER_GONE`,
-  `ERR_NOT_CONNECTED`, `ERR_CLOSED` from the other side), llama.cpp failed
-  (`ERR_ENGINE`, `ERR_ENGINE_CRASHED`, `ERR_ENGINE_START`,
-  `ERR_ENGINE_MISMATCH`), a stage of its pipeline did (`ERR_STAGE_ENDED`,
-  `ERR_STAGE_UNREACHABLE`, `ERR_STAGE_REFUSED`), it failed in a way it did
-  not name (`ERR_FAILED`), or it stalled (`ERR_TIMEOUT` once tokens came).
+- the error is the device's, whatever its code: it ran short of memory,
+  llama.cpp failed or crashed, its app closed or went to the background,
+  it went away, a stage of its split failed, it stalled, or its own time
+  limit for a request is shorter than the request's (`ERR_TIMEOUT` while
+  the request has time left).
 
-A stop (`ERR_ABORTED`), the request's own errors, `ERR_TOO_LONG` and this
-mesh closing end the answer. When no device can carry it on, the error
-thrown is the one that cut it off, also when the next device refuses the
-longer prompt (`ERR_CONTEXT`).
+A stop (`ERR_ABORTED`), the request's own errors (`ERR_BAD_REQUEST`,
+`ERR_TOO_LARGE`, `ERR_CONTEXT`), `ERR_TOO_LONG` and this mesh closing end
+the answer. When no device can carry it on, the error thrown is the one
+that cut it off, also when the next device refuses the longer prompt
+(`ERR_CONTEXT`).
 
 A pipeline that loses a stage goes the same way. Its head says which stage
 failed, that stage sits out, and the next plan builds another pipeline or

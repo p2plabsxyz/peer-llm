@@ -491,7 +491,9 @@ The capital of France is **Paris**.
 
 When the device running the answer fails part way, another one carries it
 on ([When a device fails](sdk.md#when-a-device-fails)), and the line ends in
-`carried on from Laptop after 70 tokens`, once for each move.
+`continued from Laptop after 70 tokens`, once for each move. In the chat the
+answer goes on in place, the header names the device that took it on, and
+the line under the answer ends in `continued from Laptop`.
 
 `chat` starts a node of its own, without the local API, and stops it at the
 end. Do not point it at the folder of a running `serve`: the two would be

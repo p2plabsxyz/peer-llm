@@ -595,7 +595,7 @@ async function chat (prompt) {
       const choice = route.choice
       if (choice?.model) notes.push(`${choice.model.alias || choice.model.name} picked for a level ${choice.level} request: ${choice.reasons.join(', ')}`)
       // An answer another device carried on says where it began.
-      for (const moved of route.recovered || []) notes.push(`carried on from ${moved.fromName} after ${moved.afterTokens} tokens`)
+      for (const moved of route.recovered || []) notes.push(`continued from ${moved.fromName} after ${moved.afterTokens} tokens`)
       process.stderr.write(ink.err.dim(oneLine(`(${route.served?.mode || route.mode} on ${where}${notes.map((n) => ', ' + n).join('')})`, 1000)) + '\n')
     }
   } catch (err) {

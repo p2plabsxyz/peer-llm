@@ -371,6 +371,25 @@ test('an answer from a stranger\'s device says it ran on the public mesh', async
   await s.waitFor(/○ ready · last answer auto on Device 12c391 1\.5 GB on the public mesh/)
 })
 
+test('an answer that moves goes on in place: no error, the header names the new device, the line under it says so', async (t) => {
+  const s = await start(t)
+  s.mesh.reply = async function * () {
+    yield { delta: {}, route: { executorName: 'iPhone', devices: [{ name: 'iPhone', bytes: 2.6 * GiB }] } }
+    yield { delta: { content: 'One, two,' } }
+    await sleep(30)
+    yield { delta: {}, recovered: { from: 'a'.repeat(64), fromName: 'iPhone', to: 'b'.repeat(64), toName: 'Mac mini', afterTokens: 2, code: 'ERR_ENGINE' } }
+    yield { delta: { content: ' three.' } }
+    return { finish_reason: 'stop', usage: { completion_tokens: 3 }, route: { executorName: 'Mac mini', devices: [{ name: 'Mac mini', bytes: 2.9 * GiB }], recovered: [{ from: 'a'.repeat(64), fromName: 'iPhone', to: 'b'.repeat(64), toName: 'Mac mini', afterTokens: 2, code: 'ERR_ENGINE' }] } }
+  }
+  await s.type('Count to three.\r')
+  await s.waitFor(/auto · Mac mini 2\.9 GB · .*3 tokens · continued from iPhone/, { flat: true })
+  // The answer is one piece, with nothing between its parts.
+  assert.match(s.vt.text(), /^● One, two, three\.$/m)
+  assert.doesNotMatch(s.vt.text(), /stopped|carried|ran short/)
+  assert.equal(s.app.messages.at(-1).content, 'One, two, three.')
+  await s.waitFor(/○ ready · last answer auto on Mac mini 2\.9 GB/)
+})
+
 test('an answer that begins with spaces or blank lines starts at its first word', async (t) => {
   const s = await start(t)
   s.mesh.reply = async function * () {

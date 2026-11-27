@@ -135,10 +135,11 @@ requests there).
   answer so far to the next device the scheduler picks, which reads them in
   full. That device is picked by the same rules as the request's first one:
   your own devices first, and a public peer only when the request may use
-  the public mesh and none of yours can run it. Pass `recover: false` to
+  the public mesh and none of yours can run it. With model auto the
+  model it goes on with is picked the same way. Pass `recover: false` to
   keep an answer on the device it began on, or `public: false` to keep it
-  private whatever happens. An answer moves at most twice, and never after
-  a tool call went out.
+  private whatever happens. An answer moves at most twice, within the
+  request's time, and never after a tool call went out.
 - **Model auto reads the request here.** The request is rated on this
   device, from its text, with no model and no network. Other devices only
   see the model that was picked.

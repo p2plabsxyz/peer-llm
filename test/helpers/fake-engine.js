@@ -114,9 +114,10 @@ export class FakeEngine extends EventEmitter {
     failCode = 'ERR_ENGINE',
     // Carry on an answer as llama.cpp's assistant prefill does: a chat that
     // ends with the assistant's message, or a completion whose prompt ends
-    // with the start of the answer, gets the tokens that follow. Without it
-    // every run starts from the first token, as a server without prefill
-    // would.
+    // with the start of the answer, gets the tokens that follow. A message
+    // with reasoning and no text yet goes on inside the reasoning, as
+    // b12063 does. Without it every run starts from the first token, as a
+    // server without prefill would.
     prefill = false,
     // Wait after this many tokens until proceed() (or a stop).
     pauseAfter = null,
@@ -340,19 +341,24 @@ export class FakeEngine extends EventEmitter {
   _resumeAt (kind, body, script) {
     if (!this.prefill) return 0
     let start = ''
+    let field = 'content'
     if (kind === 'completion') {
       start = typeof body?.prompt === 'string' ? body.prompt : ''
     } else {
       const last = body?.messages?.at(-1)
       if (last?.role !== 'assistant') return 0
       start = Array.isArray(last.content) ? last.content.map((p) => (p?.type === 'text' ? p.text : '')).join('') : last.content
+      if (!start && typeof last.reasoning_content === 'string') {
+        start = last.reasoning_content
+        field = 'reasoning_content'
+      }
     }
     if (typeof start !== 'string' || !start) return 0
     let text = ''
     let at = 0
     for (let i = 0; i < script.length; i++) {
-      if (!script[i].content) continue
-      text += script[i].content
+      if (!script[i][field]) continue
+      text += script[i][field]
       if (start.endsWith(text)) at = i + 1
     }
     return at

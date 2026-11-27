@@ -2,7 +2,7 @@
 // against the real llama.cpp. Skipped unless PEER_LLM_LLAMA_DIR (an unpacked
 // b12063 release) and PEER_LLM_TEST_MODEL (a small chat GGUF; the notes use
 // Qwen3.5 0.8B Q4_0) are set. In-process meshes on a local DHT: a phone with
-// no model, and three devices whose real engines hold it. Every process the
+// no model, and four devices whose real engines hold it. Every process the
 // engines start is stopped when the file ends.
 
 import { test, after } from 'node:test'
@@ -51,7 +51,7 @@ async function setup () {
     return m
   }
   const devices = []
-  for (const name of ['Studio', 'Laptop', 'Desk']) {
+  for (const name of ['Studio', 'Laptop', 'Desk', 'Shelf']) {
     const engine = new LlamaEngine({ binDir, store, cacheDir: path.join(dir, name), contextLength: 4096, parallel: 2 })
     closers.push(() => engine.close())
     await engine.ready()
@@ -138,11 +138,56 @@ test('llama.cpp: an answer goes on on another device when the one running it is 
 test('llama.cpp: a device that takes over loads the model first when it had not', { skip }, async (t) => {
   const w = await world()
   const left = w.devices.filter((d) => !d.closed)
-  assert.equal(left.length, 2)
-  // Neither has the model loaded: the first loads it to answer, the other
-  // to carry on.
+  assert.equal(left.length, 3)
+  // None has the model loaded: the first loads it to answer, another to
+  // carry on.
   for (const d of left) await d.engine.release(w.model, 'local')
   const r = await countAndKill(w)
   const moved = check(r)
   t.diagnostic(`killed ${moved.fromName} after ${JSON.stringify(r.killed.text.slice(-12))} (${moved.afterTokens} tokens, ${moved.code}); the phone heard ${r.heard} ms later, and ${moved.toName} loaded the model and carried on: next token of the answer ${r.next} ms after the kill`)
+})
+
+test('llama.cpp: an answer cut off while it thinks goes on inside the thinking on another device', { skip }, async (t) => {
+  const w = await world()
+  const left = w.devices.filter((d) => !d.closed)
+  assert.ok(left.length >= 2)
+  await Promise.all(left.map((d) => warm(d, w.model)))
+  // Thinking on, the same answer every time. The 0.8B model thinks for
+  // longer than this, so the answer is all thinking, cut at the length.
+  const body = { messages: [{ role: 'user', content: 'Is 91 a prime number? Answer yes or no, with one short reason.' }], max_tokens: 200, temperature: 0 }
+  const run = w.phone.chat({ model: w.model, body })
+  const events = []
+  let route = null
+  let reasoning = ''
+  let content = ''
+  let killed = null
+  let final = null
+  for (;;) {
+    const { value, done } = await run.next()
+    if (done) {
+      final = value
+      break
+    }
+    events.push(value)
+    if (value.route) route = value.route
+    reasoning += value.delta.reasoning_content || ''
+    content += value.delta.content || ''
+    if (!killed && !content && reasoning.length > 60) {
+      killed = { victim: w.devices.find((d) => d.id === route.executor), at: reasoning }
+      Object.assign(killed, kill(killed.victim))
+    }
+  }
+  await killed.closing
+  const moves = events.filter((e) => e.recovered).map((e) => e.recovered)
+  assert.equal(moves.length, 1)
+  assert.equal(moves[0].from, killed.victim.id)
+  // The thinking went on from where it was: its start is there once.
+  const start = killed.at.slice(0, 40)
+  assert.equal(reasoning.indexOf(start), 0)
+  assert.equal(reasoning.indexOf(start, 1), -1, reasoning)
+  assert.ok(reasoning.length > killed.at.length)
+  assert.equal(final.route.executor, moves[0].to)
+  // Both parts together keep to max_tokens.
+  assert.ok(final.usage.completion_tokens <= body.max_tokens + 2, JSON.stringify(final.usage))
+  t.diagnostic(`killed ${moves[0].fromName} ${moves[0].afterTokens} tokens into its thinking (${moves[0].code}); ${moves[0].toName} went on: ${JSON.stringify(killed.at.slice(-30))} then ${JSON.stringify(reasoning.slice(killed.at.length, killed.at.length + 40))}; ${final.usage.completion_tokens} tokens in all, finish ${final.finish_reason}`)
 })
