@@ -558,7 +558,9 @@ the pool.
   spaces.
 - `--lan-port` is the UDP port hyperdht-mdns uses for LAN discovery. Two
   nodes on one computer need two ports, and a firewall must let UDP through
-  on it and on mDNS (5353).
+  on it and on mDNS (5353). PeerSky uses 49801 too: with PeerSky open on the
+  same computer, a command goes on without the LAN unless it gets a port of
+  its own, and `chat` and `recall` still end once they are done.
 - `--memory` is in GB of 1024³ bytes. Without it the device lends what
   llama.cpp can use: the GPU's free memory (less a margin on Apple silicon,
   where the system shares it), or free RAM less a margin on a computer

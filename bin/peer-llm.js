@@ -660,6 +660,17 @@ async function recall (query) {
   }
 }
 
+// A one-shot command that joined the network ends once its node is closed
+// and what it printed is out. The close lets go of all it started; this is
+// for a library that does not, so the command never waits on one for good
+// (dht-rpc left its network watcher running when the LAN port was in use).
+async function end () {
+  for (const stream of [process.stdout, process.stderr]) {
+    if (!stream.destroyed) await new Promise((resolve) => stream.write('', () => resolve()))
+  }
+  process.exit()
+}
+
 function version () {
   const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json')
   return JSON.parse(fs.readFileSync(file, 'utf8')).version
@@ -772,8 +783,8 @@ async function main () {
       return
     }
     case 'models': return models(args[0], args.slice(1))
-    case 'chat': return !args.length && atTerminal() ? interactive() : chat(args.join(' '))
-    case 'recall': return recall(args.join(' '))
+    case 'chat': return !args.length && atTerminal() ? interactive() : chat(args.join(' ')).then(end)
+    case 'recall': return recall(args.join(' ')).then(end)
     default: fail(`Unknown command: ${command}\nRun \`peer-llm --help\` to see the commands.`)
   }
 }

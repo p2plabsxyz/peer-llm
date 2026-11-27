@@ -7,6 +7,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, execFile } from 'node:child_process'
+import dgram from 'node:dgram'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -53,14 +54,18 @@ function cleanEnv (extra = {}) {
   return { ...env, ...extra }
 }
 
-// One command to the end: { code, signal, stdout, stderr }.
-function run (args, { env = {}, timeout = 60_000 } = {}) {
+// One command to the end: { code, signal, stdout, stderr }. With `mark`, also
+// `after`: the milliseconds from the first match of it on stdout or stderr
+// to the end.
+function run (args, { env = {}, timeout = 60_000, mark = null } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, ...args], { env: cleanEnv(env), stdio: ['ignore', 'pipe', 'pipe'] })
     let stdout = ''
     let stderr = ''
-    child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d })
-    child.stderr.setEncoding('utf8').on('data', (d) => { stderr += d })
+    let marked = null
+    const look = () => { if (mark && marked === null && (mark.test(stdout) || mark.test(stderr))) marked = Date.now() }
+    child.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; look() })
+    child.stderr.setEncoding('utf8').on('data', (d) => { stderr += d; look() })
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
       reject(new Error(`peer-llm ${args.join(' ')} took too long\n${stdout}\n${stderr}`))
@@ -68,7 +73,7 @@ function run (args, { env = {}, timeout = 60_000 } = {}) {
     child.on('error', reject)
     child.on('close', (code, signal) => {
       clearTimeout(timer)
-      resolve({ code, signal, stdout, stderr })
+      resolve({ code, signal, stdout, stderr, ...(mark ? { after: marked === null ? null : Date.now() - marked } : {}) })
     })
   })
 }
@@ -698,6 +703,40 @@ test('chat prints what another device answers without its escape sequences', { t
   // eslint-disable-next-line no-control-regex
   for (const out of [chat.stdout, chat.stderr]) assert.ok(!/[\x1b\x07\u0080-\u009f]/.test(out), JSON.stringify(out))
   assert.match(chat.stderr, /delegate on Hostile\]0;x/)
+})
+
+// PeerSky holds the same LAN port on the same computer, and another peer-llm
+// may: the LAN cannot open, and the command goes on without it. Once it has
+// printed what it came for, it ends, as every one-shot command does.
+test('chat and recall end once they are done, with their LAN port in use', { timeout: 120_000 }, async (t) => {
+  const model = fakeModel()
+  const engine = new FakeEngine({ models: [model], tokens: ['Hi.'] })
+  const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine, meshMemory: { share: true, search: () => [{ text: 'Planned the trip', role: 'user', app: 'p2pmd', at: Date.UTC(2026, 10, 26) }] } })
+  studio.on('warning', () => {})
+  t.after(() => studio.close())
+  await studio.ready()
+  const { code } = await studio.create('home')
+  await studio.private.swarm.flush()
+  // Another program on this computer has the port.
+  const LAN_PORT = 29310
+  const holder = dgram.createSocket('udp4')
+  await new Promise((resolve, reject) => { holder.once('error', reject); holder.bind(LAN_PORT, '0.0.0.0', resolve) })
+  t.after(() => holder.close())
+  const dir = await tmpdir(t)
+  assert.equal((await run(['join', code, '--dir', dir])).code, 0)
+  const common = ['--dir', dir, '--lan-port', String(LAN_PORT), ...bootstrap()]
+
+  const chat = await run(['chat', 'hi', '--port', '0', '--llama', await llamaDir(t), '--model', model.name.toLowerCase() + ':q4_0', ...common], { timeout: 30_000, mark: /^\(delegate on Studio\)$/m })
+  assert.equal(chat.code, 0, chat.stderr)
+  assert.equal(chat.stdout, 'Hi.\n')
+  assert.ok(chat.after !== null && chat.after < 5000, `chat took ${chat.after} ms to end after its answer`)
+
+  await fs.writeFile(path.join(dir, 'cli.json'), JSON.stringify({ meshMemory: true }))
+  const recall = await run(['recall', 'trip', ...common], { timeout: 40_000, mark: /Planned the trip/ })
+  assert.equal(recall.code, 0, recall.stderr)
+  assert.match(recall.stdout, /Studio · p2pmd · 2026-11-26/)
+  assert.ok(recall.after !== null && recall.after < 5000, `recall took ${recall.after} ms to end after printing`)
+  assert.deepEqual(await leftovers(dir), [])
 })
 
 test('chat runs on the device that has the model', { timeout: 300_000, skip: !(LLAMA && MODEL) && 'set PEER_LLM_LLAMA_DIR and PEER_LLM_TEST_MODEL' }, async (t) => {

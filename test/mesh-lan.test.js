@@ -3,6 +3,8 @@
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { MemoryAdapter } from './helpers/memory-adapter.js'
 import { FakeEngine, fakeModel } from './helpers/fake-engine.js'
 import { testnet, createMesh, isLinked, waitFor, collect, text, openFiles } from './helpers/net.js'
@@ -83,4 +85,28 @@ test('a device reached on the LAN and over the internet is one peer, and the LAN
   await b.leave(created.id)
   await waitFor(() => a.peers().length === 0, { what: 'a to see b go' })
   assert.equal(b.private, null)
+})
+
+// Another program holds the LAN port (PeerSky, or another peer-llm, on the
+// same computer): the LAN cannot open. Once the mesh closes, nothing of that
+// LAN may be left running, or a command that ends after its answer never
+// ends. dht-rpc leaves its network watcher running when its socket could
+// not bind.
+test('a LAN whose port is in use leaves nothing running once the mesh closes', { timeout: 30_000 }, async () => {
+  const child = spawn(process.execPath, [fileURLToPath(new URL('./helpers/lan-in-use.js', import.meta.url)), '27570'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  let out = ''
+  let err = ''
+  child.stdout.setEncoding('utf8').on('data', (d) => { out += d })
+  child.stderr.setEncoding('utf8').on('data', (d) => { err += d })
+  const exited = new Promise((resolve) => child.on('close', (code) => resolve(code)))
+  try {
+    await waitFor(() => out.includes('"closed"') || child.exitCode !== null, { what: 'the mesh to close', timeout: 20_000 })
+    const lines = out.trim().split('\n').map((l) => JSON.parse(l))
+    assert.match(lines[0]?.message || '', /LAN DHT port 27570 is already in use/, out + err)
+    assert.equal(lines.at(-1)?.event, 'closed', out + err)
+    const code = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve('running'), 3000))])
+    assert.equal(code, 0, `the process should end on its own once the mesh closed\n${err}`)
+  } finally {
+    child.kill('SIGKILL')
+  }
 })
