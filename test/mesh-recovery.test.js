@@ -517,6 +517,50 @@ test('a device that stalls after its first token is left behind after stallTimeo
   assert.equal(text(slow.events), ALL)
 })
 
+// A device asleep mid-answer left the one that asked with nothing new on
+// screen for a minute. The caller hears that it is not answering, once,
+// while the mesh goes on trying, and that it waits no more when words come.
+test('a device that goes quiet mid-answer is said to be silent, until the answer moves and goes on', async (t) => {
+  const { model, a, f } = await devices(t, { fast: { pauseAfter: 3 }, phone: { limits: { stallTimeout: 600, idleTimeout: 3000, silentAfter: 150 } } })
+  const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  const waits = events.filter((e) => e.waiting !== undefined).map((e) => e.waiting)
+  assert.deepEqual(waits, [{ reason: 'silent', ahead: 0, devices: [{ id: f.id, name: f.name }] }, false])
+  // It came after the words the device did send, and before the move.
+  const at = events.findIndex((e) => e.waiting?.reason === 'silent')
+  const said = events.slice(0, at).filter((e) => typeof e.delta?.content === 'string' && e.delta.content).length
+  assert.equal(said, 3)
+  assert.ok(events.findIndex((e) => e.recovered) > at)
+  assert.equal(text(events), ALL)
+
+  // The stall ended that try and another followed: said once, not twice.
+  assert.equal(events.filter((e) => e.waiting?.reason === 'silent').length, 1)
+
+  // A steady answer says nothing of the kind, and 0 turns it off.
+  forget(a, model, f)
+  f.engine.pauseAfter = null
+  const steady = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(steady.events.some((e) => e.waiting?.reason === 'silent'), false)
+  forget(a, model, f)
+  f.engine.pauseAfter = 3
+  await a.configure({ limits: { stallTimeout: 300, idleTimeout: 3000, silentAfter: 0 } })
+  const off = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(off.events.some((e) => e.waiting?.reason === 'silent'), false)
+  assert.equal(text(off.events), ALL)
+
+  // A device that is gone at once (its connection closed) is named when
+  // another one takes the answer on, sooner than silentAfter.
+  forget(a, model, f)
+  f.engine.pauseAfter = 3
+  await a.configure({ limits: { stallTimeout: 3000, idleTimeout: 3000, silentAfter: 2000 } })
+  const paused = once(f.engine, 'paused')
+  const run = collect(a.chat({ model: model.id, messages: MESSAGES }))
+  await paused
+  await f.close()
+  const lost = await run
+  assert.deepEqual(lost.events.filter((e) => e.waiting !== undefined).map((e) => e.waiting), [{ reason: 'silent', ahead: 0, devices: [{ id: f.id, name: f.name }] }, false])
+  assert.equal(text(lost.events), ALL)
+})
+
 test('a pipeline that loses a stage part way builds another, and the answer goes on', async (t) => {
   const { model, h, stages } = await cluster(t, { pauseAfter: 3 })
   const paused = once(h.engine, 'paused')

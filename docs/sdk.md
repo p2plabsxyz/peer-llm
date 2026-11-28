@@ -478,6 +478,24 @@ after 400 ms, with no `devices`, since it is this one:
 { delta: {}, waiting: false }
 ```
 
+A device that was running the request and sends nothing for
+`limits.silentAfter` (8 seconds; 0 says nothing) is named the same way,
+once, while the mesh goes on: it waits for the device, and moves the
+answer to another one when that device is gone
+([When a device fails](#when-a-device-fails)). The same event comes when a
+try lost its device and another try follows; with nothing left to try, the
+request ends with its error and no such event:
+
+```js
+{ delta: {}, waiting: { reason: 'silent', ahead: 0, devices: [{ id, name: 'Laptop' }] } }
+{ delta: {}, waiting: false }   // words come again
+```
+
+It can come in the middle of an answer, after its first words. An app says
+it in a line of its own ("Laptop is not answering. Still trying.") and
+keeps the words it has. When the request ends in an error instead, no
+`{ waiting: false }` comes first.
+
 Each `{ waiting }` event before the answer is followed by
 `{ waiting: false }`, which comes before the route. The wait ends with the
 request's `timeout` (10 minutes when it sets none), with `ERR_TIMEOUT` when
@@ -883,6 +901,7 @@ others:
 | `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
 | `idleTimeout` | 120 000 ms without a token |
 | `stallTimeout` | 60 000 ms without a token once the answer has begun |
+| `silentAfter` | 8000 ms without a word from the device writing an answer before the caller hears `{ waiting: { reason: 'silent' } }`; 0 says nothing |
 | `probeAfter`, `probeTimeout` | 5 000 ms without a frame from the device running a request, then 5 000 ms for an answer to a ping before it counts as gone (0 turns this off); sooner once an answer comes at a pace (8 times its time between words, at least 1 s; 4 round trips, at least 2 s). A head watches its stages the same way. |
 | `memoryWait` | 60 000 ms a request waits while every device that can run it is short of memory (0: its whole time) |
 | `defaultTimeout`, `maxTimeout` | 10 and 30 minutes |

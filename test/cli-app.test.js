@@ -347,6 +347,9 @@ test('a wait names the device and why, as the device said', () => {
   const studio = { id: 'd'.repeat(64), name: 'Studio' }
   assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [{ ...studio, why: 'memory' }] }), 'Studio is short of memory, waiting')
   assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'slots', devices: [studio] }), 'Studio is busy with other requests, waiting')
+  // A device gone quiet while it ran the answer.
+  assert.equal(waitingText({ reason: 'silent', ahead: 0, devices: [studio] }), 'Studio is not answering, still trying')
+  assert.equal(waitingText({ reason: 'silent', ahead: 0, devices: [] }), 'A device is not answering, still trying')
   assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'loading', devices: [studio] }), 'Studio is loading the model, waiting')
   assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [studio, { name: 'Laptop' }] }), 'Studio and Laptop are short of memory, waiting')
   assert.equal(waitingText({ reason: 'busy', ahead: 0, why: 'memory', devices: [studio, { name: 'Laptop' }, { name: 'Desk' }] }), 'Studio and 2 more are short of memory, waiting')
