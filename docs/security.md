@@ -33,6 +33,13 @@ computer.
   Hyperswarm key pair is new each time the swarm starts, so a DHT node that
   sees a mesh's topic, or a device that dials it without the code, cannot
   follow a device from one start to the next by its node key.
+- **Dialling takes no code, and gets nothing.** Whoever learns a device's
+  address can open connections to it. One that proves nothing is closed
+  after 10 seconds, a device holds at most 128 connections (64 on the
+  public mesh), and when every place is taken, the one that has waited
+  longest without proving anything makes room for the next. So connections
+  that only sit there cannot keep your own devices out; ones that proved
+  who they are are never dropped for a newcomer.
 - **Members trust each other fully.** Every member has trust 1. A member
   can send requests to any other, read the prompts it runs for others,
   answer them with anything, use other members' memory as pipeline stages,

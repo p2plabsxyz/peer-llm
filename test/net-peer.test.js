@@ -286,6 +286,59 @@ test('a socket that never says hello is closed after the hello timeout', async (
   assert.equal(a.connections.size, 0)
 })
 
+test('connections that prove nothing cannot keep a device of the mesh out', async (t) => {
+  const shared = meshOf()
+  // Room for 4 connections, and a long time to say hello.
+  const a = manager(t, { meshes: [shared], maxPeers: 2, helloTimeout: 30_000 })
+  const refused = []
+  a.on('refused', (why) => refused.push(why))
+  // Whoever can dial this device opens every one of them and says nothing
+  // more, again and again: no code is needed for that.
+  const silent = []
+  const dial = () => {
+    const left = new NoiseSecretStream(true)
+    const right = new NoiseSecretStream(false)
+    left.rawStream.pipe(right.rawStream).pipe(left.rawStream)
+    left.on('error', () => {})
+    right.on('error', () => {})
+    t.after(() => { left.destroy(); right.destroy() })
+    const conn = a.attach(left)
+    silent.push({ left, conn })
+    return conn
+  }
+  for (let i = 0; i < 4; i++) assert.ok(dial())
+  assert.equal(a.connections.size, 4)
+  // A device with the code still gets in: the one waiting longest without
+  // a word makes room for it.
+  const b = manager(t, { meshes: [shared], name: 'B' })
+  const link = pair(a, b)
+  t.after(() => link.destroy())
+  await waitFor(() => a.peers.get(b.id)?.advert, { what: 'the device of the mesh to connect' })
+  assert.equal(silent[0].conn.closed, true)
+  assert.equal(a.connections.size, 4)
+  // And more of the silent ones only push each other out, never the device
+  // that proved it is in the mesh.
+  for (let i = 0; i < 20; i++) assert.ok(dial())
+  assert.equal(a.connections.size, 4)
+  assert.equal(a.peers.get(b.id)?.connections.size, 1)
+  assert.equal(link.connA.closed, false)
+  assert.deepEqual(refused, [])
+  // Full of connections that proved who they are, a new one is turned away
+  // as before: none of them is dropped for it.
+  const full = manager(t, { meshes: [shared], maxPeers: 1 })
+  full.on('refused', (why) => refused.push(why))
+  const c = manager(t, { meshes: [shared], name: 'C' })
+  const internet = pair(full, c)
+  const lan = pair(full, c, { lan: true })
+  t.after(() => { internet.destroy(); lan.destroy() })
+  await waitFor(() => full.peers.get(c.id)?.connections.size === 2, { what: 'both connections of one device' })
+  const late = pair(full, manager(t, { meshes: [shared], name: 'D' }))
+  t.after(() => late.destroy())
+  assert.equal(late.connA, null)
+  assert.deepEqual(refused, ['too-many-connections'])
+  assert.equal(full.peers.get(c.id).connections.size, 2)
+})
+
 test('a dialled connection on the local network that hears nothing back closes long before the hello timeout', async (t) => {
   const a = manager(t, { meshes: [meshOf()], answerTimeout: 100 })
   // Sockets as hyperdht hands them over, with UDX under them saying where
