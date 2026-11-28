@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { createNodeMesh, FileStorage, ModelStore, HFClient, DEFAULT_PORT, findLlama, ensureLlama, LLAMA_BUILD, pickProjector } from '../lib/node/index.js'
 import { Mesh } from '../lib/mesh.js'
-import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY } from './format.js'
+import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY, oncePer } from './format.js'
 import { memoryLabel, memoryLine, MESH_MEMORY_OFF_RUN } from '../lib/cli/recall.js'
 import { dataFolder, folderNote } from './folder.js'
 import { safe, oneLine } from '../lib/cli/text.js'
@@ -444,12 +444,10 @@ async function serve () {
   })
   mesh.on('pipeline', ({ model, stages }) => console.log(`split ${oneLine(model.alias || model.name) || model.id.slice(0, 8)} across ${stages.length} devices`))
   // The same warning at most once a minute.
-  const warned = new Map()
+  const fresh = oncePer(60_000)
   mesh.on('warning', (err) => {
     const message = oneLine(err?.message || String(err), 500)
-    if (Date.now() - (warned.get(message) || 0) < 60_000) return
-    warned.set(message, Date.now())
-    process.stderr.write(ink.err.yellow(`warning: ${message}`) + '\n')
+    if (fresh(message)) process.stderr.write(ink.err.yellow(`warning: ${message}`) + '\n')
   })
 }
 

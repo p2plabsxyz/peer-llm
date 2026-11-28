@@ -3,7 +3,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { useColor, palette, gb, size, peerName, lent, latency, modelList, peerLines, summary, publicLine, peerList, steady, steadyPeers } from '../bin/format.js'
+import { useColor, palette, gb, size, peerName, lent, latency, modelList, peerLines, summary, publicLine, peerList, steady, steadyPeers, oncePer } from '../bin/format.js'
 
 const GiB = 1024 ** 3
 const tty = { isTTY: true }
@@ -206,4 +206,32 @@ test('small changes in round trip or memory do not change the list', () => {
   const gone = steadyPeers([], stopped.shown)
   assert.equal(gone.shown.size, 0)
   assert.match(peerList(steadyPeers([peer({ rtt: 3.6 })], gone.shown).peers, self), /lends 24 GB {2}4 ms/)
+})
+
+test('a warning prints once a minute, and what was printed is not kept for good', () => {
+  let time = 1_000_000
+  const fresh = oncePer(60_000, 4, () => time)
+  assert.equal(fresh('a'), true)
+  assert.equal(fresh('a'), false)
+  time += 59_999
+  assert.equal(fresh('a'), false)
+  assert.equal(fresh('b'), true)
+  time += 1
+  // A minute on, it prints again.
+  assert.equal(fresh('a'), true)
+  assert.equal(fresh('b'), false)
+  // Many that each read a little differently: only the last few are kept,
+  // so one of the first prints again, and the newest still do not.
+  for (let i = 0; i < 1000; i++) assert.equal(fresh('warning ' + i), true)
+  assert.equal(fresh('warning 999'), false)
+  assert.equal(fresh('warning 996'), false)
+  assert.equal(fresh('warning 3'), true)
+  // And what a minute has passed for goes, with nothing new to push it out.
+  assert.equal(fresh.kept, 4)
+  const timed = oncePer(1000, 1_000_000, () => time)
+  for (let i = 0; i < 50_000; i++) {
+    time += 10
+    timed('warning ' + i)
+  }
+  assert.equal(timed.kept, 100)
 })

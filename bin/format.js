@@ -186,3 +186,27 @@ export function steadyPeers (peers, shown = new Map()) {
   })
   return { peers: out, shown: next }
 }
+
+// Whether to print a message now: the same one at most once in `every` ms.
+// What was printed is kept only that long, and never more than `max` of
+// them, the oldest going first: serve runs for months, and warnings that
+// each read a little differently (an address, a count) would otherwise be
+// kept for as long as it runs.
+export function oncePer (every = 60_000, max = 256, now = () => Date.now()) {
+  const said = new Map() // message -> when, oldest first
+  const fresh = (message) => {
+    const at = now()
+    const last = said.get(message)
+    if (last !== undefined && at - last < every) return false
+    said.delete(message)
+    said.set(message, at)
+    for (const [key, when] of said) {
+      if (said.size <= max && at - when < every) break
+      said.delete(key)
+    }
+    return true
+  }
+  // How many it keeps now.
+  Object.defineProperty(fresh, 'kept', { get: () => said.size })
+  return fresh
+}
