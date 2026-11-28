@@ -1,0 +1,9634 @@
+{
+ "date": "2026-11-28T07:44:02.176Z",
+ "sdk": "1.0.0",
+ "sdkCommit": "be18fd3",
+ "sdkLabel": "before the fix for a lost head (828082a)",
+ "quick": false,
+ "note": "Devices lose their power mid-answer: nothing more leaves them and their llama.cpp programs die, as when a device is unplugged; their connections stay open and silent, so the others notice only by the silence. The devices that ask (phones) are never among them. A finished answer has every word once, in order. Each row is several runs, each with other devices lost.",
+ "key": "deepseek-70b-q2",
+ "tokens": 160,
+ "seeds": 5,
+ "groups": [
+  {
+   "pick": "random",
+   "share": 0.05,
+   "runs": 5,
+   "kills": 3,
+   "killedInUse": 5,
+   "started": 19,
+   "refused": 11,
+   "finished": 17,
+   "hit": 7,
+   "hitFinished": 5,
+   "gapMs": {
+    "n": 5,
+    "median": 34849,
+    "p10": 109,
+    "p90": 40144,
+    "min": 109,
+    "max": 40144
+   },
+   "noticedMs": {
+    "n": 5,
+    "median": 20879,
+    "p10": 10931,
+    "p90": 23332,
+    "min": 10931,
+    "max": 23332
+   },
+   "nextTokenMs": {
+    "n": 5,
+    "median": 6924,
+    "p10": 0,
+    "p90": 37567,
+    "min": 0,
+    "max": 37567
+   },
+   "loadMs": {
+    "n": 3,
+    "median": 10848,
+    "p10": 686,
+    "p90": 12028,
+    "min": 686,
+    "max": 12028
+   },
+   "small": {
+    "answers": 40,
+    "finished": 40
+   },
+   "errors": [
+    "ERR_PEER_GONE"
+   ]
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "runs": 5,
+   "kills": 13,
+   "killedInUse": 13,
+   "started": 17,
+   "refused": 13,
+   "finished": 12,
+   "hit": 13,
+   "hitFinished": 8,
+   "gapMs": {
+    "n": 8,
+    "median": 34723.5,
+    "p10": 30202,
+    "p90": 37583,
+    "min": 30202,
+    "max": 37583
+   },
+   "noticedMs": {
+    "n": 13,
+    "median": 10343,
+    "p10": 7260,
+    "p90": 20368,
+    "min": 7259,
+    "max": 20673
+   },
+   "nextTokenMs": {
+    "n": 8,
+    "median": 34662,
+    "p10": 16,
+    "p90": 37493,
+    "min": 16,
+    "max": 37493
+   },
+   "loadMs": {
+    "n": 7,
+    "median": 10848,
+    "p10": 686,
+    "p90": 12957,
+    "min": 686,
+    "max": 12957
+   },
+   "small": {
+    "answers": 40,
+    "finished": 40
+   },
+   "errors": [
+    "ERR_PEER_GONE"
+   ]
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "runs": 5,
+   "kills": 3,
+   "killedInUse": 15,
+   "started": 23,
+   "refused": 7,
+   "finished": 18,
+   "hit": 13,
+   "hitFinished": 8,
+   "gapMs": {
+    "n": 8,
+    "median": 37536.5,
+    "p10": 30202,
+    "p90": 39991,
+    "min": 30202,
+    "max": 39991
+   },
+   "noticedMs": {
+    "n": 13,
+    "median": 10199,
+    "p10": 8238,
+    "p90": 23285,
+    "min": 8223,
+    "max": 23287
+   },
+   "nextTokenMs": {
+    "n": 8,
+    "median": 34526.5,
+    "p10": 111,
+    "p90": 39991,
+    "min": 111,
+    "max": 39991
+   },
+   "loadMs": {
+    "n": 7,
+    "median": 10848,
+    "p10": 686,
+    "p90": 12028,
+    "min": 686,
+    "max": 12028
+   },
+   "small": {
+    "answers": 40,
+    "finished": 40
+   },
+   "errors": [
+    "ERR_PEER_GONE"
+   ]
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "runs": 5,
+   "kills": 13,
+   "killedInUse": 38,
+   "started": 17,
+   "refused": 13,
+   "finished": 5,
+   "hit": 17,
+   "hitFinished": 5,
+   "gapMs": {
+    "n": 5,
+    "median": 37017,
+    "p10": 33387,
+    "p90": 37932,
+    "min": 33387,
+    "max": 37932
+   },
+   "noticedMs": {
+    "n": 17,
+    "median": 10455,
+    "p10": 10043,
+    "p90": 10980,
+    "min": 10010,
+    "max": 10982
+   },
+   "nextTokenMs": {
+    "n": 5,
+    "median": 36990,
+    "p10": 33387,
+    "p90": 37898,
+    "min": 33387,
+    "max": 37898
+   },
+   "loadMs": {
+    "n": 11,
+    "median": 6018,
+    "p10": 6018,
+    "p90": 10848,
+    "min": 6018,
+    "max": 10848
+   },
+   "small": {
+    "answers": 40,
+    "finished": 29
+   },
+   "errors": [
+    "ERR_PEER_GONE"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "pick": "random",
+   "share": 0.05,
+   "run": 1,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4070-4",
+    "cpulaptop-3",
+    "rtx4070-3"
+   ],
+   "killedInUse": 2,
+   "inUse": [
+    "head",
+    null,
+    "runs"
+   ],
+   "killedAtMs": 7073,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 109,
+     "nextTokenMs": 6549,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 28601
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 17,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 229,
+     "nextTokenMs": null,
+     "noticedMs": 10932,
+     "reroutes": [
+      {
+       "ms": 10932,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10962,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 16964,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17000,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 24073
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 83
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 17,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 2111,
+     "nextTokenMs": null,
+     "noticedMs": 10931,
+     "reroutes": [
+      {
+       "ms": 10931,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10965,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 16970,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17010,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 24083
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 2126,
+     "nextTokenMs": 197,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 37124
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 257,
+     "nextTokenMs": 198,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 37126
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1478
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 18,
+     "nextTokenMs": 16,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8606
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-9",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1493
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 62
+      }
+     ],
+     "gapMs": 11184,
+     "nextTokenMs": 11182,
+     "noticedMs": 10940,
+     "reroutes": [
+      {
+       "ms": 10940,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 21035
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1234
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 40,
+     "nextTokenMs": 1,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10742
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1457
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": 12,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10724
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 1,
+    "started": 5,
+    "finished": 3,
+    "hit": 3,
+    "recovered": 0,
+    "gapMs": {
+     "n": 3,
+     "median": 229,
+     "p10": 109,
+     "p90": 2111,
+     "min": 109,
+     "max": 2111
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 257,
+     "p10": 0,
+     "p90": 2126,
+     "min": 0,
+     "max": 2126
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3008,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 66494,
+    "machine": {
+     "before": {
+      "load": 2.26318359375,
+      "cores": 10,
+      "freeGB": 10.766548992
+     },
+     "after": {
+      "load": 2.10107421875,
+      "cores": 10,
+      "freeGB": 9.194225664
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.219455,
+     "lagMaxMs": 16.990207,
+     "frameLateMs": 0.04208324014100061,
+     "rssMB": 1136
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.05,
+   "run": 2,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "m1mini-5",
+    "m1mini-6",
+    "rtx4060-6"
+   ],
+   "killedInUse": 1,
+   "inUse": [
+    null,
+    null,
+    "stage"
+   ],
+   "killedAtMs": 7243,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1190,
+     "nextTokenMs": 19,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 21178
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 40144,
+     "nextTokenMs": 0,
+     "noticedMs": 23332,
+     "reroutes": [
+      {
+       "ms": 23332,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23385,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 77003
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 435
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 399,
+     "nextTokenMs": 23,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 21183
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 37568,
+     "nextTokenMs": 37567,
+     "noticedMs": 23330,
+     "reroutes": [
+      {
+       "ms": 23330,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23367,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 76999
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 133,
+     "nextTokenMs": 6924,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 30579
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1487
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 7,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8624
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-3",
+      "devices": [
+       {
+        "name": "rtx4060-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1498
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 19,
+     "nextTokenMs": 6,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8607
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1232
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 4,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8608
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 242,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1482
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": 25,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10738
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 1,
+    "started": 5,
+    "finished": 5,
+    "hit": 3,
+    "recovered": 2,
+    "gapMs": {
+     "n": 3,
+     "median": 37568,
+     "p10": 133,
+     "p90": 40144,
+     "min": 133,
+     "max": 40144
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 399,
+     "p10": 0,
+     "p90": 1190,
+     "min": 0,
+     "max": 1190
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-5",
+     "at": 1795851969182,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3008,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 106104,
+    "machine": {
+     "before": {
+      "load": 2.10107421875,
+      "cores": 10,
+      "freeGB": 10.670915584
+     },
+     "after": {
+      "load": 1.83935546875,
+      "cores": 10,
+      "freeGB": 9.03553024
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.121151,
+     "lagMaxMs": 26.083327,
+     "frameLateMs": 0.02576012987480901,
+     "rssMB": 1149
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.05,
+   "run": 3,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-1",
+    "pi5-3",
+    "rtx4060-7"
+   ],
+   "killedInUse": 1,
+   "inUse": [
+    "stage",
+    null,
+    null
+   ],
+   "killedAtMs": 4542,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1180,
+     "nextTokenMs": 30,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19391
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 90
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 87
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 130,
+     "nextTokenMs": 29,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19390
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 34849,
+     "nextTokenMs": 34849,
+     "noticedMs": 20879,
+     "reroutes": [
+      {
+       "ms": 20879,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 52739
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 88
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1504
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 1640,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8633
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1518
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 16,
+     "nextTokenMs": 1612,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8590
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1256
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 1611,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8603
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1249
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 32,
+     "nextTokenMs": 1651,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10759
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 3,
+    "hit": 1,
+    "recovered": 1,
+    "gapMs": {
+     "n": 1,
+     "median": 34849,
+     "p10": 34849,
+     "p90": 34849,
+     "min": 34849,
+     "max": 34849
+    },
+    "unhitGapMs": {
+     "n": 5,
+     "median": 0,
+     "p10": 0,
+     "p90": 1180,
+     "min": 0,
+     "max": 1180
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-1",
+     "at": 1795852069617,
+     "loadMs": 12028,
+     "networkMs": 2073062,
+     "freshBytes": 9847046144,
+     "diskMs": 12028,
+     "stages": 1
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 81521,
+    "machine": {
+     "before": {
+      "load": 1.83935546875,
+      "cores": 10,
+      "freeGB": 10.70358528
+     },
+     "after": {
+      "load": 2.0361328125,
+      "cores": 10,
+      "freeGB": 8.956821504
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.160063,
+     "lagMaxMs": 29.523967,
+     "frameLateMs": 0.03812089482750896,
+     "rssMB": 1110
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.05,
+   "run": 4,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-5",
+    "cpulaptop-5",
+    "m1mini-6"
+   ],
+   "killedInUse": 0,
+   "inUse": [
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 3801,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1181,
+     "nextTokenMs": 102,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19276
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 76
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 68
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 123,
+     "nextTokenMs": 104,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19277
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 74
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 70
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1465
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 2352,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8602
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1232
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 2337,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8585
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": 5543,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 9793
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 2347,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8603
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1225
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 2353,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10705
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 4,
+    "started": 2,
+    "finished": 2,
+    "hit": 0,
+    "recovered": 0,
+    "gapMs": null,
+    "unhitGapMs": {
+     "n": 6,
+     "median": 0,
+     "p10": 0,
+     "p90": 1181,
+     "min": 0,
+     "max": 1181
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-3",
+     "at": 1795852133981,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 48049,
+    "machine": {
+     "before": {
+      "load": 2.0361328125,
+      "cores": 10,
+      "freeGB": 8.956821504
+     },
+     "after": {
+      "load": 1.66796875,
+      "cores": 10,
+      "freeGB": 9.05617408
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.184639,
+     "lagMaxMs": 18.071551,
+     "frameLateMs": 0.020020413961341025,
+     "rssMB": 1061
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.05,
+   "run": 5,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-9",
+    "rtx4070-5",
+    "cpulaptop-4"
+   ],
+   "killedInUse": 1,
+   "inUse": [
+    "runs",
+    null,
+    null
+   ],
+   "killedAtMs": 3906,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1189,
+     "nextTokenMs": 71,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19567
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1181,
+     "nextTokenMs": 105,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19575
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 86
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 95
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 136,
+     "nextTokenMs": 105,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19575
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 138,
+     "nextTokenMs": 75,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19568
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1474
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 36,
+     "nextTokenMs": 2694,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-1",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 11161
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1224
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 34,
+     "nextTokenMs": 8220,
+     "noticedMs": 8132,
+     "reroutes": [
+      {
+       "ms": 8132,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16685
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 6,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1224
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 18,
+     "nextTokenMs": 2243,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8605
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1233
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 32,
+     "nextTokenMs": 2257,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10724
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 2,
+    "started": 4,
+    "finished": 4,
+    "hit": 0,
+    "recovered": 0,
+    "gapMs": null,
+    "unhitGapMs": {
+     "n": 6,
+     "median": 137,
+     "p10": 0,
+     "p90": 1189,
+     "min": 0,
+     "max": 1189
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3007,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 47545,
+    "machine": {
+     "before": {
+      "load": 1.66796875,
+      "cores": 10,
+      "freeGB": 10.45929984
+     },
+     "after": {
+      "load": 3.56494140625,
+      "cores": 10,
+      "freeGB": 9.122627584
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.172351,
+     "lagMaxMs": 20.152319,
+     "frameLateMs": 0.03440099276072884,
+     "rssMB": 1071
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "run": 1,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4060-2",
+    "rtx4070-2",
+    "pi5-2",
+    "m1mini-5",
+    "m1mini-1",
+    "rtx4070-5",
+    "m1mini-2",
+    "pi5-3",
+    "m1mini-6",
+    "cpulaptop-1",
+    "rtx4060-6",
+    "rtx4070-3",
+    "cpulaptop-3"
+   ],
+   "killedInUse": 4,
+   "inUse": [
+    null,
+    "stage",
+    null,
+    null,
+    null,
+    "head",
+    null,
+    null,
+    null,
+    null,
+    "stage",
+    "stage",
+    null
+   ],
+   "killedAtMs": 3809,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1179,
+     "nextTokenMs": null,
+     "noticedMs": 10197,
+     "reroutes": [
+      {
+       "ms": 10197,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10216,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 16218,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20147,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23956
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 7260,
+     "reroutes": [
+      {
+       "ms": 7260,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 11069
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 27
+      }
+     ],
+     "gapMs": 35305,
+     "nextTokenMs": 16,
+     "noticedMs": 20368,
+     "reroutes": [
+      {
+       "ms": 20368,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 52642
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 127,
+     "nextTokenMs": null,
+     "noticedMs": 10198,
+     "reroutes": [
+      {
+       "ms": 10198,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10217,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 16222,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20148,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23957
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 7259,
+     "reroutes": [
+      {
+       "ms": 7259,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 11065
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 93
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 11,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1489
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 18,
+     "nextTokenMs": 2702,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8974
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1495
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 9274,
+     "noticedMs": 9213,
+     "reroutes": [
+      {
+       "ms": 9213,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 15543
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1229
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 18,
+     "nextTokenMs": 2353,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8621
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1474
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": 2364,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10743
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 1,
+    "started": 5,
+    "finished": 1,
+    "hit": 5,
+    "recovered": 1,
+    "gapMs": {
+     "n": 5,
+     "median": 127,
+     "p10": 0,
+     "p90": 35305,
+     "min": 0,
+     "max": 35305
+    },
+    "unhitGapMs": {
+     "n": 1,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-4",
+     "at": 1795852256843,
+     "loadMs": 12957,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 12957,
+     "stages": 1
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 15019,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 92688,
+    "machine": {
+     "before": {
+      "load": 3.56494140625,
+      "cores": 10,
+      "freeGB": 10.513154048
+     },
+     "after": {
+      "load": 2.5859375,
+      "cores": 10,
+      "freeGB": 9.16160512
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.125247,
+     "lagMaxMs": 25.985023,
+     "frameLateMs": 0.021609506738425745,
+     "rssMB": 1169
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "run": 2,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4060-2",
+    "cpulaptop-2",
+    "iphone16-5",
+    "pi5-1",
+    "pi5-3",
+    "m1mini-2",
+    "rtx4060-9",
+    "m1mini-4",
+    "rtx4060-5",
+    "cpulaptop-5",
+    "cpulaptop-3",
+    "rtx4070-1",
+    "m1mini-6"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "stage",
+    null,
+    "runs",
+    null,
+    null,
+    "head",
+    null
+   ],
+   "killedAtMs": 4660,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 23
+      }
+     ],
+     "gapMs": 37583,
+     "nextTokenMs": 37493,
+     "noticedMs": 10343,
+     "reroutes": [
+      {
+       "ms": 10343,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10385,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 20676,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 69173
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 440
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 439
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 23,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 121,
+     "nextTokenMs": null,
+     "noticedMs": 10344,
+     "reroutes": [
+      {
+       "ms": 10344,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 10401,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 10427,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 20632,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 25292
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 71
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 34663,
+     "nextTokenMs": 34663,
+     "noticedMs": 20673,
+     "reroutes": [
+      {
+       "ms": 20673,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 70371
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1474
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 23,
+     "nextTokenMs": 1839,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8961
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1226
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 46,
+     "nextTokenMs": 1501,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8635
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1223
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 16,
+     "nextTokenMs": 6419,
+     "noticedMs": 6362,
+     "reroutes": [
+      {
+       "ms": 6362,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 13548
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1221
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": 1505,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10732
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 2,
+    "hit": 3,
+    "recovered": 2,
+    "gapMs": {
+     "n": 3,
+     "median": 34663,
+     "p10": 121,
+     "p90": 37583,
+     "min": 121,
+     "max": 37583
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_BUSY",
+     "ERR_PEER_GONE"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-5",
+     "at": 1795852340307,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3007,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 99716,
+    "machine": {
+     "before": {
+      "load": 2.5859375,
+      "cores": 10,
+      "freeGB": 10.417061888
+     },
+     "after": {
+      "load": 2.478515625,
+      "cores": 10,
+      "freeGB": 8.8080384
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.139583,
+     "lagMaxMs": 22.085631,
+     "frameLateMs": 0.06693895565598315,
+     "rssMB": 1264
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "run": 3,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4070-5",
+    "pi5-3",
+    "rtx4060-4",
+    "rtx4060-2",
+    "cpulaptop-3",
+    "m1mini-2",
+    "iphone16-5",
+    "pi5-2",
+    "cpulaptop-4",
+    "m1mini-8",
+    "rtx4070-4",
+    "rtx4060-3",
+    "cpulaptop-2"
+   ],
+   "killedInUse": 1,
+   "inUse": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "head",
+    null,
+    null
+   ],
+   "killedAtMs": 4597,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1179,
+     "nextTokenMs": 88,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19362
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 91
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 34661,
+     "nextTokenMs": 34661,
+     "noticedMs": 10448,
+     "reroutes": [
+      {
+       "ms": 10448,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20647,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 64319
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 126,
+     "nextTokenMs": 88,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19363
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 453,
+     "nextTokenMs": 56,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 17443
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 83
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1488
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 1588,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8640
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 12,
+     "nextTokenMs": 6889,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 12184
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 1579,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8626
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1250
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 16,
+     "nextTokenMs": 6503,
+     "noticedMs": 6431,
+     "reroutes": [
+      {
+       "ms": 6431,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 13556
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1485
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": 1579,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10741
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 2,
+    "started": 4,
+    "finished": 4,
+    "hit": 1,
+    "recovered": 1,
+    "gapMs": {
+     "n": 1,
+     "median": 34661,
+     "p10": 34661,
+     "p90": 34661,
+     "min": 34661,
+     "max": 34661
+    },
+    "unhitGapMs": {
+     "n": 5,
+     "median": 126,
+     "p10": 0,
+     "p90": 1179,
+     "min": 0,
+     "max": 1179
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-3",
+     "at": 1795852439460,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    },
+    {
+     "device": "rtx4060-7",
+     "at": 1795852424469,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 93119,
+    "machine": {
+     "before": {
+      "load": 2.478515625,
+      "cores": 10,
+      "freeGB": 10.349658112
+     },
+     "after": {
+      "load": 2.00048828125,
+      "cores": 10,
+      "freeGB": 8.638808064
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.196927,
+     "lagMaxMs": 26.574847,
+     "frameLateMs": 0.05533432261693032,
+     "rssMB": 1190
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "run": 4,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "pi5-3",
+    "m1mini-8",
+    "cpulaptop-4",
+    "rtx4070-2",
+    "cpulaptop-3",
+    "rtx4070-4",
+    "rtx4060-2",
+    "rtx4060-8",
+    "m1mini-2",
+    "cpulaptop-1",
+    "rtx4060-7",
+    "rtx4060-4",
+    "rtx4060-5"
+   ],
+   "killedInUse": 4,
+   "inUse": [
+    null,
+    null,
+    null,
+    "stage",
+    null,
+    null,
+    null,
+    "stage",
+    null,
+    null,
+    "runs",
+    null,
+    "stage"
+   ],
+   "killedAtMs": 3824,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 32780,
+     "nextTokenMs": 32776,
+     "noticedMs": 10184,
+     "reroutes": [
+      {
+       "ms": 10184,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16189,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-1",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 65354
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 103
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 90
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 30202,
+     "nextTokenMs": 30202,
+     "noticedMs": 10181,
+     "reroutes": [
+      {
+       "ms": 10181,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16187,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-1",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 65353
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 115
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 97
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1479
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 2685,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8959
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": 10244,
+     "noticedMs": 10212,
+     "reroutes": [
+      {
+       "ms": 10212,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 14516
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 3502,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 9777
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1226
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 54,
+     "nextTokenMs": 10264,
+     "noticedMs": 10201,
+     "reroutes": [
+      {
+       "ms": 10201,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16587
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1234
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 39,
+     "nextTokenMs": 10306,
+     "noticedMs": 10202,
+     "reroutes": [
+      {
+       "ms": 10202,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16593
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 4,
+    "started": 2,
+    "finished": 2,
+    "hit": 2,
+    "recovered": 2,
+    "gapMs": {
+     "n": 2,
+     "median": 31491,
+     "p10": 30202,
+     "p90": 32780,
+     "min": 30202,
+     "max": 32780
+    },
+    "unhitGapMs": {
+     "n": 4,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-5",
+     "at": 1795852539816,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    },
+    {
+     "device": "rtx4060-7",
+     "at": 1795852523158,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 15023,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 106531,
+    "machine": {
+     "before": {
+      "load": 2.00048828125,
+      "cores": 10,
+      "freeGB": 10.326622208
+     },
+     "after": {
+      "load": 1.7001953125,
+      "cores": 10,
+      "freeGB": 8.879013888
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.129343,
+     "lagMaxMs": 23.969791,
+     "frameLateMs": 0.02545967571801611,
+     "rssMB": 1229
+    }
+   }
+  },
+  {
+   "pick": "random",
+   "share": 0.25,
+   "run": 5,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "pi5-6",
+    "iphone13mini-3",
+    "cpulaptop-3",
+    "cpulaptop-2",
+    "rtx4060-7",
+    "m1mini-4",
+    "m1mini-1",
+    "m1mini-2",
+    "rtx4070-1",
+    "rtx4060-2",
+    "m1mini-5",
+    "cpulaptop-5",
+    "pi5-1"
+   ],
+   "killedInUse": 1,
+   "inUse": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "head",
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 4517,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 22
+      }
+     ],
+     "gapMs": 34784,
+     "nextTokenMs": 34700,
+     "noticedMs": 10491,
+     "reroutes": [
+      {
+       "ms": 10491,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20587,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 56685
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 199,
+     "nextTokenMs": 0,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-6",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 28480
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 80
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 22
+      }
+     ],
+     "gapMs": 36353,
+     "nextTokenMs": 36268,
+     "noticedMs": 10491,
+     "reroutes": [
+      {
+       "ms": 10491,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20588,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 56686
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 81
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 83
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1473
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 1981,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8950
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1225
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 54,
+     "nextTokenMs": 1717,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10792
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1221
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 24,
+     "nextTokenMs": 1630,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8608
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1207
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 89,
+     "nextTokenMs": 1654,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10792
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 3,
+    "hit": 2,
+    "recovered": 2,
+    "gapMs": {
+     "n": 2,
+     "median": 35568.5,
+     "p10": 34784,
+     "p90": 36353,
+     "min": 34784,
+     "max": 36353
+    },
+    "unhitGapMs": {
+     "n": 4,
+     "median": 0,
+     "p10": 0,
+     "p90": 199,
+     "min": 0,
+     "max": 199
+    },
+    "errors": [
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-2",
+     "at": 1795852639802,
+     "loadMs": 12028,
+     "networkMs": 2073062,
+     "freshBytes": 9847046144,
+     "diskMs": 12028,
+     "stages": 1
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 86197,
+    "machine": {
+     "before": {
+      "load": 1.7001953125,
+      "cores": 10,
+      "freeGB": 10.279452672
+     },
+     "after": {
+      "load": 1.80224609375,
+      "cores": 10,
+      "freeGB": 8.594112512
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.178495,
+     "lagMaxMs": 20.856831,
+     "frameLateMs": 0.08465536166767929,
+     "rssMB": 1177
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "run": 1,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4070-4",
+    "rtx4070-3",
+    "rtx4060-3"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    "head",
+    "runs",
+    "stage"
+   ],
+   "killedAtMs": 6913,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 30202,
+     "nextTokenMs": 30201,
+     "noticedMs": 10152,
+     "reroutes": [
+      {
+       "ms": 10152,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16159,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 54008
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 133,
+     "nextTokenMs": 107,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19329
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 17
+      }
+     ],
+     "gapMs": 37141,
+     "nextTokenMs": 111,
+     "noticedMs": 23208,
+     "reroutes": [
+      {
+       "ms": 23208,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 74967
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1177,
+     "nextTokenMs": 103,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19325
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 31648,
+     "nextTokenMs": 31644,
+     "noticedMs": 10151,
+     "reroutes": [
+      {
+       "ms": 10151,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17154,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 54009
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 17
+      }
+     ],
+     "gapMs": 39746,
+     "nextTokenMs": 111,
+     "noticedMs": 23209,
+     "reroutes": [
+      {
+       "ms": 23209,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 74968
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1461
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 13,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8620
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 6,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1508
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 50
+      }
+     ],
+     "gapMs": 10311,
+     "nextTokenMs": 10308,
+     "noticedMs": 10101,
+     "reroutes": [
+      {
+       "ms": 10101,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 20349
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1218
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 38,
+     "nextTokenMs": 16,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10713
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 362,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1816
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 36,
+     "nextTokenMs": 12,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10715
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 0,
+    "started": 6,
+    "finished": 6,
+    "hit": 4,
+    "recovered": 4,
+    "gapMs": {
+     "n": 4,
+     "median": 34394.5,
+     "p10": 30202,
+     "p90": 39746,
+     "min": 30202,
+     "max": 39746
+    },
+    "unhitGapMs": {
+     "n": 2,
+     "median": 655,
+     "p10": 133,
+     "p90": 1177,
+     "min": 133,
+     "max": 1177
+    },
+    "errors": []
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-1",
+     "at": 1795852724109,
+     "loadMs": 12028,
+     "networkMs": 2073062,
+     "freshBytes": 9847046144,
+     "diskMs": 12028,
+     "stages": 1
+    },
+    {
+     "device": "rtx4070-5",
+     "at": 1795852731150,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3007,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 104491,
+    "machine": {
+     "before": {
+      "load": 1.80224609375,
+      "cores": 10,
+      "freeGB": 10.258333696
+     },
+     "after": {
+      "load": 1.69873046875,
+      "cores": 10,
+      "freeGB": 8.675966976
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.164159,
+     "lagMaxMs": 25.083903,
+     "frameLateMs": 0.03580373713426502,
+     "rssMB": 1178
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "run": 2,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-6",
+    "rtx4060-1",
+    "rtx4070-3"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    "stage",
+    "stage",
+    "runs"
+   ],
+   "killedAtMs": 3795,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1178,
+     "nextTokenMs": 103,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19162
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 22565,
+     "reroutes": [
+      {
+       "ms": 22565,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 26359
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 90
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 139,
+     "nextTokenMs": 101,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19160
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 85
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 88
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1479
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 2360,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8611
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": 5558,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 9802
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 29,
+     "nextTokenMs": 8306,
+     "noticedMs": 8225,
+     "reroutes": [
+      {
+       "ms": 8225,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16660
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1227
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 31,
+     "nextTokenMs": 2392,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10749
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1238
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 31,
+     "nextTokenMs": 2372,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10723
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 2,
+    "hit": 1,
+    "recovered": 0,
+    "gapMs": {
+     "n": 1,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "unhitGapMs": {
+     "n": 5,
+     "median": 0,
+     "p10": 0,
+     "p90": 1178,
+     "min": 0,
+     "max": 1178
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-1",
+     "at": 1795852812165,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 54340,
+    "machine": {
+     "before": {
+      "load": 1.69873046875,
+      "cores": 10,
+      "freeGB": 10.374856704
+     },
+     "after": {
+      "load": 2.98486328125,
+      "cores": 10,
+      "freeGB": 10.412179456
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.131391,
+     "lagMaxMs": 19.709951,
+     "frameLateMs": 0.01944051001132006,
+     "rssMB": 1074
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "run": 3,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-7",
+    "rtx4070-2",
+    "rtx4060-6"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    "runs",
+    "head",
+    "stage"
+   ],
+   "killedAtMs": 6900,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 45
+      }
+     ],
+     "gapMs": 37661,
+     "nextTokenMs": 37616,
+     "noticedMs": 10105,
+     "reroutes": [
+      {
+       "ms": 10105,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23032,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 59773
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 39991,
+     "nextTokenMs": 39991,
+     "noticedMs": 23287,
+     "reroutes": [
+      {
+       "ms": 23287,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23347,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 23367,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 77174
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 2107,
+     "nextTokenMs": 108,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-2",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 35002
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 45
+      }
+     ],
+     "gapMs": 39702,
+     "nextTokenMs": 39653,
+     "noticedMs": 10106,
+     "reroutes": [
+      {
+       "ms": 10106,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23033,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 59775
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 226,
+     "nextTokenMs": 108,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-2",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 35002
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 37412,
+     "nextTokenMs": 37409,
+     "noticedMs": 23285,
+     "reroutes": [
+      {
+       "ms": 23285,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23330,
+       "code": "ERR_BUSY"
+      },
+      {
+       "ms": 23354,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 77171
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1481
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 27,
+     "nextTokenMs": 16,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8625
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1495
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 19,
+     "nextTokenMs": 11,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8609
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1232
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 41,
+     "nextTokenMs": 28,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10739
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1482
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 26
+      }
+     ],
+     "gapMs": 10279,
+     "nextTokenMs": 10272,
+     "noticedMs": 10122,
+     "reroutes": [
+      {
+       "ms": 10122,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 20982
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 0,
+    "started": 6,
+    "finished": 6,
+    "hit": 4,
+    "recovered": 4,
+    "gapMs": {
+     "n": 4,
+     "median": 38681.5,
+     "p10": 37412,
+     "p90": 39991,
+     "min": 37412,
+     "max": 39991
+    },
+    "unhitGapMs": {
+     "n": 2,
+     "median": 1166.5,
+     "p10": 226,
+     "p90": 2107,
+     "min": 226,
+     "max": 2107
+    },
+    "errors": []
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-1",
+     "at": 1795852889495,
+     "loadMs": 12028,
+     "networkMs": 2073062,
+     "freshBytes": 9847046144,
+     "diskMs": 12028,
+     "stages": 1
+    },
+    {
+     "device": "rtx4070-5",
+     "at": 1795852889886,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3007,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 106309,
+    "machine": {
+     "before": {
+      "load": 2.98486328125,
+      "cores": 10,
+      "freeGB": 11.726389248
+     },
+     "after": {
+      "load": 3.34619140625,
+      "cores": 10,
+      "freeGB": 9.560195072
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.162111,
+     "lagMaxMs": 13.361151,
+     "frameLateMs": 0.05907248556504243,
+     "rssMB": 1231
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "run": 4,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4060-5",
+    "rtx4070-3",
+    "rtx4070-4"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    "stage",
+    "head",
+    "head"
+   ],
+   "killedAtMs": 3828,
+   "answers": [
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1179,
+     "nextTokenMs": 63,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19328
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 133,
+     "nextTokenMs": 65,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19328
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 1175,
+     "nextTokenMs": 102,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19331
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 91
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 133,
+     "nextTokenMs": 103,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 37
+       }
+      ]
+     },
+     "ms": 19328
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 8238,
+     "reroutes": [
+      {
+       "ms": 8238,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 12067
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1487
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 40,
+     "nextTokenMs": 2716,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 9007
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": 8223,
+     "noticedMs": 8191,
+     "reroutes": [
+      {
+       "ms": 8191,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 12743
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 91,
+     "nextTokenMs": 8279,
+     "noticedMs": 8191,
+     "reroutes": [
+      {
+       "ms": 8191,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16729
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1509
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 32,
+     "nextTokenMs": 8339,
+     "noticedMs": 8197,
+     "reroutes": [
+      {
+       "ms": 8197,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 16728
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1476
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 34,
+     "nextTokenMs": 2344,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10736
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 1,
+    "started": 5,
+    "finished": 4,
+    "hit": 1,
+    "recovered": 0,
+    "gapMs": {
+     "n": 1,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "unhitGapMs": {
+     "n": 5,
+     "median": 133,
+     "p10": 0,
+     "p90": 1179,
+     "min": 0,
+     "max": 1179
+    },
+    "errors": [
+     "ERR_BUSY",
+     "ERR_PEER_GONE"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-3",
+     "at": 1795852968417,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3006,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 47504,
+    "machine": {
+     "before": {
+      "load": 3.34619140625,
+      "cores": 10,
+      "freeGB": 11.581243392
+     },
+     "after": {
+      "load": 2.90966796875,
+      "cores": 10,
+      "freeGB": 10.045046784
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.182591,
+     "lagMaxMs": 25.739263,
+     "frameLateMs": 0.03310288632123292,
+     "rssMB": 1102
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.05,
+   "run": 5,
+   "kills": 3,
+   "size": 50,
+   "killed": [
+    "rtx4070-5",
+    "rtx4070-4",
+    "rtx4070-1"
+   ],
+   "killedInUse": 3,
+   "inUse": [
+    "head",
+    "head",
+    "stage"
+   ],
+   "killedAtMs": 3807,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1178,
+     "nextTokenMs": null,
+     "noticedMs": 10199,
+     "reroutes": [
+      {
+       "ms": 10199,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16204,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17206,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 21258,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 25065
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 76
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 79
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 121,
+     "nextTokenMs": null,
+     "noticedMs": 10203,
+     "reroutes": [
+      {
+       "ms": 10203,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16208,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17212,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 21258,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 25064
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 83
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 8223,
+     "reroutes": [
+      {
+       "ms": 8223,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 14226,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 18032
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1473
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 17,
+     "nextTokenMs": 2688,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8950
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": 5539,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 9794
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 16,
+     "nextTokenMs": 2323,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 8589
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1490
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 18,
+     "nextTokenMs": 7276,
+     "noticedMs": 7207,
+     "reroutes": [
+      {
+       "ms": 7207,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 13550
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1227
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 32,
+     "nextTokenMs": 2343,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 10711
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 0,
+    "hit": 3,
+    "recovered": 0,
+    "gapMs": {
+     "n": 3,
+     "median": 121,
+     "p10": 0,
+     "p90": 1178,
+     "min": 0,
+     "max": 1178
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 8
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-3",
+     "at": 1795853021702,
+     "loadMs": 686,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 686,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 54177,
+    "machine": {
+     "before": {
+      "load": 2.90966796875,
+      "cores": 10,
+      "freeGB": 11.511791616
+     },
+     "after": {
+      "load": 2.318359375,
+      "cores": 10,
+      "freeGB": 10.372497408
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.135487,
+     "lagMaxMs": 35.356671,
+     "frameLateMs": 0.05827196865657272,
+     "rssMB": 1083
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "run": 1,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4060-2",
+    "rtx4070-2",
+    "rtx4070-3",
+    "rtx4060-5",
+    "rtx4070-1",
+    "rtx4060-7",
+    "rtx4070-4",
+    "rtx4060-1",
+    "pi5-2",
+    "m1mini-5",
+    "m1mini-1",
+    "rtx4070-5",
+    "m1mini-2"
+   ],
+   "killedInUse": 8,
+   "inUse": [
+    "stage",
+    "stage",
+    "runs",
+    "stage",
+    "stage",
+    "runs",
+    "head",
+    "runs",
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 4566,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1179,
+     "nextTokenMs": null,
+     "noticedMs": 10439,
+     "reroutes": [
+      {
+       "ms": 10439,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16443,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17447,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18450,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23016
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1181,
+     "nextTokenMs": null,
+     "noticedMs": 10475,
+     "reroutes": [
+      {
+       "ms": 10475,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16478,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17482,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18485,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 22
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 23
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 35
+       }
+      ]
+     },
+     "ms": 23051
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 33387,
+     "nextTokenMs": 33387,
+     "noticedMs": 10508,
+     "reroutes": [
+      {
+       "ms": 10508,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16510,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17513,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "cpulaptop-5",
+      "devices": [
+       {
+        "name": "cpulaptop-5",
+        "layers": 34
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 25
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 21
+       }
+      ]
+     },
+     "ms": 92009
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 125,
+     "nextTokenMs": null,
+     "noticedMs": 10441,
+     "reroutes": [
+      {
+       "ms": 10441,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16446,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17451,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18453,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23018
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 119
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 132,
+     "nextTokenMs": null,
+     "noticedMs": 10478,
+     "reroutes": [
+      {
+       "ms": 10478,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16479,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17481,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18483,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 22
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 23
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 35
+       }
+      ]
+     },
+     "ms": 23049
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1509
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 9867,
+     "reroutes": [
+      {
+       "ms": 9867,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 14432
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1257
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 7462,
+     "reroutes": [
+      {
+       "ms": 7462,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 13466,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 19469,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 24031
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1505
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 6461,
+     "reroutes": [
+      {
+       "ms": 6461,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 12466,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18470,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 23032
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1495
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 6459,
+     "reroutes": [
+      {
+       "ms": 6459,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 12465,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18469,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 23035
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 1,
+    "started": 5,
+    "finished": 1,
+    "hit": 5,
+    "recovered": 1,
+    "gapMs": {
+     "n": 5,
+     "median": 1179,
+     "p10": 125,
+     "p90": 33387,
+     "min": 125,
+     "max": 33387
+    },
+    "unhitGapMs": {
+     "n": 1,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 4
+   },
+   "reloads": [
+    {
+     "device": "cpulaptop-5",
+     "at": 1795853090048,
+     "loadMs": 10301,
+     "networkMs": 2349397,
+     "freshBytes": 11159633920,
+     "diskMs": 10301,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3008,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 121004,
+    "machine": {
+     "before": {
+      "load": 2.318359375,
+      "cores": 10,
+      "freeGB": 11.500208128
+     },
+     "after": {
+      "load": 1.9287109375,
+      "cores": 10,
+      "freeGB": 10.198941696
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.065855,
+     "lagMaxMs": 35.127295,
+     "frameLateMs": 0.03902662106284157,
+     "rssMB": 1359
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "run": 2,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4060-5",
+    "rtx4070-1",
+    "rtx4070-2",
+    "rtx4060-3",
+    "rtx4060-6",
+    "rtx4070-4",
+    "rtx4070-5",
+    "rtx4060-7",
+    "rtx4060-4",
+    "rtx4060-2",
+    "cpulaptop-2",
+    "iphone16-5",
+    "pi5-1"
+   ],
+   "killedInUse": 9,
+   "inUse": [
+    "stage",
+    "head",
+    "runs",
+    "stage",
+    "stage",
+    "head",
+    "runs",
+    "runs",
+    "stage",
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 7024,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 2135,
+     "nextTokenMs": null,
+     "noticedMs": 10980,
+     "reroutes": [
+      {
+       "ms": 10980,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16987,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22921,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23058,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 30083
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 79
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 103
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 250,
+     "nextTokenMs": null,
+     "noticedMs": 10982,
+     "reroutes": [
+      {
+       "ms": 10982,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16985,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22927,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22947,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 29972
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 91
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 30
+      }
+     ],
+     "gapMs": 37932,
+     "nextTokenMs": 37828,
+     "noticedMs": 10010,
+     "reroutes": [
+      {
+       "ms": 10010,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16016,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23059,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-1",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 68358
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 6,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1469
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 57
+      }
+     ],
+     "gapMs": 28339,
+     "nextTokenMs": 28335,
+     "noticedMs": 10012,
+     "reroutes": [
+      {
+       "ms": 10012,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16015,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22017,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-8",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 38289
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1220
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 56
+      }
+     ],
+     "gapMs": 28329,
+     "nextTokenMs": 28317,
+     "noticedMs": 10008,
+     "reroutes": [
+      {
+       "ms": 10008,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16012,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22016,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-1",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 38295
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1217
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 58,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 22,
+     "nextTokenMs": null,
+     "noticedMs": 9996,
+     "reroutes": [
+      {
+       "ms": 9996,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16998,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23000,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23016,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 30038
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 4,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1222
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 31,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 30,
+     "nextTokenMs": null,
+     "noticedMs": 10993,
+     "reroutes": [
+      {
+       "ms": 10993,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16995,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22998,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 23379,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 30404
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 1,
+    "hit": 3,
+    "recovered": 1,
+    "gapMs": {
+     "n": 3,
+     "median": 2135,
+     "p10": 250,
+     "p90": 37932,
+     "min": 250,
+     "max": 37932
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 6
+   },
+   "reloads": [
+    {
+     "device": "rtx4060-1",
+     "at": 1795853217710,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    },
+    {
+     "device": "rtx4070-3",
+     "at": 1795853219444,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    },
+    {
+     "device": "rtx4060-8",
+     "at": 1795853217711,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3008,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 97679,
+    "machine": {
+     "before": {
+      "load": 1.9287109375,
+      "cores": 10,
+      "freeGB": 11.598249984
+     },
+     "after": {
+      "load": 1.5556640625,
+      "cores": 10,
+      "freeGB": 10.111844352
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.098623,
+     "lagMaxMs": 17.661951,
+     "frameLateMs": 0.05891564459185247,
+     "rssMB": 1218
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "run": 3,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4070-5",
+    "rtx4070-4",
+    "rtx4060-8",
+    "rtx4070-2",
+    "rtx4070-1",
+    "pi5-3",
+    "rtx4060-4",
+    "rtx4060-2",
+    "cpulaptop-3",
+    "m1mini-2",
+    "iphone16-5",
+    "pi5-2",
+    "cpulaptop-4"
+   ],
+   "killedInUse": 5,
+   "inUse": [
+    "runs",
+    "head",
+    "runs",
+    "stage",
+    "stage",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 3837,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1180,
+     "nextTokenMs": null,
+     "noticedMs": 10170,
+     "reroutes": [
+      {
+       "ms": 10170,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16175,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22181,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22205,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 26041
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 27
+      }
+     ],
+     "gapMs": 37017,
+     "nextTokenMs": 36990,
+     "noticedMs": 10209,
+     "reroutes": [
+      {
+       "ms": 10209,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16213,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22352,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 64450
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 82
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 124,
+     "nextTokenMs": null,
+     "noticedMs": 10170,
+     "reroutes": [
+      {
+       "ms": 10170,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16176,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22179,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 22350,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 26187
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 86
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 93
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1497
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 8212,
+     "reroutes": [
+      {
+       "ms": 8212,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 14217,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 18050
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1261
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 91,
+     "nextTokenMs": 14375,
+     "noticedMs": 8208,
+     "reroutes": [
+      {
+       "ms": 8208,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 22839
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 8,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1257
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 31,
+     "nextTokenMs": 14433,
+     "noticedMs": 8192,
+     "reroutes": [
+      {
+       "ms": 8192,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 14198,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-5",
+      "devices": [
+       {
+        "name": "rtx4060-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 22835
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1251
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 31,
+     "nextTokenMs": 20351,
+     "noticedMs": 8190,
+     "reroutes": [
+      {
+       "ms": 8190,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 14195,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-7",
+      "devices": [
+       {
+        "name": "rtx4060-7",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 28757
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 3,
+    "started": 3,
+    "finished": 1,
+    "hit": 3,
+    "recovered": 1,
+    "gapMs": {
+     "n": 3,
+     "median": 1180,
+     "p10": 124,
+     "p90": 37017,
+     "min": 124,
+     "max": 37017
+    },
+    "unhitGapMs": {
+     "n": 3,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 7
+   },
+   "reloads": [
+    {
+     "device": "rtx4070-3",
+     "at": 1795853311959,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    },
+    {
+     "device": "rtx4060-5",
+     "at": 1795853297142,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    },
+    {
+     "device": "rtx4060-7",
+     "at": 1795853303122,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3007,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 92426,
+    "machine": {
+     "before": {
+      "load": 1.5556640625,
+      "cores": 10,
+      "freeGB": 11.5339264
+     },
+     "after": {
+      "load": 2.2451171875,
+      "cores": 10,
+      "freeGB": 10.13334016
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.110911,
+     "lagMaxMs": 25.018367,
+     "frameLateMs": 0.033131746697069024,
+     "rssMB": 1156
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "run": 4,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4070-2",
+    "rtx4070-4",
+    "rtx4060-8",
+    "rtx4060-5",
+    "rtx4070-5",
+    "rtx4060-1",
+    "rtx4070-3",
+    "rtx4070-1",
+    "rtx4060-6",
+    "pi5-3",
+    "m1mini-8",
+    "cpulaptop-4",
+    "cpulaptop-3"
+   ],
+   "killedInUse": 9,
+   "inUse": [
+    "stage",
+    "stage",
+    "runs",
+    "runs",
+    "head",
+    "stage",
+    "head",
+    "runs",
+    "stage",
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 3965,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1194,
+     "nextTokenMs": null,
+     "noticedMs": 10044,
+     "reroutes": [
+      {
+       "ms": 10044,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16050,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17052,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18055,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 22021
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 103
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 433
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 16,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 138,
+     "nextTokenMs": null,
+     "noticedMs": 10043,
+     "reroutes": [
+      {
+       "ms": 10043,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16047,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17052,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18055,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 22020
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 411
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 94
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1493
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 33,
+     "nextTokenMs": 20244,
+     "noticedMs": 8063,
+     "reroutes": [
+      {
+       "ms": 8063,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 14068,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 28778
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1270
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 39,
+     "nextTokenMs": 21224,
+     "noticedMs": 9057,
+     "reroutes": [
+      {
+       "ms": 9057,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 15059,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 29755
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1244
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 7060,
+     "reroutes": [
+      {
+       "ms": 7060,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 13064,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 19067,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 23029
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1507
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 7061,
+     "reroutes": [
+      {
+       "ms": 7061,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 13065,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 19072,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 23035
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 4,
+    "started": 2,
+    "finished": 0,
+    "hit": 2,
+    "recovered": 0,
+    "gapMs": {
+     "n": 2,
+     "median": 666,
+     "p10": 138,
+     "p90": 1194,
+     "min": 138,
+     "max": 1194
+    },
+    "unhitGapMs": {
+     "n": 4,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 6
+   },
+   "reloads": [
+    {
+     "device": "rtx4060-2",
+     "at": 1795853397562,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    },
+    {
+     "device": "rtx4060-4",
+     "at": 1795853396563,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3010,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 58662,
+    "machine": {
+     "before": {
+      "load": 2.2451171875,
+      "cores": 10,
+      "freeGB": 10.13334016
+     },
+     "after": {
+      "load": 1.72509765625,
+      "cores": 10,
+      "freeGB": 10.41391616
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.049471,
+     "lagMaxMs": 28.508159,
+     "frameLateMs": 0.06849946725970651,
+     "rssMB": 1128
+    }
+   }
+  },
+  {
+   "pick": "busy",
+   "share": 0.25,
+   "run": 5,
+   "kills": 13,
+   "size": 50,
+   "killed": [
+    "rtx4070-1",
+    "rtx4070-2",
+    "rtx4070-5",
+    "rtx4070-4",
+    "rtx4060-8",
+    "rtx4060-6",
+    "rtx4060-5",
+    "pi5-6",
+    "iphone13mini-3",
+    "cpulaptop-3",
+    "cpulaptop-2",
+    "rtx4060-7",
+    "m1mini-4"
+   ],
+   "killedInUse": 7,
+   "inUse": [
+    "stage",
+    "stage",
+    "head",
+    "runs",
+    "runs",
+    "stage",
+    "stage",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "killedAtMs": 4557,
+   "answers": [
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 1178,
+     "nextTokenMs": null,
+     "noticedMs": 10455,
+     "reroutes": [
+      {
+       "ms": 10455,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16461,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17465,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18468,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23025
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 99
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 16
+      }
+     ],
+     "gapMs": 37899,
+     "nextTokenMs": 37898,
+     "noticedMs": 10517,
+     "reroutes": [
+      {
+       "ms": 10517,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20598,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-2",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 71975
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 22,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 122,
+     "nextTokenMs": null,
+     "noticedMs": 10455,
+     "reroutes": [
+      {
+       "ms": 10455,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16460,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 17463,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 18466,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40
+       }
+      ]
+     },
+     "ms": 23023
+    },
+    {
+     "big": true,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": null,
+     "route": null,
+     "ms": 455
+    },
+    {
+     "big": true,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [
+      {
+       "code": "ERR_PEER_GONE",
+       "afterTokens": 29
+      }
+     ],
+     "gapMs": 35362,
+     "nextTokenMs": 35317,
+     "noticedMs": 10487,
+     "reroutes": [
+      {
+       "ms": 10487,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 16489,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 20594,
+       "code": "ERR_NOT_CONNECTED"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-2",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 33
+       }
+      ]
+     },
+     "ms": 69619
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 5,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-2",
+      "devices": [
+       {
+        "name": "rtx4060-2",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1518
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 92,
+     "nextTokenMs": 12671,
+     "noticedMs": 6489,
+     "reroutes": [
+      {
+       "ms": 6489,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 21852
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 7,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1267
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_PEER_GONE",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 6482,
+     "reroutes": [
+      {
+       "ms": 6482,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 12485,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 17039
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 3,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-3",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1262
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 55,
+     "nextTokenMs": 12737,
+     "noticedMs": 6469,
+     "reroutes": [
+      {
+       "ms": 6469,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 12473,
+       "code": "ERR_PEER_GONE"
+      }
+     ],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 21859
+    },
+    {
+     "big": false,
+     "finished": true,
+     "tokens": 160,
+     "error": null,
+     "recovered": [],
+     "gapMs": 363,
+     "nextTokenMs": null,
+     "noticedMs": null,
+     "reroutes": [],
+     "intact": true,
+     "route": {
+      "mode": "delegate",
+      "executor": "rtx4060-6",
+      "devices": [
+       {
+        "name": "rtx4060-6",
+        "layers": null
+       }
+      ]
+     },
+     "ms": 1852
+    },
+    {
+     "big": false,
+     "finished": false,
+     "tokens": 0,
+     "error": "ERR_BUSY",
+     "recovered": [],
+     "gapMs": 0,
+     "nextTokenMs": null,
+     "noticedMs": 6472,
+     "reroutes": [
+      {
+       "ms": 6472,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 13476,
+       "code": "ERR_PEER_GONE"
+      },
+      {
+       "ms": 13502,
+       "code": "ERR_BUSY"
+      }
+     ],
+     "intact": null,
+     "route": null,
+     "ms": 18059
+    }
+   ],
+   "big": {
+    "answers": 6,
+    "refused": 2,
+    "started": 4,
+    "finished": 2,
+    "hit": 4,
+    "recovered": 2,
+    "gapMs": {
+     "n": 4,
+     "median": 18270,
+     "p10": 122,
+     "p90": 37899,
+     "min": 122,
+     "max": 37899
+    },
+    "unhitGapMs": {
+     "n": 2,
+     "median": 0,
+     "p10": 0,
+     "p90": 0,
+     "min": 0,
+     "max": 0
+    },
+    "errors": [
+     "ERR_PEER_GONE",
+     "ERR_BUSY"
+    ]
+   },
+   "small": {
+    "answers": 8,
+    "finished": 6
+   },
+   "reloads": [
+    {
+     "device": "rtx4060-4",
+     "at": 1795853448448,
+     "loadMs": 6018,
+     "networkMs": 0,
+     "freshBytes": 0,
+     "diskMs": 6018,
+     "stages": 0
+    },
+    {
+     "device": "rtx4070-3",
+     "at": 1795853463238,
+     "loadMs": 10848,
+     "networkMs": 2261916,
+     "freshBytes": 10744102912,
+     "diskMs": 10848,
+     "stages": 2
+    }
+   ],
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3008,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 100998,
+    "machine": {
+     "before": {
+      "load": 1.72509765625,
+      "cores": 10,
+      "freeGB": 11.392090112
+     },
+     "after": {
+      "load": 1.5126953125,
+      "cores": 10,
+      "freeGB": 9.989963776
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.108863,
+     "lagMaxMs": 26.902527,
+     "frameLateMs": 0.05379013055373141,
+     "rssMB": 1262
+    }
+   }
+  }
+ ],
+ "minutes": 27.8,
+ "machineAtEnd": {
+  "load": 1.5126953125,
+  "cores": 10,
+  "freeGB": 11.428528128
+ }
+}

@@ -1,5 +1,5 @@
 {
- "date": "2026-11-27T19:09:17.812Z",
+ "date": "2026-11-28T06:42:43.866Z",
  "sdk": "1.0.0",
  "quick": false,
  "note": "The same devices (and once more with a Mac Studio that holds the models), asked from the iPhone 13 mini: on one Wi-Fi (home), in homes of four across a city, across a continent (far) and across the world. auto is what the scheduler picks; delegate and pipeline force one or the other.",
@@ -160,92 +160,88 @@
        "ok": true,
        "reason": null,
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-2",
        "devices": [
+        {
+         "name": "rtx4070-1",
+         "layers": 40,
+         "gib": 10.68
+        },
         {
          "name": "rtx4070-2",
          "layers": 40,
          "gib": 10.68
-        },
-        {
-         "name": "rtx4070-3",
-         "layers": 40,
-         "gib": 10.68
         }
        ],
-       "estimate": 9.5,
+       "estimate": 10.719,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 13465,
+       "firstTokenMs": 13601,
        "error": null,
        "route": {
         "mode": "pipeline",
-        "executor": "rtx4070-3",
+        "executor": "rtx4070-2",
         "devices": [
          {
-          "name": "rtx4060-3",
-          "layers": 23
+          "name": "rtx4070-1",
+          "layers": 43
          },
          {
-          "name": "rtx4060-1",
-          "layers": 24
-         },
-         {
-          "name": "rtx4070-3",
-          "layers": 33
+          "name": "rtx4070-2",
+          "layers": 37
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 13601,
+         "ms": 14253,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 6.29,
-      "firstTokenMs": 1930,
+      "tokensPerSecond": 10.56,
+      "firstTokenMs": 1083,
       "route": {
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-2",
        "devices": [
         {
-         "name": "rtx4060-3",
-         "layers": 23
+         "name": "rtx4070-1",
+         "layers": 43
         },
         {
-         "name": "rtx4060-1",
-         "layers": 24
-        },
-        {
-         "name": "rtx4070-3",
-         "layers": 33
+         "name": "rtx4070-2",
+         "layers": 37
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 6.29,
-        "firstTokenMs": 1930,
+        "tokensPerSecond": 10.56,
+        "firstTokenMs": 1083,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "rtx4070-3",
+         "executor": "rtx4070-2",
          "devices": [
           {
-           "name": "rtx4060-3",
-           "layers": 23
+           "name": "rtx4070-1",
+           "layers": 43
           },
           {
-           "name": "rtx4060-1",
-           "layers": 24
-          },
-          {
-           "name": "rtx4070-3",
-           "layers": 33
+           "name": "rtx4070-2",
+           "layers": 37
           }
          ]
         },
         "recovered": 0
        }
       ],
-      "modeled": 6.36
+      "modeled": 10.67
      },
      "delegate": {
       "plan": {
@@ -265,80 +261,100 @@
        "ok": true,
        "reason": null,
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-2",
        "devices": [
         {
-         "name": "rtx4070-2",
+         "name": "rtx4070-1",
          "layers": 40,
          "gib": 10.68
         },
         {
-         "name": "rtx4070-3",
+         "name": "rtx4070-2",
          "layers": 40,
          "gib": 10.68
         }
        ],
-       "estimate": 10.07,
+       "estimate": 10.719,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 13598,
+       "firstTokenMs": 13543,
        "error": null,
        "route": {
         "mode": "pipeline",
-        "executor": "rtx4070-3",
+        "executor": "rtx4070-2",
         "devices": [
          {
-          "name": "rtx4070-2",
-          "layers": 43
+          "name": "rtx4060-3",
+          "layers": 23
          },
          {
-          "name": "rtx4070-3",
-          "layers": 37
+          "name": "rtx4060-2",
+          "layers": 24
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 33
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 13543,
+         "ms": 14648,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 10.78,
-      "firstTokenMs": 1091,
+      "tokensPerSecond": 6.31,
+      "firstTokenMs": 1928,
       "route": {
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-2",
        "devices": [
         {
-         "name": "rtx4070-2",
-         "layers": 43
+         "name": "rtx4060-3",
+         "layers": 23
         },
         {
-         "name": "rtx4070-3",
-         "layers": 37
+         "name": "rtx4060-2",
+         "layers": 24
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 33
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 10.78,
-        "firstTokenMs": 1091,
+        "tokensPerSecond": 6.31,
+        "firstTokenMs": 1928,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "rtx4070-3",
+         "executor": "rtx4070-2",
          "devices": [
           {
-           "name": "rtx4070-2",
-           "layers": 43
+           "name": "rtx4060-3",
+           "layers": 23
           },
           {
-           "name": "rtx4070-3",
-           "layers": 37
+           "name": "rtx4060-2",
+           "layers": 24
+          },
+          {
+           "name": "rtx4070-2",
+           "layers": 33
           }
          ]
         },
         "recovered": 0
        }
       ],
-      "modeled": 10.91
+      "modeled": 6.39
      }
     },
     "llama-70b-q4": {
@@ -347,123 +363,131 @@
        "ok": true,
        "reason": null,
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-1",
        "devices": [
-        {
-         "name": "rtx4060-3",
-         "layers": 12,
-         "gib": 6.69
-        },
-        {
-         "name": "rtx4070-2",
-         "layers": 19,
-         "gib": 10.37
-        },
         {
          "name": "rtx4060-1",
          "layers": 12,
          "gib": 6.69
         },
         {
-         "name": "rtx4070-1",
-         "layers": 18,
-         "gib": 9.85
+         "name": "rtx4060-3",
+         "layers": 12,
+         "gib": 6.69
         },
         {
          "name": "rtx4070-3",
          "layers": 19,
          "gib": 10.37
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 18,
+         "gib": 9.85
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 19,
+         "gib": 10.37
         }
        ],
-       "estimate": 4.19,
+       "estimate": 4.086,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 17054,
+       "firstTokenMs": 17476,
        "error": null,
        "route": {
         "mode": "pipeline",
-        "executor": "rtx4070-3",
+        "executor": "rtx4070-1",
         "devices": [
-         {
-          "name": "rtx4060-3",
-          "layers": 12
-         },
-         {
-          "name": "rtx4070-2",
-          "layers": 20
-         },
          {
           "name": "rtx4060-1",
           "layers": 12
          },
          {
-          "name": "rtx4070-1",
-          "layers": 19
+          "name": "rtx4060-3",
+          "layers": 13
          },
          {
           "name": "rtx4070-3",
+          "layers": 19
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 19
+         },
+         {
+          "name": "rtx4070-1",
           "layers": 17
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 17476,
+         "ms": 19603,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 3.32,
-      "firstTokenMs": 3824,
+      "tokensPerSecond": 3.26,
+      "firstTokenMs": 3842,
       "route": {
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-1",
        "devices": [
-        {
-         "name": "rtx4060-3",
-         "layers": 12
-        },
-        {
-         "name": "rtx4070-2",
-         "layers": 20
-        },
         {
          "name": "rtx4060-1",
          "layers": 12
         },
         {
-         "name": "rtx4070-1",
-         "layers": 19
+         "name": "rtx4060-3",
+         "layers": 13
         },
         {
          "name": "rtx4070-3",
+         "layers": 19
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 19
+        },
+        {
+         "name": "rtx4070-1",
          "layers": 17
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 3.32,
-        "firstTokenMs": 3824,
+        "tokensPerSecond": 3.26,
+        "firstTokenMs": 3842,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "rtx4070-3",
+         "executor": "rtx4070-1",
          "devices": [
-          {
-           "name": "rtx4060-3",
-           "layers": 12
-          },
-          {
-           "name": "rtx4070-2",
-           "layers": 20
-          },
           {
            "name": "rtx4060-1",
            "layers": 12
           },
           {
-           "name": "rtx4070-1",
-           "layers": 19
+           "name": "rtx4060-3",
+           "layers": 13
           },
           {
            "name": "rtx4070-3",
+           "layers": 19
+          },
+          {
+           "name": "rtx4070-2",
+           "layers": 19
+          },
+          {
+           "name": "rtx4070-1",
            "layers": 17
           }
          ]
@@ -471,7 +495,7 @@
         "recovered": 0
        }
       ],
-      "modeled": 3.35
+      "modeled": 3.33
      },
      "delegate": {
       "plan": {
@@ -491,8 +515,18 @@
        "ok": true,
        "reason": null,
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-1",
        "devices": [
+        {
+         "name": "rtx4060-2",
+         "layers": 12,
+         "gib": 6.69
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 19,
+         "gib": 10.37
+        },
         {
          "name": "rtx4060-3",
          "layers": 12,
@@ -500,114 +534,112 @@
         },
         {
          "name": "rtx4070-2",
-         "layers": 19,
-         "gib": 10.37
-        },
-        {
-         "name": "rtx4060-1",
-         "layers": 12,
-         "gib": 6.69
-        },
-        {
-         "name": "rtx4070-1",
          "layers": 18,
          "gib": 9.85
         },
         {
-         "name": "rtx4070-3",
+         "name": "rtx4070-1",
          "layers": 19,
          "gib": 10.37
         }
        ],
-       "estimate": 4.19,
+       "estimate": 4.189,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 17740,
+       "firstTokenMs": 17127,
        "error": null,
        "route": {
         "mode": "pipeline",
-        "executor": "rtx4070-3",
+        "executor": "rtx4070-1",
         "devices": [
+         {
+          "name": "rtx4060-2",
+          "layers": 12
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 20
+         },
          {
           "name": "rtx4060-3",
           "layers": 12
          },
          {
           "name": "rtx4070-2",
-          "layers": 20
-         },
-         {
-          "name": "rtx4060-1",
-          "layers": 12
-         },
-         {
-          "name": "rtx4070-1",
           "layers": 19
          },
          {
-          "name": "rtx4070-3",
+          "name": "rtx4070-1",
           "layers": 17
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 17127,
+         "ms": 19239,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 3.33,
-      "firstTokenMs": 3825,
+      "tokensPerSecond": 3.29,
+      "firstTokenMs": 92999,
       "route": {
        "mode": "pipeline",
-       "executor": "rtx4070-3",
+       "executor": "rtx4070-1",
        "devices": [
+        {
+         "name": "rtx4060-2",
+         "layers": 12
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 20
+        },
         {
          "name": "rtx4060-3",
          "layers": 12
         },
         {
          "name": "rtx4070-2",
-         "layers": 20
-        },
-        {
-         "name": "rtx4060-1",
-         "layers": 12
-        },
-        {
-         "name": "rtx4070-1",
          "layers": 19
         },
         {
-         "name": "rtx4070-3",
+         "name": "rtx4070-1",
          "layers": 17
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 3.33,
-        "firstTokenMs": 3825,
+        "tokensPerSecond": 3.29,
+        "firstTokenMs": 92999,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "rtx4070-3",
+         "executor": "rtx4070-1",
          "devices": [
+          {
+           "name": "rtx4060-2",
+           "layers": 12
+          },
+          {
+           "name": "rtx4070-3",
+           "layers": 20
+          },
           {
            "name": "rtx4060-3",
            "layers": 12
           },
           {
            "name": "rtx4070-2",
-           "layers": 20
-          },
-          {
-           "name": "rtx4060-1",
-           "layers": 12
-          },
-          {
-           "name": "rtx4070-1",
            "layers": 19
           },
           {
-           "name": "rtx4070-3",
+           "name": "rtx4070-1",
            "layers": 17
           }
          ]
@@ -615,7 +647,7 @@
         "recovered": 0
        }
       ],
-      "modeled": 3.35
+      "modeled": 3.36
      }
     }
    },
@@ -623,24 +655,29 @@
     "devices": 16,
     "workers": 3,
     "linkMs": 3003,
-    "startMs": 110909,
+    "seen": {
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "startMs": 201469,
     "machine": {
      "before": {
-      "load": 2.38671875,
+      "load": 3.1455078125,
       "cores": 10,
-      "freeGB": 10.127785984
+      "freeGB": 1.14229248
      },
      "after": {
-      "load": 1.63037109375,
+      "load": 2.2060546875,
       "cores": 10,
-      "freeGB": 9.570435072
+      "freeGB": 1.876066304
      }
     },
     "health": {
-     "lagP99Ms": 3.127295,
-     "lagMaxMs": 8.388607,
-     "frameLateMs": 0.018654770584944632,
-     "rssMB": 389
+     "lagP99Ms": 3.098623,
+     "lagMaxMs": 10.977279,
+     "frameLateMs": 0.01732266568130406,
+     "rssMB": 449
     }
    }
   },
@@ -750,8 +787,8 @@
    "rtts": {
     "wifi": {
      "pairs": 24,
-     "min": 7.6,
-     "max": 10
+     "min": 7.5,
+     "max": 9.9
     },
     "city": {
      "pairs": 96,
@@ -769,70 +806,65 @@
        "executor": "rtx4070-1",
        "devices": [
         {
-         "name": "rtx4060-2",
-         "layers": 22,
-         "gib": 6.04
-        },
-        {
-         "name": "rtx4060-3",
-         "layers": 23,
-         "gib": 6.3
+         "name": "rtx4070-2",
+         "layers": 40,
+         "gib": 10.68
         },
         {
          "name": "rtx4070-1",
-         "layers": 35,
-         "gib": 9.39
+         "layers": 40,
+         "gib": 10.68
         }
        ],
-       "estimate": 5.28,
+       "estimate": 7.559,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 13574,
+       "firstTokenMs": 13715,
        "error": null,
        "route": {
         "mode": "pipeline",
         "executor": "rtx4070-1",
         "devices": [
          {
-          "name": "rtx4060-1",
-          "layers": 23
-         },
-         {
-          "name": "rtx4060-3",
-          "layers": 24
+          "name": "rtx4070-3",
+          "layers": 43
          },
          {
           "name": "rtx4070-1",
-          "layers": 33
+          "layers": 37
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 13715,
+         "ms": 14426,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 5.91,
-      "firstTokenMs": 1943,
+      "tokensPerSecond": 9.77,
+      "firstTokenMs": 1094,
       "route": {
        "mode": "pipeline",
        "executor": "rtx4070-1",
        "devices": [
         {
-         "name": "rtx4060-1",
-         "layers": 23
-        },
-        {
-         "name": "rtx4060-3",
-         "layers": 24
+         "name": "rtx4070-3",
+         "layers": 43
         },
         {
          "name": "rtx4070-1",
-         "layers": 33
+         "layers": 37
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 5.91,
-        "firstTokenMs": 1943,
+        "tokensPerSecond": 9.77,
+        "firstTokenMs": 1094,
         "intact": true,
         "error": null,
         "route": {
@@ -840,23 +872,19 @@
          "executor": "rtx4070-1",
          "devices": [
           {
-           "name": "rtx4060-1",
-           "layers": 23
-          },
-          {
-           "name": "rtx4060-3",
-           "layers": 24
+           "name": "rtx4070-3",
+           "layers": 43
           },
           {
            "name": "rtx4070-1",
-           "layers": 33
+           "layers": 37
           }
          ]
         },
         "recovered": 0
        }
       ],
-      "modeled": 5.97
+      "modeled": 9.86
      },
      "delegate": {
       "plan": {
@@ -879,78 +907,77 @@
        "executor": "rtx4070-1",
        "devices": [
         {
-         "name": "rtx4060-1",
-         "layers": 22,
-         "gib": 6.04
-        },
-        {
-         "name": "rtx4060-2",
-         "layers": 23,
-         "gib": 6.3
+         "name": "rtx4070-2",
+         "layers": 40,
+         "gib": 10.68
         },
         {
          "name": "rtx4070-1",
-         "layers": 35,
-         "gib": 9.39
+         "layers": 40,
+         "gib": 10.68
         }
        ],
-       "estimate": 6.05,
+       "estimate": 8.111,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 13147,
+       "firstTokenMs": 13691,
        "error": null,
        "route": {
         "mode": "pipeline",
         "executor": "rtx4070-1",
         "devices": [
          {
-          "name": "rtx4060-1",
-          "layers": 23
-         },
-         {
-          "name": "rtx4060-3",
-          "layers": 24
+          "name": "rtx4070-2",
+          "layers": 43
          },
          {
           "name": "rtx4070-1",
-          "layers": 33
+          "layers": 37
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 13691,
+         "ms": 14404,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 9.54,
-      "firstTokenMs": 13722,
+      "tokensPerSecond": 9.74,
+      "firstTokenMs": 1095,
       "route": {
        "mode": "pipeline",
-       "executor": "rtx4070-2",
+       "executor": "rtx4070-1",
        "devices": [
         {
-         "name": "rtx4070-3",
+         "name": "rtx4070-2",
          "layers": 43
         },
         {
-         "name": "rtx4070-2",
+         "name": "rtx4070-1",
          "layers": 37
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 9.54,
-        "firstTokenMs": 13722,
+        "tokensPerSecond": 9.74,
+        "firstTokenMs": 1095,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "rtx4070-2",
+         "executor": "rtx4070-1",
          "devices": [
           {
-           "name": "rtx4070-3",
+           "name": "rtx4070-2",
            "layers": 43
           },
           {
-           "name": "rtx4070-2",
+           "name": "rtx4070-1",
            "layers": 37
           }
          ]
@@ -958,7 +985,7 @@
         "recovered": 0
        }
       ],
-      "modeled": 9.57
+      "modeled": 9.88
      }
     },
     "llama-70b-q4": {
@@ -975,19 +1002,19 @@
          "gib": 6.69
         },
         {
-         "name": "rtx4060-3",
-         "layers": 12,
-         "gib": 6.69
-        },
-        {
-         "name": "rtx4070-3",
+         "name": "rtx4070-2",
          "layers": 19,
          "gib": 10.37
         },
         {
-         "name": "rtx4070-2",
+         "name": "rtx4070-3",
          "layers": 18,
          "gib": 9.85
+        },
+        {
+         "name": "rtx4060-3",
+         "layers": 12,
+         "gib": 6.69
         },
         {
          "name": "rtx4070-1",
@@ -995,11 +1022,11 @@
          "gib": 10.37
         }
        ],
-       "estimate": 2.81,
+       "estimate": 3.128,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 17254,
+       "firstTokenMs": 17393,
        "error": null,
        "route": {
         "mode": "pipeline",
@@ -1010,26 +1037,34 @@
           "layers": 12
          },
          {
-          "name": "rtx4060-3",
-          "layers": 13
+          "name": "rtx4070-2",
+          "layers": 20
          },
          {
           "name": "rtx4070-3",
           "layers": 19
          },
          {
-          "name": "rtx4070-2",
-          "layers": 19
+          "name": "rtx4060-3",
+          "layers": 12
          },
          {
           "name": "rtx4070-1",
           "layers": 17
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 17393,
+         "ms": 19689,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 2.86,
-      "firstTokenMs": 3869,
+      "tokensPerSecond": 3.01,
+      "firstTokenMs": 3846,
       "route": {
        "mode": "pipeline",
        "executor": "rtx4070-1",
@@ -1039,16 +1074,16 @@
          "layers": 12
         },
         {
-         "name": "rtx4060-3",
-         "layers": 13
+         "name": "rtx4070-2",
+         "layers": 20
         },
         {
          "name": "rtx4070-3",
          "layers": 19
         },
         {
-         "name": "rtx4070-2",
-         "layers": 19
+         "name": "rtx4060-3",
+         "layers": 12
         },
         {
          "name": "rtx4070-1",
@@ -1058,8 +1093,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 2.86,
-        "firstTokenMs": 3869,
+        "tokensPerSecond": 3.01,
+        "firstTokenMs": 3846,
         "intact": true,
         "error": null,
         "route": {
@@ -1071,16 +1106,16 @@
            "layers": 12
           },
           {
-           "name": "rtx4060-3",
-           "layers": 13
+           "name": "rtx4070-2",
+           "layers": 20
           },
           {
            "name": "rtx4070-3",
            "layers": 19
           },
           {
-           "name": "rtx4070-2",
-           "layers": 19
+           "name": "rtx4060-3",
+           "layers": 12
           },
           {
            "name": "rtx4070-1",
@@ -1091,7 +1126,7 @@
         "recovered": 0
        }
       ],
-      "modeled": 2.89
+      "modeled": 3.04
      },
      "delegate": {
       "plan": {
@@ -1119,19 +1154,19 @@
          "gib": 6.69
         },
         {
-         "name": "rtx4060-3",
-         "layers": 12,
-         "gib": 6.69
-        },
-        {
-         "name": "rtx4070-3",
+         "name": "rtx4070-2",
          "layers": 19,
          "gib": 10.37
         },
         {
-         "name": "rtx4070-2",
+         "name": "rtx4070-3",
          "layers": 18,
          "gib": 9.85
+        },
+        {
+         "name": "rtx4060-3",
+         "layers": 12,
+         "gib": 6.69
         },
         {
          "name": "rtx4070-1",
@@ -1139,11 +1174,11 @@
          "gib": 10.37
         }
        ],
-       "estimate": 2.81,
+       "estimate": 3.157,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 17263,
+       "firstTokenMs": 17857,
        "error": null,
        "route": {
         "mode": "pipeline",
@@ -1154,26 +1189,34 @@
           "layers": 12
          },
          {
-          "name": "rtx4060-3",
-          "layers": 13
+          "name": "rtx4070-2",
+          "layers": 20
          },
          {
           "name": "rtx4070-3",
           "layers": 19
          },
          {
-          "name": "rtx4070-2",
-          "layers": 19
+          "name": "rtx4060-3",
+          "layers": 12
          },
          {
           "name": "rtx4070-1",
           "layers": 17
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 17857,
+         "ms": 20155,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 2.86,
-      "firstTokenMs": 3871,
+      "tokensPerSecond": 2.99,
+      "firstTokenMs": 3846,
       "route": {
        "mode": "pipeline",
        "executor": "rtx4070-1",
@@ -1183,16 +1226,16 @@
          "layers": 12
         },
         {
-         "name": "rtx4060-3",
-         "layers": 13
+         "name": "rtx4070-2",
+         "layers": 20
         },
         {
          "name": "rtx4070-3",
          "layers": 19
         },
         {
-         "name": "rtx4070-2",
-         "layers": 19
+         "name": "rtx4060-3",
+         "layers": 12
         },
         {
          "name": "rtx4070-1",
@@ -1202,8 +1245,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 2.86,
-        "firstTokenMs": 3871,
+        "tokensPerSecond": 2.99,
+        "firstTokenMs": 3846,
         "intact": true,
         "error": null,
         "route": {
@@ -1215,16 +1258,16 @@
            "layers": 12
           },
           {
-           "name": "rtx4060-3",
-           "layers": 13
+           "name": "rtx4070-2",
+           "layers": 20
           },
           {
            "name": "rtx4070-3",
            "layers": 19
           },
           {
-           "name": "rtx4070-2",
-           "layers": 19
+           "name": "rtx4060-3",
+           "layers": 12
           },
           {
            "name": "rtx4070-1",
@@ -1235,32 +1278,37 @@
         "recovered": 0
        }
       ],
-      "modeled": 2.89
+      "modeled": 3.04
      }
     }
    },
    "setup": {
     "devices": 16,
     "workers": 3,
-    "linkMs": 3004,
-    "startMs": 128201,
+    "linkMs": 3003,
+    "seen": {
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "startMs": 112645,
     "machine": {
      "before": {
-      "load": 1.63037109375,
+      "load": 2.2060546875,
       "cores": 10,
-      "freeGB": 10.124607488
+      "freeGB": 2.486206464
      },
      "after": {
-      "load": 1.83544921875,
+      "load": 1.81396484375,
       "cores": 10,
-      "freeGB": 9.400205312
+      "freeGB": 2.15629824
      }
     },
     "health": {
-     "lagP99Ms": 3.098623,
-     "lagMaxMs": 14.606335,
-     "frameLateMs": 0.017425670923943544,
-     "rssMB": 378
+     "lagP99Ms": 3.117055,
+     "lagMaxMs": 30.031871,
+     "frameLateMs": 0.022118371424158956,
+     "rssMB": 415
     }
    }
   },
@@ -1375,8 +1423,8 @@
     },
     "world": {
      "pairs": 96,
-     "min": 120,
-     "max": 179.8
+     "min": 120.4,
+     "max": 179.6
     }
    },
    "models": {
@@ -1404,11 +1452,11 @@
          "gib": 7.07
         }
        ],
-       "estimate": 2.39,
+       "estimate": 2.343,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 14262,
+       "firstTokenMs": 22850,
        "error": null,
        "route": {
         "mode": "pipeline",
@@ -1427,56 +1475,33 @@
           "layers": 24
          }
         ]
-       }
-      },
-      "tokensPerSecond": 1.56,
-      "firstTokenMs": 5869,
-      "route": {
-       "mode": "pipeline",
-       "executor": "cpulaptop-1",
-       "devices": [
+       },
+       "tries": [
         {
-         "name": "cpulaptop-1",
-         "layers": 25
-        },
-        {
-         "name": "rtx4070-3",
-         "layers": 31
-        },
-        {
-         "name": "cpulaptop-2",
-         "layers": 24
+         "atMs": 0,
+         "firstTokenMs": 22850,
+         "ms": 27337,
+         "error": null
         }
        ]
       },
+      "tokensPerSecond": null,
+      "firstTokenMs": null,
+      "route": null,
       "runs": [
        {
-        "tokensPerSecond": 1.56,
-        "firstTokenMs": 5869,
-        "intact": true,
-        "error": null,
-        "route": {
-         "mode": "pipeline",
-         "executor": "cpulaptop-1",
-         "devices": [
-          {
-           "name": "cpulaptop-1",
-           "layers": 25
-          },
-          {
-           "name": "rtx4070-3",
-           "layers": 31
-          },
-          {
-           "name": "cpulaptop-2",
-           "layers": 24
-          }
-         ]
+        "tokensPerSecond": null,
+        "firstTokenMs": null,
+        "intact": false,
+        "error": {
+         "code": "ERR_BUSY",
+         "message": "A device that holds part of this model is busy"
         },
+        "route": null,
         "recovered": 0
        }
       ],
-      "modeled": 1.56
+      "modeled": null
      },
      "delegate": {
       "plan": {
@@ -1496,97 +1521,105 @@
        "ok": true,
        "reason": null,
        "mode": "pipeline",
-       "executor": "cpulaptop-1",
+       "executor": "rtx4070-3",
        "devices": [
-        {
-         "name": "cpulaptop-1",
-         "layers": 26,
-         "gib": 7.07
-        },
-        {
-         "name": "rtx4070-3",
-         "layers": 28,
-         "gib": 7.59
-        },
         {
          "name": "cpulaptop-2",
          "layers": 26,
          "gib": 7.07
+        },
+        {
+         "name": "cpulaptop-1",
+         "layers": 25,
+         "gib": 6.82
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 29,
+         "gib": 7.85
         }
        ],
-       "estimate": 2.64,
+       "estimate": 2.656,
        "considered": 16
       },
       "warmup": {
-       "firstTokenMs": 15336,
+       "firstTokenMs": 33418,
        "error": null,
        "route": {
         "mode": "pipeline",
-        "executor": "cpulaptop-1",
+        "executor": "rtx4070-3",
         "devices": [
          {
+          "name": "cpulaptop-2",
+          "layers": 27
+         },
+         {
           "name": "cpulaptop-1",
-          "layers": 25
+          "layers": 27
          },
          {
           "name": "rtx4070-3",
-          "layers": 31
-         },
-         {
-          "name": "cpulaptop-2",
-          "layers": 24
+          "layers": 26
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 33418,
+         "ms": 39286,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 1.56,
-      "firstTokenMs": 5864,
+      "tokensPerSecond": 1.19,
+      "firstTokenMs": 24275,
       "route": {
        "mode": "pipeline",
-       "executor": "cpulaptop-1",
+       "executor": "rtx4070-3",
        "devices": [
         {
+         "name": "cpulaptop-2",
+         "layers": 27
+        },
+        {
          "name": "cpulaptop-1",
-         "layers": 25
+         "layers": 27
         },
         {
          "name": "rtx4070-3",
-         "layers": 31
-        },
-        {
-         "name": "cpulaptop-2",
-         "layers": 24
+         "layers": 26
         }
        ]
       },
       "runs": [
        {
-        "tokensPerSecond": 1.56,
-        "firstTokenMs": 5864,
+        "tokensPerSecond": 1.19,
+        "firstTokenMs": 24275,
         "intact": true,
         "error": null,
         "route": {
          "mode": "pipeline",
-         "executor": "cpulaptop-1",
+         "executor": "rtx4070-3",
          "devices": [
           {
+           "name": "cpulaptop-2",
+           "layers": 27
+          },
+          {
            "name": "cpulaptop-1",
-           "layers": 25
+           "layers": 27
           },
           {
            "name": "rtx4070-3",
-           "layers": 31
-          },
-          {
-           "name": "cpulaptop-2",
-           "layers": 24
+           "layers": 26
           }
          ]
         },
         "recovered": 0
        }
       ],
-      "modeled": 1.56
+      "modeled": 1.2
      }
     },
     "llama-70b-q4": {
@@ -1635,24 +1668,29 @@
     "devices": 16,
     "workers": 3,
     "linkMs": 6006,
-    "startMs": 99054,
+    "seen": {
+     "min": 15,
+     "median": 15,
+     "max": 15
+    },
+    "startMs": 718367,
     "machine": {
      "before": {
-      "load": 1.83544921875,
+      "load": 1.81396484375,
       "cores": 10,
-      "freeGB": 9.96974592
+      "freeGB": 2.716237824
      },
      "after": {
-      "load": 2.28759765625,
+      "load": 47.09716796875,
       "cores": 10,
-      "freeGB": 9.628581888
+      "freeGB": 1.785561088
      }
     },
     "health": {
-     "lagP99Ms": 3.020799,
-     "lagMaxMs": 10.174463,
-     "frameLateMs": 0.01581856964720782,
-     "rssMB": 377
+     "lagP99Ms": 3.026943,
+     "lagMaxMs": 89.849855,
+     "frameLateMs": 0.06022321646564429,
+     "rssMB": 291
     }
    }
   },
@@ -1768,7 +1806,7 @@
    "rtts": {
     "wifi": {
      "pairs": 136,
-     "min": 7.5,
+     "min": 7.6,
      "max": 10
     }
    },
@@ -1787,11 +1825,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 28.69,
+       "estimate": 28.687,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25384,
+       "firstTokenMs": 25376,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -1802,9 +1840,17 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25376,
+         "ms": 25759,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.25,
+      "tokensPerSecond": 15.93,
       "firstTokenMs": 335,
       "route": {
        "mode": "delegate",
@@ -1818,7 +1864,7 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.25,
+        "tokensPerSecond": 15.93,
         "firstTokenMs": 335,
         "intact": true,
         "error": null,
@@ -1850,11 +1896,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 18.34,
+       "estimate": 18.294,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25381,
+       "firstTokenMs": 25369,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -1865,9 +1911,17 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25369,
+         "ms": 25754,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.22,
+      "tokensPerSecond": 18.25,
       "firstTokenMs": 333,
       "route": {
        "mode": "delegate",
@@ -1881,7 +1935,7 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.22,
+        "tokensPerSecond": 18.25,
         "firstTokenMs": 333,
         "intact": true,
         "error": null,
@@ -1908,21 +1962,21 @@
        "executor": "studio-1",
        "devices": [
         {
-         "name": "rtx4070-3",
-         "layers": 8,
-         "gib": 2.44
+         "name": "rtx4060-3",
+         "layers": 5,
+         "gib": 1.66
         },
         {
          "name": "studio-1",
-         "layers": 72,
-         "gib": 18.93
+         "layers": 75,
+         "gib": 19.7
         }
        ],
-       "estimate": 17.06,
+       "estimate": 16.513,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25376,
+       "firstTokenMs": 25358,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -1933,10 +1987,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25358,
+         "ms": 25740,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.29,
-      "firstTokenMs": 334,
+      "tokensPerSecond": 18.16,
+      "firstTokenMs": 333,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -1949,8 +2011,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.29,
-        "firstTokenMs": 334,
+        "tokensPerSecond": 18.16,
+        "firstTokenMs": 333,
         "intact": true,
         "error": null,
         "route": {
@@ -1983,11 +2045,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 13.02,
+       "estimate": 13.018,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55945,
+       "firstTokenMs": 55940,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -1998,7 +2060,15 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55940,
+         "ms": 56772,
+         "error": null
+        }
+       ]
       },
       "tokensPerSecond": 8.41,
       "firstTokenMs": 723,
@@ -2046,11 +2116,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 13.02,
+       "estimate": 13.018,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55932,
+       "firstTokenMs": 55949,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2061,10 +2131,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55949,
+         "ms": 56785,
+         "error": null
+        }
+       ]
       },
       "tokensPerSecond": 8.41,
-      "firstTokenMs": 722,
+      "firstTokenMs": 723,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2078,7 +2156,7 @@
       "runs": [
        {
         "tokensPerSecond": 8.41,
-        "firstTokenMs": 722,
+        "firstTokenMs": 723,
         "intact": true,
         "error": null,
         "route": {
@@ -2104,21 +2182,21 @@
        "executor": "studio-1",
        "devices": [
         {
-         "name": "rtx4070-2",
-         "layers": 8,
-         "gib": 4.59
+         "name": "rtx4060-3",
+         "layers": 5,
+         "gib": 3.01
         },
         {
          "name": "studio-1",
-         "layers": 72,
-         "gib": 38.27
+         "layers": 75,
+         "gib": 39.84
         }
        ],
-       "estimate": 9.34,
+       "estimate": 9.831,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55943,
+       "firstTokenMs": 55944,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2129,10 +2207,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55944,
+         "ms": 56780,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.42,
-      "firstTokenMs": 723,
+      "tokensPerSecond": 8.38,
+      "firstTokenMs": 724,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2145,8 +2231,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.42,
-        "firstTokenMs": 723,
+        "tokensPerSecond": 8.38,
+        "firstTokenMs": 724,
         "intact": true,
         "error": null,
         "route": {
@@ -2170,24 +2256,29 @@
     "devices": 17,
     "workers": 3,
     "linkMs": 3003,
-    "startMs": 273155,
+    "seen": {
+     "min": 16,
+     "median": 16,
+     "max": 16
+    },
+    "startMs": 273556,
     "machine": {
      "before": {
-      "load": 2.28759765625,
+      "load": 6.57421875,
       "cores": 10,
-      "freeGB": 9.628581888
+      "freeGB": 4.337434624
      },
      "after": {
-      "load": 1.36279296875,
+      "load": 5.091796875,
       "cores": 10,
-      "freeGB": 9.726722048
+      "freeGB": 0.459063296
      }
     },
     "health": {
-     "lagP99Ms": 2.660351,
-     "lagMaxMs": 11.599871,
-     "frameLateMs": 0.011735041447610936,
-     "rssMB": 318
+     "lagP99Ms": 5.263359,
+     "lagMaxMs": 250.871807,
+     "frameLateMs": 0.0803154903816782,
+     "rssMB": 319
     }
    }
   },
@@ -2303,13 +2394,13 @@
    "rtts": {
     "wifi": {
      "pairs": 24,
-     "min": 7.8,
+     "min": 7.5,
      "max": 9.9
     },
     "city": {
      "pairs": 112,
-     "min": 15.1,
-     "max": 25
+     "min": 15,
+     "max": 24.9
     }
    },
    "models": {
@@ -2327,11 +2418,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 28.66,
+       "estimate": 28.687,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25401,
+       "firstTokenMs": 25378,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2342,10 +2433,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25378,
+         "ms": 25766,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.27,
-      "firstTokenMs": 350,
+      "tokensPerSecond": 18.29,
+      "firstTokenMs": 344,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2358,8 +2457,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.27,
-        "firstTokenMs": 350,
+        "tokensPerSecond": 18.29,
+        "firstTokenMs": 344,
         "intact": true,
         "error": null,
         "route": {
@@ -2390,11 +2489,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 18.23,
+       "estimate": 18.083,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25400,
+       "firstTokenMs": 25398,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2405,10 +2504,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25398,
+         "ms": 25780,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.25,
-      "firstTokenMs": 350,
+      "tokensPerSecond": 17.99,
+      "firstTokenMs": 342,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2421,8 +2528,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.25,
-        "firstTokenMs": 350,
+        "tokensPerSecond": 17.99,
+        "firstTokenMs": 342,
         "intact": true,
         "error": null,
         "route": {
@@ -2458,11 +2565,11 @@
          "gib": 18.93
         }
        ],
-       "estimate": 15.47,
+       "estimate": 15.473,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25396,
+       "firstTokenMs": 25389,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2473,10 +2580,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25389,
+         "ms": 25775,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.27,
-      "firstTokenMs": 349,
+      "tokensPerSecond": 18.37,
+      "firstTokenMs": 352,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2489,8 +2604,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.27,
-        "firstTokenMs": 349,
+        "tokensPerSecond": 18.37,
+        "firstTokenMs": 352,
         "intact": true,
         "error": null,
         "route": {
@@ -2523,11 +2638,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 13.01,
+       "estimate": 13.013,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55961,
+       "firstTokenMs": 55935,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2538,10 +2653,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55935,
+         "ms": 56769,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.42,
-      "firstTokenMs": 738,
+      "tokensPerSecond": 8.38,
+      "firstTokenMs": 746,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2554,8 +2677,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.42,
-        "firstTokenMs": 738,
+        "tokensPerSecond": 8.38,
+        "firstTokenMs": 746,
         "intact": true,
         "error": null,
         "route": {
@@ -2586,11 +2709,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 13.01,
+       "estimate": 13.013,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55947,
+       "firstTokenMs": 55960,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2601,10 +2724,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55960,
+         "ms": 56793,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.41,
-      "firstTokenMs": 738,
+      "tokensPerSecond": 8.42,
+      "firstTokenMs": 731,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2617,8 +2748,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.41,
-        "firstTokenMs": 738,
+        "tokensPerSecond": 8.42,
+        "firstTokenMs": 731,
         "intact": true,
         "error": null,
         "route": {
@@ -2654,11 +2785,11 @@
          "gib": 38.27
         }
        ],
-       "estimate": 9.08,
+       "estimate": 9.085,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 55960,
+       "firstTokenMs": 55950,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2669,10 +2800,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 55950,
+         "ms": 56785,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.42,
-      "firstTokenMs": 738,
+      "tokensPerSecond": 8.4,
+      "firstTokenMs": 730,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2685,8 +2824,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.42,
-        "firstTokenMs": 738,
+        "tokensPerSecond": 8.4,
+        "firstTokenMs": 730,
         "intact": true,
         "error": null,
         "route": {
@@ -2709,25 +2848,30 @@
    "setup": {
     "devices": 17,
     "workers": 3,
-    "linkMs": 3002,
-    "startMs": 273555,
+    "linkMs": 3001,
+    "seen": {
+     "min": 16,
+     "median": 16,
+     "max": 16
+    },
+    "startMs": 273466,
     "machine": {
      "before": {
-      "load": 1.36279296875,
+      "load": 5.091796875,
       "cores": 10,
-      "freeGB": 9.932816384
+      "freeGB": 0.670711808
      },
      "after": {
-      "load": 1.64453125,
+      "load": 4.890625,
       "cores": 10,
-      "freeGB": 9.481535488
+      "freeGB": 0.095141888
      }
     },
     "health": {
-     "lagP99Ms": 2.670591,
-     "lagMaxMs": 13.746175,
-     "frameLateMs": 0.01013955158801793,
-     "rssMB": 318
+     "lagP99Ms": 6.496255,
+     "lagMaxMs": 40.468479,
+     "frameLateMs": 0.23647371933656539,
+     "rssMB": 284
     }
    }
   },
@@ -2844,17 +2988,17 @@
     "wifi": {
      "pairs": 24,
      "min": 7.6,
-     "max": 9.8
+     "max": 9.9
     },
     "world": {
      "pairs": 108,
      "min": 120.1,
-     "max": 179.5
+     "max": 179.9
     },
     "far": {
      "pairs": 4,
-     "min": 61,
-     "max": 90.5
+     "min": 66.9,
+     "max": 98.3
     }
    },
    "models": {
@@ -2872,11 +3016,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 28.27,
+       "estimate": 28.284,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25530,
+       "firstTokenMs": 25570,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2887,10 +3031,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25570,
+         "ms": 25962,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.26,
-      "firstTokenMs": 478,
+      "tokensPerSecond": 18.16,
+      "firstTokenMs": 474,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2903,8 +3055,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.26,
-        "firstTokenMs": 478,
+        "tokensPerSecond": 18.16,
+        "firstTokenMs": 474,
         "intact": true,
         "error": null,
         "route": {
@@ -2935,11 +3087,11 @@
          "gib": 20.99
         }
        ],
-       "estimate": 17.99,
+       "estimate": 17.808,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 25528,
+       "firstTokenMs": 25530,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -2950,10 +3102,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25530,
+         "ms": 25912,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.22,
-      "firstTokenMs": 477,
+      "tokensPerSecond": 18.2,
+      "firstTokenMs": 473,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -2966,8 +3126,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.22,
-        "firstTokenMs": 477,
+        "tokensPerSecond": 18.2,
+        "firstTokenMs": 473,
         "intact": true,
         "error": null,
         "route": {
@@ -3003,7 +3163,7 @@
          "gib": 18.93
         }
        ],
-       "estimate": 15.47,
+       "estimate": 16.226,
        "considered": 17
       },
       "warmup": {
@@ -3018,10 +3178,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 25526,
+         "ms": 25909,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 18.32,
-      "firstTokenMs": 476,
+      "tokensPerSecond": 18.25,
+      "firstTokenMs": 473,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -3034,8 +3202,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 18.32,
-        "firstTokenMs": 476,
+        "tokensPerSecond": 18.25,
+        "firstTokenMs": 473,
         "intact": true,
         "error": null,
         "route": {
@@ -3068,11 +3236,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 12.93,
+       "estimate": 12.927,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 56083,
+       "firstTokenMs": 56076,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -3083,10 +3251,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 56076,
+         "ms": 56908,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.41,
-      "firstTokenMs": 865,
+      "tokensPerSecond": 8.42,
+      "firstTokenMs": 863,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -3099,8 +3275,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.41,
-        "firstTokenMs": 865,
+        "tokensPerSecond": 8.42,
+        "firstTokenMs": 863,
         "intact": true,
         "error": null,
         "route": {
@@ -3131,11 +3307,11 @@
          "gib": 42.48
         }
        ],
-       "estimate": 8.38,
+       "estimate": 8.383,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 56087,
+       "firstTokenMs": 56074,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -3146,10 +3322,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 56074,
+         "ms": 56908,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.42,
-      "firstTokenMs": 865,
+      "tokensPerSecond": 8.41,
+      "firstTokenMs": 862,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -3162,8 +3346,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.42,
-        "firstTokenMs": 865,
+        "tokensPerSecond": 8.41,
+        "firstTokenMs": 862,
         "intact": true,
         "error": null,
         "route": {
@@ -3199,11 +3383,11 @@
          "gib": 38.27
         }
        ],
-       "estimate": 9.08,
+       "estimate": 9.339,
        "considered": 17
       },
       "warmup": {
-       "firstTokenMs": 56088,
+       "firstTokenMs": 56082,
        "error": null,
        "route": {
         "mode": "delegate",
@@ -3214,10 +3398,18 @@
           "layers": null
          }
         ]
-       }
+       },
+       "tries": [
+        {
+         "atMs": 0,
+         "firstTokenMs": 56082,
+         "ms": 56915,
+         "error": null
+        }
+       ]
       },
-      "tokensPerSecond": 8.42,
-      "firstTokenMs": 865,
+      "tokensPerSecond": 8.4,
+      "firstTokenMs": 861,
       "route": {
        "mode": "delegate",
        "executor": "studio-1",
@@ -3230,8 +3422,8 @@
       },
       "runs": [
        {
-        "tokensPerSecond": 8.42,
-        "firstTokenMs": 865,
+        "tokensPerSecond": 8.4,
+        "firstTokenMs": 861,
         "intact": true,
         "error": null,
         "route": {
@@ -3254,33 +3446,38 @@
    "setup": {
     "devices": 17,
     "workers": 3,
-    "linkMs": 6007,
-    "startMs": 277965,
+    "linkMs": 6005,
+    "seen": {
+     "min": 16,
+     "median": 16,
+     "max": 16
+    },
+    "startMs": 278050,
     "machine": {
      "before": {
-      "load": 1.64453125,
+      "load": 4.890625,
       "cores": 10,
-      "freeGB": 9.685991424
+      "freeGB": 0.290553856
      },
      "after": {
-      "load": 1.82666015625,
+      "load": 5.11767578125,
       "cores": 10,
-      "freeGB": 9.595092992
+      "freeGB": 3.715956736
      }
     },
     "health": {
-     "lagP99Ms": 2.854911,
-     "lagMaxMs": 11.255807,
-     "frameLateMs": 0.013554193396580951,
+     "lagP99Ms": 3.332095,
+     "lagMaxMs": 257.163263,
+     "frameLateMs": 0.22314281599537414,
      "rssMB": 324
     }
    }
   }
  ],
- "minutes": 19.4,
+ "minutes": 33.7,
  "machineAtEnd": {
-  "load": 1.82666015625,
+  "load": 5.11767578125,
   "cores": 10,
-  "freeGB": 9.800892416
+  "freeGB": 3.891167232
  }
 }

@@ -1,5 +1,5 @@
 {
- "date": "2026-11-27T18:49:54.940Z",
+ "date": "2026-11-27T21:28:23.860Z",
  "sdk": "1.0.0",
  "quick": false,
  "note": "Speeds of every device type: measured where a device of that kind was measured, else modeled from its memory bandwidth at the efficiency of the measured devices of its class. The home run again on emulated devices checks the emulation against the measurements it was fitted on (a consistency check). The one-machine splits of real llama.cpp (real-distances.json, real-split.json) went into no fit: running them again on emulated devices checks the hop model on data it has not seen.",
@@ -13,55 +13,64 @@
     "rtt": 0,
     "two": {
      "measured": 127.84,
-     "tokensPerSecond": 126.45,
+     "measuredFirstMs": 535,
+     "tokensPerSecond": 124.58,
+     "firstTokenMs": 352,
      "layers": [
       12,
       12
      ],
-     "error": -0.0109
+     "error": -0.0255,
+     "firstError": -0.3421
     },
     "three": {
      "measured": 110.67,
-     "tokensPerSecond": 102.9,
+     "measuredFirstMs": 739,
+     "tokensPerSecond": 104.88,
+     "firstTokenMs": 449,
      "layers": [
       8,
       8,
       8
      ],
-     "error": -0.0702
+     "error": -0.0523,
+     "firstError": -0.3924
     },
     "fourB": {
      "measured": 27.92,
-     "tokensPerSecond": 25.98,
+     "measuredFirstMs": 2098,
+     "tokensPerSecond": 25.39,
+     "firstTokenMs": 1970,
      "layers": [
       11,
       10,
       11
      ],
-     "error": -0.0695
+     "error": -0.0906,
+     "firstError": -0.061
     },
     "setup": {
      "devices": 3,
      "workers": 1,
      "linkMs": 3003,
-     "startMs": 44053,
+     "startMs": 41150,
      "machine": {
       "before": {
-       "load": 2.2509765625,
+       "load": 2.26611328125,
        "cores": 10,
-       "freeGB": 14.042464256
+       "freeGB": 0.92839936
       },
       "after": {
-       "load": 2.91845703125,
+       "load": 2.78125,
        "cores": 10,
-       "freeGB": 0.372359168
+       "freeGB": 0.358875136
       }
      },
      "health": {
-      "lagP99Ms": 2.971647,
-      "lagMaxMs": 19.857407,
-      "frameLateMs": 0.23825061507605677,
-      "rssMB": 179
+      "lagP99Ms": 2.977791,
+      "lagMaxMs": 18.284543,
+      "frameLateMs": 0.1522245427955318,
+      "rssMB": 243
      }
     }
    },
@@ -69,55 +78,64 @@
     "rtt": 10,
     "two": {
      "measured": 44.54,
-     "tokensPerSecond": 50.88,
+     "measuredFirstMs": 536,
+     "tokensPerSecond": 50.42,
+     "firstTokenMs": 350,
      "layers": [
       12,
       12
      ],
-     "error": 0.1423
+     "error": 0.132,
+     "firstError": -0.347
     },
     "three": {
      "measured": 26.19,
-     "tokensPerSecond": 30.22,
+     "measuredFirstMs": 1049,
+     "tokensPerSecond": 29.49,
+     "firstTokenMs": 479,
      "layers": [
       8,
       8,
       8
      ],
-     "error": 0.1539
+     "error": 0.126,
+     "firstError": -0.5434
     },
     "fourB": {
      "measured": 14.62,
-     "tokensPerSecond": 16.23,
+     "measuredFirstMs": 2250,
+     "tokensPerSecond": 15.84,
+     "firstTokenMs": 1974,
      "layers": [
       11,
       10,
       11
      ],
-     "error": 0.1101
+     "error": 0.0834,
+     "firstError": -0.1227
     },
     "setup": {
      "devices": 3,
      "workers": 1,
-     "linkMs": 3003,
-     "startMs": 63831,
+     "linkMs": 3002,
+     "startMs": 64570,
      "machine": {
       "before": {
-       "load": 2.91845703125,
+       "load": 2.78125,
        "cores": 10,
-       "freeGB": 1.254490112
+       "freeGB": 1.687896064
       },
       "after": {
-       "load": 3.42724609375,
+       "load": 2.83740234375,
        "cores": 10,
-       "freeGB": 0.39018496
+       "freeGB": 1.32161536
       }
      },
      "health": {
-      "lagP99Ms": 3.069951,
-      "lagMaxMs": 24.035327,
-      "frameLateMs": 0.11633145047346677,
-      "rssMB": 158
+      "lagP99Ms": 3.063807,
+      "lagMaxMs": 12.607487,
+      "frameLateMs": 0.15326195811733107,
+      "rssMB": 238
      }
     }
    },
@@ -125,45 +143,51 @@
     "rtt": 15,
     "two": {
      "measured": 34.11,
-     "tokensPerSecond": 38.79,
+     "measuredFirstMs": 768,
+     "tokensPerSecond": 37.72,
+     "firstTokenMs": 385,
      "layers": [
       12,
       12
      ],
-     "error": 0.1372
+     "error": 0.1058,
+     "firstError": -0.4987
     },
     "three": {
      "measured": 20.37,
-     "tokensPerSecond": 22.18,
+     "measuredFirstMs": 881,
+     "tokensPerSecond": 21.74,
+     "firstTokenMs": 521,
      "layers": [
       8,
       8,
       8
      ],
-     "error": 0.0889
+     "error": 0.0673,
+     "firstError": -0.4086
     },
     "setup": {
      "devices": 3,
      "workers": 1,
-     "linkMs": 3003,
-     "startMs": 37682,
+     "linkMs": 3004,
+     "startMs": 37537,
      "machine": {
       "before": {
-       "load": 3.42724609375,
+       "load": 2.83740234375,
        "cores": 10,
-       "freeGB": 1.02948864
+       "freeGB": 2.538307584
       },
       "after": {
-       "load": 3.59326171875,
+       "load": 2.51025390625,
        "cores": 10,
-       "freeGB": 0.33210368
+       "freeGB": 2.070183936
       }
      },
      "health": {
-      "lagP99Ms": 3.090431,
-      "lagMaxMs": 5.611519,
-      "frameLateMs": 0.15119545895708783,
-      "rssMB": 170
+      "lagP99Ms": 3.102719,
+      "lagMaxMs": 8.642559,
+      "frameLateMs": 0.07823821996744688,
+      "rssMB": 206
      }
     }
    },
@@ -171,55 +195,64 @@
     "rtt": 20,
     "two": {
      "measured": 28.39,
-     "tokensPerSecond": 31.57,
+     "measuredFirstMs": 841,
+     "tokensPerSecond": 30.92,
+     "firstTokenMs": 445,
      "layers": [
       12,
       12
      ],
-     "error": 0.112
+     "error": 0.0891,
+     "firstError": -0.4709
     },
     "three": {
      "measured": 16.45,
-     "tokensPerSecond": 17.56,
+     "measuredFirstMs": 920,
+     "tokensPerSecond": 17.14,
+     "firstTokenMs": 631,
      "layers": [
       8,
       8,
       8
      ],
-     "error": 0.0675
+     "error": 0.0419,
+     "firstError": -0.3141
     },
     "fourB": {
      "measured": 10.83,
-     "tokensPerSecond": 11.7,
+     "measuredFirstMs": 2289,
+     "tokensPerSecond": 11.28,
+     "firstTokenMs": 2337,
      "layers": [
       11,
       10,
       11
      ],
-     "error": 0.0803
+     "error": 0.0416,
+     "firstError": 0.021
     },
     "setup": {
      "devices": 3,
      "workers": 1,
-     "linkMs": 3001,
-     "startMs": 87591,
+     "linkMs": 3002,
+     "startMs": 91857,
      "machine": {
       "before": {
-       "load": 3.59326171875,
+       "load": 2.51025390625,
        "cores": 10,
-       "freeGB": 0.671563776
+       "freeGB": 2.481782784
       },
       "after": {
-       "load": 3.31640625,
+       "load": 3.205078125,
        "cores": 10,
-       "freeGB": 0.35856384
+       "freeGB": 0.928137216
       }
      },
      "health": {
-      "lagP99Ms": 3.098623,
-      "lagMaxMs": 19.431423,
-      "frameLateMs": 0.10675604160700469,
-      "rssMB": 188
+      "lagP99Ms": 3.141631,
+      "lagMaxMs": 11.730943,
+      "frameLateMs": 0.2276352122390674,
+      "rssMB": 233
      }
     }
    },
@@ -227,45 +260,51 @@
     "rtt": 80,
     "two": {
      "measured": 10.18,
-     "tokensPerSecond": 9.71,
+     "measuredFirstMs": 1533,
+     "tokensPerSecond": 9.65,
+     "firstTokenMs": 501,
      "layers": [
       12,
       12
      ],
-     "error": -0.0462
+     "error": -0.0521,
+     "firstError": -0.6732
     },
     "three": {
      "measured": 5.46,
-     "tokensPerSecond": 4.98,
+     "measuredFirstMs": 2442,
+     "tokensPerSecond": 4.97,
+     "firstTokenMs": 779,
      "layers": [
       8,
       8,
       8
      ],
-     "error": -0.0879
+     "error": -0.0897,
+     "firstError": -0.681
     },
     "setup": {
      "devices": 3,
      "workers": 1,
-     "linkMs": 3002,
-     "startMs": 130261,
+     "linkMs": 3003,
+     "startMs": 130504,
      "machine": {
       "before": {
-       "load": 3.31640625,
+       "load": 3.205078125,
        "cores": 10,
-       "freeGB": 1.046806528
+       "freeGB": 1.582645248
       },
       "after": {
-       "load": 2.00146484375,
+       "load": 2.6220703125,
        "cores": 10,
-       "freeGB": 0.131072
+       "freeGB": 0.851574784
       }
      },
      "health": {
-      "lagP99Ms": 2.983935,
-      "lagMaxMs": 36.274175,
-      "frameLateMs": 0.10851021638195021,
-      "rssMB": 93
+      "lagP99Ms": 3.125247,
+      "lagMaxMs": 12.435455,
+      "frameLateMs": 0.06190675025712518,
+      "rssMB": 185
      }
     }
    },
@@ -273,45 +312,51 @@
     "rtt": 150,
     "two": {
      "measured": 5.88,
-     "tokensPerSecond": 5.34,
+     "measuredFirstMs": 943,
+     "tokensPerSecond": 5.35,
+     "firstTokenMs": 656,
      "layers": [
       12,
       12
      ],
-     "error": -0.0918
+     "error": -0.0901,
+     "firstError": -0.3043
     },
     "three": {
      "measured": 3.05,
-     "tokensPerSecond": 2.72,
+     "measuredFirstMs": 1496,
+     "tokensPerSecond": 2.73,
+     "firstTokenMs": 1020,
      "layers": [
       8,
       8,
       8
      ],
-     "error": -0.1082
+     "error": -0.1049,
+     "firstError": -0.3182
     },
     "setup": {
      "devices": 3,
      "workers": 1,
-     "linkMs": 3003,
-     "startMs": 229909,
+     "linkMs": 3004,
+     "startMs": 229146,
      "machine": {
       "before": {
-       "load": 2.3544921875,
+       "load": 2.6220703125,
        "cores": 10,
-       "freeGB": 0.064847872
+       "freeGB": 1.30408448
       },
       "after": {
-       "load": 2.904296875,
+       "load": 3.3203125,
        "cores": 10,
-       "freeGB": 10.66180608
+       "freeGB": 0.498466816
       }
      },
      "health": {
-      "lagP99Ms": 2.834431,
-      "lagMaxMs": 25.853951,
-      "frameLateMs": 0.07465504267876526,
-      "rssMB": 131
+      "lagP99Ms": 3.006463,
+      "lagMaxMs": 37.322751,
+      "frameLateMs": 0.06638294171412663,
+      "rssMB": 142
      }
     }
    }
@@ -413,7 +458,9 @@
    "hopMs": 23.02,
    "piHopMs": 20.04,
    "cpuStageFactor": 2.037,
-   "how": "fitted on the two measured splits (bench/results/home/devices.json)"
+   "cpuStagePromptFactor": 8.22,
+   "promptLinkMs": 1648,
+   "how": "fitted on the two measured splits (bench/results/home/devices.json): the hop and the prompt's time on the link on the M1 split, the CPU factors on the Pi split"
   },
   "hop": {
    "fixed": 1.45,
@@ -806,14 +853,14 @@
     "error": null
    },
    "emulated": {
-    "tokensPerSecond": 162.56,
-    "firstTokenMs": 215,
+    "tokensPerSecond": 162.5,
+    "firstTokenMs": 216,
     "layers": [
      null
     ],
     "error": null
    },
-   "error": 0.0047
+   "error": 0.0043
   },
   {
    "label": "Delegated to Mac mini M1",
@@ -823,14 +870,14 @@
     "error": null
    },
    "emulated": {
-    "tokensPerSecond": 73.3,
-    "firstTokenMs": 824,
+    "tokensPerSecond": 73.19,
+    "firstTokenMs": 825,
     "layers": [
      null
     ],
     "error": null
    },
-   "error": 0.0013
+   "error": -0.0002
   },
   {
    "label": "Delegated to Raspberry Pi 5",
@@ -841,7 +888,7 @@
    },
    "emulated": {
     "tokensPerSecond": 12.1,
-    "firstTokenMs": 10473,
+    "firstTokenMs": 10472,
     "layers": [
      null
     ],
@@ -857,8 +904,8 @@
     "error": "no-executor: memory"
    },
    "emulated": {
-    "tokensPerSecond": 40.63,
-    "firstTokenMs": 1473,
+    "tokensPerSecond": 40.61,
+    "firstTokenMs": 1474,
     "layers": [
      null
     ],
@@ -874,15 +921,15 @@
     "error": null
    },
    "emulated": {
-    "tokensPerSecond": 30.89,
-    "firstTokenMs": 2087,
+    "tokensPerSecond": 32.2,
+    "firstTokenMs": 2078,
     "layers": [
      12,
      12
     ],
     "error": null
    },
-   "error": -0.0287
+   "error": 0.0124
   },
   {
    "label": "Split, Raspberry Pi 5 + MacBook Air M5",
@@ -892,45 +939,45 @@
     "error": null
    },
    "emulated": {
-    "tokensPerSecond": 13.4,
-    "firstTokenMs": 8231,
+    "tokensPerSecond": 13.31,
+    "firstTokenMs": 27644,
     "layers": [
      12,
      12
     ],
     "error": null
    },
-   "error": 0.0076
+   "error": 0.001
   }
  ],
  "setup": {
   "devices": 4,
   "workers": 2,
-  "linkMs": 3002,
-  "startMs": 153447,
+  "linkMs": 3003,
+  "startMs": 230617,
   "machine": {
    "before": {
-    "load": 3.39501953125,
+    "load": 3.1376953125,
     "cores": 10,
-    "freeGB": 0.421691392
+    "freeGB": 0.21929984
    },
    "after": {
-    "load": 2.744140625,
+    "load": 2.26611328125,
     "cores": 10,
-    "freeGB": 0.176357376
+    "freeGB": 0.624672768
    }
   },
   "health": {
-   "lagP99Ms": 2.932735,
-   "lagMaxMs": 51.118079,
-   "frameLateMs": 0.01723945744197494,
-   "rssMB": 144
+   "lagP99Ms": 2.758655,
+   "lagMaxMs": 12.197887,
+   "frameLateMs": 0.006447850929297246,
+   "rssMB": 212
   }
  },
- "minutes": 14.5,
+ "minutes": 16.3,
  "machineAtEnd": {
-  "load": 2.904296875,
+  "load": 3.3203125,
   "cores": 10,
-  "freeGB": 10.994909184
+  "freeGB": 0.812711936
  }
 }

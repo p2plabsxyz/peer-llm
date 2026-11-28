@@ -1,6 +1,6 @@
 # Emulated devices
 
-2026-11-27, peer-llm 1.0.0, 14.5 min.
+2026-11-27, peer-llm 1.0.0, 16.3 min.
 
 Speeds of every device type: measured where a device of that kind was measured, else modeled from its memory bandwidth at the efficiency of the measured devices of its class. The home run again on emulated devices checks the emulation against the measurements it was fitted on (a consistency check). The one-machine splits of real llama.cpp (real-distances.json, real-split.json) went into no fit: running them again on emulated devices checks the hop model on data it has not seen.
 
@@ -13,7 +13,7 @@ A token takes t0 + bytes read / (efficiency x bandwidth). t0 = 1.27 ms, from the
 | Mac mini M1 (8 GB) | 0.52 GB a token (home) | 73.2 | 77.3 | 5.7% | 81.4 | 11.2% |
 | Raspberry Pi 5 (8 GB) | 0.52 GB a token (home) | 12.1 | 12.1 | 0.0% | n/a (only one) | n/a |
 
-Split: a Wi-Fi hop costs 23.0 ms a token (fitted on the M1 split), a CPU runs its part of a split 2.04 times slower than alone (fitted on the Pi split). Per hop llama.cpp's RPC adds 1.45 ms and 1.19 round trips a token (fitted on real llama.cpp on one machine); a split's tunnel frames wait 2.9 ms more each way than pings (fitted to the Wi-Fi hop).
+Split: a Wi-Fi hop costs 23.0 ms a token (fitted on the M1 split), a CPU runs its part of a split 2.04 times slower than alone, and its part of a prompt 8.2 times slower (both fitted on the Pi split, the second on its first token alone). Per hop llama.cpp's RPC adds 1.45 ms and 1.19 round trips a token (fitted on real llama.cpp on one machine); a split's tunnel frames wait 2.9 ms more each way than pings (fitted to the Wi-Fi hop).
 
 ## Device types
 
@@ -53,14 +53,14 @@ Sources of the bandwidths:
 
 | Setup | Measured tokens/s | Emulated tokens/s | Error | Measured first token (ms) | Emulated first token (ms) |
 |---|---|---|---|---|---|
-| This device alone | 161.8 | 162.6 | 0.5% | 220 | 215 |
-| Delegated to Mac mini M1 | 73.2 | 73.3 | 0.1% | 849 | 824 |
-| Delegated to Raspberry Pi 5 | 12.1 | 12.1 | -0.0% | 10571 | 10473 |
-| Delegated to iPhone | no-executor: memory | 40.6 | n/a | n/a | 1473 |
-| Split, Mac mini M1 + MacBook Air M5 | 31.8 | 30.9 | -2.9% | 2041 | 2087 |
-| Split, Raspberry Pi 5 + MacBook Air M5 | 13.3 | 13.4 | 0.8% | 27584 | 8231 |
+| This device alone | 161.8 | 162.5 | 0.4% | 220 | 216 |
+| Delegated to Mac mini M1 | 73.2 | 73.2 | -0.0% | 849 | 825 |
+| Delegated to Raspberry Pi 5 | 12.1 | 12.1 | -0.0% | 10571 | 10472 |
+| Delegated to iPhone | no-executor: memory | 40.6 | n/a | n/a | 1474 |
+| Split, Mac mini M1 + MacBook Air M5 | 31.8 | 32.2 | 1.2% | 2041 | 2078 |
+| Split, Raspberry Pi 5 + MacBook Air M5 | 13.3 | 13.3 | 0.1% | 27584 | 27644 |
 
-4 devices in 2 processes, linked in 3 s; event loop p99 2.9 ms, frames 0.02 ms late on average; machine load 3.4 before, 2.7 after.
+4 devices in 2 processes, linked in 3 s; event loop p99 2.8 ms, frames 0.01 ms late on average; machine load 3.1 before, 2.3 after.
 
 ## Real llama.cpp splits on one machine, emulated
 
@@ -68,9 +68,20 @@ Not used in any fit: real-distances.json, real-split.json. Three devices of the 
 
 | Round trip (ms) | Over 2, real | Emulated | Error | Over 3, real | Emulated | Error | 4B over 3, real | Emulated | Error |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | 127.84 | 126.45 | -1.1% | 110.67 | 102.90 | -7.0% | 27.92 | 25.98 | -7.0% |
-| 10 | 44.54 | 50.88 | 14.2% | 26.19 | 30.22 | 15.4% | 14.62 | 16.23 | 11.0% |
-| 15 | 34.11 | 38.79 | 13.7% | 20.37 | 22.18 | 8.9% |  |  |  |
-| 20 | 28.39 | 31.57 | 11.2% | 16.45 | 17.56 | 6.8% | 10.83 | 11.70 | 8.0% |
-| 80 | 10.18 | 9.71 | -4.6% | 5.46 | 4.98 | -8.8% |  |  |  |
-| 150 | 5.88 | 5.34 | -9.2% | 3.05 | 2.72 | -10.8% |  |  |  |
+| 0 | 127.84 | 124.58 | -2.5% | 110.67 | 104.88 | -5.2% | 27.92 | 25.39 | -9.1% |
+| 10 | 44.54 | 50.42 | 13.2% | 26.19 | 29.49 | 12.6% | 14.62 | 15.84 | 8.3% |
+| 15 | 34.11 | 37.72 | 10.6% | 20.37 | 21.74 | 6.7% |  |  |  |
+| 20 | 28.39 | 30.92 | 8.9% | 16.45 | 17.14 | 4.2% | 10.83 | 11.28 | 4.2% |
+| 80 | 10.18 | 9.65 | -5.2% | 5.46 | 4.97 | -9.0% |  |  |  |
+| 150 | 5.88 | 5.35 | -9.0% | 3.05 | 2.73 | -10.5% |  |  |  |
+
+First token (ms), the same runs:
+
+| Round trip (ms) | Over 2, real | Emulated | Error | Over 3, real | Emulated | Error | 4B over 3, real | Emulated | Error |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 535 | 352 | -34.2% | 739 | 449 | -39.2% | 2098 | 1970 | -6.1% |
+| 10 | 536 | 350 | -34.7% | 1049 | 479 | -54.3% | 2250 | 1974 | -12.3% |
+| 15 | 768 | 385 | -49.9% | 881 | 521 | -40.9% |  |  |  |
+| 20 | 841 | 445 | -47.1% | 920 | 631 | -31.4% | 2289 | 2337 | 2.1% |
+| 80 | 1533 | 501 | -67.3% | 2442 | 779 | -68.1% |  |  |  |
+| 150 | 943 | 656 | -30.4% | 1496 | 1020 | -31.8% |  |  |  |
