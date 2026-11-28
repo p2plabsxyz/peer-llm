@@ -143,6 +143,9 @@ test('reading a hostile page takes one pass, however it is built', () => {
 
 test('entities become characters, and bad ones become nothing harmful', () => {
   assert.equal(decodeEntities('a &amp; b &lt;i&gt; &#39;x&#39; &#x1F600; &nbsp;&copy;&unknown;'), "a & b <i> 'x' 😀  ©&unknown;")
+  // A name every object has is no entity either.
+  assert.equal(decodeEntities('&constructor; &Constructor; &valueof; &tostring;'), '&constructor; &Constructor; &valueof; &tostring;')
+  assert.equal(pageText('<p>Its &constructor; runs first.</p>').text, 'Its &constructor; runs first.')
   assert.equal(decodeEntities('&#0; &#xD800; &#99999999;'), '    &#99999999;')
 })
 
