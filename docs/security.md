@@ -126,7 +126,11 @@ requests there).
   rate limit and a fault limit, adverts are validated field by field, and
   names lose control, bidi and invisible characters (zero-width spaces and
   joiners, the byte order mark and their kind) before anything shows them,
-  so no device can show as a second one of the same name.
+  so no device can show as a second one of the same name. A device puts
+  its own advert through the same check before it sends it, so a model
+  file or a GPU with a name of megabytes cannot make an advert too large
+  to send, and a public advert never carries what only your own devices
+  may see.
 
 ## Answers that move, model auto, models on disk
 

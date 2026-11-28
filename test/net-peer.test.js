@@ -484,6 +484,28 @@ test('an advert flood is kept to one a second, the newest one wins', async (t) =
   assert.ok(encodeFrame(TYPES.ADVERT, advert('x')).byteLength < 1024)
 })
 
+test('an advert that does not fit a frame, or cannot be made, is a warning and not an error thrown from a timer', async (t) => {
+  const shared = meshOf()
+  let mine = advert('A')
+  const a = manager(t, { meshes: [shared], advert: () => typeof mine === 'function' ? mine() : mine })
+  const b = manager(t, { meshes: [shared], name: 'B' })
+  const link = pair(a, b)
+  t.after(() => link.destroy())
+  await waitFor(() => b.peers.get(a.id)?.advert)
+  const warnings = []
+  a.on('warning', (err) => warnings.push(err))
+  mine = { ...advert('A'), extra: 'x'.repeat(300 * 1024) }
+  a.broadcastAdvert()
+  mine = () => { throw new Error('no advert now') }
+  a.broadcastAdvert()
+  assert.deepEqual(warnings.map((err) => err.code || err.message), ['ERR_FRAME_TOO_LARGE', 'no advert now'])
+  // The next one that fits goes out as ever.
+  mine = advert('A2')
+  await sleep(1100)
+  a.broadcastAdvert()
+  await waitFor(() => b.peers.get(a.id).advert.name === 'A2', { what: 'the next advert' })
+})
+
 test('plans use the smallest round trip of the last minute; the average is for display', async (t) => {
   const shared = meshOf()
   const a = manager(t, { meshes: [shared] })

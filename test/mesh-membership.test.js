@@ -102,6 +102,37 @@ test('devices with one code connect, prove who they are, swap adverts and measur
   await waitFor(() => b.graph().nodes.find((n) => n.id === a.id)?.links[b.id] >= 0, { what: 'the link in the advert' })
 })
 
+test('a model or a GPU with a name far too long still goes out in the advert, cut, and never stops the adverts', async (t) => {
+  // A model file names itself, and an app's own engine may say anything of
+  // its hardware: megabytes of either made the advert too large for a
+  // frame, so the device never showed what it has, and the advert that goes
+  // out every 30 seconds threw from its timer.
+  const long = fakeModel({ name: 'Long-1B' })
+  Object.assign(long, { name: 'N'.repeat(400 * 1024), arch: 'a'.repeat(300 * 1024), quant: 'Q'.repeat(300 * 1024) })
+  const fine = fakeModel({ name: 'Fine-1B' })
+  const engine = new FakeEngine({ models: [long, fine] })
+  const capabilities = engine.capabilities.bind(engine)
+  engine.capabilities = async (...args) => {
+    const caps = await capabilities(...args)
+    return { ...caps, devices: Array.from({ length: 40 }, () => ({ kind: 'gpu', api: 'metal', name: 'G'.repeat(400 * 1024), memory: 1, free: 1 })) }
+  }
+  const a = await createMesh(t, net.bootstrap, { name: 'Studio', engine })
+  const b = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const warnings = []
+  a.on('warning', (err) => warnings.push(err))
+  await link([a, b])
+  const seen = b.peers().find((p) => p.id === a.id)
+  assert.deepEqual(seen.models.map((m) => m.id), [long.id, fine.id])
+  assert.equal(seen.models[0].name, 'N'.repeat(128))
+  assert.equal(seen.models[0].arch, '')
+  assert.equal(seen.models[0].quant, null)
+  assert.deepEqual(seen.devices.map((d) => d.name), Array(8).fill('G'.repeat(64)))
+  // The advert on the timer, as it goes out: small, nothing thrown or warned.
+  assert.ok(JSON.stringify(a.private.manager.getAdvert()).length < 16 * 1024)
+  a._broadcast()
+  assert.deepEqual(warnings, [])
+})
+
 test('a device that knows the topic but has no token for it is turned away', async (t) => {
   const a = await createMesh(t, net.bootstrap, { name: 'A' })
   const created = await a.create('home')
