@@ -69,6 +69,7 @@ export const GROUPS = {
     mathVerbs: { langs: EN },
     mathWords: { langs: EN },
     mathNouns: { langs: EN },
+    numbers: { langs: EN },
     codeWords: { langs: EN },
     live: { langs: EN },
     currencies: { langs: EN },

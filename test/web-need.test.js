@@ -30,6 +30,27 @@ test('one that clearly does not: small talk, writing, translation, math and code
   ]) assert.equal(webNeed(q, { date }), 'no', q)
 })
 
+// "What is 12 times 12? Answer in one line." got "144", then a line saying
+// the answer may be out of date, and with web search on it was searched.
+test('a sum is worked out, never searched: in words, with more to say, a root, a share', () => {
+  for (const q of [
+    'What is 12 times 12? Answer in one line.', 'what is two plus two', 'What is 144 / 12 + 3', 'how much is 9 divided by 3',
+    'What is the square root of 144?', "What's half of 250?", 'what is 7 squared', 'What is 15% of 80? Explain.',
+    'Is 17 multiplied by 23 more than 400?', 'twenty minus seven, please', '3 x 4 = ?'
+  ]) {
+    assert.equal(webNeed(q, { date }), 'no', q)
+    assert.equal(asksForFacts(q), false, q)
+    assert.equal(mayBeOutOfDate(q, { date }), false, q)
+    assert.equal(isQuestion(q), false, q)
+    assert.equal(needsNoWeb(q, { date }), true, q)
+  }
+  // A date, a score and 24/7 are no sums.
+  for (const q of ['What happened on 2026-11-17?', 'Who won the match 3-1 last night?', 'Is the shop open 24/7?', 'What is the population of India in 2026?']) {
+    assert.equal(webNeed(q, { date }), 'yes', q)
+  }
+  assert.equal(webNeed('search for 12 times 12', { date }), 'yes')
+})
+
 test('a question about a place needs the web: where it is, the way there, what to do there', () => {
   for (const q of [
     'Where is the Eiffel Tower?', 'where is pune', 'show me Tokyo on a map', 'directions from Pune to Mumbai',
