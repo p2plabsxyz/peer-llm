@@ -344,7 +344,7 @@ Dark, and so does a `cli.json` that cannot be read.
 | `models import <file>` | Use a GGUF file already on this device |
 | `models list` | List this device's models (also plain `models`) |
 | `models rm <id>` | Remove a model; an imported file stays where it is |
-| `chat <prompt>` | Ask the mesh, print the answer and where it ran. With no prompt, in a terminal: the chat |
+| `chat <prompt>` | Ask the mesh, print the answer and where it ran. With no prompt: what is piped in is the prompt, and in a terminal with nothing piped, the chat |
 | `recall [words]` | Print what your other devices remember about this, from those that share their memory with this one. Mesh memory must be on (`/mesh-memory on` in the chat) |
 | `help` | Show the help |
 
@@ -479,7 +479,19 @@ Hello!
 (delegate on Studio)
 ```
 
-The prompt is every word after `chat`. When the device is in a mesh (or
+The prompt is every word after `chat`. With none, what is piped in is the
+prompt:
+
+```sh
+echo "Why is the sky blue?" | peer-llm chat
+peer-llm chat < question.txt
+```
+
+Up to a megabyte is read, and escape sequences and control characters are
+taken out as they are from a paste. With a prompt on the command line,
+stdin is not read. The answer goes to stdout as plain text either way.
+
+When the device is in a mesh (or
 `--use-public` is set), it waits for peers before it plans: up to 5 seconds
 for the first one when this device has a model, and up to 20 seconds for a
 device that can run the request when it has none, since a first connection

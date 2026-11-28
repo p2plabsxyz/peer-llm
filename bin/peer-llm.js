@@ -12,7 +12,7 @@ import { Mesh } from '../lib/mesh.js'
 import { useColor, palette, gb, size, peerList, steady, steadyPeers, STEADY, oncePer } from './format.js'
 import { memoryLabel, memoryLine, MESH_MEMORY_OFF_RUN } from '../lib/cli/recall.js'
 import { dataFolder, folderNote } from './folder.js'
-import { safe, oneLine } from '../lib/cli/text.js'
+import { safe, oneLine, pipedText } from '../lib/cli/text.js'
 
 const HELP = `Usage: peer-llm [command] [options]
 
@@ -35,7 +35,8 @@ Commands:
   models list                 List this device's models
   models rm <id>              Remove a model (an imported file stays where it is)
   chat <prompt>               Ask the mesh, print the answer and where it ran
-                              (no prompt, in a terminal: the chat)
+                              (no prompt: the text piped in, or in a terminal
+                              the chat)
   recall [words]              Print what your other devices remember about this,
                               from those that share their memory with this one
                               (turn it on first: /mesh-memory on in the chat)
@@ -557,7 +558,12 @@ function thinking () {
 }
 
 async function chat (prompt) {
-  if (!prompt) fail('chat needs a prompt, for example: `peer-llm chat "Why is the sky blue?"`')
+  // No question on the command line, and something piped in: that is the
+  // question (`echo "Why is the sky blue?" | peer-llm chat`, `peer-llm chat
+  // < question.txt`). Only then is stdin read, so a command with its
+  // question never waits on a pipe nobody closes.
+  if (!prompt && !process.stdin.isTTY) prompt = await pipedText(process.stdin)
+  if (!prompt) fail('chat needs a prompt, for example: `peer-llm chat "Why is the sky blue?"`, or one piped in: `echo "Why is the sky blue?" | peer-llm chat`')
   const maxTokens = number(opts['max-tokens'], undefined, 'max-tokens', { min: 1, integer: true })
   const request = { model: model(), mode: mode(), body: { messages: [{ role: 'user', content: prompt }] } }
   if (maxTokens) request.body.max_tokens = maxTokens

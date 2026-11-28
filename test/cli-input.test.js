@@ -6,12 +6,15 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { KeyParser } from '../lib/cli/keys.js'
 import { pngBytes } from './helpers/pictures.js'
 import { Editor } from '../lib/cli/editor.js'
 import { parsePaths, allFiles, readAttachment, userMessage, kindOf, MAX_TEXT_FILE } from '../lib/cli/attach.js'
 import { cleanSettings, Settings, DEFAULTS } from '../lib/cli/settings.js'
+import { pipedText, MAX_PIPED } from '../lib/cli/text.js'
+import { Readable } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 
 function keys (...chunks) {
   const out = []
@@ -310,4 +313,57 @@ test('settings: guessing ahead is on unless /guesses off saved it off, and an ol
   await s.save({ guesses: false })
   assert.equal((await new Settings(dir).load()).guesses, false)
   assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'cli.json'), 'utf8')).guesses, false)
+})
+
+// `echo "question" | peer-llm chat` said "chat needs a prompt": what is
+// piped in is the question when none is on the command line.
+test('piped text is a question: read to its end, bounded, and cleaned as a paste is', async () => {
+  assert.equal(await pipedText(Readable.from([Buffer.from('Why is the sky blue?\n')])), 'Why is the sky blue?')
+  // In pieces, with a character of several bytes split between two of them.
+  const text = Buffer.from('Résumé: naïve café\nsecond line\n')
+  assert.equal(await pipedText(Readable.from([text.subarray(0, 2), text.subarray(2, 9), text.subarray(9)])), 'Résumé: naïve café\nsecond line')
+  // Escape sequences and control characters do not ride along; tabs and line feeds stay.
+  assert.equal(await pipedText(Readable.from([Buffer.from('\x1b]0;title\x07a\tb\x1b[31m red\x1b[0m\r\nc\x00\x08d')])), 'a\tb red\ncd')
+  // Nothing piped, or only blanks: no question.
+  assert.equal(await pipedText(Readable.from([])), '')
+  assert.equal(await pipedText(Readable.from([Buffer.from(' \n\t\n')])), '')
+  // At most a megabyte is taken, and reading stops there.
+  let read = 0
+  async function * endless () { for (;;) { read++; yield Buffer.alloc(64 * 1024, 0x61) } }
+  const big = await pipedText(endless())
+  assert.equal(big.length, MAX_PIPED)
+  assert.ok(read <= MAX_PIPED / (64 * 1024) + 1)
+  assert.equal((await pipedText(Readable.from([Buffer.from('abcdef')]), 4)), 'abcd')
+  // A character cut in two at the limit is dropped, not shown as a mark.
+  assert.equal(await pipedText(Readable.from([Buffer.from('aé')]), 2), 'a')
+  // A stream that fails gives no question.
+  assert.equal(await pipedText(Readable.from((async function * () { throw new Error('gone') })())), '')
+})
+
+test('chat takes the piped question only when none is given, and still asks for one when nothing came', async () => {
+  const cli = fileURLToPath(new URL('../bin/peer-llm.js', import.meta.url))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-piped-'))
+  const run = (args, input) => new Promise((resolve) => {
+    const child = spawn(process.execPath, [cli, ...args, '--dir', dir, '--no-api', '--no-lan'], { stdio: ['pipe', 'pipe', 'pipe'] })
+    let stderr = ''
+    child.stderr.on('data', (d) => { stderr += d })
+    child.on('close', (code) => resolve({ code, stderr }))
+    child.stdin.end(input)
+  })
+  try {
+    // Blanks piped in: no question, as with none at all.
+    const none = await run(['chat'], ' \n')
+    assert.equal(none.code, 1)
+    assert.match(none.stderr, /chat needs a prompt/)
+    assert.match(none.stderr, /echo "Why is the sky blue\?" \| peer-llm chat/)
+    // A piped question gets past that check: the next thing wrong is the option.
+    const piped = await run(['chat', '--mode', 'fastest'], 'Why is the sky blue?\n')
+    assert.equal(piped.code, 1)
+    assert.doesNotMatch(piped.stderr, /chat needs a prompt/)
+    assert.match(piped.stderr, /--mode is auto, delegate or pipeline/)
+    // Nothing was fetched or started for either.
+    assert.deepEqual(await fs.readdir(dir), [])
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
 })
