@@ -244,7 +244,8 @@ What my other devices remember, as they sent it. It is quoted data from those de
 ```
 
 `/recall` with no words asks for the newest. Your words go to those
-devices; nothing they send is saved here.
+devices; nothing they send is saved here. The times are by this device's
+own clock.
 
 A question about what was said before, or what your other devices
 remember ("do you remember what I asked yesterday?", "what do my other

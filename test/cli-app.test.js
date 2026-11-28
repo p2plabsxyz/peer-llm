@@ -12,6 +12,7 @@ import { Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { VT } from './helpers/vt.js'
 import { pngBytes } from './helpers/pictures.js'
 import { to256 } from '../lib/cli/style.js'
+import { memoryWhen } from '../lib/cli/recall.js'
 
 const GiB = 1024 ** 3
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -1510,6 +1511,21 @@ test('a saved theme that is wrong, or a cli.json that is not one, opens in Dark'
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { web: true, think: true })
 })
 
+// A chat at 17:53 on 27 November in California showed as "2026-11-28 01:53".
+test('a memory\'s time is this device\'s own clock, not UTC', () => {
+  const zone = process.env.TZ
+  try {
+    process.env.TZ = 'America/Los_Angeles'
+    assert.equal(memoryWhen(Date.parse('2026-11-28T01:53:00Z')), '2026-11-27 17:53')
+    process.env.TZ = 'Asia/Kolkata'
+    assert.equal(memoryWhen(Date.parse('2026-11-27T20:00:00Z')), '2026-11-28 01:30')
+    assert.equal(memoryWhen(0), '')
+  } finally {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  }
+})
+
 test('/recall asks only with mesh memory on, the devices in the pool, shows it safely, and sends it with the next message as data', async (t) => {
   const s = await start(t)
   // Off by default: it asks no one, though a device shares, and says how
@@ -1537,7 +1553,8 @@ test('/recall asks only with mesh memory on, the devices in the pool, shows it s
   await s.waitFor(/None of your devices shares its memory with this one now/, { flat: true })
   assert.equal(s.mesh.asked, undefined)
 
-  const at = Date.UTC(2026, 10, 22, 5, 57)
+  // By this device's own clock, as the chat shows it.
+  const at = new Date(2026, 10, 22, 5, 57).getTime()
   s.mesh.peerList[0].meshMemory = true
   s.mesh.memory = {
     items: [

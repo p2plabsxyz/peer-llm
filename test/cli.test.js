@@ -586,7 +586,8 @@ test('recall asks only with mesh memory on, prints what the devices in the pool 
   const { Mesh } = await import('../lib/mesh.js')
   const { MemoryStorage } = await import('../lib/storage.js')
   const asked = []
-  const at = Date.UTC(2026, 10, 22, 5, 57)
+  // By this device's own clock, as the command prints it.
+  const at = new Date(2026, 10, 22, 5, 57).getTime()
   const studio = new Mesh({
     name: 'Studio',
     storage: new MemoryStorage(),
@@ -711,7 +712,7 @@ test('chat prints what another device answers without its escape sequences', { t
 test('chat and recall end once they are done, with their LAN port in use', { timeout: 120_000 }, async (t) => {
   const model = fakeModel()
   const engine = new FakeEngine({ models: [model], tokens: ['Hi.'] })
-  const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine, meshMemory: { share: true, search: () => [{ text: 'Planned the trip', role: 'user', app: 'p2pmd', at: Date.UTC(2026, 10, 26) }] } })
+  const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine, meshMemory: { share: true, search: () => [{ text: 'Planned the trip', role: 'user', app: 'p2pmd', at: new Date(2026, 10, 26, 12).getTime() }] } })
   studio.on('warning', () => {})
   t.after(() => studio.close())
   await studio.ready()

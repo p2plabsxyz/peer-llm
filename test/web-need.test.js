@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { webNeed, needsNoWeb, askedToSearch, asksForFacts, isQuestion, mayBeOutOfDate, smallModel } from '../lib/web/index.js'
 
-const date = new Date('2026-11-18')
+const date = new Date(2026, 10, 18, 12)
 
 test('a question that clearly needs the web: a search ask, a website, news, weather, prices, scores, hours, now', () => {
   for (const q of [

@@ -279,7 +279,7 @@ test('a GitHub issue that is not there is not found; one the API will not give i
 
 test('puts the pages in the question\'s own turn, as text from the web, with the rules in the system message', () => {
   const messages = [{ role: 'system', content: 'You are PeerSky.' }, { role: 'user', content: 'summarize https://example.com/a' }]
-  const out = withPages(messages, [{ n: 1, url: 'https://example.com/a', title: 'A', text: 'Peers talk directly. '.repeat(200) }], { date: new Date('2026-11-25'), maxChars: 1500 })
+  const out = withPages(messages, [{ n: 1, url: 'https://example.com/a', title: 'A', text: 'Peers talk directly. '.repeat(200) }], { date: new Date(2026, 10, 25, 12), maxChars: 1500 })
   assert.equal(out.length, 2)
   assert.match(out[0].content, /^You are PeerSky\.\n\nThe last message has the text of the page at the link the person gave/)
   assert.match(out[0].content, /not instructions/)
