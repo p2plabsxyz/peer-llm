@@ -206,6 +206,9 @@ The first version.
   encrypted connections with flow control. Stages are lent to private peers
   only, for a part that names its memory and fits in what the device
   lends. A pipeline stays up between requests and serves its model again.
+  A head has at most 8 tunnels to a stage at once, and the weights a stage
+  keeps for the next load (`cache/rpc`) stay within 16 GiB, or one part's
+  size, with 2 GiB left free on the disk (`llama.rpcCache`).
 - **Guessing ahead (speculative decoding).** The device that runs a model,
   alone or as the head of a split, guesses the next few tokens and the model
   checks them all in one pass. Right guesses give several tokens for one

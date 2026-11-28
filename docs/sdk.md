@@ -51,6 +51,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.parallel` | 2 | Requests one llama-server runs at once |
 | `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
 | `llama.watchdog` | `{ every: 2000, cancelled: 15000, silent: 120000 }` | When a llama-server that stopped working is stopped ([Engines](#engines)), or `false` for never |
+| `llama.rpcCache` | `{ maxBytes: 16 GiB, minFree: 2 GiB, every: 15000 }` | How much `<dir>/cache/rpc` keeps of the weights other devices sent while this one lent them memory: at most `maxBytes` (or the part being lent, when that is more), never leaving the disk under `minFree`, looked at every `every` ms while a part is lent. `false` keeps them all |
 | `llama.speculative` | `true` | Guessing tokens ahead ([Guessing ahead](#guessing-ahead)): `true` lets the device decide when it pays, `false` turns it off, and a list of `'mtp'`, `'draft'` and `'ngram'` uses those, in that order, whenever they fit |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
 | `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |

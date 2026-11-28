@@ -227,7 +227,14 @@ What this does not cover:
 - Stages see the activations of the prompts that pass through them, which
   say a lot about the prompt, and the head sends its model's weights to
   them. Each stage keeps weight tensors over 10 MiB in `<dir>/cache/rpc`
-  for the next load; nothing prunes that folder yet.
+  for the next load, as files named by their hash. llama.cpp never deletes
+  one, and a head decides what it sends, so peer-llm keeps the folder
+  within bounds: at most 16 GiB of them, or the size of the part being
+  lent when that is more, and never so many that the disk has less than
+  2 GiB free. The ones used longest ago go first. It looks before a part
+  starts, every 15 seconds while a head drives it, and when it ends, so a
+  head that keeps sending can pass the bound by what it sends in between,
+  no further (`llama.rpcCache`).
 - Like any loopback server, a stage's RPC port can be reached by other
   programs on the stage's own computer while it runs, and so can the
   loopback ports on the head that lead to the stages.

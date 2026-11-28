@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
-  reservation, collect as collectLines
+  reservation, collect as collectLines, pruneRpcCache
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
@@ -1320,6 +1320,98 @@ test('startStage lends memory through one RPC server at a time', { skip: fakeSki
   // Stopping twice is fine.
   await next.stop()
   assert.deepEqual(stages, ['ready', 'stopped', 'ready', 'stopped'])
+})
+
+// The weights a head sends a stage, which llama.cpp's RPC server keeps as
+// files named by their hash and never deletes.
+
+// Files in a cache folder, `ago` seconds old: [name, bytes, ago].
+async function tensors (dir, list) {
+  await fs.mkdir(dir, { recursive: true })
+  for (const [name, bytes, ago] of list) {
+    const file = path.join(dir, name)
+    await fs.writeFile(file, Buffer.alloc(bytes))
+    const at = new Date(Date.now() - ago * 1000)
+    await fs.utimes(file, at, at)
+  }
+}
+
+const hash = (n) => n.toString(16).padStart(16, '0')
+
+test('pruneRpcCache keeps the tensors used last, within a size and with room left on the disk', async (t) => {
+  const { dir, cleanup } = await tempDir('rpc-cache')
+  t.after(cleanup)
+  const cache = path.join(dir, 'rpc')
+  const roomy = async () => 100 * GiB
+  // A folder that is not there yet is nothing to do.
+  assert.deepEqual(await pruneRpcCache(cache, { free: roomy }), { files: 0, bytes: 0, removed: 0, freed: 0 })
+
+  await tensors(cache, [[hash(1), 400, 50], [hash(2), 300, 40], [hash(3), 200, 30], [hash(4), 100, 20], [hash(5), 50, 10]])
+  // Not the RPC server's: a note someone left, a folder, a name like one of
+  // its files that is a link. None is counted and none goes.
+  await fs.writeFile(path.join(cache, 'README.txt'), 'x'.repeat(5000))
+  await fs.mkdir(path.join(cache, hash(99)))
+  await fs.symlink(path.join(cache, 'README.txt'), path.join(cache, hash(98)))
+  // Within the size: all stay.
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 1050, minFree: 0, free: roomy }), { files: 5, bytes: 1050, removed: 0, freed: 0 })
+  // Over it: the ones used longest ago go, and everything older than the
+  // first that does not fit, so what stays is what was used last.
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 400, minFree: 0, free: roomy }), { files: 3, bytes: 350, removed: 2, freed: 700 })
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(3), hash(4), hash(5), hash(98), hash(99), 'README.txt'].sort())
+  // One read since counts as used then, however old the file.
+  const now = new Date()
+  await fs.utimes(path.join(cache, hash(3)), now, new Date(Date.now() - 30_000))
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 250, minFree: 0, free: roomy }), { files: 2, bytes: 250, removed: 1, freed: 100 })
+  assert.ok((await fs.readdir(cache)).includes(hash(3)))
+  // A disk short of room: the oldest go until it has it, all of them if it
+  // takes that. A disk that cannot be asked (0) costs nothing.
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 1000, minFree: 500, free: async () => 0 }), { files: 2, bytes: 250, removed: 0, freed: 0 })
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 1000, minFree: 500, free: async () => 460 }), { files: 1, bytes: 200, removed: 1, freed: 50 })
+  assert.deepEqual(await pruneRpcCache(cache, { maxBytes: 1000, minFree: 500, free: async () => 10 }), { files: 0, bytes: 0, removed: 1, freed: 200 })
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(98), hash(99), 'README.txt'].sort())
+  assert.equal((await fs.readFile(path.join(cache, 'README.txt'), 'utf8')).length, 5000)
+})
+
+test('a device that lends memory keeps what heads send it within bounds, while one sends too', { skip: fakeSkip }, async (t) => {
+  const lines = []
+  const { engine, cacheDir } = await setup(t, { rpcCache: { maxBytes: 1000, minFree: 0, every: 40 }, log: (line) => lines.push(line) })
+  const cache = path.join(cacheDir, 'rpc')
+  // Left by earlier heads: more than this device keeps.
+  await tensors(cache, [[hash(1), 600, 300], [hash(2), 600, 200], [hash(3), 300, 100]])
+  const stage = await engine.startStage({ budget: 500 })
+  // Before the RPC server took its first byte, the oldest went.
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(2), hash(3)])
+  assert.ok(lines.some((line) => /let go of 1 tensor\(s\) another device had sent/.test(line)))
+  // A head that keeps sending new tensors, as only one that means harm
+  // does: the folder never grows past what is kept for long.
+  for (let i = 10; i < 30; i++) {
+    await tensors(cache, [[hash(i), 400, 0]])
+    await sleep(15)
+  }
+  await until(async () => (await fs.readdir(cache)).length <= 2)
+  const left = await fs.readdir(cache)
+  assert.ok(left.includes(hash(29)), 'the last one sent stays')
+  await stage.stop()
+  // A part larger than the most kept keeps all of its own for its next load.
+  await tensors(cache, [[hash(40), 900, 0], [hash(41), 900, 0], [hash(42), 900, 0]])
+  const big = await engine.startStage({ budget: 2700 })
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(40), hash(41), hash(42)])
+  await big.stop()
+  await sleep(100)
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(40), hash(41), hash(42)])
+  // Until a smaller part comes: then only the most kept stays.
+  const small = await engine.startStage({ budget: 100 })
+  assert.equal((await fs.readdir(cache)).length, 1)
+  await small.stop()
+})
+
+test('rpcCache: false keeps every tensor, as before', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t, { rpcCache: false })
+  const cache = path.join(cacheDir, 'rpc')
+  await tensors(cache, [[hash(1), 600, 300], [hash(2), 600, 200]])
+  const stage = await engine.startStage({ budget: 1 })
+  await stage.stop()
+  assert.deepEqual((await fs.readdir(cache)).sort(), [hash(1), hash(2)])
 })
 
 test('a stage that crashes frees the slot', { skip: fakeSkip }, async (t) => {
