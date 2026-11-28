@@ -1029,6 +1029,34 @@ test('the mesh\'s own events pass through, and the pieces of a call are kept bac
   assert.equal(final.reasoning, '')
 })
 
+test('a wait on a device that went silent passes through a run and a bridge like the mesh\'s other events', async () => {
+  // As the Mesh says it: before the route when a try lost its device and
+  // another follows, and in the middle of an answer whose device went quiet.
+  const silent = { delta: {}, waiting: { reason: 'silent', ahead: 0, devices: [{ id: 'b'.repeat(64), name: 'Studio' }] } }
+  const over = { delta: {}, waiting: false }
+  const turn = (answer) => ({ ...answer, before: [silent, over], between: [silent, over] })
+  const mesh = scripted([turn(calls(['look_up', { what: 'x' }], ['look_up', { what: 'y' }])), turn(says('All there.'))])
+  const look = reader('look_up')
+  const { events, final, error } = await drain(runAgent(mesh, { messages: ASK, tools: [look], parallel: true }))
+  assert.equal(error, null)
+  assert.equal(final.content, 'All there.')
+  assert.equal(look.runs.length, 2)
+  // Four in each turn, each as it came, in its place.
+  const waits = events.filter((e) => e.waiting !== undefined)
+  assert.deepEqual(waits, [silent, over, silent, over, silent, over, silent, over])
+  const kinds = events.map(kind)
+  assert.deepEqual(kinds.slice(0, 4), ['turn', 'waiting', 'waiting', 'route'])
+  assert.deepEqual(kinds.slice(kinds.lastIndexOf('turn')), ['turn', 'waiting', 'waiting', 'route', 'text', 'waiting', 'waiting', 'text'])
+  // A wait is not a word: it may come before the route.
+  assert.equal(events.some((e) => e.retry), false)
+
+  // The far end of a bridge sends it on too.
+  const far = scripted([turn(says('All there.'))])
+  const through = await drain(agentChat(far, { body: { messages: ASK } }))
+  assert.deepEqual(through.events.map(kind), ['waiting', 'waiting', 'route', 'text', 'waiting', 'waiting', 'text'])
+  assert.deepEqual(through.events.filter((e) => e.waiting !== undefined), [silent, over, silent, over])
+})
+
 test('a tool that fails or takes too long gives the model a short line, and the run goes on', async () => {
   const told = new AgentError('There is no note named "Plan"', 'ERR_NO_NOTE')
   const mesh = scripted([calls(['a', {}], ['b', {}], ['c', {}]), says('Sorry.')])

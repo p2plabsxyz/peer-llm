@@ -29,7 +29,9 @@ export function says (text) {
  * an answer, `events` go out before the deltas as they are, and `hold` is a
  * promise the turn waits on after its route, until it settles or the
  * signal stops it. `route: null` sends no route at all, and `finalRoute`
- * is the route of the final event when it is another one.
+ * is the route of the final event when it is another one. `before` are
+ * events that come ahead of the route, and `between` ones after the first
+ * delta.
  */
 export function scripted (turns) {
   const requests = []
@@ -42,6 +44,7 @@ export function scripted (turns) {
       if (!turn) throw new Error(`No turn ${n} in the script`)
       if (turn.error) throw turn.error
       const route = turn.route === null ? undefined : turn.route || ROUTE
+      for (const event of turn.before || []) yield event
       if (route) yield { delta: {}, route }
       for (const event of turn.events || []) yield event
       if (turn.hold) {
@@ -51,9 +54,12 @@ export function scripted (turns) {
           turn.hold.then(resolve, reject)
         })
       }
+      let first = true
       for (const delta of turn.deltas || []) {
         if (signal?.aborted) throw aborted()
         yield { delta }
+        if (first) for (const event of turn.between || []) yield event
+        first = false
       }
       if (turn.fail) throw turn.fail
       const last = 'finalRoute' in turn ? turn.finalRoute : route

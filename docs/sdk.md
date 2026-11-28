@@ -1835,7 +1835,7 @@ do, so a loop that writes out `delta.content` works as it is:
 | Event | When |
 | --- | --- |
 | `{ turn: { n } }` | A turn of the model begins |
-| `{ route }`, `{ delta: { content } }`, `{ delta: { reasoning_content } }`, `{ recovered }`, `{ waiting }` | The mesh's own events for that turn, as `chat` gives them. The pieces of a tool call are kept back. |
+| `{ route }`, `{ delta: { content } }`, `{ delta: { reasoning_content } }`, `{ recovered }`, `{ waiting }` | The mesh's own events for that turn, as `chat` gives them, a wait for room, for a busy device or on one that went silent included. The pieces of a tool call are kept back. |
 | `{ step }` | A tool call, each time it moves on: `asking`, `running`, then `done`, `failed`, `denied` or `refused` |
 | `{ state }` | What to save to go on from here later: after each turn that calls tools, before a write that was allowed starts, and after each result |
 | `{ retry: { turn, attempt, of, code, message } }` | The turn failed and is asked again. Drop what this turn said so far. |
