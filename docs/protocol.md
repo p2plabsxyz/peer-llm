@@ -453,7 +453,9 @@ most 1 MiB, then TUNNEL_END. The receiver of TUNNEL_DATA answers TUNNEL_ACK
 once the bytes are written to its socket. A sender with 8 MiB or more
 unacknowledged stops reading its socket until less than half of that is
 left, and a receiver closes a tunnel when more than 16 MiB wait to be
-written.
+written. A stage holds at most 8 tunnels for its head at once (llama-server
+keeps one, and a second for a moment as it starts) and answers TUNNEL_END
+to a TUNNEL_OPEN past that.
 
 STAGE_RELEASE from the head ends a stage's part. Sent on another connection,
 it can overtake its own STAGE_PREPARE; a stage keeps the last 256 sessions

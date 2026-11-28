@@ -8,7 +8,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { FakeEngine, fakeModel, MiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, once, collect, failure, dial, xor, tcpTransport } from './helpers/net.js'
 import { DEFAULTS as PIPELINE_DEFAULTS } from '../lib/pipeline.js'
-import { MeshError } from '../lib/router.js'
+import { MeshError, newId } from '../lib/router.js'
 import { TYPES } from '../lib/protocol.js'
 
 let net
@@ -97,6 +97,48 @@ test('64 MiB through a tunnel never has more than the window in flight', async (
   assert.ok(head.maxInflight <= window + chunk, `head had ${head.maxInflight} bytes in flight`)
   assert.ok(stage.maxInflight <= window + chunk, `stage had ${stage.maxInflight} bytes in flight`)
   assert.equal(s1.engine.stages[0].bytes, size)
+})
+
+test('a head gets only so many tunnels to a stage at once, however many it asks for', async (t) => {
+  const { model, h, s1, s2 } = await cluster(t)
+  const opened = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  t.after(() => opened.close())
+  const { maxTunnels } = PIPELINE_DEFAULTS
+  const port = Number(opened.endpoints[0].split(':')[1])
+  // As many as llama.cpp may ever hold all work.
+  const clients = []
+  for (let i = 0; i < maxTunnels; i++) clients.push(await dial(port))
+  t.after(() => { for (const c of clients) c.socket.destroy() })
+  for (const c of clients) c.socket.write('ping')
+  for (const c of clients) assert.deepEqual(await c.read(4), xor(Buffer.from('ping'), 0x11))
+  assert.equal(s1.engine.stages[0].connections, maxTunnels)
+
+  // A head that is not llama.cpp asks for hundreds more, straight over the
+  // mesh: each would be a socket to the RPC server and memory held for it.
+  const ended = []
+  h.private.manager.on('frame', (peer, type, json) => { if (type === TYPES.TUNNEL_END) ended.push(json.tunnel) })
+  const asked = Array.from({ length: 300 }, () => newId())
+  for (const tunnel of asked) h.router.send(s1.id, TYPES.TUNNEL_OPEN, { tunnel, session: opened.session })
+  await waitFor(() => asked.every((id) => ended.includes(id)), { what: 'every one of them to be turned away' })
+  assert.equal(s1.pipelines.tunnels.size, maxTunnels)
+  assert.equal(s1.engine.stages[0].connections, maxTunnels)
+
+  // One that closes makes room for one more.
+  clients[0].socket.destroy()
+  await waitFor(() => s1.pipelines.tunnels.size + s1.pipelines.lingering.size < maxTunnels, { what: 'the closed tunnel to go' })
+  const again = await dial(port)
+  t.after(() => again.socket.destroy())
+  again.socket.write('more')
+  assert.deepEqual(await again.read(4), xor(Buffer.from('more'), 0x11))
+
+  // A connection past the most, through the head's own port, ends there
+  // as a stage that ended its part: said out loud, not left to hang.
+  const failed = once(h.pipelines, 'session-failed')
+  const extra = await dial(port)
+  t.after(() => extra.socket.destroy())
+  const [, err] = await failed
+  assert.equal(err.code, 'ERR_STAGE_ENDED')
+  assert.equal(err.peer, s1.id)
 })
 
 test('releasing a session stops the stage servers and closes its ports', async (t) => {
