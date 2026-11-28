@@ -457,6 +457,110 @@ test('a head serving another device plans around a stage that could not start', 
   assert.equal(peer(phone, h).cooldown, 0)
 })
 
+// A device that says, of every request sent to it, that a stage of its split
+// failed: `target()` is the device it names.
+function naming (mesh, target) {
+  mesh._serve = async function * () { // eslint-disable-line require-yield
+    throw new MeshError('A device in the pipeline went away', 'ERR_PEER_GONE', { peer: target() })
+  }
+}
+
+test('a device\'s word that a stage of its split failed rests only a device that can be one', async (t) => {
+  const model = fakeModel()
+  const lender = (name) => createMesh(t, net.bootstrap, { name, transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB }) })
+  // The asker has no model. One device of its mesh has it, another lends
+  // memory for splits, a third lends none (no way to tunnel, as a phone).
+  const asker = await createMesh(t, net.bootstrap, { name: 'Asker', scheduler: LOOSE })
+  const executor = await createMesh(t, net.bootstrap, { name: 'Executor', transport: tcpTransport, engine: new FakeEngine({ models: [model], memory: 4 * GiB }) })
+  const stage = await lender('Stage')
+  const phone = await createMesh(t, net.bootstrap, { name: 'Phone', engine: new FakeEngine({ memory: 600 * MiB }) })
+  t.after(() => Promise.all([executor, stage, phone].map((m) => m.engine.close())))
+  await link([asker, executor, stage, phone])
+  // A device of another mesh of the asker's, which the executor is not in.
+  const work = await asker.create('work')
+  const other = await lender('Other')
+  t.after(() => other.engine.close())
+  await other.join(work.code)
+  await other.private.swarm.flush()
+  await waitFor(() => isLinked(asker, other) && isLinked(other, asker), { what: 'the device of the other mesh' })
+  assert.equal(peer(asker, stage).roles.stage, true)
+  assert.equal(peer(asker, phone).roles.stage, false)
+
+  let target = other.id
+  naming(executor, () => target)
+  const ask = () => failure(asker.chat({ model: model.id, messages: MESSAGES }))
+  const rests = (m) => peer(asker, m).cooldown > 0
+  const forget = () => { asker.cooldowns.clear(); asker._named.clear() }
+
+  // A device that shares no mesh with the executor is no stage of its
+  // split: it stays in the plans, and the failure is the executor's own.
+  assert.equal((await ask()).error.code, 'ERR_PEER_GONE')
+  assert.equal(rests(other), false)
+  assert.equal(rests(executor), true)
+  // Nor is one that lends no memory for splits.
+  forget()
+  target = phone.id
+  await ask()
+  assert.equal(rests(phone), false)
+  assert.equal(rests(executor), true)
+  // Nor a device nobody here ever met: nothing is kept for it, and the
+  // executor is left in the plans, as for a stage that went away for good.
+  forget()
+  target = 'ab'.repeat(32)
+  await ask()
+  assert.equal(asker.cooldowns.size, 0)
+  // One that lends in a mesh with the executor can be: it rests, and the
+  // executor does not, as when an honest head loses a stage.
+  forget()
+  target = stage.id
+  const lost = await ask()
+  assert.equal(lost.error.peer, stage.id)
+  assert.equal(rests(stage), true)
+  assert.equal(rests(executor), false)
+  // The asker itself is never rested by anyone's word.
+  forget()
+  target = asker.id
+  await ask()
+  assert.equal(asker.cooldowns.has(asker.id), false)
+  assert.equal(rests(executor), true)
+})
+
+test('a device is believed about failed stages three times a minute, then the failure is its own', async (t) => {
+  const model = fakeModel()
+  const asker = await createMesh(t, net.bootstrap, { name: 'Asker', scheduler: LOOSE })
+  const executor = await createMesh(t, net.bootstrap, { name: 'Executor', transport: tcpTransport, engine: new FakeEngine({ models: [model], memory: 4 * GiB }) })
+  const stages = []
+  for (const name of ['One', 'Two', 'Three', 'Four', 'Five']) stages.push(await createMesh(t, net.bootstrap, { name, transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB }) }))
+  t.after(() => Promise.all([executor, ...stages].map((m) => m.engine.close())))
+  await link([asker, executor, ...stages])
+  // It names another device each time it is asked.
+  let asked = 0
+  naming(executor, () => stages[asked++ % stages.length].id)
+  const rested = () => stages.filter((s) => peer(asker, s).cooldown > 0).length
+
+  // One request: three tries, each fails with a stage named, each believed.
+  await failure(asker.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(asked, 3)
+  assert.equal(rested(), 3)
+  assert.equal(peer(asker, executor).cooldown, 0)
+  // The fourth in the minute is its own failure: no other device rests,
+  // and it does.
+  await failure(asker.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(rested(), 3)
+  assert.ok(peer(asker, executor).cooldown > 50_000)
+  // However often it is asked.
+  for (let i = 0; i < 3; i++) await failure(asker.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(rested(), 3)
+  // A minute on, it is believed again, and what it said before is let go.
+  const later = Date.now() + 61_000
+  assert.equal(asker._namedStage(executor.id, stages[4].id, later), stages[4].id)
+  assert.equal(asker._named.get(executor.id).length, 1)
+  // A stage whose last word that it lends is out of date is none.
+  assert.equal(asker._namedStage(executor.id, stages[3].id, later + 10 * 60_000), executor.id)
+  // Naming itself is its own failure, and counts for nothing.
+  assert.equal(asker._namedStage(executor.id, executor.id), executor.id)
+})
+
 test('a device whose engine loses a GPU offers what is left at once', async (t) => {
   const engine = new FakeEngine({ models: [fakeModel()], memory: 8 * GiB })
   const mesh = await createMesh(t, [], { name: 'Lost', network: false, engine })

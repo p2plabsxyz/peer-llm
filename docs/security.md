@@ -45,6 +45,13 @@ computer.
   answer them with anything, use other members' memory as pipeline stages,
   and see every member's name, memory, GPUs, free disk space, models and
   address.
+- **One member's word rests another only so far.** A member that runs your
+  request as a split may say which of its stages failed, and your device
+  then plans around that stage for a minute or more. It cannot see the
+  split, so it takes that word only for a device that can be a stage of it
+  (one of your own, in a mesh with that member, that lends memory for
+  splits), and from one member three times a minute. Past that the member
+  itself sits out.
 - **Meshes stay apart.** A device in two meshes tells each one's devices
   nothing of the other's: mesh names and round trips go only to the
   devices of the mesh they belong to. A request from one mesh's device

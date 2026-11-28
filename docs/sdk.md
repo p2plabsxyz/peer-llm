@@ -612,7 +612,11 @@ that cut it off, also when the next device refuses the longer prompt
 
 A pipeline that loses a stage goes the same way. Its head says which stage
 failed, that stage sits out, and the next plan builds another pipeline or
-runs the model on one device. A pipeline this device heads that stalls is
+runs the model on one device. When the head is another device, that is its
+word alone: it counts only for a device that can be a stage of its
+pipeline (one of this device's own, in a mesh with the head, that lends
+memory for pipelines), and three times a minute from one device; past
+that the head itself sits out. A pipeline this device heads that stalls is
 built again, with no stage blamed: it cannot tell which one hung. A head
 watches each stage's connection while it runs, as a request watches the
 device running it (below), so a stage that loses its power ends the

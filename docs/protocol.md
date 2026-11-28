@@ -374,7 +374,13 @@ model's id such as `sdxs-512`). The executor checks the body as
   begun and then went quiet. `peer` names the stage that failed in a
   pipeline the executor heads, so the requester plans its next try without
   that stage and keeps the executor; it is read only from private peers,
-  since only they run requests as pipelines.
+  since only they run requests as pipelines. The requester cannot see the
+  executor's pipeline, so it takes the name only for a device that can be
+  a stage of it: one of its own private peers in a mesh with the executor
+  that said it lends memory for pipelines within the last 90 seconds, or
+  one it met in such a mesh that is gone for it too. And from one executor
+  three times a minute. Past either, the failure counts against the
+  executor.
 - If the executor fails before the first token, the requester plans again
   without that device (3 tries in all). If it fails after, the requester
   sends a new REQUEST to another device to carry the answer on: for a chat,
