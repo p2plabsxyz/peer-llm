@@ -179,8 +179,13 @@ ignored.
 
 Sent when a connection opens, every 30 seconds, and about a second after
 something changes: settings, models, or the first round trip to a new peer.
-A node checks its own capabilities every 10 seconds. An advert older than 90
-seconds no longer counts for scheduling.
+A node checks its own capabilities every 10 seconds, and what it finds
+counts as a change when it is more than drift: the memory it can use or
+lends, or its free disk, moved by more than 2%, its free RAM by more than a
+tenth of all its memory, how busy it is by more than 0.1, or anything else
+differs (a GPU, a request started or done). A smaller move goes with the
+next advert. An advert older than 90 seconds no longer counts for
+scheduling.
 
 ```json
 {

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, collect, tcpTransport } from './helpers/net.js'
 import { validateAdvert } from '../lib/capabilities.js'
-import { planError } from '../lib/mesh.js'
+import { planError, capabilitiesMoved } from '../lib/mesh.js'
 
 let net
 before(async () => { net = await testnet(27640) })
@@ -294,4 +294,76 @@ test('a device that lends nothing says why to the person\'s own devices, and to 
   assert.equal(validateAdvert({ v: 1, share: { why: 'battery' } }, { scope: 'public' }).share, undefined)
   assert.equal(validateAdvert({ v: 1, roles: { delegate: true }, share: { why: 'battery' } }, { scope: 'private' }).share, undefined)
   assert.deepEqual(validateAdvert({ v: 1, share: { why: 'hot' } }, { scope: 'private' }).share, { why: 'hot' })
+})
+
+test('free memory that drifts a little goes with the next advert, a real change goes at once', async (t) => {
+  const mesh = await createMesh(t, net.bootstrap, { name: 'Idle', network: false, engine: new FakeEngine({ memory: 16 * GiB, free: 8 * GiB }) })
+  let adverts = 0
+  mesh._broadcastSoon = () => { adverts++ }
+  const tick = async () => { if (await mesh._refreshCapabilities()) mesh._broadcastSoon() }
+  // What its devices heard last.
+  mesh.engine.utilization = 0.1
+  await mesh._refreshCapabilities()
+  mesh._broadcast()
+
+  // A machine in use: free memory and load move a little at every look.
+  for (const [free, utilization] of [[8 * GiB - 40 * MiB, 0.12], [8 * GiB + 25 * MiB, 0.08], [8 * GiB - 90 * MiB, 0.15]]) {
+    mesh.engine.free = free
+    mesh.engine.utilization = utilization
+    await tick()
+    // This device still plans with the numbers as they are now.
+    assert.equal(mesh.local.memory.free, free)
+  }
+  assert.equal(adverts, 0, 'a drift was told ahead of the next advert')
+
+  // Small steps that add up count from what the devices heard, not from the
+  // look before.
+  mesh.engine.free = 8 * GiB - 150 * MiB
+  await tick()
+  assert.equal(adverts, 0)
+  mesh.engine.free = 8 * GiB - 300 * MiB
+  await tick()
+  assert.equal(adverts, 1, 'memory 3.7% down was not told at once')
+  mesh._broadcast()
+
+  // A model loaded, a busy machine, a request running: told at once.
+  mesh.engine.free = 5 * GiB
+  await tick()
+  assert.equal(adverts, 2)
+  mesh._broadcast()
+  mesh.engine.utilization = 0.6
+  await tick()
+  assert.equal(adverts, 3)
+  mesh._broadcast()
+  await tick()
+  assert.equal(adverts, 3, 'nothing moved')
+})
+
+test('capabilitiesMoved: only small drifts of free memory, free disk and load wait', () => {
+  const caps = (over = {}) => ({
+    platform: 'test',
+    memory: { total: 16 * GiB, free: 8 * GiB, usable: 6 * GiB, lend: 6 * GiB, ram: 0, unified: true, ...over.memory },
+    devices: [{ kind: 'gpu', api: 'metal', name: 'GPU', memory: 12 * GiB, free: 12 * GiB, ...over.gpu }, { kind: 'cpu', api: 'cpu', name: 'CPU', memory: 16 * GiB, free: 8 * GiB }],
+    compute: 100,
+    storage: { free: 100 * GiB, read: 2, ...over.storage },
+    load: { utilization: 0.2, active: 0, queued: 0, ...over.load }
+  })
+  assert.equal(capabilitiesMoved(null, caps()), true)
+  assert.equal(capabilitiesMoved(caps(), caps()), false)
+  assert.equal(capabilitiesMoved(caps(), caps({ memory: { free: 8 * GiB - 100 * MiB, lend: 6 * GiB - 100 * MiB }, storage: { free: 99 * GiB }, load: { utilization: 0.28 } })), false)
+  // Free RAM is not what plans are made with: a machine in use moves it by
+  // a gigabyte in seconds. A tenth of all its memory is a change.
+  assert.equal(capabilitiesMoved(caps(), caps({ memory: { free: 7 * GiB } })), false)
+  assert.equal(capabilitiesMoved(caps(), caps({ memory: { free: 6 * GiB } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ memory: { usable: 5.8 * GiB } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ memory: { lend: 4 * GiB } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ gpu: { free: 6 * GiB } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ storage: { free: 90 * GiB } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ load: { utilization: 0.35 } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ load: { active: 1 } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ load: { queued: 1 } })), true)
+  assert.equal(capabilitiesMoved(caps(), caps({ storage: { read: 1 } })), true)
+  assert.equal(capabilitiesMoved(caps(), { ...caps(), devices: caps().devices.slice(1) }), true)
+  // From nothing to something is a change, however small the number.
+  assert.equal(capabilitiesMoved(caps({ memory: { ram: 0 } }), caps({ memory: { ram: 1 } })), true)
 })
