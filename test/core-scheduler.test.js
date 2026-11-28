@@ -108,6 +108,27 @@ test('auto runs on this device when it can hold the model', () => {
   assert.equal(result.considered, 2)
 })
 
+test('at the same cost a request stays on this device, whatever the keys', () => {
+  // A device a cable away answers a ping in under a millisecond, which
+  // reads as 0: it then costs what this device costs.
+  for (const mode of ['auto', 'delegate']) {
+    for (const id of ['a', 'z']) {
+      const near = node(id, { gib: 64, models: ['m'], rtt: 0 })
+      for (const nodes of [[self({ gib: 64 }), near], [near, self({ gib: 64 })]]) {
+        const result = schedule(request(mode), graph(...nodes), BIG)
+        assert.equal(result.mode, 'delegate')
+        assert.equal(result.executor, 'self', `${mode}, next to ${id}`)
+      }
+    }
+  }
+  // Between two other devices the key still decides, in any order.
+  const away = self({ gib: 64, roles: { delegate: false, stage: true } })
+  const a = node('a', { gib: 64, models: ['m'], rtt: 0 })
+  const z = node('z', { gib: 64, models: ['m'], rtt: 0 })
+  assert.equal(schedule(request('delegate'), graph(away, a, z), BIG).executor, 'a')
+  assert.equal(schedule(request('delegate'), graph(z, a, away), BIG).executor, 'a')
+})
+
 test('auto hands the request to a peer that can run it alone', () => {
   const result = schedule(request(), graph(self({ gib: 8 }), node('b', { gib: 64, models: ['m'], rtt: 12 })), BIG)
   assert.equal(result.mode, 'delegate')
