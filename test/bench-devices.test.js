@@ -8,7 +8,7 @@ import { FakeEngine, fakeModel, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, tcpTransport } from './helpers/net.js'
 import {
   defaultInterface, portOf, linkOf, linuxDefault, field, deviceName, appTag, readTag,
-  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure, lendShare, runOrder
+  parseLinks, parseBootstrap, choices, seconds, setups, markdown, focusable, measure, lendShare, runOrder, headShare
 } from '../bench/devices.js'
 import { capacities } from '../bench/llama.js'
 
@@ -155,6 +155,32 @@ test('auto shares leave each device its own memory, for a model only all of them
   // Even shares stay the default.
   const even = setups({ self, devices: [mini, pi], plan, sizes: [3], ctx: 4096 }).find((s) => s.row.id === 'split-3')
   assert.deepEqual(even.focus.caps, capacities(plan, 3, 4096))
+})
+
+test('--head runs only the splits, with this device holding at most that much', () => {
+  const plan = fakeModel({ layers: 8 }).plan
+  const self = { id: 'a'.repeat(64), name: 'MacBook Air M5' }
+  const mini = device('b', 'Mac mini M1', { min: 2 })
+  const pi = device('f', 'Raspberry Pi 5', { min: 4 })
+  const head = headShare('18')
+  assert.equal(head, 18 * 2 ** 30)
+  assert.equal(headShare(''), 0)
+  assert.equal(headShare('-1'), 0)
+  assert.equal(headShare(undefined), 0)
+  const list = setups({ self, devices: [mini, pi], plan, sizes: [2, 3], ctx: 4096, shares: 'auto', head })
+  // Nothing runs whole on one device: no "this device alone", no delegating.
+  assert.ok(list.every((s) => s.mode === 'pipeline'))
+  assert.deepEqual(list.map((s) => s.row.devices.join(' + ')), ['MacBook Air M5 + Mac mini M1', 'MacBook Air M5 + Raspberry Pi 5', 'MacBook Air M5 + Mac mini M1 + Raspberry Pi 5'])
+  assert.ok(list.every((s) => s.focus.head === head))
+  // The graph the planner reads holds this device to it, and leaves the others.
+  const mesh = { graph: () => ({ nodes: [{ id: self.id, self: true, capacity: 30 * 2 ** 30 }, { id: mini.id, capacity: 5 * 2 ** 30 }] }) }
+  const focus = focusable(mesh)
+  focus(list[0].focus)
+  const g = mesh.graph()
+  assert.equal(g.nodes.find((n) => n.self).capacity, head)
+  assert.equal(g.nodes.find((n) => !n.self).capacity, 5 * 2 ** 30)
+  // Without --head, as before.
+  assert.equal(setups({ self, devices: [mini, pi], plan, sizes: [2], ctx: 4096, shares: 'auto' })[0].row.id, 'local')
 })
 
 test('a serve node lends at most --memory GB, and what it can spare without it', () => {

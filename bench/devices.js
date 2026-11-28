@@ -54,6 +54,11 @@
 //                         connected, a phone for one
 //   --loose               lift the scheduler's latency bounds (25 ms to a
 //                         stage, 250 ms to a delegate)
+//   --head <GB>           the most this device holds of a split, as a device
+//                         lending that much would; with it the splits are
+//                         run alone, without this device alone or the
+//                         others alone, so a model too large to run here
+//                         is never loaded here whole
 //   --out <dir>           where devices.json and devices.md go
 //
 // A serve node says how it is connected in its app name, which private
@@ -223,6 +228,12 @@ export function choices (list, k, max = MAX_CHOICES) {
 
 // What a node lends: nothing for the device that measures; for a serve node
 // what it can spare, or at most --memory GB when given.
+// --head in bytes, or 0 when not given.
+export function headShare (value) {
+  const gb = Number(value)
+  return typeof value === 'string' && value !== '' && Number.isFinite(gb) && gb > 0 && gb <= 4096 ? Math.floor(gb * 2 ** 30) : 0
+}
+
 export function lendShare (lend, memory) {
   if (!lend) return { enabled: false, why: 'off' }
   const gb = Number(memory)
@@ -362,6 +373,7 @@ export function focusable (mesh) {
         n.head = false
       }
       if (focus.caps) n.capacity = Math.min(n.capacity, n.self ? focus.caps.head : focus.caps.stage)
+      if (focus.head && n.self) n.capacity = Math.min(n.capacity, focus.head)
     }
     return g
   }
@@ -417,9 +429,10 @@ export async function measure (node, setup, { model, tokens, runs, names, log })
 }
 
 // The setups for this device and its peers, in the order they run.
-export function setups ({ self, devices, plan, sizes, ctx, shares = 'even' }) {
-  const out = [{ row: { id: 'local', label: 'This device alone', mode: 'delegate', devices: [self.name] }, mode: 'delegate', focus: { ids: new Set(), self: true } }]
-  for (const d of devices) {
+export function setups ({ self, devices, plan, sizes, ctx, shares = 'even', head = 0 }) {
+  const out = []
+  if (!head) out.push({ row: { id: 'local', label: 'This device alone', mode: 'delegate', devices: [self.name] }, mode: 'delegate', focus: { ids: new Set(), self: true } })
+  for (const d of head ? [] : devices) {
     const row = { id: `delegate-${d.id.slice(0, 8)}`, label: `Delegated to ${d.name}`, mode: 'delegate', devices: [d.name] }
     if (!d.hasModel) out.push({ row, skip: `${d.name} does not have the model` })
     else if (!d.delegate) out.push({ row, skip: `${d.name} does not run requests for other devices now${d.why ? ` (${d.why})` : ''}` })
@@ -446,7 +459,7 @@ export function setups ({ self, devices, plan, sizes, ctx, shares = 'even' }) {
     for (const pick of picks) {
       const names = [self.name, ...pick.map((d) => d.name)]
       const id = picks.length > 1 ? `${base.id}-${pick.map((d) => d.id.slice(0, 4)).join('')}` : base.id
-      out.push({ row: { ...base, id, devices: names }, mode: 'pipeline', count, focus: { ids: new Set(pick.map((d) => d.id)), self: true, caps } })
+      out.push({ row: { ...base, id, devices: names }, mode: 'pipeline', count, focus: { ids: new Set(pick.map((d) => d.id)), self: true, caps, ...(head ? { head } : {}) } })
     }
   }
   return out
@@ -471,7 +484,7 @@ export function markdown (result) {
   const lines = []
   const m = result.model
   const title = m.quant && !String(m.name).toUpperCase().includes(m.quant.toUpperCase()) ? `${m.name} ${m.quant}` : m.name
-  lines.push(`${title}, ${result.settings.tokens} tokens after a prompt of about ${result.settings.promptTokens ?? 950}, medians of ${result.settings.runs} runs after a warmup, ${result.settings.ctx}-token context, llama.cpp b${result.llama?.build ?? '?'}, guessing ahead ${result.settings.guesses ? 'on' : 'off'}${result.settings.shares === 'auto' ? ', each device\'s part of a split sized by what it lends' : ''}, ${result.date.slice(0, 10)}.`)
+  lines.push(`${title}, ${result.settings.tokens} tokens after a prompt of about ${result.settings.promptTokens ?? 950}, medians of ${result.settings.runs} runs after a warmup, ${result.settings.ctx}-token context, llama.cpp b${result.llama?.build ?? '?'}, guessing ahead ${result.settings.guesses ? 'on' : 'off'}${result.settings.shares === 'auto' ? ', each device\'s part of a split sized by what it lends' : ''}${result.settings.head ? `, this device holding at most ${gb(result.settings.head)} GB of it` : ''}, ${result.date.slice(0, 10)}.`)
   lines.push('')
   lines.push('| Device | Chip | Memory | Connection | Round trip (ms) | Lends memory |')
   lines.push('|--------|------|--------|------------|-----------------|--------------|')
@@ -578,7 +591,7 @@ async function measureAll (opts, log) {
     const focus = focusable(node.mesh)
     const results = []
     const shares = opts.shares === 'auto' ? 'auto' : 'even'
-    const list = setups({ self, devices, plan, sizes, ctx: node.ctx, shares })
+    const list = setups({ self, devices, plan, sizes, ctx: node.ctx, shares, head: headShare(opts.head) })
     for (const i of runOrder(list)) {
       const setup = list[i]
       if (setup.skip) {
@@ -604,7 +617,7 @@ async function measureAll (opts, log) {
       sdk: pkg.version,
       llama: node.engine.info?.() || null,
       model: { id: model.id, name: model.name, quant: model.quant || null, bytes: model.bytes ?? null, blocks: plan?.blockCount ?? null },
-      settings: { ctx: node.ctx, tokens, runs, guesses: !!opts.guesses, loose: !!opts.loose, shares, promptTokens },
+      settings: { ctx: node.ctx, tokens, runs, guesses: !!opts.guesses, loose: !!opts.loose, shares, head: headShare(opts.head) || null, promptTokens },
       devices: [self, ...devices],
       results
     }

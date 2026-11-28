@@ -402,6 +402,16 @@ node bench/devices.js serve --join <code> --memory 5 --bootstrap none
 node bench/devices.js run --expect 2 --model bartowski/Llama-3.3-70B-Instruct-GGUF:IQ2_M --shares auto --sizes 3 --tokens 128 --bootstrap none
 ```
 
+On a laptop that could hold the whole model but needs its memory for its
+own apps, `run --head <GB>` holds the device that measures to that much of
+a split, as a device lending that much would, and runs only the splits: the
+model is never loaded whole on that device, and the other devices are not
+asked to run it alone.
+
+```sh
+node bench/devices.js run --expect 2 --model-file <70B gguf> --shares auto --head 18 --sizes 2,3 --tokens 128 --bootstrap none
+```
+
 `bench/results/home` holds the runs on one home network that the paper's
 Section 9.3 reports. `devices.json` and `devices.md` are a short check: one
 run of 8 tokens after a warmup, so its generation speeds are rough, while
