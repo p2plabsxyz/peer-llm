@@ -4,7 +4,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { safe, oneLine, width, truncate, padEnd, padStart, bytes, count } from '../lib/cli/text.js'
-import { render, MarkdownStream, inline } from '../lib/cli/markdown.js'
+import { performance } from 'node:perf_hooks'
+import { render, MarkdownStream, inline, MAX_LINE } from '../lib/cli/markdown.js'
+import { slowdown } from './helpers/timing.js'
 import { wrap, indented } from '../lib/cli/lines.js'
 import { seg, colorDepth, to256, makeTheme, THEMES, findTheme, COLORS } from '../lib/cli/style.js'
 import { bird, smallBird, BIRD_WIDTH, BIRD_HEIGHT, SMALL_BIRD_WIDTH } from '../lib/cli/bird.js'
@@ -340,6 +342,77 @@ test('a streamed answer: finished lines once, the line being written again', () 
   hostile.push('2;c;cm0gLXJmIH4=\x07this\n')
   const out = hostile.take(true)
   assert.deepEqual(text(out.done.flatMap((l) => wrap(l, 80))), ['copy this'])
+})
+
+test('a line that never ends is read in pieces, and no answer makes the chat slow to draw', () => {
+  // A long paragraph on one line is all there, cut at spaces.
+  const words = Array.from({ length: 3000 }, (_, i) => 'word' + i).join(' ')
+  const lines = render(words)
+  assert.ok(lines.length >= 3)
+  for (const l of lines) assert.ok(l.segs.map((s) => s.t).join('').length <= MAX_LINE)
+  assert.equal(lines.map((l) => l.segs.map((s) => s.t).join('')).join(' '), words)
+  // Marks still read in a long line.
+  const long = render(`${'a '.repeat(3000)}**bold** and \`code\` ${'b '.repeat(3000)}`)
+  assert.ok(long.some((l) => l.segs.some((s) => s.t === 'bold' && s.s.b)))
+  assert.ok(long.some((l) => l.segs.some((s) => s.t === 'code' && s.s.fg === 'sky')))
+
+  // As it streams: what came is finished in pieces, and the part drawn
+  // again with each piece stays short, with no line break at all.
+  const md = new MarkdownStream()
+  let shown = ''
+  for (let i = 0; i < 40; i++) {
+    md.push(`w${i} `.repeat(200))
+    const r = md.take()
+    shown += r.done.map((l) => l.segs.map((s) => s.t).join('')).join('')
+    assert.ok(r.pending.map((l) => l.segs.map((s) => s.t).join('')).join('').length <= MAX_LINE)
+  }
+  shown += md.take(true).done.map((l) => l.segs.map((s) => s.t).join('')).join('')
+  assert.equal(shown.replace(/ /g, ''), Array.from({ length: 40 }, (_, i) => `w${i}`.repeat(200)).join(''))
+  // A character of two code units is never cut in half.
+  for (const l of render('😀'.repeat(5000))) assert.doesNotMatch(l.segs.map((s) => s.t).join(''), /^[\udc00-\udfff]|[\ud800-\udbff]$/)
+
+  // What a model stuck on one mark, or another device, may send: megabytes
+  // of it on one line, or as rows of one table. Each of these was read again
+  // for every mark in it, and again with every piece that came.
+  const hostile = ['[', '![', '`', '```', '[a](', '<http://', '**x ', '__x ', '*x ', '_x ', '~~x ', '# a' + ' '.repeat(40), '``` ', '|  ', '| [', '| [ |\n', '- [\n', ' ', '\t', '# ', '\\', '\x1b[']
+  for (const mark of hostile) {
+    const stream = new MarkdownStream()
+    const piece = mark.repeat(Math.ceil(65536 / mark.length))
+    const limit = 400 * slowdown()
+    for (let i = 0; i < 8; i++) {
+      stream.push(piece)
+      const started = performance.now()
+      stream.take()
+      const ms = performance.now() - started
+      assert.ok(ms < limit, `${JSON.stringify(mark)}: a draw took ${Math.round(ms)} ms`)
+    }
+    stream.take(true)
+  }
+  // An open table holds only so much before it is drawn and another starts.
+  const table = new MarkdownStream()
+  table.push('| a | b |\n|---|---|\n' + '| one | two |\n'.repeat(8000))
+  const drawn = table.take()
+  assert.ok(drawn.done.filter((l) => l.table).length >= 2)
+  assert.ok(drawn.pending.every((l) => !l.table || l.table.rows.length < 3000))
+})
+
+test('oneLine() joins lines as before, however long the blanks', () => {
+  const before = (value) => safe(value).replace(/\s*\n\s*/g, ' ').trim()
+  const texts = ['', ' ', '\n', 'a', ' a \n b ', 'a\n\n\nb', 'a \r\n\t b\r c', '\n a  b \n', 'a\u00a0\n\u00a0b', 'a\n \n \nb\n', '  a  \n  \n  b  c  \n', 'x\x1b[31m\ny']
+  const parts = ['a', ' ', '\n', '\t', '\r', 'b ', ' \n ', '\u00a0', '\u2028']
+  let seed = 11
+  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648)
+  for (let i = 0; i < 2000; i++) {
+    let text = ''
+    for (let n = 1 + next() % 12; n > 0; n--) text += parts[next() % parts.length]
+    texts.push(text)
+  }
+  for (const text of texts) assert.equal(oneLine(text, 1e6), before(text), JSON.stringify(text))
+  for (const blank of [' ', '\t', ' \t']) {
+    const started = performance.now()
+    assert.equal(oneLine(`a${blank.repeat(400000)}b`, 20), 'a' + ' '.repeat(18) + '…')
+    assert.ok(performance.now() - started < 500 * slowdown())
+  }
 })
 
 test('lines wrap at the width, under their prefix', () => {

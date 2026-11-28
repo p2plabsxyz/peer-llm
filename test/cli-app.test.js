@@ -502,6 +502,33 @@ test('model output, peer names and Hugging Face results never reach the terminal
   assert.ok(!/[\x07\x80-\x9f]/.test(s.written())) // eslint-disable-line no-control-regex
 })
 
+test('an answer that never ends its line leaves the chat answering its keys', async (t) => {
+  const s = await start(t)
+  let sent = 0
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: {}, route: { executorName: 'Studio' } }
+    // What a model stuck on one mark writes, or a device that means harm
+    // sends: megabytes with no line break, in the largest pieces a device
+    // may send, for as long as it is let.
+    const until = Date.now() + 60_000
+    while (!signal.aborted && Date.now() < until) {
+      yield { delta: { content: '['.repeat(64 * 1024) } }
+      sent++
+      await sleep(5)
+    }
+    if (signal.aborted) throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+    return { finish_reason: 'stop', usage: { completion_tokens: sent } }
+  }
+  await s.type('go\r')
+  await s.waitFor(/\[\[\[\[/, { timeout: 30_000 })
+  // Esc is read between two pieces, and stops it.
+  await s.type('\x1b')
+  await s.waitFor(/Stopped\./, { timeout: 30_000 })
+  await s.waitFor(/^ ○ ready/m)
+  assert.ok(sent > 0)
+  assert.ok(s.app.messages.at(-1).content.startsWith('[[[['))
+})
+
 test('waiting for another answer shows in the header', async (t) => {
   const s = await start(t)
   let release
