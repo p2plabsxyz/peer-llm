@@ -266,9 +266,9 @@ test('settings: thinking is off unless it was turned on, also in a file from bef
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { model: 'qwen', tipShown: true })
 })
 
-// His Pi's chat never searched "who is <name>": web search was off unless
-// turned on. It is on now for whoever never chose, and an off that was
-// typed stays off.
+// The chat on a home server never searched "who is <name>": web search was
+// off unless turned on. It is on now for whoever never chose, and an off
+// that was typed stays off.
 test('settings: web search is on for whoever never chose, and a /web off that was saved stays off', async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-web-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))

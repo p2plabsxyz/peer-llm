@@ -156,7 +156,7 @@ export class SimEngine extends LlamaEngine {
 // A phone: the phone app's capabilities and plans, whole models only.
 export class SimPhoneEngine extends SimEngine {
   info () {
-    // As his iPhone's advert says: llama.rn's llama.cpp, no RPC server.
+    // As an iPhone's advert says: llama.rn's llama.cpp, no RPC server.
     return this.bins ? { name: 'llama.cpp', build: 10256, rpc: null } : null
   }
 

@@ -313,7 +313,7 @@ A watchdog reads memory pressure every second and at critical (level 4 on
 macOS) kills every llama.cpp process the run started and ends it.
 
 `bench/results/real-*.json` and `.md` are the runs on an Apple M5 with 32 GB
-on 27 November 2026, his PeerSky and other apps open, load averages 2 to 3.4
+on 27 November 2026, with PeerSky and other apps open, load averages 2 to 3.4
 and memory pressure normal unless said:
 
 - Distances, Qwen3.5 0.8B Q4_K_M: delegated, the model ran at 159 to 165

@@ -88,7 +88,7 @@ function routeOf (r, names) {
 // free memory are noted before and after, and the workers' event loop.
 async function withCluster (opts, fn) {
   const { log } = opts
-  // The machine is his: a new mesh starts only once it has room.
+  // The machine is in use for other work: a new mesh starts only once it has room.
   await roomy({ log })
   const cluster = new Cluster(opts)
   const before = machine()

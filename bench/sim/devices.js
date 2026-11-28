@@ -52,7 +52,7 @@ export const CLASSES = Object.freeze({
 // 'android' for a phone, which runs only whole models and holds no part of
 // a split.
 export const TYPES = Object.freeze([
-  { id: 'iphone-13-mini', label: 'iPhone 13 mini (4 GB)', group: 'phone', phone: 'ios', platform: 'ios', arch: 'arm64', memory: 3853336576, memorySource: 'measured (his iPhone 13 mini)', gpu: null, class: 'gpu', bandwidth: 34.1, source: 'a15', disk: 1 },
+  { id: 'iphone-13-mini', label: 'iPhone 13 mini (4 GB)', group: 'phone', phone: 'ios', platform: 'ios', arch: 'arm64', memory: 3853336576, memorySource: 'measured (an iPhone 13 mini)', gpu: null, class: 'gpu', bandwidth: 34.1, source: 'a15', disk: 1 },
   { id: 'iphone-16', label: 'iPhone 16 (8 GB)', group: 'phone', phone: 'ios', platform: 'ios', arch: 'arm64', memory: 8 * GiB, gpu: null, class: 'gpu', bandwidth: 60, source: 'a18', disk: 1 },
   { id: 'android-mid', label: 'Android, Snapdragon 7 Gen 3 (8 GB)', group: 'phone', phone: 'android', platform: 'android', arch: 'arm64', memory: 8 * GiB, gpu: null, class: 'cpu', bandwidth: 51.2, source: 'sd7g3', disk: 1 },
   { id: 'android-high', label: 'Android, Snapdragon 8 Elite (12 GB)', group: 'phone', phone: 'android', platform: 'android', arch: 'arm64', memory: 12 * GiB, gpu: null, class: 'cpu', bandwidth: 84.8, source: 'sd8e', disk: 1 },
@@ -64,7 +64,7 @@ export const TYPES = Object.freeze([
   { id: 'desktop-rtx-4070', label: 'Windows desktop, RTX 4070 12 GB (32 GB RAM)', group: 'pc', platform: 'win32', arch: 'x64', memory: 32 * GiB, gpu: { id: 'CUDA0', name: 'NVIDIA GeForce RTX 4070', memory: 12282, free: 11300 }, class: 'gpu', bandwidth: 504, source: 'rtx4070', disk: 0.76 },
   { id: 'desktop-rtx-4090', label: 'Linux desktop, RTX 4090 24 GB (64 GB RAM)', group: 'pc', platform: 'linux', arch: 'x64', memory: 64 * GiB, gpu: { id: 'CUDA0', name: 'NVIDIA GeForce RTX 4090', memory: 24564, free: 23700 }, class: 'gpu', bandwidth: 1008, source: 'rtx4090', disk: 0.76 },
   { id: 'laptop-cpu', label: 'Linux laptop, CPU only (16 GB)', group: 'pc', platform: 'linux', arch: 'x64', memory: 16 * GiB, gpu: null, class: 'cpu', bandwidth: 89.6, source: 'ddr5', disk: 0.76 },
-  { id: 'raspberry-pi-5', label: 'Raspberry Pi 5 (8 GB)', group: 'pi', platform: 'linux', arch: 'arm64', memory: 8317132800, memorySource: 'measured (his Pi 5)', gpu: null, class: 'cpu', bandwidth: 17.07, source: 'pi5', measured: 'Raspberry Pi 5', disk: 0.09 }
+  { id: 'raspberry-pi-5', label: 'Raspberry Pi 5 (8 GB)', group: 'pi', platform: 'linux', arch: 'arm64', memory: 8317132800, memorySource: 'measured (a Raspberry Pi 5)', gpu: null, class: 'cpu', bandwidth: 17.07, source: 'pi5', measured: 'Raspberry Pi 5', disk: 0.09 }
 ])
 
 export function typeOf (id) {
