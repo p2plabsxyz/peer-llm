@@ -260,6 +260,8 @@ for await (const event of run) process.stdout.write(event.delta.content || '')
 | `body` | An OpenAI-style request body, in place of `messages` or `prompt` |
 | `mode` | `'auto'` (one device when one can hold the model, split otherwise), `'delegate'` (one device, or none) or `'pipeline'` (split across at least two devices). Default `scheduler.mode`. |
 | `public` | `true` or `false` to allow public peers for this request, whatever `public.use` says |
+| `agent` | `true` marks a turn of an [agent](#agents): it is planned on this device and the person's own meshes only, whatever `public` and `public.use` say. Its messages hold what the agent's tools read. |
+| `local` | `true` keeps the request on this device: no other device runs it or holds a part of it. With no model here that can run it, it fails with `ERR_NO_ROUTE`. |
 | `contextLength` | The context to plan memory for (default `scheduler.contextLength`). It does not change the context llama-server runs with. |
 | `constraints` | Scheduler constraints for this request only |
 | `timeout` | Milliseconds other devices may spend on it; an answer that moves to another device keeps the one limit (default 10 minutes, at most 30) |
@@ -328,7 +330,8 @@ device, by name only, when it is one of yours. An app can show it as
 19.8 GB · Studio 40 layers 19.6 GB".
 
 `route.local` says this device runs it, and `route.public` that a stranger's
-device does. `route.storage` is `true` when the device reads experts from
+device does. `route.agent` is `true` when the request was planned as an
+agent's turn (`agent: true`), on the person's own devices only. `route.storage` is `true` when the device reads experts from
 its disk, which is slow ([Models bigger than memory](#models-bigger-than-memory)).
 `route.guesses` is how this device guesses tokens ahead when it runs the
 request: `'mtp'`, `'draft'` or `'ngram'` ([Guessing ahead](#guessing-ahead)).
