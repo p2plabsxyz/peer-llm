@@ -118,5 +118,61 @@ export function decodeMs (speed, reads, { batch = 1, stage = false, share = 1 } 
 }
 
 export function promptMs (speed, reads, tokens, { stage = false } = {}) {
-  return (tokens * reads / (speed.prompt * 1e9)) * 1000 * (stage ? speed.stage : 1)
+  return (tokens * reads / (speed.prompt * 1e9)) * 1000 * (stage ? speed.stagePrompt ?? speed.stage : 1)
+}
+
+// Where the experts of a device's part go, as peer-llm's layer manager
+// places them (lib/layers.js placeRange) and llama.cpp then keeps them:
+// the experts of the first `cpuBlocks` blocks of the part leave fast
+// memory, into the RAM lent for experts (`ram` bytes) and, with the model
+// file mapped (`mmap`), the rest stay pages of the file on disk; a cache of
+// `cache` bytes in fast memory holds that share of them. With cpuBlocks
+// null and `mmap`, a device whose fast memory (`fast`) cannot hold the part
+// keeps as few blocks' experts out as it must, from the first. Returns the
+// bytes in each tier and what a token reads from each, or null for a dense
+// model or a part that keeps every expert in fast memory.
+export function experts (plan, p, { cpuBlocks = null, mmap = false, cache = 0, fast = Infinity, ram = 0 } = {}) {
+  const ex = plan.expertLayerBytes
+  if (!Array.isArray(ex) || !ex.some((b) => b > 0)) return null
+  const active = plan.activeLayerBytes || plan.layerBytes
+  let n = cpuBlocks
+  if (n === null) {
+    if (!(mmap && p.memory > fast)) return null
+    n = 0
+    let out = 0
+    while (n < p.end - p.start && p.memory - out > fast) out += ex[p.start + n++] || 0
+  }
+  n = Math.min(n, p.end - p.start)
+  if (n <= 0) return null
+  let cpu = 0
+  let cpuActive = 0
+  for (let i = p.start; i < p.start + n; i++) {
+    const layer = plan.layerBytes[i] || 0
+    const e = Math.min(layer, ex[i] || 0)
+    cpu += e
+    cpuActive += e > 0 ? Math.min(e, Math.max(0, (active[i] || 0) - (layer - e))) : 0
+  }
+  const inRam = Math.min(cpu, ram)
+  const onDisk = mmap ? cpu - inRam : 0
+  const hit = cpu > 0 ? Math.min(1, cache / cpu) : 0
+  const ramActive = cpu > 0 ? cpuActive * (inRam / cpu) * (1 - hit) : 0
+  const diskActive = cpu > 0 ? cpuActive * (onDisk / cpu) * (1 - hit) : 0
+  return {
+    blocks: n,
+    memory: p.memory - cpu + cache,
+    ram: inRam,
+    disk: onDisk,
+    short: Math.max(0, cpu - inRam - onDisk),
+    active: { fast: p.reads - ramActive - diskActive, ram: ramActive, disk: diskActive }
+  }
+}
+
+// ms a step takes on the experts kept outside fast memory: what a token
+// reads of them at the CPU's speed from RAM and at the disk's, for each
+// sequence of the batch; a prompt batch reads at most all of them.
+export function tierMs (speed, tiers, { kind = 'decode', tokens = 1 } = {}) {
+  if (!tiers) return 0
+  const ram = Math.min(tiers.active.ram * tokens, kind === 'prompt' ? tiers.ram : Infinity)
+  const disk = Math.min(tiers.active.disk * tokens, kind === 'prompt' ? tiers.disk : Infinity)
+  return (ram / (speed.ram * 1e9) + disk / (speed.read * 1e9)) * 1000
 }

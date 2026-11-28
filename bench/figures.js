@@ -226,10 +226,22 @@ export async function draw ({ results = RESULTS, out = FIGURES, log = () => {} }
       yLabel: 'Tokens per second, split (emulated)'
     }))
   }
+  // A trillion parameters and more: tokens a second of each Kimi model on
+  // each mesh that runs it (emulated).
+  const simGiant = await load('sim-giant.json')
+  if (simGiant?.rows?.length) {
+    const keys = ['kimi-k2-1bit', 'kimi-k2-4bit', 'kimi-k3-1bit', 'kimi-k3-4bit'].filter((k) => simGiant.rows.some((r) => r.runs?.[k]?.tokensPerSecond))
+    const label = (id) => id.replace('ordinary-', '').replace('+big-', ' + 6 large, ').replace('+studios-', ' + 6 Studios, ')
+    await write('bench-sim-giant.svg', () => barChart({
+      groups: simGiant.rows.filter((r) => keys.some((k) => r.runs?.[k]?.tokensPerSecond)).map((r) => ({ label: label(r.id).replace(', ', ',\n'), values: keys.map((k) => r.runs?.[k]?.tokensPerSecond ?? null) })),
+      names: keys.map((k) => simGiant.models?.[k]?.label || k),
+      yLabel: 'Tokens per second (emulated)'
+    }))
+  }
   const simFailures = await load('sim-failures.json')
-  if (simFailures?.rows?.length) {
+  if (simFailures?.groups?.length) {
     await write('bench-sim-failures.svg', () => barChart({
-      groups: simFailures.rows.map((r) => ({ label: `${Math.round(r.share * 100)}% lost\n(${r.kills} of ${r.size})`, values: [r.big.answers ? (100 * r.big.finished) / r.big.answers : null, r.small.answers ? (100 * r.small.finished) / r.small.answers : null] })),
+      groups: simFailures.groups.map((g) => ({ label: `${Math.round(g.share * 100)}% lost, ${g.pick}\n(${g.runs} runs)`, values: [g.started ? (100 * g.finished) / g.started : null, g.small.answers ? (100 * g.small.finished) / g.small.answers : null] })),
       names: ['70B answers', 'Other answers'],
       yLabel: 'Answers finished, every word once (%)',
       yMax: 115

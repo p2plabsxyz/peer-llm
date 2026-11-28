@@ -28,7 +28,7 @@ const SHORT = {
 // 32 GB or more, each files of up to 250 GB; the Mac Studio and the 24 GB
 // GPU desktop any size. Phones, Pis and 8 GB Macs keep only what they run
 // alone.
-export function heldBy (typeId, { models = loadModels(), planOnly = false } = {}) {
+export function heldBy (typeId, { models = loadModels(), planOnly = false, giant = false } = {}) {
   const type = typeOf(typeId)
   const lend = lendOf(type)
   const hub = !type.phone && type.group !== 'pi' && type.memory >= 16 * 1024 ** 3
@@ -37,7 +37,7 @@ export function heldBy (typeId, { models = loadModels(), planOnly = false } = {}
   for (const m of Object.values(models)) {
     // Models for plans only are never run, so only meshes that plan them
     // keep their files.
-    if (m.only === 'check' || (m.only === 'plan' && !planOnly)) continue
+    if (m.only === 'check' || (m.only === 'plan' && !planOnly) || (m.only === 'giant' && !giant)) continue
     if (m.key === 'qwen-0.8b' || lend >= m.need || (hub && (big || m.fileBytes <= 250e9))) out.push(m.key)
   }
   return out
@@ -55,7 +55,7 @@ function shuffle (list, seed) {
 //   world  homes of `homeSize`, spread over four regions
 // `first`: type ids that come first and stay together in the first home
 // (the device that asks, say). Returns [{ name, type, place, held }].
-export function placeDevices (types, { layout = 'city', homeSize = 5, seed = 1, first = [], planOnly = false } = {}) {
+export function placeDevices (types, { layout = 'city', homeSize = 5, seed = 1, first = [], planOnly = false, giant = false } = {}) {
   const rest = types.slice()
   for (const t of first) rest.splice(rest.indexOf(t), 1)
   const ordered = [...first, ...shuffle(rest, seed)]
@@ -66,7 +66,7 @@ export function placeDevices (types, { layout = 'city', homeSize = 5, seed = 1, 
     const homeNo = layout === 'home' ? 0 : Math.floor(i / homeSize)
     const city = layout === 'home' || layout === 'city' ? 'c0' : `c${homeNo}`
     const region = layout === 'world' ? `r${homeNo % 4}` : 'r0'
-    out.push({ name: `${SHORT[type]}-${counts[type]}`, type, place: { home: `h${homeNo}`, city, region }, held: heldBy(type, { planOnly }) })
+    out.push({ name: `${SHORT[type]}-${counts[type]}`, type, place: { home: `h${homeNo}`, city, region }, held: heldBy(type, { planOnly, giant }) })
   })
   return out
 }

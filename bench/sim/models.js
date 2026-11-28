@@ -22,9 +22,10 @@
 // needs at 8k (checked by the tests), and the blocks split evenly. Plans are
 // kept in bench/sim/plans.json:
 //
-//   node bench/sim/models.js <qwen3.5-0.8b.gguf> <deepseek-70b.gguf>
+//   node bench/sim/models.js <qwen3.5-0.8b.gguf> <deepseek-70b.gguf> [--hf]
 //
-// rewrites it, reading only the headers of the two files.
+// rewrites it, reading only the headers of the two files, and with --hf the
+// headers of the Kimi models (HF_MODELS) off Hugging Face.
 
 import fs from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
@@ -238,6 +239,58 @@ export function checkPlan () {
   }
 }
 
+// Models whose headers are read off Hugging Face, every file of a split
+// model, with HTTP Range requests: a few MB a file, never the weights, and
+// nothing in a request but the file's name and the byte range.
+export const HF_MODELS = Object.freeze([
+  { key: 'kimi-k3-1bit', label: 'Kimi K3 (1-bit)', repo: 'unsloth/Kimi-K3-GGUF', quant: 'UD-Q1_0' },
+  { key: 'kimi-k3-4bit', label: 'Kimi K3 (4-bit)', repo: 'unsloth/Kimi-K3-GGUF', quant: 'UD-Q4_K_XL' },
+  { key: 'kimi-k2-1bit', label: 'Kimi K2 (1-bit)', repo: 'unsloth/Kimi-K2-Instruct-0905-GGUF', quant: 'UD-TQ1_0' },
+  { key: 'kimi-k2-4bit', label: 'Kimi K2 (4-bit)', repo: 'unsloth/Kimi-K2-Instruct-0905-GGUF', quant: 'UD-Q4_K_XL' }
+])
+
+async function hfGet (url, opts = {}) {
+  let last = null
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (attempt - 1)))
+    try {
+      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(60_000) })
+      if (res.ok || (res.status < 500 && res.status !== 429)) return res
+      last = new Error(`${url}: ${res.status}`)
+      await res.body?.cancel()
+    } catch (err) {
+      last = err
+    }
+  }
+  throw last
+}
+
+// The plan of a model on Hugging Face, from the headers of all its files.
+export async function hfPlan ({ repo, quant }) {
+  const res = await hfGet(`https://huggingface.co/api/models/${repo}/tree/main?recursive=true`)
+  if (!res.ok) throw new Error(`${repo}: ${res.status}`)
+  const list = (await res.json()).filter((f) => f.type === 'file' && f.path.endsWith('.gguf') && f.path.split('/')[0] === quant && !/mmproj/i.test(f.path)).sort((a, b) => a.path.localeCompare(b.path))
+  if (!list.length) throw new Error(`${repo}: no ${quant} files`)
+  let fetched = 0
+  const headers = []
+  for (const file of list) {
+    const url = `https://huggingface.co/${repo}/resolve/main/${file.path.split('/').map(encodeURIComponent).join('/')}`
+    const read = async (start, end) => {
+      const r = await hfGet(url, { headers: { Range: `bytes=${start}-${end - 1}` } })
+      if (r.status !== 206) {
+        await r.body?.cancel()
+        throw new Error(`${file.path}: ${r.status}, not a range`)
+      }
+      const buf = Buffer.from(await r.arrayBuffer())
+      fetched += buf.byteLength
+      return buf
+    }
+    headers.push(await readGGUF(read, { fileSize: file.size, initial: 512 * 1024 }))
+  }
+  const plan = modelPlan(headers)
+  return { plan: keep(plan), fileBytes: list.reduce((a, f) => a + f.size, 0), files: list.length, headerBytesFetched: fetched }
+}
+
 function row (capacity, label) {
   const r = capacity.find((x) => x.label === label)
   if (!r) throw new Error(`capacity.json has no ${label}`)
@@ -316,7 +369,10 @@ export function entryOf (model) {
     ctx: p.contextLength || CONTEXT,
     kv,
     active: p.activeBytes,
-    params: p.parameters
+    params: p.parameters,
+    // A mixture of experts' experts, which a device without the file plans
+    // with (Mesh._plan), as the real store keeps it.
+    ...(Array.isArray(p.expertLayerBytes) && p.expertLayerBytes.some((b) => b > 0) ? { expertBytes: p.expertLayerBytes.reduce((a, b) => a + b, 0) } : {})
   }
 }
 
@@ -334,6 +390,8 @@ export function loadModels () {
 }
 
 const KEYS = {
+  'Kimi K2 (1-bit)': 'kimi-k2-1bit',
+  'Kimi K2 (4-bit)': 'kimi-k2-4bit',
   'Qwen3.5 4B (check)': 'qwen-4b-check',
   'Qwen3.5 35B-A3B': 'qwen-35b-a3b',
   'gpt-oss 120B': 'gpt-oss-120b',
@@ -353,7 +411,7 @@ const KEYS = {
 if (isMain(import.meta.url)) {
   const [small, deepseek] = process.argv.slice(2)
   if (!small || !deepseek) {
-    console.error('node bench/sim/models.js <Qwen3.5-0.8B-Q4_K_M.gguf> <DeepSeek-R1-Distill-Llama-70B-UD-IQ2_XXS.gguf>')
+    console.error('node bench/sim/models.js <Qwen3.5-0.8B-Q4_K_M.gguf> <DeepSeek-R1-Distill-Llama-70B-UD-IQ2_XXS.gguf> [--hf]')
     process.exit(1)
   }
   const capacity = JSON.parse(await fs.readFile(CAPACITY, 'utf8'))
@@ -363,7 +421,22 @@ if (isMain(import.meta.url)) {
   ].map((h) => ({ label: h.label, how: 'header', repo: h.repo, plan: h.plan, fileBytes: h.size, needBytes: memoryNeed(h.plan, { contextLength: CONTEXT }).total }))
   const check = { label: 'Qwen3.5 4B (check)', how: 'assumed', only: 'check', repo: 'unsloth/Qwen3.5-4B-GGUF', plan: checkPlan(), fileBytes: 3525956768 }
   check.needBytes = memoryNeed(check.plan, { contextLength: CONTEXT }).total
-  const models = [...headers, ...derivedPlans(capacity), ...moePlans(capacity), check].map((m) => ({ key: KEYS[m.label], ...m }))
+  // Headers off Hugging Face with --hf; without it, those read before.
+  let saved = []
+  try { saved = JSON.parse(await fs.readFile(PLANS_FILE, 'utf8')).models.filter((m) => m.how === 'header' && m.quant) } catch {}
+  const hf = []
+  for (const m of HF_MODELS) {
+    if (process.argv.includes('--hf')) {
+      const got = await hfPlan(m)
+      console.error(`${m.key}: ${got.files} files, ${(got.headerBytesFetched / 1e6).toFixed(1)} MB of headers read`)
+      hf.push({ label: m.label, how: 'header', only: 'giant', repo: m.repo, quant: m.quant, plan: got.plan, fileBytes: got.fileBytes, headerBytesFetched: got.headerBytesFetched, needBytes: memoryNeed(got.plan, { contextLength: CONTEXT }).total })
+    } else {
+      const old = saved.find((x) => x.label === m.label)
+      if (old) hf.push(old)
+    }
+  }
+  const derived = moePlans(capacity).filter((m) => !hf.some((h) => h.label === m.label))
+  const models = [...headers, ...derivedPlans(capacity), ...derived, ...hf, check].map((m) => ({ key: KEYS[m.label], ...m }))
   await fs.writeFile(PLANS_FILE, JSON.stringify({ context: CONTEXT, models }) + '\n')
   for (const m of models) console.error(`${m.key}: ${m.how}, ${(m.fileBytes / 1e9).toFixed(2)} GB, needs ${(memoryNeed(m.plan, { contextLength: CONTEXT }).total / 1e9).toFixed(2)} GB (file says ${(m.needBytes / 1e9).toFixed(2)})`)
 }

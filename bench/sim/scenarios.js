@@ -100,7 +100,7 @@ async function withCluster (opts, fn) {
     await cluster.health({ reset: true })
     const out = await fn(cluster)
     const health = await cluster.health()
-    return { ...out, setup: { devices: opts.devices.length, workers: cluster.count, linkMs: linked.ms, startMs: Date.now() - t0, machine: { before, after: machine() }, health } }
+    return { ...out, setup: { devices: opts.devices.length, workers: cluster.count, linkMs: linked.ms, seen: linked.seen, startMs: Date.now() - t0, machine: { before, after: machine() }, health } }
   } finally {
     await cluster.close()
   }
@@ -113,8 +113,12 @@ function plainPlan (plan, names) {
     mode: plan.mode,
     executor: names.get(plan.executor) || null,
     devices: (plan.stages || []).map((s) => ({ name: names.get(s.id), layers: s.layers, gib: round(s.bytes / GiB, 2) })),
-    estimate: plan.estimate ? round(plan.estimate.tokensPerSecond, 2) : null,
-    considered: plan.considered
+    estimate: plan.estimate ? round(plan.estimate.tokensPerSecond, 3) : null,
+    considered: plan.considered,
+    // A mixture of experts on the head: GiB of its part in fast memory, in
+    // RAM and left on disk, and whether a token reads from disk.
+    ...(plan.tiers ? { tiersGiB: { fast: round(plan.tiers.fast / GiB, 1), ram: round(plan.tiers.ram / GiB, 1), disk: round(plan.tiers.storage / GiB, 1) } } : {}),
+    ...(plan.storage ? { fromDisk: true } : {})
   }
 }
 
@@ -124,16 +128,48 @@ async function measure (cluster, asker, request, { runs = 2, tokens = 48 } = {})
   const names = cluster.names
   const plan = plainPlan(await cluster.plan(asker, request), names)
   if (!plan.ok) return { plan, runs: [] }
-  const warm = await cluster.chat(asker, { ...request, body: body(8) })
+  // The first answer builds the pipeline and loads the model. One that
+  // takes past the asker's two minutes without a word ends there (busy, or
+  // timed out), and the device that runs it goes on loading: it is asked
+  // again, 20 s apart, for up to 20 minutes.
+  const tries = []
+  let warm = null
+  const until = Date.now() + 20 * 60_000
+  for (;;) {
+    const t = Date.now()
+    warm = await cluster.chat(asker, { ...request, body: body(8) })
+    tries.push({ atMs: t - (until - 20 * 60_000), firstTokenMs: round(warm.times[0], 0), ms: round(warm.ms, 0), error: warm.error?.code || null })
+    if (!warm.error || !['ERR_BUSY', 'ERR_TIMEOUT'].includes(warm.error.code) || Date.now() > until) break
+    await sleep(20_000)
+  }
+  // The asker counts the first answer's wait for the load in the speed it
+  // saw of that device, and may plan the next answer on another head whose
+  // split needs stages the first pipeline still holds. The timed answers
+  // are held to the devices of the first (as bench/devices.js focuses its
+  // setups), so they run on the pipeline just built; what happens without
+  // that is in the notes.
+  await cluster.forget(asker)
+  const first = routeOf(warm, names)
+  let held = !warm.error && first?.devices?.length > 1
+  if (held) {
+    await cluster.focus(asker, { names: [...new Set([first.executor, ...first.devices.map((d) => d.name)])].filter((n) => n && n !== asker), self: true })
+    // The asker plans from adverts, which may not fit the model into just
+    // those devices as the head does: then it plans as it would.
+    if (!(await cluster.plan(asker, request)).ok) {
+      await cluster.focus(asker, null)
+      held = false
+    }
+  }
   const out = []
   for (let i = 0; i < runs; i++) {
     const r = await cluster.chat(asker, { ...request, body: body(tokens) })
     out.push({ tokensPerSecond: round(rate(r.times), 2), firstTokenMs: round(r.times[0], 0), intact: intact(r.text, tokens), error: r.error, route: routeOf(r, names), recovered: r.recovered.length })
   }
+  if (held) await cluster.focus(asker, null)
   const ok = out.filter((r) => !r.error)
   return {
     plan,
-    warmup: { firstTokenMs: round(warm.times[0], 0), error: warm.error, route: routeOf(warm, names) },
+    warmup: { firstTokenMs: round(warm.times[0], 0), error: warm.error, route: routeOf(warm, names), tries },
     tokensPerSecond: ok.length ? round(median(ok.map((r) => r.tokensPerSecond)), 2) : null,
     firstTokenMs: ok.length ? round(median(ok.map((r) => r.firstTokenMs)), 0) : null,
     route: ok[0]?.route || null,
@@ -261,7 +297,7 @@ export async function devices ({ log, port, root, runs = 3, tokens = 64 }) {
       devices: cal.fit.devices,
       classes: cal.fit.classes,
       fit: cal.fit.errors,
-      split: { hopMs: round(cal.split.hop, 2), piHopMs: round(cal.split.piHop, 2), cpuStageFactor: round(cal.split.factor, 3), how: 'fitted on the two measured splits (bench/results/home/devices.json)' },
+      split: { hopMs: round(cal.split.hop, 2), piHopMs: round(cal.split.piHop, 2), cpuStageFactor: round(cal.split.factor, 3), cpuStagePromptFactor: round(cal.split.promptFactor, 2), promptLinkMs: round(cal.split.promptLink, 0), how: 'fitted on the two measured splits (bench/results/home/devices.json): the hop and the prompt\'s time on the link on the M1 split, the CPU factors on the Pi split' },
       hop: { ...HOP, tunnelExtraMs: TUNNEL_EXTRA, how: 'fixed cost and round trips fitted on real llama.cpp on one machine (throughput.json, latency.json); the tunnel extra fitted so the emulated Wi-Fi split hop matches the measured one' },
       links: { classes: CLASSES, sources: LINK_SOURCES },
       load: 'models load from disk at 0.76 GB/s (the 19.4 GB DeepSeek 70B file loaded in 25.4 s on the M5), a Pi from microSD at 0.09 GB/s (modeled)'
@@ -296,21 +332,26 @@ async function realChecks ({ log, port, root, runs = 2 }) {
         if (!plan.ok) return { error: plan.reason }
         await cluster.chat('A', { model: model.id, mode: 'pipeline', body: body(8, prompt) })
         const tps = []
+        const firsts = []
         for (let i = 0; i < runs; i++) {
           const r = await cluster.chat('A', { model: model.id, mode: 'pipeline', body: body(128, prompt) })
           tps.push(rate(r.times))
+          firsts.push(r.times[0])
         }
-        return { tokensPerSecond: round(median(tps), 2), layers: plan.stages.map((st) => st.layers) }
+        return { tokensPerSecond: round(median(tps), 2), firstTokenMs: round(median(firsts), 0), layers: plan.stages.map((st) => st.layers) }
       }
       const p = REAL_SPLITS.small.find((x) => x.rtt === rtt)
       if (p) {
-        out.two = { measured: p.two, ...(await timed(small, { names: ['B'], self: true, caps: capacities(small.plan, 2, 4096) })) }
-        out.three = { measured: p.three, ...(await timed(small, { names: ['B', 'C'], self: true, caps: capacities(small.plan, 3, 4096) })) }
+        out.two = { measured: p.two, measuredFirstMs: p.first[0], ...(await timed(small, { names: ['B'], self: true, caps: capacities(small.plan, 2, 4096) })) }
+        out.three = { measured: p.three, measuredFirstMs: p.first[1], ...(await timed(small, { names: ['B', 'C'], self: true, caps: capacities(small.plan, 3, 4096) })) }
       }
       const q = REAL_SPLITS.fourB.find((x) => x.rtt === rtt)
-      if (q) out.fourB = { measured: q.three, ...(await timed(four, { names: ['B', 'C'], self: true, caps: REAL_SPLITS.fourBCaps })) }
+      if (q) out.fourB = { measured: q.three, measuredFirstMs: q.first, ...(await timed(four, { names: ['B', 'C'], self: true, caps: REAL_SPLITS.fourBCaps })) }
       await cluster.focus('A', null)
-      for (const k of ['two', 'three', 'fourB']) if (out[k]?.tokensPerSecond) out[k].error = round((out[k].tokensPerSecond - out[k].measured) / out[k].measured, 4)
+      for (const k of ['two', 'three', 'fourB']) {
+        if (out[k]?.tokensPerSecond) out[k].error = round((out[k].tokensPerSecond - out[k].measured) / out[k].measured, 4)
+        if (out[k]?.firstTokenMs) out[k].firstError = round((out[k].firstTokenMs - out[k].measuredFirstMs) / out[k].measuredFirstMs, 4)
+      }
       return out
     })
     rows.push(row)
@@ -454,6 +495,9 @@ export async function load ({ log, port, root, sizes = [10, 25, 50, 100], worker
           const p = pick()
           const started = performance.now() - t0
           const r = await cluster.chat(asker, { model: 'auto', body: { messages: p.messages, max_tokens: tokens } })
+          // Turned away busy: the asker tries again after a pause, as an
+          // app would, instead of at once.
+          if (r.error?.code === 'ERR_BUSY') await sleep(2000)
           done.push({ asker, level: p.level, started, ended: performance.now() - t0, tokens: r.times.length, tps: rate(r.times), first: r.times[0] ?? null, model: r.final?.route?.choice?.model?.name || r.route?.choice?.model?.name || null, rated: r.final?.route?.choice?.level ?? null, mode: routeOf(r, cluster.names)?.mode || null, devices: routeOf(r, cluster.names)?.devices.length || 0, error: r.error, intact: intact(r.text, tokens), times: r.times.map((t) => t + started) })
         }
       }))
@@ -475,6 +519,7 @@ export async function load ({ log, port, root, sizes = [10, 25, 50, 100], worker
         answers: done.length,
         failed: done.length - ok.length,
         errors: [...new Set(done.filter((r) => r.error).map((r) => r.error.code || r.error.message))],
+        errorCounts: done.filter((r) => r.error).reduce((a, r) => ({ ...a, [r.error.code || 'other']: (a[r.error.code || 'other'] || 0) + 1 }), {}),
         intact: ok.filter((r) => r.intact).length,
         totalTokensPerSecond: round(inWindow / seconds, 1),
         perRequest: summary(ok.map((r) => r.tps)),
@@ -487,31 +532,31 @@ export async function load ({ log, port, root, sizes = [10, 25, 50, 100], worker
     rows.push({ size, requests: id, mix, types: countTypes(devices), ...result })
     log(`  ${size}: ${result.totalTokensPerSecond} tokens/s in all, ${result.answers} answers (${result.failed} failed), per request median ${result.perRequest?.median}`)
   }
-  return { note: 'A closed loop: a third of the devices (phones first) each ask one request after the other for the whole window, model auto, prompts drawn from bench/routing.js by label: mixed requests 40% level 1, 30% level 2, 20% level 3, 10% level 4 (a 70B-class model); heavy requests a quarter of each. Total is the tokens that arrived in the window over the window.', tokens, rows }
+  return { note: 'A closed loop: a third of the devices (phones first) each ask one request after the other for the whole window, model auto, prompts drawn from bench/routing.js by label (a few are long documents, which a model of an 8k context refuses: ERR_CONTEXT); an answer turned away busy is asked again 2 s later. Mixed requests 40% level 1, 30% level 2, 20% level 3, 10% level 4 (a 70B-class model); heavy requests a quarter of each. Total is the tokens that arrived in the window over the window.', tokens, rows }
 }
 
 // -- failures --------------------------------------------------------------
 
-export async function failures ({ log, port, root, size = 50, workers, shares = [0.01, 0.05, 0.10, 0.25], picks = ['random', 'busy'], tokens = 160, big = 4, small = 8, key = 'deepseek-70b-q2', seed = 3 }) {
+export async function failures ({ log, port, root, size = 50, workers, shares = [0.01, 0.05, 0.10, 0.25], picks = ['random', 'busy'], seeds = [1], tokens = 160, big = 4, small = 8, key = 'deepseek-70b-q2', seed = 3 }) {
   const models = loadModels()
   const prompts = promptsByLevel()
   const rows = []
-  const runs = picks.flatMap((pick) => shares.map((share) => ({ pick, share })))
-  for (const { pick, share } of runs) {
+  const runs = picks.flatMap((pick) => shares.flatMap((share) => seeds.map((run) => ({ pick, share, run }))))
+  for (const { pick, share, run } of runs) {
     const devices = mesh(size, ORDINARY, { layout: 'city', homeSize: 5, seed })
     const phones = devices.filter((d) => typeOf(d.type).phone).map((d) => d.name)
     const askers = phones.slice(0, big + small)
     const victims = devices.map((d) => d.name).filter((n) => !askers.includes(n))
     const kills = Math.max(1, Math.round(share * size))
     log(`failures: ${size} devices, ${kills} lose power (${share * 100}%, ${pick})`)
-    const result = await withCluster({ root: path.join(root, `failures-${pick}-${share}`), port, workers: workers(size), devices, log }, async (cluster) => {
+    const result = await withCluster({ root: path.join(root, `failures-${pick}-${share}-${run}`), port, workers: workers(size), devices, log }, async (cluster) => {
       // Every part a device takes loads from its disk at once in the first
       // round (as on a mesh used before); a part a device has not had comes
       // over the network, which the recoveries report.
       await cluster.setSettings({ diskScale: 1, netScale: 0 })
       // Warm: each asker's first answer builds its pipeline.
       await Promise.all(askers.slice(0, big).map((a) => cluster.chat(a, { model: models[key].id, body: body(4) })))
-      const random = rng(seed * 1000 + Math.round(share * 100))
+      const random = rng(seed * 1000 + Math.round(share * 100) + run * 100_003)
       // The power goes once every answer that is streaming is 16 tokens in
       // (one turned away as busy never streams), or after 40 s.
       const started = new Set()
@@ -557,6 +602,10 @@ export async function failures ({ log, port, root, size = 50, workers, shares = 
       const out = results.map((r) => {
         // Times are from each answer's own start, on this machine's clock.
         const next = r.times.find((t) => r.started + t >= killedWall)
+        // The gap, in parts: until the device that asked gave up on the
+        // lost one (a reroute), the new llama-server's load of its parts,
+        // and the rest (planning, stages starting, the prompt read again).
+        const reroute = (r.reroutes || []).find((x) => x.at >= killedWall)
         return {
           big: r.big,
           finished: !r.error && intact(r.text, tokens),
@@ -566,6 +615,8 @@ export async function failures ({ log, port, root, size = 50, workers, shares = 
           gapMs: round(gap(r.times), 0),
           // From the moment the power went to this answer's next token.
           nextTokenMs: next === undefined ? null : round(r.started + next - killedWall, 0),
+          noticedMs: reroute ? reroute.at - killedWall : null,
+          reroutes: (r.reroutes || []).filter((x) => x.at >= killedWall).map((x) => ({ ms: x.at - killedWall, code: x.code })),
           intact: r.error ? null : intact(r.text, tokens),
           route: routeOf(r, cluster.names),
           ms: round(r.ms, 0)
@@ -587,10 +638,40 @@ export async function failures ({ log, port, root, size = 50, workers, shares = 
         reloads: (await cluster.reloads()).filter((l) => l.at >= killedWall)
       }
     })
-    rows.push({ pick, share, kills, size, ...result })
+    rows.push({ pick, share, run, kills, size, ...result })
     log(`  ${kills} killed (${result.killedInUse} in use): ${result.big.finished}/${result.big.answers} 70B answers finished, ${result.big.hit} hit, gap median ${result.big.gapMs?.median} ms`)
   }
-  return { note: 'Devices lose their power mid-answer: nothing more leaves them and their llama.cpp programs die, as when a device is unplugged; their connections stay open and silent, so the others notice only by the silence. The devices that ask (phones) are never among them. A finished answer has every word once, in order.', key, tokens, rows }
+  // Every run of a row together: answers, the ones finished, the gaps.
+  const groups = []
+  for (const pick of picks) {
+    for (const share of shares) {
+      const own = rows.filter((r) => r.pick === pick && r.share === share)
+      if (!own.length) continue
+      const bigs = own.flatMap((r) => r.answers.filter((a) => a.big && !(a.error === 'ERR_BUSY' && a.tokens === 0)))
+      const hit = bigs.filter((a) => a.recovered.length > 0 || a.error || (a.nextTokenMs ?? 0) > 2000)
+      groups.push({
+        pick,
+        share,
+        runs: own.length,
+        kills: own[0].kills,
+        killedInUse: own.reduce((a, r) => a + r.killedInUse, 0),
+        started: bigs.length,
+        refused: own.reduce((a, r) => a + (r.big.refused || 0), 0),
+        finished: bigs.filter((a) => a.finished).length,
+        hit: hit.length,
+        hitFinished: hit.filter((a) => a.finished).length,
+        gapMs: summary(hit.filter((a) => a.finished).map((a) => a.gapMs)),
+        // From the loss: until the asker planned again, and to the next word.
+        noticedMs: summary(hit.map((a) => a.noticedMs)),
+        nextTokenMs: summary(hit.filter((a) => a.finished).map((a) => a.nextTokenMs)),
+        // What the llama-servers started after the loss took to load.
+        loadMs: summary(own.flatMap((r) => r.reloads.map((l) => l.loadMs))),
+        small: { answers: own.reduce((a, r) => a + r.small.answers, 0), finished: own.reduce((a, r) => a + r.small.finished, 0) },
+        errors: [...new Set(bigs.filter((a) => a.error).map((a) => a.error))]
+      })
+    }
+  }
+  return { note: 'Devices lose their power mid-answer: nothing more leaves them and their llama.cpp programs die, as when a device is unplugged; their connections stay open and silent, so the others notice only by the silence. The devices that ask (phones) are never among them. A finished answer has every word once, in order. Each row is several runs, each with other devices lost.', key, tokens, seeds: seeds.length, groups, rows }
 }
 
 // -- cost ------------------------------------------------------------------
@@ -629,5 +710,110 @@ export async function cost ({ log, port, root, sizes = [10, 25, 50, 100], worker
   return { note: 'Every frame any device sends during one answer, at the protomux message, pings, pongs and adverts left out (as bench/messages.js counts them): one 0.8B answer delegated to a device, and one 70B (2-bit) answer split, from the iPhone 13 mini, on meshes of ordinary devices. Tunnel frames carry a split\'s activations.', rows }
 }
 
-export const SCENARIOS = { devices, capacity, distance, load, failures, cost }
+// -- home ------------------------------------------------------------------
+
+// The home mesh of the measured devices, emulated on models of the three measured devices: the
+// iPhone asks for DeepSeek R1 Distill Llama 70B (2-bit), whose file only
+// the MacBook Air M5 has; the Mac mini M1 and the Pi lend what they were set
+// to (5 GB and 6 GB: peer-llm gives each no more than llama.cpp can use
+// there), on the measured Wi-Fi. The MacBook lends `lends` GiB, keeping
+// room for its apps: alone, the real one reached critical memory pressure
+// with this model on 27 November.
+export async function home ({ log, port, root, runs = 2, tokens = 32, lends = [13, 18], askers = ['iPhone'] }) {
+  const models = loadModels()
+  const key = 'deepseek-70b-q2'
+  const cal = calibration()
+  const rtts = cal.home.rtts
+  const rows = []
+  for (const lend of lends) {
+    const place = { home: 'h0', city: 'c0', region: 'r0' }
+    const devices = [
+      { name: 'MacBook Air M5', type: 'macbook-air-m5', place, held: ['qwen-0.8b', key], mesh: lend ? { share: { memoryLimit: Math.round(lend * GiB) } } : {} },
+      { name: 'Mac mini M1', type: 'mac-mini-m1', place, held: ['qwen-0.8b'], mesh: { share: { memoryLimit: 5 * GiB } } },
+      { name: 'Raspberry Pi 5', type: 'raspberry-pi-5', place, held: ['qwen-0.8b'], mesh: { share: { memoryLimit: 6 * GiB } } },
+      { name: 'iPhone', type: 'iphone-13-mini', place, held: ['qwen-0.8b'] }
+    ]
+    log(`home: the MacBook lends ${lend ? lend + ' GiB' : 'all it can'}`)
+    const row = await withCluster({ root: path.join(root, `home-${lend || 'all'}`), port, workers: 2, devices, links: { rtts: { 'MacBook Air M5|Mac mini M1': rtts['Mac mini M1'], 'MacBook Air M5|Raspberry Pi 5': rtts['Raspberry Pi 5'], 'MacBook Air M5|iPhone': 8.5 } }, log }, async (cluster) => {
+      const status = await cluster.status()
+      const lending = Object.fromEntries(status.map((st) => [st.name, round(st.lending / GiB, 2)]))
+      // The MacBook's own request may use all it has; one from another
+      // device gets what the MacBook lends.
+      const out = []
+      for (const asker of askers) {
+        await cluster.release()
+        const r = await measure(cluster, asker, { model: models[key].id }, { runs, tokens })
+        r.modeled = modeled(r.route, models[key], devices, cal, cluster)
+        out.push({ lend, asker, lending, ...r })
+        log(`  ${asker} asks: ${r.plan.ok ? `${r.plan.mode} over ${r.plan.devices.length}: ${r.tokensPerSecond} tokens/s` : r.plan.reason}`)
+      }
+      return { out }
+    })
+    for (const r of row.out) rows.push({ ...r, setup: row.setup })
+  }
+  return { note: 'The home mesh of the measured devices, emulated on models of the three measured devices (their measured speeds on Qwen3.5 0.8B and the M5\'s on 4B, the fitted split numbers) and the measured round trips; the iPhone asks, and the 70B 2-bit file is on the MacBook only. The Mac mini and the Pi lend what they were set to (--memory 5 and 6); peer-llm caps each at what llama.cpp can use there (an 8 GB Mac\'s GPU share less its margin, the Pi\'s free RAM less its margin). The MacBook lends 13 GiB, the memory it had free when quiet with PeerSky open on 27 November (13.78 GiB), so the split takes nothing its apps hold; or 18 GiB.', key, rows }
+}
+
+// -- giant -----------------------------------------------------------------
+
+// The extra devices of a mesh with a few large ones.
+const LARGE = {
+  big: ['mac-studio-m4-max', 'mac-studio-m4-max', 'macbook-pro-m4-pro', 'macbook-pro-m4-pro', 'desktop-rtx-4090', 'desktop-rtx-4090'],
+  studios: ['mac-studio-m4-max', 'mac-studio-m4-max', 'mac-studio-m4-max', 'mac-studio-m4-max', 'mac-studio-m4-max', 'mac-studio-m4-max']
+}
+const GIANT = ['kimi-k2-1bit', 'kimi-k2-4bit', 'kimi-k3-1bit', 'kimi-k3-4bit']
+
+// Models of 1 trillion parameters and more (Kimi K2 and K3, real headers):
+// on ordinary meshes of 100 and 200, and on 50 ordinary devices with a few
+// large ones, on one city, and for one mix also on one Wi-Fi and across the
+// world. Every plan is the real scheduler's, experts placed in GPU memory,
+// RAM and disk by the SDK's rules; each is run where it plans, and the 70B
+// models too on the large meshes.
+export async function giant ({ log, port, root, workers, tokens = 16, meshes = null, keys = GIANT }) {
+  const models = loadModels()
+  const list = meshes || [
+    // The SDK's own timeouts, once: a first answer whose model loads and
+    // reads its prompt off a disk for longer than the asker's two minutes.
+    { id: 'ordinary-50-default-timeouts', size: 50, layout: 'city', extra: [], keys: ['kimi-k2-1bit'], defaults: true },
+    { id: 'ordinary-100', size: 100, layout: 'city', extra: [] },
+    { id: 'ordinary-200', size: 200, layout: 'city', extra: [] },
+    { id: 'ordinary-50+big-home', size: 50, layout: 'home', extra: LARGE.big },
+    { id: 'ordinary-50+big-city', size: 50, layout: 'city', extra: LARGE.big },
+    { id: 'ordinary-50+big-world', size: 50, layout: 'world', extra: LARGE.big },
+    { id: 'ordinary-50+studios-city', size: 50, layout: 'city', extra: LARGE.studios }
+  ]
+  const rows = []
+  for (const m of list) {
+    const types = [...drawMix(m.size, ORDINARY), ...m.extra]
+    if (!types.includes('iphone-13-mini')) types[0] = 'iphone-13-mini'
+    // A model this large may take minutes to load and read a prompt off a
+    // disk: every device waits up to ten minutes for a first token (the
+    // router's idleTimeout, an SDK option, two minutes by default), except
+    // in the mesh that keeps the defaults.
+    const devices = placeDevices(types, { layout: m.layout, homeSize: 5, seed: m.size + m.extra.length, first: ['iphone-13-mini'], giant: true }).map((d) => (m.defaults ? d : { ...d, mesh: { limits: { idleTimeout: 600_000 } } }))
+    log(`giant: ${m.id}`)
+    const result = await withCluster({ root: path.join(root, m.id), port, workers: workers(devices.length), devices, log, linkTimeout: 900_000 }, async (cluster) => {
+      const asker = devices[0].name
+      const status = await cluster.status()
+      const lends = status.map((st) => st.lending)
+      const out = { asker, seen: (await cluster.sees(asker)).length, lendGiB: round(lends.reduce((a, b) => a + b, 0) / GiB, 1), runs: {} }
+      for (const key of m.keys || [...keys, 'deepseek-70b-q2', 'llama-70b-q4']) {
+        await cluster.release()
+        // Kimi K3 at 4 bits reads tens of GB a token, much of it off a disk:
+        // its answers get the longest time a request may have (30 min, the
+        // SDK's maxTimeout) and 8 tokens.
+        const slow = key === 'kimi-k3-4bit'
+        const r = await measure(cluster, asker, { model: models[key].id, ...(slow ? { timeout: 1_800_000 } : {}) }, { runs: 1, tokens: slow ? Math.min(8, tokens) : tokens })
+        r.needGiB = round(models[key].need / GiB, 1)
+        out.runs[key] = r
+        log(`  ${key}: ${r.plan.ok ? `${r.plan.mode} over ${r.plan.devices.length}${r.plan.fromDisk ? ', experts from disk' : ''}, ran ${r.tokensPerSecond} tokens/s, first token ${r.firstTokenMs} ms, first answer ${JSON.stringify(r.warmup?.tries)}${r.runs?.[0]?.error ? `, error ${r.runs[0].error.code}: ${r.runs[0].error.message}` : ''}` : `no plan (${r.plan.reason})`}`)
+      }
+      return out
+    })
+    rows.push({ ...m, idleTimeoutMs: m.defaults ? 120_000 : 600_000, devices: devices.length, types: countTypes(devices), ...result })
+  }
+  return { note: 'Kimi K2 (1.03 trillion parameters) and Kimi K3 (2.78 trillion), mixtures of experts, planned from their real GGUF headers (all files, read with range requests). The iPhone 13 mini asks; the large models\' files are on the computers that keep large files (bench/sim/meshes.js heldBy). Plans read experts from disk only when no plan in memory exists, as the SDK does; a token then reads that part from the head\'s SSD at the SDK\'s own first guess of its speed. Runs are emulated through the devices, 16 tokens after a short prompt, after a first answer that builds the pipeline (asked again 20 s apart while the model still loads). Every device waits up to 10 minutes for a first token (the router\'s idleTimeout, an SDK option); one mesh keeps the default 2 minutes.', tokens, rows, models: Object.fromEntries([...keys, 'deepseek-70b-q2', 'llama-70b-q4'].map((k) => [k, { label: models[k].label, repo: models[k].repo, quant: models[k].quant || models[k].plan.quant, fileGB: round(models[k].fileBytes / 1e9, 1), needGiB: round(models[k].need / GiB, 1), parameters: models[k].plan.parameters, activeGB: round(models[k].plan.activeBytes / 1e9, 1), experts: models[k].plan.experts, how: models[k].how }])) }
+}
+
+export const SCENARIOS = { devices, home, capacity, distance, giant, load, failures, cost }
 export { drawMix, os }

@@ -80,6 +80,15 @@ export function freeRam (type) {
   return type.memory - 2.5 * GiB
 }
 
+// GB/s a model file gives up experts at when they stay pages of it on the
+// disk: the SDK's own first guess for the platform before a run measures it
+// (lib/node/system.js readSpeed: 2 on Apple silicon, 1 elsewhere), and a
+// Pi's microSD card (modeled).
+export function readOf (type) {
+  if (type.group === 'pi') return 0.09
+  return type.platform === 'darwin' || type.platform === 'ios' ? 2 : 1
+}
+
 // Load and network numbers that no measurement here gives, stated once.
 export const LOAD = Object.freeze({
   // GB/s a model file loads at from an SSD: the 19.4 GB DeepSeek 70B file
@@ -133,15 +142,16 @@ export const REAL_4B = Object.freeze({ tokensPerSecond: 29.09, prompt: 862, toke
 // these went into the fit: the emulation runs them again as a check.
 export const REAL_SPLITS = Object.freeze({
   files: ['real-distances.json', 'real-split.json'],
+  // first: the first token's ms, over 2 and over 3.
   small: [
-    { rtt: 0, two: 127.84, three: 110.67 },
-    { rtt: 10, two: 44.54, three: 26.19 },
-    { rtt: 15, two: 34.11, three: 20.37 },
-    { rtt: 20, two: 28.39, three: 16.45 },
-    { rtt: 80, two: 10.18, three: 5.46 },
-    { rtt: 150, two: 5.88, three: 3.05 }
+    { rtt: 0, two: 127.84, three: 110.67, first: [535, 739] },
+    { rtt: 10, two: 44.54, three: 26.19, first: [536, 1049] },
+    { rtt: 15, two: 34.11, three: 20.37, first: [768, 881] },
+    { rtt: 20, two: 28.39, three: 16.45, first: [841, 920] },
+    { rtt: 80, two: 10.18, three: 5.46, first: [1533, 2442] },
+    { rtt: 150, two: 5.88, three: 3.05, first: [943, 1496] }
   ],
-  fourB: [{ rtt: 0, three: 27.92 }, { rtt: 10, three: 14.62 }, { rtt: 20, three: 10.83 }],
+  fourB: [{ rtt: 0, three: 27.92, first: 2098 }, { rtt: 10, three: 14.62, first: 2250 }, { rtt: 20, three: 10.83, first: 2289 }],
   fourBCaps: { head: 3053281444, stage: 1501767844 }
 })
 
@@ -249,18 +259,29 @@ function round (v, digits) {
 // the CPU's threads by default. The Pi's ping was shorter than the M1's, so
 // its hop is that much shorter. Times in ms: headMs, m1Ms, piMs are each
 // part's time a token.
-export function splitFit ({ gpuSplit, piSplit, headMs, m1Ms, piMs, rttM1, rttPi, roundTrips = 1.19 }) {
+//
+// The first tokens give the same for a prompt: what the M1 split's first
+// token took past its two parts' prompt times is the prompt's activations
+// on the Wi-Fi (gpuFirst, headPromptMs, m1PromptMs), and the Pi split's
+// first token less that and the M5's part is the Pi's part as a stage
+// (piFirst, piPromptMs: its part alone).
+export function splitFit ({ gpuSplit, piSplit, headMs, m1Ms, piMs, rttM1, rttPi, roundTrips = 1.19, gpuFirst = null, piFirst = null, headPromptMs = 0, m1PromptMs = 0, piPromptMs = 0 }) {
   const hop = 1000 / gpuSplit - headMs - m1Ms
   const piHop = hop - roundTrips * (rttM1 - rttPi)
   const piStage = 1000 / piSplit - headMs - piHop
-  return { hop, piHop, factor: piStage / piMs, headMs, m1Ms, piMs }
+  const out = { hop, piHop, factor: piStage / piMs, headMs, m1Ms, piMs }
+  if (gpuFirst > 0 && piFirst > 0 && piPromptMs > 0) {
+    out.promptLink = gpuFirst - headPromptMs - m1PromptMs
+    out.promptFactor = (piFirst - headPromptMs - out.promptLink) / piPromptMs
+  }
+  return out
 }
 
 // What one emulated device of `type` is: the speed numbers its fake
 // llama.cpp programs pace tokens by, each with where it comes from.
 // model: fit(); prompt: { tokensPerSecond, prompt } it was measured at on
 // the small model, for its prompt speed.
-export function speedOf (type, model, { measured = null, tokenBytes, stageFactor = 1 } = {}) {
+export function speedOf (type, model, { measured = null, tokenBytes, stageFactor = 1, promptFactor = 1 } = {}) {
   const own = model.devices[type.id]
   const c = model.classes[type.class]
   if (!c) throw new Error(`No measured device in class ${type.class}`)
@@ -281,6 +302,8 @@ export function speedOf (type, model, { measured = null, tokenBytes, stageFactor
     // A part of a split on the CPU is slower (splitFit).
     stage: type.class === 'cpu' ? stageFactor : 1,
     stageHow: type.class === 'cpu' ? 'fitted on the Pi split' : 'assumed 1',
+    // And slower again on a prompt (fitted on the Pi split's first token).
+    stagePrompt: type.class === 'cpu' ? promptFactor : 1,
     disk: type.disk,
     diskHow: type.group === 'pi' ? 'modeled' : 'measured on the M5, used for every SSD'
   }
@@ -294,7 +317,7 @@ export function tokenMs (speed, bytes, { stage = false, share = 1 } = {}) {
 
 // Milliseconds `tokens` prompt tokens take over `bytes` of weights.
 export function promptMs (speed, bytes, tokens, { stage = false } = {}) {
-  return (tokens * bytes / (speed.prompt * GB)) * 1000 * (stage ? speed.stage : 1)
+  return (tokens * bytes / (speed.prompt * GB)) * 1000 * (stage ? speed.stagePrompt ?? speed.stage : 1)
 }
 
 // The capabilities a phone gives the mesh, by the phone app's own rule.

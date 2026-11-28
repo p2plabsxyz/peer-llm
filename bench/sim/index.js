@@ -4,7 +4,7 @@
 // the device would (bench/sim/devices.js), and their links delay every frame
 // as the link would (bench/sim/links.js).
 //
-//   node bench/sim/index.js [--only devices,capacity,distance,load,failures,cost]
+//   node bench/sim/index.js [--only devices,home,capacity,distance,giant,load,failures,cost]
 //                           [--quick] [--sizes 10,25,50,100] [--port 29650]
 //                           [--per <devices per process>] [--out <dir>]
 //                           [--work <dir>]
@@ -28,6 +28,8 @@ export const NAMES = Object.keys(SCENARIOS)
 
 const QUICK = {
   devices: { runs: 1, tokens: 32 },
+  home: { runs: 1, tokens: 8, lends: [13] },
+  giant: { tokens: 8, keys: ['kimi-k2-1bit'], meshes: [{ id: 'quick', size: 4, layout: 'home', extra: ['mac-studio-m4-max', 'mac-studio-m4-max', 'macbook-pro-m4-pro', 'desktop-rtx-4090'] }] },
   capacity: { sizes: [10], tokens: 16, fast: 0 },
   distance: { layouts: ['home', 'world'], keys: ['deepseek-70b-q2'], tokens: 16 },
   load: { sizes: [10], seconds: 30, tokens: 24, heavy: [] },

@@ -25,13 +25,17 @@ import net from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
-import { Reader, encode, sleep, readJson, settings, part, decodeMs, promptMs, LOAD, COMMIT, COMPUTE, PING, HELLO_LENGTH } from './wire.js'
+import { Reader, encode, sleep, readJson, settings, part, decodeMs, promptMs, experts, tierMs, LOAD, COMMIT, COMPUTE, PING, HELLO_LENGTH } from './wire.js'
 import { phonePlan } from './devices.js'
 
 const argv = process.argv.slice(2)
 const device = readJson(process.env.SIM_DEVICE)
 function log (line) {
   process.stderr.write(line + '\n')
+  // Errors also go to the device's folder, for the run's notes.
+  if (/^E |abort|crashed/.test(line) && device?.dir) {
+    try { fs.appendFileSync(path.join(device.dir, 'fake-errors.log'), `${new Date().toISOString()} ${line}\n`) } catch {}
+  }
 }
 if (!device) {
   log('no SIM_DEVICE')
@@ -172,6 +176,33 @@ for (const stage of stages) await hello(stage)
 // The memory this device's part can use: its GPU's free memory, all of it
 // llama.cpp may use of unified memory, or its RAM.
 const own = device.gpu?.free ?? device.ram
+
+// A mixture of experts placed across memory tiers, as the engine's flags
+// say: --cpu-moe, --n-cpu-moe N or -ot naming blocks keep those blocks'
+// experts in CPU memory, --load-mode mmap leaves what RAM does not hold as
+// pages of the file, --moe-cache-mib caches some in GPU memory. A device
+// without a GPU has no flag for it: what its RAM cannot hold stays on disk.
+function cpuBlocks () {
+  if (argv.includes('--cpu-moe')) return me.end - me.start
+  const n = opt('--n-cpu-moe')
+  if (n !== null) return Number(n)
+  for (let i = argv.indexOf('-ot'); i !== -1; i = argv.indexOf('-ot', i + 1)) {
+    const m = /^\^blk\\\.\(([\d|]+)\)/.exec(String(argv[i + 1]))
+    if (m) return m[1].split('|').length
+  }
+  return null
+}
+const mmap = opt('--load-mode', '-lm') === 'mmap'
+const tiers = experts(plan, me, { cpuBlocks: cpuBlocks(), mmap, cache: (Number(opt('--moe-cache-mib')) || 0) * 1048576, fast: own, ram: device.gpu && !device.phone ? device.ramExperts : 0 })
+if (tiers) {
+  if (tiers.short > 0) {
+    log(`E llama_model_load: error loading model: unable to allocate CPU buffer (${Math.round(tiers.short / 1048576)} MiB of experts short)`)
+    process.exit(1)
+  }
+  me.memory = tiers.memory
+  me.weights -= tiers.ram + tiers.disk
+  me.ramWeights = tiers.ram
+}
 // A GPU too small for a model alone keeps the rest in RAM, as --fit on does
 // with a discrete GPU, and that part runs at the CPU's speed. A part of a
 // split is placed exactly (--fit off): it fits or it fails.
@@ -210,7 +241,8 @@ async function load () {
     freshBytes += json.freshBytes
     disks = Math.max(disks, json.diskMs)
   }
-  const mine = (me.weights / (device.speed.disk * 1e9)) * 1000 * run.diskScale
+  // Experts in RAM load off the disk too; ones left on disk are not read.
+  const mine = ((me.weights + (me.ramWeights || 0)) / (device.speed.disk * 1e9)) * 1000 * run.diskScale
   const ms = Math.max(mine, disks, network * run.netScale)
   fs.appendFileSync(path.join(device.dir, 'fake-server.jsonl'), JSON.stringify({ pid: process.pid, port, model: model.id, stages: stages.length, loadMs: ms, networkMs: network, freshBytes, diskMs: Math.max(mine, disks), at: Date.now() }) + '\n')
   await sleep(ms)
@@ -230,9 +262,11 @@ function busy () {
 async function step (kind, tokens) {
   for (const d of order) {
     if (d.self) {
-      const ms = kind === 'prompt' ? promptMs(device.speed, d.reads, tokens) : decodeMs(device.speed, d.reads, { batch: tokens, share: d.share })
+      // Experts outside fast memory are read at their tier's speed.
+      const reads = tiers ? tiers.active.fast : d.reads
+      const ms = kind === 'prompt' ? promptMs(device.speed, reads, tokens) : decodeMs(device.speed, reads, { batch: tokens, share: d.share })
       // What does not fit the GPU runs at the CPU's speed.
-      await sleep(spill > 0 ? ms * (1 - spill) + ms * spill * (device.speed.decode / device.cpu.decode) : ms)
+      await sleep((spill > 0 ? ms * (1 - spill) + ms * spill * (device.speed.decode / device.cpu.decode) : ms) + tierMs(device.speed, tiers, { kind, tokens }))
       continue
     }
     await sleep(HOP_FIXED)

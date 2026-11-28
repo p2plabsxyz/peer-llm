@@ -143,6 +143,10 @@ async function chat (device, id, request) {
   const t0 = performance.now()
   const out = { id, device: device.spec.name, started: Date.now(), times: [], text: '', route: null, recovered: [], waiting: [], final: null, error: null }
   const tell = (event) => process.send({ event, id, ...event === 'progress' ? { tokens: out.times.length } : {} })
+  // When this device gave up on a device and planned again, and why.
+  out.reroutes = []
+  const onreroute = (e) => out.reroutes.push({ at: Date.now(), code: e?.error?.code || null })
+  device.mesh.on('reroute', onreroute)
   try {
     const run = device.mesh.chat(request)
     for (;;) {
@@ -165,6 +169,7 @@ async function chat (device, id, request) {
   } catch (err) {
     out.error = { code: err.code || null, message: String(err.message).slice(0, 300) }
   }
+  device.mesh.off('reroute', onreroute)
   out.ms = performance.now() - t0
   return out
 }
@@ -219,9 +224,13 @@ async function handle (msg) {
   if (op === 'plan') {
     const device = devices.get(msg.device)
     const plan = device.mesh.plan(msg.request)
-    return { ok: plan.ok, reason: plan.reason || null, cause: plan.cause || null, mode: plan.mode || null, executor: plan.executor || null, stages: plan.stages || [], estimate: plan.estimate || null, route: plan.route || null, considered: plan.considered, need: plan.need?.total ?? null, reasons: (plan.reasons || []).slice(0, 400).map((r) => r.reason) }
+    return { ok: plan.ok, reason: plan.reason || null, cause: plan.cause || null, mode: plan.mode || null, executor: plan.executor || null, stages: plan.stages || [], estimate: plan.estimate || null, route: plan.route || null, considered: plan.considered, need: plan.need?.total ?? null, tiers: plan.tiers || null, storage: !!plan.storage, placement: plan.placement || null, reasons: (plan.reasons || []).slice(0, 400).map((r) => r.reason) }
   }
   if (op === 'chat') return chat(devices.get(msg.device), msg.id, msg.request)
+  if (op === 'graph') {
+    const device = devices.get(msg.device)
+    return device.mesh.graph().nodes.map((n) => ({ id: n.id, self: !!n.self, capacity: n.capacity, ram: n.ram, read: n.read, gpu: n.gpu, roles: n.roles, head: n.head, models: n.models.length, rtt: n.rtt, links: Object.keys(n.links || {}).length }))
+  }
   if (op === 'inUse') {
     const device = devices.get(msg.device)
     if (device.engine.stage) return 'stage'
@@ -260,6 +269,15 @@ async function handle (msg) {
     }
     return out
   }
+  if (op === 'forget') {
+    // What a device learned of others' speeds and failures: a first answer
+    // that waited minutes for a model to load counts that wait in the speed
+    // it saw, which then sends the next request elsewhere.
+    const device = devices.get(msg.device)
+    device.mesh.observed.clear()
+    device.mesh.cooldowns.clear()
+    return true
+  }
   if (op === 'release') {
     // Every model loaded on these devices stops, so the next request plans
     // afresh: no pipeline or loaded model kept from before.
@@ -271,6 +289,9 @@ async function handle (msg) {
       device.mesh.tps = {}
       device.mesh.cooldowns.clear()
     }
+    // A stage lets go once its head has: wait for this process's stages.
+    const end = Date.now() + 60_000
+    while (Date.now() < end && [...devices.values()].some((d) => !d.dead && d.engine.stage)) await new Promise((resolve) => setTimeout(resolve, 200))
     return true
   }
   if (op === 'close') {

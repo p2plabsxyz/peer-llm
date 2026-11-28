@@ -441,16 +441,29 @@ the real `LlamaEngine`. What is emulated is the device under it:
   one city, one continent or the world, by where each device is, at the
   link's rate, in order.
 
-Speeds are measured, fitted or modeled, and the results say which. The
-three devices of `bench/results/home` keep their measured speeds on Qwen3.5
-0.8B. Every other type gets the bandwidth of its spec sheet times the
-efficiency fitted on the measured devices of its class (GPU: the M5 and the
-M1; CPU: the Pi), and a token takes the bytes it reads at that speed. The
-two measured splits fit the cost of a Wi-Fi hop and how much slower a CPU
-runs a part of a split; the hop's fixed part and its 1.19 round trips a
-token come from real llama.cpp on one machine (`throughput.json`,
-`latency.json`). `sim-devices` runs the home results again on emulated
-devices, a check against the numbers the emulation was fitted on.
+Speeds are measured, fitted or modeled, and the results say which. A
+token takes `t0 + bytes read / (efficiency x bandwidth)`. `t0`, a fixed
+cost a token, comes from the M5 measured on two models (Qwen3.5 0.8B on the
+home network, Qwen3.5 4B in `real-split.json`). The three devices of
+`bench/results/home` keep the efficiency their own measurements give; every
+other type gets the bandwidth of its spec sheet times the mean efficiency
+of the measured devices of its class (GPU: the M5 and the M1; CPU: the Pi).
+The two measured splits fit the cost of a Wi-Fi hop, the link's share of a
+prompt, and how much slower a CPU runs a part of a split, for an answer and
+for a prompt; the hop's fixed part and its 1.19 round trips a token come
+from real llama.cpp on one machine (`throughput.json`, `latency.json`).
+
+`sim-devices` checks the emulation twice: the home results again on
+emulated devices (the numbers it was fitted on), and the one-machine splits
+of real llama.cpp in `real-distances.json` and `real-split.json` (tokens/s
+and first token at each round trip), which no fit used.
+
+A mixture of experts keeps its experts where the SDK places them on the
+head: GPU memory, then the RAM it lends for experts, then pages of the file
+on disk (`lib/layers.js placeExperts`). The stand-in llama-server reads the
+engine's flags for it (`--n-cpu-moe`, `-ot`, `--load-mode mmap`,
+`--moe-cache-mib`) and takes the time a token's experts take at each tier:
+the CPU's speed for RAM, the SDK's first guess of the disk's for pages.
 
 ```sh
 node bench/run.js --only sim                      # every scenario
@@ -460,22 +473,30 @@ node bench/sim/index.js --quick                   # small sizes
 
 | Result | What it runs |
 | --- | --- |
-| `sim-devices` | The device table, the fit and its error, and the home results on emulated devices |
+| `sim-devices` | The device table, the fit and its error, the home results on emulated devices, and real llama.cpp's one-machine splits again |
+| `sim-home` | The home mesh of the measured devices (MacBook Air M5, Mac mini M1, Raspberry Pi 5, iPhone) on its measured Wi-Fi, emulated: the DeepSeek 70B 2-bit split the iPhone gets as the MacBook lends 13 GiB or 18 GiB |
+| `sim-giant` | Kimi K2 (1.03 trillion parameters) and Kimi K3 (2.78 trillion), 1-bit and 4-bit, from real headers: on 100 and 200 ordinary devices, and on 50 with a few large ones on one Wi-Fi, a city and the world, with the 70B models beside them |
 | `sim-capacity` | On meshes of ordinary devices (10 to 100) and one of every kind (100): every model's plan from an iPhone, the largest model no single device holds, and 70B answers run (4-bit and 2-bit) and a 405B where it fits |
 | `sim-distance` | The same 70B request on one Wi-Fi, across a city, a continent and the world, with and without a Mac Studio that holds it: what the scheduler picks, and delegated and split runs |
 | `sim-load` | A third of the devices asking one request after another (model `auto`, prompts from `bench/routing.js`), meshes of 10 to 100: tokens/s in all and per request |
 | `sim-failures` | 1, 5, 10 and 25% of the devices lose their power while 70B answers run: answers finished intact, the gap, what reloads would cost |
 | `sim-cost` | Frames and bytes of one delegated answer and one split answer as the mesh grows |
 
-The results in `bench/results` are from `devices`, `capacity` (ordinary
-and mixed meshes of 50), `distance` (home, city, world) and `failures` (5%
-and 25% of 50 devices; four 70B answers and eight small ones). `load` and
-`cost` have not been run for them yet.
+The results in `bench/results` are from every scenario: `capacity` and
+`distance` on meshes of 50 and 16, `giant` up to 200 devices, `load` and
+`cost` from 10 to 100 and 200, and `failures` twice, five runs a row on 50
+devices: `sim-failures-before` on peer-llm before 828082a (an answer whose
+head device dies is planned again elsewhere) and `sim-failures` after it.
+A device keeps 64 peers at most, so in meshes past 65 each sees part of
+the others.
 
 Model plans are in `bench/sim/plans.json`: Qwen3.5 0.8B and DeepSeek R1
-Distill Llama 70B from their real headers, the others from the totals of
-their real headers in `capacity.json` (`node bench/sim/models.js` rewrites
-it). The mixtures of experts are planned, never run. Devices are taken to
+Distill Llama 70B from their real headers on this machine, Kimi K2 and K3
+from the headers of every file of theirs on Hugging Face (`--hf`: HTTP
+Range requests, a few MB a file, never the weights), the others from the
+totals of their real headers in `capacity.json` (`node bench/sim/models.js`
+rewrites it). The other mixtures of experts are planned in `sim-capacity`,
+never run. Devices are taken to
 have held their parts of a model before, so a part loads from the device's
 disk; one it never had would come over the network, which the results
 report and do not wait for. One process hosts about twelve devices.
@@ -496,7 +517,7 @@ node bench/figures.js [--results <dir>] [--out <dir>]
 | `bench-distances.svg` | `real-distances.json` |
 | `bench-recovery.svg` | `failure.json` (its `recovery` block) |
 | `bench-routing.svg`, `bench-routing-speed.svg`, `bench-routing-memory.svg` | `routing.json` |
-| `bench-sim-load.svg`, `bench-sim-70b.svg`, `bench-sim-failures.svg` | `sim-load.json`, `sim-capacity.json`, `sim-failures.json` |
+| `bench-sim-load.svg`, `bench-sim-70b.svg`, `bench-sim-giant.svg`, `bench-sim-failures.svg` | `sim-load.json`, `sim-capacity.json`, `sim-giant.json`, `sim-failures.json` |
 
 Each figure is drawn only when its results are there. `bench/plot.js` draws
 the charts: black and white, told apart by marker, dash and shade, so they

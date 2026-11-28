@@ -8,10 +8,10 @@ import os from 'node:os'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
-import { efficiency, fit, splitFit, speedOf, tokenMs, promptMs, drawMix, phoneMemory, phonePlan, typeOf, TYPES, MIX, ORDINARY, measuredSpeeds, fitPoints, REAL_4B, GiB } from '../bench/sim/devices.js'
-import { deriveDense, deriveMoe, loadModels } from '../bench/sim/models.js'
+import { efficiency, fit, splitFit, speedOf, tokenMs, promptMs, drawMix, phoneMemory, phonePlan, typeOf, TYPES, MIX, ORDINARY, measuredSpeeds, fitPoints, REAL_4B, readOf, GiB } from '../bench/sim/devices.js'
+import { deriveDense, deriveMoe, loadModels, entryOf } from '../bench/sim/models.js'
 import { linkClass, pairRtt, hopModel, LinkLine, Uplink, CLASSES, TUNNEL_EXTRA } from '../bench/sim/links.js'
-import { part, decodeMs, encode, Reader, COMPUTE } from '../bench/sim/wire.js'
+import { part, decodeMs, encode, Reader, COMPUTE, experts, tierMs } from '../bench/sim/wire.js'
 import { lendOf } from '../bench/sim/device.js'
 import { heldBy, placeDevices } from '../bench/sim/meshes.js'
 import { rate, intact, gap } from '../bench/sim/scenarios.js'
@@ -90,6 +90,12 @@ test('the splits give the Wi-Fi hop and how much slower a CPU runs a part', () =
   const out = splitFit({ gpuSplit, piSplit, headMs: 6, m1Ms: 8, piMs: 50, rttM1: 10, rttPi: 8 })
   assert.ok(Math.abs(out.hop - 20) < 1e-9)
   assert.ok(Math.abs(out.factor - 1.5) < 1e-9)
+  assert.equal(out.promptFactor, undefined)
+  // First tokens: the M1 split's past its parts is the link's share of the
+  // prompt; the Pi split's past that and the head's is the Pi's part.
+  const prompts = splitFit({ gpuSplit, piSplit, headMs: 6, m1Ms: 8, piMs: 50, rttM1: 10, rttPi: 8, gpuFirst: 2000, headPromptMs: 100, m1PromptMs: 300, piFirst: 10000, piPromptMs: 1000 })
+  assert.equal(prompts.promptLink, 1600)
+  assert.equal(prompts.promptFactor, 8.3)
 })
 
 test('a mesh of any size has the mix, as near as whole devices allow', () => {
@@ -127,10 +133,10 @@ test('every device lends what peer-llm\'s own rules give it', () => {
   // Phones and Pis keep the small model only; hubs keep the large ones.
   assert.deepEqual(heldBy('iphone-16'), ['qwen-0.8b'])
   assert.ok(heldBy('desktop-rtx-4070').includes('llama-70b-q4'))
-  assert.ok(!heldBy('desktop-rtx-4070', { planOnly: true }).includes('kimi-k3-4bit'))
-  assert.ok(heldBy('desktop-rtx-4090', { planOnly: true }).includes('kimi-k3-4bit'))
+  assert.ok(!heldBy('desktop-rtx-4070', { planOnly: true }).includes('deepseek-v3.1'))
+  assert.ok(heldBy('desktop-rtx-4090', { planOnly: true }).includes('deepseek-v3.1'))
   // Models planned but never run stay out of meshes that run answers.
-  assert.ok(!heldBy('desktop-rtx-4090').includes('kimi-k3-4bit'))
+  assert.ok(!heldBy('desktop-rtx-4090').includes('deepseek-v3.1'))
   for (const t of TYPES) assert.ok(lendOf(t) > 0, t.id)
 })
 
@@ -148,6 +154,11 @@ test('derived plans need what the real file needs at 8k, to the byte', () => {
   assert.equal(memoryNeed(moe, { contextLength: 8192 }).total, 64792785152)
   assert.equal(moe.expertLayerBytes.reduce((a, b) => a + b, 0), 61073326080)
   assert.equal(moe.activeLayerBytes.reduce((a, b) => a + b, 0) + moe.outputBytes, 3594210048)
+  // A store entry says how many bytes are experts, as the real store does:
+  // a device without the file plans with it.
+  const k2 = loadModels()['kimi-k2-1bit']
+  assert.equal(entryOf(k2).expertBytes, k2.plan.expertLayerBytes.reduce((a, b) => a + b, 0))
+  assert.equal(entryOf(loadModels()['llama-70b-q4']).expertBytes, undefined)
   // Every saved plan needs what its file needs.
   for (const m of Object.values(loadModels())) assert.ok(Math.abs(m.need - m.needBytes) < 1e6, m.key)
 })
@@ -166,6 +177,39 @@ test('a part holds its blocks, KV cache and reserve, and reads its blocks', () =
   assert.equal(decodeMs(speed, 1e9, { batch: 3, share: 0 }), 1500)
   assert.equal(decodeMs(speed, 1e9, { stage: true, share: 0 }), 2000)
   assert.equal(decodeMs(speed, 1e9, { share: 0.5 }), 1004)
+})
+
+test('experts kept outside fast memory: RAM first, then the file on disk', () => {
+  // Four blocks of 100 bytes, 80 of them experts; a token reads 30 of a
+  // block, 10 of its experts.
+  const plan = { blockCount: 4, layerBytes: [100, 100, 100, 100], activeLayerBytes: [30, 30, 30, 30], expertLayerBytes: [80, 80, 80, 80], kvBytesPerToken: [0, 0, 0, 0], inputBytes: 0, outputBytes: 0, otherBytes: 0, vocabSize: 0 }
+  const p = part(plan, { start: 0, end: 4, head: true, last: false, ctx: 1 })
+  // Two blocks' experts in CPU memory, 100 bytes of RAM for them.
+  const two = experts(plan, p, { cpuBlocks: 2, ram: 100, mmap: true })
+  assert.equal(two.ram, 100)
+  assert.equal(two.disk, 60)
+  assert.equal(two.memory, p.memory - 160)
+  assert.ok(Math.abs(two.active.ram - 20 * 100 / 160) < 1e-9)
+  assert.ok(Math.abs(two.active.disk - 20 * 60 / 160) < 1e-9)
+  assert.ok(Math.abs(two.active.fast - (p.reads - 20)) < 1e-9)
+  // Without the file mapped, what RAM cannot hold is short.
+  assert.equal(experts(plan, p, { cpuBlocks: 2, ram: 100 }).short, 60)
+  // A device without flags (no GPU) keeps out as few blocks' experts as it
+  // must, from the first.
+  const cpu = experts(plan, p, { mmap: true, fast: p.memory - 100 })
+  assert.equal(cpu.blocks, 2)
+  assert.equal(experts(plan, p, { mmap: true, fast: Infinity }), null)
+  // A dense model has no experts to place.
+  assert.equal(experts({ ...plan, expertLayerBytes: [0, 0, 0, 0] }, p, { cpuBlocks: 2 }), null)
+  // A token reads them at the tier's speed; a prompt batch at most all of them.
+  const speed = { ram: 1, read: 0.5 }
+  assert.ok(Math.abs(tierMs(speed, two) - (two.active.ram / 1e9 + two.active.disk / 0.5e9) * 1000) < 1e-12)
+  assert.ok(Math.abs(tierMs(speed, two, { kind: 'prompt', tokens: 1e6 }) - (100 / 1e9 + 60 / 0.5e9) * 1000) < 1e-12)
+  assert.equal(readOf(typeOf('macbook-air-m5')), 2)
+  assert.equal(readOf(typeOf('desktop-rtx-4090')), 1)
+  // The trillion-parameter files are kept only for the meshes that run them.
+  assert.ok(!heldBy('mac-studio-m4-max').includes('kimi-k2-1bit'))
+  assert.ok(heldBy('mac-studio-m4-max', { giant: true }).includes('kimi-k3-4bit'))
 })
 
 test('the stand-ins\' messages go through whole, however the bytes come', () => {

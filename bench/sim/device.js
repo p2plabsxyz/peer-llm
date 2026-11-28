@@ -20,7 +20,7 @@ import { LlamaEngine } from '../../lib/node/llama/engine.js'
 import { describeSystem, parseDevices } from '../../lib/node/system.js'
 import { tcpTransport } from '../../lib/node/tunnel.js'
 import { MeshError } from '../../lib/router.js'
-import { GiB, MiB, freeRam, phoneMemory, phonePlan } from './devices.js'
+import { GiB, MiB, freeRam, phoneMemory, phonePlan, readOf } from './devices.js'
 import { entryOf } from './models.js'
 import { HOP, CLASSES } from './links.js'
 
@@ -44,7 +44,11 @@ export function deviceFile (type, speed, cpu, { dir, settings, batch }) {
     // A phone's model gets what the phone app gives it.
     ram: type.phone ? phoneMemory(type).usable : freeRam(type),
     phone: !!type.phone,
-    speed: { decode: speed.decode, t0: speed.t0, prompt: speed.prompt, stage: speed.stage, disk: speed.disk, batch },
+    // RAM lent for a mixture of experts' experts beyond the GPU's memory
+    // (describeSystem's memory.ram), the CPU's speed on them, and the
+    // disk's for experts left as pages of the file.
+    ramExperts: type.phone ? 0 : capabilitiesOf(type).memory.ram || 0,
+    speed: { decode: speed.decode, t0: speed.t0, prompt: speed.prompt, stage: speed.stage, stagePrompt: speed.stagePrompt, disk: speed.disk, ram: cpu.decode, read: readOf(type), batch },
     cpu: { decode: cpu.decode },
     hop: { fixed: HOP.fixed, roundTrips: HOP.roundTrips }
   }
@@ -87,7 +91,7 @@ export function capabilitiesOf (type) {
     return { memory: { total: mem.total, usable: mem.usable, lend: mem.usable }, compute: 30 }
   }
   const gpus = type.gpu ? parseDevices(`  ${type.gpu.id}: ${type.gpu.name} (${type.gpu.memory} MiB, ${type.gpu.free ?? type.gpu.memory} MiB free)`) : []
-  return describeSystem({ gpus, platform: type.platform, arch: type.arch, total: type.memory, free: freeRam(type), cpu: type.gpu ? 'CPU' : type.label, load: 0, storage: { free: 2e12, read: type.disk } })
+  return describeSystem({ gpus, platform: type.platform, arch: type.arch, total: type.memory, free: freeRam(type), cpu: type.gpu ? 'CPU' : type.label, load: 0, storage: { free: 4e12, read: readOf(type) } })
 }
 
 // Bytes a device of this type lends with no limit set: what it can use,
@@ -127,7 +131,7 @@ export class SimEngine extends LlamaEngine {
       free: freeRam(t),
       cpu: t.gpu ? 'CPU' : t.label,
       load: 0,
-      storage: { free: 2e12, read: t.disk }
+      storage: { free: 4e12, read: readOf(t) }
     })
   }
 

@@ -18,7 +18,7 @@ function devicesList (route) {
 function setupLine (setup) {
   if (!setup) return ''
   const h = setup.health || {}
-  return `${setup.devices} devices in ${setup.workers} processes, linked in ${Math.round(setup.linkMs / 1000)} s; event loop p99 ${num(h.lagP99Ms)} ms, frames ${num(h.frameLateMs, 2)} ms late on average; machine load ${num(setup.machine?.before?.load)} before, ${num(setup.machine?.after?.load)} after.`
+  return `${setup.devices} devices in ${setup.workers} processes, linked in ${Math.round(setup.linkMs / 1000)} s${setup.seen && setup.seen.min < setup.devices - 1 ? ` (each sees ${setup.seen.min} to ${setup.seen.max} others, median ${setup.seen.median}: a device keeps 64 peers at most)` : ''}; event loop p99 ${num(h.lagP99Ms)} ms, frames ${num(h.frameLateMs, 2)} ms late on average; machine load ${num(setup.machine?.before?.load)} before, ${num(setup.machine?.after?.load)} after.`
 }
 
 const PAGES = {
@@ -33,7 +33,7 @@ const PAGES = {
       '',
       table(['Measured device', 'Model', 'Measured tokens/s', 'Class model', 'Error', 'Left out of its class', 'Error'], c.fit.map((f) => [f.label, `${(f.tokenBytes / 1e9).toFixed(2)} GB a token (${f.source})`, num(f.measured), num(f.model), pct(f.error), f.leaveOneOut === null ? 'n/a (only one)' : num(f.leaveOneOut), f.leaveOneOutError === null ? 'n/a' : pct(f.leaveOneOutError)])),
       '',
-      `Split: a Wi-Fi hop costs ${num(c.split.hopMs)} ms a token (fitted on the M1 split), a CPU runs its part of a split ${num(c.split.cpuStageFactor, 2)} times slower than alone (fitted on the Pi split). Per hop llama.cpp's RPC adds ${c.hop.fixed} ms and ${c.hop.roundTrips} round trips a token (fitted on real llama.cpp on one machine); a split's tunnel frames wait ${c.hop.tunnelExtraMs} ms more each way than pings (fitted to the Wi-Fi hop).`,
+      `Split: a Wi-Fi hop costs ${num(c.split.hopMs)} ms a token (fitted on the M1 split), a CPU runs its part of a split ${num(c.split.cpuStageFactor, 2)} times slower than alone, and its part of a prompt ${num(c.split.cpuStagePromptFactor, 1)} times slower (both fitted on the Pi split, the second on its first token alone). Per hop llama.cpp's RPC adds ${c.hop.fixed} ms and ${c.hop.roundTrips} round trips a token (fitted on real llama.cpp on one machine); a split's tunnel frames wait ${c.hop.tunnelExtraMs} ms more each way than pings (fitted to the Wi-Fi hop).`,
       '',
       '## Device types',
       '',
@@ -53,9 +53,39 @@ const PAGES = {
       '',
       `Not used in any fit: ${r.real.files.join(', ')}. Three devices of the M5's kind on loopback, every frame between them delayed by half the round trip.`,
       '',
-      table(['Round trip (ms)', 'Over 2, real', 'Emulated', 'Error', 'Over 3, real', 'Emulated', 'Error', '4B over 3, real', 'Emulated', 'Error'], r.real.rows.map((row) => [row.rtt, ...['two', 'three', 'fourB'].flatMap((k) => row[k] ? [num(row[k].measured, 2), num(row[k].tokensPerSecond, 2), pct(row[k].error)] : ['', '', ''])]))
+      table(['Round trip (ms)', 'Over 2, real', 'Emulated', 'Error', 'Over 3, real', 'Emulated', 'Error', '4B over 3, real', 'Emulated', 'Error'], r.real.rows.map((row) => [row.rtt, ...['two', 'three', 'fourB'].flatMap((k) => row[k] ? [num(row[k].measured, 2), num(row[k].tokensPerSecond, 2), pct(row[k].error)] : ['', '', ''])])),
+      '',
+      'First token (ms), the same runs:',
+      '',
+      table(['Round trip (ms)', 'Over 2, real', 'Emulated', 'Error', 'Over 3, real', 'Emulated', 'Error', '4B over 3, real', 'Emulated', 'Error'], r.real.rows.map((row) => [row.rtt, ...['two', 'three', 'fourB'].flatMap((k) => row[k] ? [num(row[k].measuredFirstMs, 0), num(row[k].firstTokenMs, 0), pct(row[k].firstError)] : ['', '', ''])]))
     ]
     return out.join('\n') + '\n'
+  },
+
+  home (r) {
+    const out = ['# The home mesh, emulated', '', r.note, '']
+    out.push(table(['The MacBook lends', 'Asked from', 'Lending (GiB)', 'Plan', 'Devices (blocks)', 'Estimate tokens/s', 'Ran tokens/s', 'First token (ms)', 'Modeled tokens/s'], r.rows.map((row) => [`${row.lend} GiB`, row.asker, Object.entries(row.lending).map(([n, g]) => `${n} ${num(g, 2)}`).join(', '), row.plan.ok ? row.plan.mode : `no: ${row.plan.reason}`, devicesList(row.route), num(row.plan.estimate, 2), num(row.tokensPerSecond, 2), row.firstTokenMs ?? '', num(row.modeled, 2)])))
+    out.push('')
+    out.push('')
+    out.push(setupLine(r.rows[0]?.setup))
+    return out.join('\n') + '\n'
+  },
+
+  giant (r) {
+    const out = ['# A trillion parameters and more', '', r.note, '']
+    out.push(table(['Model', 'Repo, quant', 'File GB', 'Needs GiB', 'Parameters', 'A token reads GB', 'Experts'], Object.entries(r.models).map(([k, m]) => [k, `${m.repo} ${m.quant}`, num(m.fileGB, 1), num(m.needGiB, 1), `${(m.parameters / 1e9).toFixed(0)}B`, num(m.activeGB, 1), m.experts ? `${m.experts.used} of ${m.experts.count}` : 'dense'])))
+    out.push('')
+    for (const row of r.rows) {
+      out.push(`## ${row.id}: ${row.devices} devices${row.defaults ? ', the SDK\'s default timeouts' : ''}`)
+      out.push('')
+      out.push(`${Object.entries(row.types).map(([t, n]) => `${n} ${t}`).join(', ')}. The iPhone sees ${row.seen} others; together they lend ${row.lendGiB} GiB.`)
+      out.push('')
+      out.push(table(['Model', 'Plan', 'Devices', 'Head: fast / RAM / disk GiB', 'Estimate tokens/s', 'Ran tokens/s', 'First token (ms)', 'First answer (s, tries)', 'Ran on'], Object.entries(row.runs).map(([k, x]) => [k, x.plan.ok ? `${x.plan.mode}${x.plan.fromDisk ? ', experts from disk' : ''}` : x.plan.reason === 'unknown-model' ? 'no device has the file' : `no: ${x.plan.reason}`, x.plan.ok ? String(x.plan.devices.length) : '', x.plan.tiersGiB ? `${x.plan.tiersGiB.fast} / ${x.plan.tiersGiB.ram} / ${x.plan.tiersGiB.disk}` : '', num(x.plan.estimate, 3), num(x.tokensPerSecond, 3), x.firstTokenMs ?? (x.runs?.[0]?.error?.code || ''), x.warmup ? `${num(((x.warmup.tries.at(-1)?.atMs || 0) + (x.warmup.tries.at(-1)?.ms || 0)) / 1000, 0)}, ${x.warmup.tries.length}${x.warmup.error ? ` (${x.warmup.error.code})` : ''}` : '', devicesList(x.route)])))
+      out.push('')
+      out.push(setupLine(row.setup))
+      out.push('')
+    }
+    return out.join('\n')
   },
 
   capacity (r) {
@@ -97,7 +127,7 @@ const PAGES = {
 
   load (r) {
     const out = ['# Many requests at once', '', r.note, '']
-    out.push(table(['Devices', 'Requests', 'Asking', 'Answers', 'Failed', 'Total tokens/s', 'Per request tokens/s (median)', 'First token ms (median)', 'Splits', 'Models'], r.rows.map((row) => [row.size, row.requests || 'mixed', row.askers, row.answers, row.failed, num(row.totalTokensPerSecond), num(row.perRequest?.median), num(row.firstTokenMs?.median, 0), row.splits, Object.entries(row.byModel).map(([k, v]) => `${k} ${v.answers}`).join(', ')])))
+    out.push(table(['Devices', 'Requests', 'Asking', 'Answers', 'Not answered (busy / too long)', 'Total tokens/s', 'Per request tokens/s (median)', 'First token ms (median)', 'Splits', 'Models'], r.rows.map((row) => [row.size, row.requests || 'mixed', row.askers, row.answers - row.failed, row.errorCounts ? `${row.errorCounts.ERR_BUSY || 0} / ${row.errorCounts.ERR_CONTEXT || 0}` : row.failed, num(row.totalTokensPerSecond), num(row.perRequest?.median), num(row.firstTokenMs?.median, 0), row.splits, Object.entries(row.byModel).map(([k, v]) => `${k} ${v.answers}`).join(', ')])))
     out.push('')
     for (const row of r.rows) out.push(`- ${row.size}, ${row.requests || 'mixed'}: ${setupLine(row.setup)}${row.errors?.length ? ` Errors: ${row.errors.join(', ')}.` : ''}`)
     return out.join('\n') + '\n'
@@ -105,14 +135,22 @@ const PAGES = {
 
   failures (r) {
     const out = ['# Devices that fail mid-answer', '', r.note, '']
-    out.push('Random: any device but those that ask. Busy: the devices running a part of an answer at that moment first.')
+    if (r.sdkCommit) out.push(`peer-llm at ${r.sdkCommit}${r.sdkLabel ? ` (${r.sdkLabel})` : ''}; ${r.seeds} runs a row, each with other devices lost.`, '')
+    out.push('Random: any device but those that ask. Busy: the devices running a part of an answer at that moment first. Hit: an answer that moved, failed or paused more than 2 s after the loss.')
     out.push('')
-    out.push(table(['Devices lost', 'Picked', 'In use', '70B answers started', 'Finished intact', 'Hit', 'Gap when hit, median ms', 'Gap when not hit, median ms', 'Other answers finished', 'Errors'], r.rows.map((row) => [`${row.kills} of ${row.size} (${(row.share * 100).toFixed(0)}%)`, row.pick, row.killedInUse, `${row.big.started ?? row.big.answers} (${row.big.refused ?? 0} turned away busy)`, row.big.finished, row.big.hit, num(row.big.gapMs?.median, 0), num(row.big.unhitGapMs?.median, 0), `${row.small.finished}/${row.small.answers}`, row.big.errors.join(', ') || 'none'])))
-    out.push('')
-    for (const row of r.rows) {
-      const net = row.reloads.reduce((a, l) => a + l.networkMs, 0)
-      out.push(`- ${(row.share * 100).toFixed(0)}%, ${row.pick}: ${row.reloads.length} llama-server starts after the loss; parts not held before would have taken ${num(net / 1000, 0)} s in all over the network at the link rate (not waited for). ${setupLine(row.setup)}`)
+    if (r.groups?.length) {
+      const range = (x) => (x ? `${num(x.median, 0)} [${num(x.p10, 0)}, ${num(x.p90, 0)}]` : 'n/a')
+      out.push(table(['Devices lost', 'Picked', 'Runs', 'Lost while in use', '70B answers started', 'Finished intact', 'Hit', 'Hit and finished', 'Gap when hit (ms): median [p10, p90]', 'Other answers finished', 'Errors'], r.groups.map((g) => [`${g.kills} of ${r.rows[0].size} (${(g.share * 100).toFixed(0)}%)`, g.pick, g.runs, g.killedInUse, `${g.started} (${g.refused} turned away busy)`, `${g.finished}/${g.started}`, g.hit, `${g.hitFinished}/${g.hit}`, range(g.gapMs), `${g.small.finished}/${g.small.answers}`, g.errors.join(', ') || 'none'])))
+      out.push('')
+      out.push('The gap in parts, ms from the loss, median [p10, p90]: until the device that asked planned again, until the next word, and what each llama-server started after the loss took to load its parts:')
+      out.push('')
+      out.push(table(['Devices lost', 'Picked', 'Asker planned again', 'Next word', 'Loading a new llama-server'], r.groups.map((g) => [`${(g.share * 100).toFixed(0)}%`, g.pick, range(g.noticedMs), range(g.nextTokenMs), range(g.loadMs)])))
+      out.push('')
     }
+    out.push('Every run:')
+    out.push('')
+    out.push(table(['Devices lost', 'Picked', 'Run', 'In use', '70B answers started', 'Finished intact', 'Hit', 'Gap when hit, median ms', 'Other answers finished', 'Errors'], r.rows.map((row) => [`${row.kills} of ${row.size} (${(row.share * 100).toFixed(0)}%)`, row.pick, row.run ?? 1, row.killedInUse, `${row.big.started ?? row.big.answers} (${row.big.refused ?? 0} turned away busy)`, row.big.finished, row.big.hit, num(row.big.gapMs?.median, 0), `${row.small.finished}/${row.small.answers}`, row.big.errors.join(', ') || 'none'])))
+    out.push('')
     return out.join('\n') + '\n'
   },
 

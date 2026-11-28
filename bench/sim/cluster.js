@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TYPES, REAL_4B, fit, fitPoints, measuredSpeeds, measuredSplits, splitFit, speedOf, tokenMs, typeOf } from './devices.js'
+import { TYPES, REAL_4B, fit, fitPoints, measuredSpeeds, measuredSplits, splitFit, speedOf, tokenMs, promptMs, typeOf } from './devices.js'
 import { part } from './wire.js'
 import { linkClass, pairRtt } from './links.js'
 import { memoryPressure } from '../../lib/node/system.js'
@@ -45,10 +45,12 @@ export function calibration ({ batch = 0 } = {}) {
   const stage = part(plan, { start: 0, end: half, head: false, last: false, ctx: 4096 }).reads
   const head = part(plan, { start: half, end: plan.blockCount, head: true, last: true, ctx: 4096 }).reads
   const ms = (id, bytes) => tokenMs(speedFor(typeOf(id)), bytes, { share: 0.5 })
-  const split = splitFit({ gpuSplit: gpuSplit.tokensPerSecond, piSplit: piSplit.tokensPerSecond, headMs: ms('macbook-air-m5', head), m1Ms: ms('mac-mini-m1', stage), piMs: ms('raspberry-pi-5', stage), rttM1: rtt('Mac mini M1'), rttPi: rtt('Raspberry Pi 5') })
+  const first = (label) => home.results.find((r) => r.mode === 'pipeline' && r.ran?.includes(label))
+  const prompt = (id, bytes) => promptMs(speedFor(typeOf(id)), bytes, first('Mac mini M1').promptTokens)
+  const split = splitFit({ gpuSplit: gpuSplit.tokensPerSecond, piSplit: piSplit.tokensPerSecond, headMs: ms('macbook-air-m5', head), m1Ms: ms('mac-mini-m1', stage), piMs: ms('raspberry-pi-5', stage), rttM1: rtt('Mac mini M1'), rttPi: rtt('Raspberry Pi 5'), gpuFirst: first('Mac mini M1').firstTokenMs, piFirst: first('Raspberry Pi 5').firstTokenMs, headPromptMs: prompt('macbook-air-m5', head), m1PromptMs: prompt('mac-mini-m1', stage), piPromptMs: prompt('raspberry-pi-5', stage) })
   const out = {}
   for (const type of TYPES) {
-    out[type.id] = { ...speedOf(type, model, { measured: type.measured ? speeds[type.measured] : null, tokenBytes, stageFactor: split.factor }), batch }
+    out[type.id] = { ...speedOf(type, model, { measured: type.measured ? speeds[type.measured] : null, tokenBytes, stageFactor: split.factor, promptFactor: split.promptFactor }), batch }
   }
   // The CPU beside a discrete GPU, for what does not fit the GPU: the
   // machine's RAM at the CPU class's efficiency.
@@ -206,15 +208,27 @@ export class Cluster {
     await Promise.all(this.workers.map((w, i) => w.call('join', { code, devices: rest[i] })))
     const want = expect ?? Math.min(this.devices.length - 1, 63)
     const t0 = Date.now()
-    // Every device sees as many others as it can: all of them, or the 64
-    // peers a device keeps at most.
+    // Every device sees all the others. A device keeps 64 peers at most
+    // (Hyperswarm's and the peer manager's default), so in a mesh larger
+    // than that the counts stop growing short of it: then the mesh is as
+    // linked as it gets once no count has grown for 30 s.
+    let best = -1
+    let since = Date.now()
+    let seen = null
     await until(async () => {
       const all = (await Promise.all(this.workers.map((w) => w.call('status')))).flat()
       const low = all.filter((s) => s.fresh < want)
+      const total = all.reduce((a, s) => a + s.fresh, 0)
+      if (total > best) {
+        best = total
+        since = Date.now()
+      }
+      seen = all.map((s) => s.fresh).sort((a, b) => a - b)
       this.log(`  linked: ${all.length - low.length}/${all.length} devices see ${want}+ others (${Math.round((Date.now() - t0) / 1000)} s)`)
-      return low.length === 0
+      if (low.length === 0) return true
+      return this.devices.length > 64 && Date.now() - t0 > 60_000 && Date.now() - since > 30_000
     }, { timeout, every: 3000, what: 'the devices to see each other' })
-    return { ms: Date.now() - t0 }
+    return { ms: Date.now() - t0, seen: { min: seen[0], median: seen[Math.floor(seen.length / 2)], max: seen.at(-1) } }
   }
 
   async status () {
@@ -243,6 +257,10 @@ export class Cluster {
     const listen = onEvent ? (msg) => { if (msg.id === id) onEvent(msg) } : null
     if (listen) w.listeners.add(listen)
     return w.call('chat', { device: name, id, request }).finally(() => listen && w.listeners.delete(listen))
+  }
+
+  forget (name) {
+    return this.worker(name).call('forget', { device: name })
   }
 
   inUse (name) {
@@ -373,13 +391,17 @@ export function machine () {
 // Waits, up to `timeout`, until the machine has room for another mesh: a
 // load average below `load` of its cores and no memory pressure (the
 // system's own level, lib/node/system.js). Resolves to what it saw.
-export async function roomy ({ load = 0.7, timeout = 600_000, log = () => {} } = {}) {
-  const end = Date.now() + timeout
+// A busy CPU is waited for at most `timeout`; memory pressure for up to
+// `memoryTimeout`, since a mesh adds to it.
+export async function roomy ({ load = 0.7, timeout = 600_000, memoryTimeout = 3_600_000, log = () => {} } = {}) {
+  const started = Date.now()
   for (;;) {
     const m = machine()
     const pressure = await memoryPressure().catch(() => null)
-    const ok = m.load < load * m.cores && pressure !== 'warn' && pressure !== 'critical'
-    if (ok || Date.now() > end) return { ...m, pressure, waited: !ok }
+    const short = pressure === 'warn' || pressure === 'critical'
+    const ok = m.load < load * m.cores && !short
+    const waited = Date.now() - started
+    if (ok || (waited > timeout && !short) || waited > memoryTimeout) return { ...m, pressure, waited: !ok }
     log(`  waiting for the machine: load ${m.load.toFixed(1)} on ${m.cores} cores, memory ${pressure || 'unknown'}`)
     await sleep(15_000)
   }
