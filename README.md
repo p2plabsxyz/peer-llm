@@ -86,8 +86,12 @@ Then ask any of them:
 
 ```sh
 curl http://127.0.0.1:11435/v1/chat/completions \
-  -d '{"messages":[{"role":"user","content":"Hello"}]}'
+  -d '{"messages":[{"role":"user","content":"Hello"}],"reasoning_effort":"none"}'
 ```
+
+`reasoning_effort: none` asks a model that thinks first, as Qwen3.5 does, to
+answer straight away. Without it a small one can think for a long while
+before it says hello.
 
 `npx @p2plabs/peer-llm` runs it without installing. The first start downloads
 a pinned llama.cpp build (12 to 38 MB) and checks its SHA-256. Models are

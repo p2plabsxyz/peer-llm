@@ -128,8 +128,11 @@ container in Docker Desktop, use `http://host.docker.internal:11435`.
 
 ```sh
 curl http://127.0.0.1:11435/api/chat \
-  -d '{"model":"qwen3.5-0.8b:q4_0","messages":[{"role":"user","content":"Hi"}]}'
+  -d '{"model":"qwen3.5-0.8b:q4_0","think":false,"messages":[{"role":"user","content":"Hi"}]}'
 ```
+
+`think: false` (`reasoning_effort: "none"` on the OpenAI routes) asks a
+model that thinks first to answer straight away: see Thinking, below.
 
 ## Requests
 
