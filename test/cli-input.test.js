@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { KeyParser } from '../lib/cli/keys.js'
+import { pngBytes } from './helpers/pictures.js'
 import { Editor } from '../lib/cli/editor.js'
 import { parsePaths, allFiles, readAttachment, userMessage, kindOf, MAX_TEXT_FILE } from '../lib/cli/attach.js'
 import { cleanSettings, Settings, DEFAULTS } from '../lib/cli/settings.js'
@@ -143,7 +144,7 @@ test('attachments: text and pictures read, the rest refused with a reason', asyn
   const note = path.join(dir, 'my notes.md')
   await fs.writeFile(note, '# Plan\nship it\n```js\nx\n```\n')
   const png = path.join(dir, 'dot.png')
-  await fs.writeFile(png, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'))
+  await fs.writeFile(png, pngBytes(2, 2))
   const fake = path.join(dir, 'fake.png')
   await fs.writeFile(fake, 'not a picture')
   const bin = path.join(dir, 'data.txt')
@@ -167,6 +168,14 @@ test('attachments: text and pictures read, the rest refused with a reason', asyn
   assert.equal(picture.mime, 'image/png')
 
   await assert.rejects(readAttachment(fake), /not a PNG picture/)
+  // A PNG by its first bytes only, and one that says it is far larger than
+  // a model is given: said as it is attached.
+  const cut = path.join(dir, 'cut.png')
+  await fs.writeFile(cut, pngBytes(2, 2).subarray(0, 16))
+  await assert.rejects(readAttachment(cut), /cut\.png is not a PNG picture that can be read/)
+  const huge = path.join(dir, 'huge.png')
+  await fs.writeFile(huge, pngBytes(12000, 12000, { whole: false }))
+  await assert.rejects(readAttachment(huge), /huge\.png is too big: pictures up to 64 megapixels are read \(it is 144\)/)
   await assert.rejects(readAttachment(bin), /not a text file/)
   await assert.rejects(readAttachment(big), /too big/)
   await assert.rejects(readAttachment(webp), /WEBP pictures are not read: models here read PNG, JPEG and GIF/)

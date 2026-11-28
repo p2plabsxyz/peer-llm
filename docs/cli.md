@@ -146,9 +146,9 @@ files at once work too, up to 8.
 
 - Text and code files up to 256 KB go into the message, each in a code
   block under its name.
-- PNG, JPEG and GIF pictures up to 9 MB go to a model that reads pictures.
-  With one that does not, the message is not sent, and the chat says which
-  models do.
+- PNG, JPEG and GIF pictures up to 9 MB and 64 megapixels go to a model
+  that reads pictures. With one that does not, the message is not sent, and
+  the chat says which models do.
 - PDF, Word and other documents, WebP and HEIC pictures, audio, video and
   archives are not read, and the chat says what to do instead.
 

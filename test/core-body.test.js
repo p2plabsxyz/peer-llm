@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanChatBody, cleanCompletionBody, BodyError } from '../lib/body.js'
+import { cleanChatBody, cleanCompletionBody, BodyError, pictureSize, MAX_PIXELS, MAX_REQUEST_PIXELS } from '../lib/body.js'
+import { pngBytes, jpegBytes, gifBytes, dataUrl, PNG_URL } from './helpers/pictures.js'
 
 const MiB = 1024 * 1024
-const PNG = 'data:image/png;base64,iVBORw0KGgo' + 'A'.repeat(64)
+const PNG = PNG_URL
 
 function refused (fn, message) {
   assert.throws(fn, (err) => err instanceof BodyError && err.code === 'ERR_BAD_REQUEST' && message.test(err.message))
@@ -79,13 +80,18 @@ test('content is text or parts, with images inline only', () => {
   for (const url of ['https://example.com/cat.png', 'http://127.0.0.1:8080/admin', 'file:///etc/passwd', 'data:text/html;base64,PGgxPg==', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png,raw', PNG + '\n']) {
     refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])), /inline PNG, JPEG or GIF/)
   }
+  // Padding in the middle, where two readers could decode two pictures.
+  for (const url of [PNG.replace(';base64,', ';base64,iVBO=='), PNG + '=' + PNG.slice(22), PNG.replace(/=*$/, '===')]) {
+    refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])), /inline PNG, JPEG or GIF/)
+  }
   // WebP, which llama.cpp does not read, is refused before any model loads.
   refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/webp;base64,UklGR' } }] }])), /inline PNG, JPEG or GIF/)
-  for (const type of ['jpeg', 'jpg', 'gif']) {
-    const url = `data:image/${type};base64,AAAA`
+  for (const [type, bytes] of [['jpeg', jpegBytes(640, 480)], ['jpg', jpegBytes(640, 480)], ['gif', gifBytes(320, 200)]]) {
+    const url = dataUrl(bytes, type)
     assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url } }] }])).messages[0].content[0].image_url.url, url)
   }
-  const big = 'data:image/png;base64,' + 'A'.repeat(12 * MiB)
+  const big = dataUrl(pngBytes(1, 1, { pad: 9 * MiB }))
+  assert.ok(big.length > 12 * MiB)
   refused(() => cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'image_url', image_url: { url: big } }] }])), /inline/)
   // No content is empty text; anything else is refused.
   assert.equal(cleanChatBody(chat({}, [{ role: 'assistant', content: null }])).messages[0].content, '')
@@ -100,8 +106,105 @@ test('content is text or parts, with images inline only', () => {
   const pictures = Array.from({ length: 200 }, () => ({ type: 'image_url', image_url: { url: PNG } }))
   assert.equal(cleanChatBody(chat({}, [{ role: 'user', content: [{ type: 'text', text: 'Compare these' }, ...pictures] }])).messages[0].content.length, 201)
   // Many parts still fit the request's whole budget, or are refused.
-  const heavy = Array.from({ length: 100 }, () => ({ type: 'image_url', image_url: { url: 'data:image/png;base64,' + 'A'.repeat(300 * 1024) } }))
-  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: heavy }])), /too large/)
+  const heavy = Array.from({ length: 100 }, () => ({ type: 'image_url', image_url: { url: dataUrl(pngBytes(1, 1, { pad: 225 * 1024 })) } }))
+  refused(() => cleanChatBody(chat({}, [{ role: 'user', content: heavy }])), /The request is too large/)
+})
+
+test('an image is what its bytes say, of a size a device can hold once decoded', () => {
+  const picture = (url) => chat({}, [{ role: 'user', content: [{ type: 'text', text: 'What is this?' }, { type: 'image_url', image_url: { url } }] }])
+  const passes = (url) => assert.equal(cleanChatBody(picture(url)).messages[0].content[1].image_url.url, url)
+  // The largest that pass: a phone's 50 megapixel photo, 64 megapixels.
+  passes(dataUrl(jpegBytes(8160, 6120), 'jpeg'))
+  passes(dataUrl(pngBytes(8000, 8000, { whole: false })))
+  passes(dataUrl(gifBytes(8000, 8000), 'gif'))
+  assert.equal(MAX_PIXELS, 64_000_000)
+  // A small file that says it is huge: llama.cpp would decode all of it
+  // before it made it the size the model reads. 140 KB of PNG that said
+  // 12000 x 12000 took 1.5 GB there.
+  const bomb = pngBytes(12000, 12000, { whole: false })
+  assert.ok(bomb.length < 1024)
+  for (const url of [
+    dataUrl(bomb),
+    dataUrl(pngBytes(8001, 8000, { whole: false })),
+    dataUrl(pngBytes(2 ** 31 - 1, 2 ** 31 - 1, { whole: false })),
+    dataUrl(jpegBytes(65535, 65535), 'jpeg'),
+    dataUrl(jpegBytes(9000, 9000, { sof: 0xc2 }), 'jpeg'),
+    dataUrl(gifBytes(65535, 65535), 'gif'),
+    dataUrl(gifBytes(20000, 4000, 'GIF87a'), 'gif')
+  ]) refused(() => cleanChatBody(picture(url)), /An image is too large: at most 64 megapixels/)
+  // Many that each pass, too many together.
+  const eight = dataUrl(pngBytes(8000, 8000, { whole: false }))
+  const some = (n) => chat({}, [{ role: 'user', content: Array.from({ length: n }, () => ({ type: 'image_url', image_url: { url: eight } })) }])
+  assert.equal(cleanChatBody(some(4)).messages[0].content.length, 4)
+  assert.equal(MAX_REQUEST_PIXELS, 4 * 8000 * 8000)
+  refused(() => cleanChatBody(some(5)), /The images are too large together: at most 256 megapixels/)
+  // Across messages too.
+  refused(() => cleanChatBody(chat({}, [...some(3).messages, ...some(2).messages])), /too large together/)
+
+  // Not a picture llama.cpp is given at all, whatever its name says: other
+  // kinds its reader would decode (a BMP, a Photoshop file, a TGA, sound),
+  // and ones cut short or made up.
+  const not = [
+    Buffer.from('BM' + '\0'.repeat(60), 'latin1'),
+    Buffer.from('8BPS\0\x01' + '\0'.repeat(40), 'latin1'),
+    Buffer.from('RIFF\x24\0\0\0WAVEfmt ', 'latin1'),
+    Buffer.from('P6\n20000 20000\n255\n', 'latin1'),
+    Buffer.alloc(64),
+    Buffer.from('not a picture at all'),
+    Buffer.from('iVBORw0KGgo=', 'base64'),
+    pngBytes(4, 4).subarray(0, 20),
+    Buffer.concat([pngBytes(4, 4).subarray(0, 8), pngBytes(4, 4).subarray(33)]),
+    jpegBytes(4, 4).subarray(0, 22),
+    Buffer.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x08, 1, 2, 3, 4, 5, 6]),
+    Buffer.from('GIF89a\x01', 'latin1')
+  ]
+  for (const bytes of not) {
+    for (const type of ['png', 'jpeg', 'gif']) refused(() => cleanChatBody(picture(dataUrl(bytes, type))), /An image is not a PNG, JPEG or GIF that can be read/)
+  }
+})
+
+test('pictureSize reads a size as llama.cpp does', () => {
+  assert.deepEqual(pictureSize(pngBytes(640, 480)), { width: 640, height: 480 })
+  assert.deepEqual(pictureSize(gifBytes(320, 200)), { width: 320, height: 200 })
+  assert.deepEqual(pictureSize(gifBytes(1, 2, 'GIF87a')), { width: 1, height: 2 })
+  assert.deepEqual(pictureSize(jpegBytes(640, 480)), { width: 640, height: 480 })
+  // Extended and progressive JPEGs, and one with tables, a comment, fill
+  // bytes before a marker and bytes left over after a segment.
+  assert.deepEqual(pictureSize(jpegBytes(3, 4, { sof: 0xc1 })), { width: 3, height: 4 })
+  assert.deepEqual(pictureSize(jpegBytes(3, 4, { sof: 0xc2 })), { width: 3, height: 4 })
+  const before = [[0xff, 0xdb, 0x00, 0x04, 1, 2], [0xff, 0xfe, 0x00, 0x05, 0x68, 0x69, 0x21], [9, 9, 9], [0xff, 0xff, 0xff, 0xc4, 0x00, 0x03, 7], [0xff, 0xdd, 0x00, 0x04, 0, 0], [0xff, 0xef, 0x00, 0x02]]
+  assert.deepEqual(pictureSize(jpegBytes(640, 480, { before })), { width: 640, height: 480 })
+  // Apple's PNGs have a chunk before the header.
+  const apple = pngBytes(30, 20)
+  const cgbi = Buffer.from([0, 0, 0, 4, 0x43, 0x67, 0x42, 0x49, 1, 2, 3, 4, 0, 0, 0, 0])
+  assert.deepEqual(pictureSize(Buffer.concat([apple.subarray(0, 8), cgbi, apple.subarray(8)])), { width: 30, height: 20 })
+  // What llama.cpp's reader refuses is no picture here either: a JPEG whose
+  // frame comes after its scan, of another kind (lossless, 12 bits), with
+  // no size, or with a segment that says less than its own length.
+  for (const bytes of [
+    jpegBytes(4, 4, { before: [[0xff, 0xda, 0x00, 0x02]] }),
+    jpegBytes(4, 4, { sof: 0xc3 }),
+    jpegBytes(4, 4, { sof: 0xc9 }),
+    jpegBytes(0, 4),
+    jpegBytes(4, 0),
+    jpegBytes(4, 4, { before: [[0xff, 0xe1, 0x00, 0x01]] }),
+    Buffer.from([0xff, 0xd8, 0x00, 0xff, 0xc0, 0x00, 0x0b, 8, 0, 4, 0, 4, 1, 1, 0x11, 0]),
+    Buffer.from([0xd8, 0xff]),
+    Buffer.from([0xff, 0xd8]),
+    Buffer.alloc(0)
+  ]) assert.equal(pictureSize(bytes), null)
+  assert.equal(pictureSize(null), null)
+  // Random bytes after each kind's first ones never throw, and never read
+  // past the end.
+  let seed = 5
+  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648)
+  for (const start of [pngBytes(2, 2).subarray(0, 8), Buffer.from('GIF89a', 'latin1'), Buffer.from([0xff, 0xd8]), Buffer.from([0xff, 0xd8, 0xff, 0xe0])]) {
+    for (let i = 0; i < 2000; i++) {
+      const tail = Buffer.from(Array.from({ length: next() % 40 }, () => [0xff, 0x00, 0xc0, 0xd8, 0xe0, 0xdb, next() % 256][next() % 7]))
+      const size = pictureSize(Buffer.concat([start, tail]))
+      assert.ok(size === null || (Number.isInteger(size.width) && Number.isInteger(size.height) && size.width >= 0 && size.height >= 0))
+    }
+  }
 })
 
 test('text is bounded per message and for the whole request', () => {

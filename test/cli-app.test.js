@@ -10,6 +10,7 @@ import path from 'node:path'
 import { App, waitingText, estimateTokens } from '../lib/cli/app.js'
 import { Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { VT } from './helpers/vt.js'
+import { pngBytes } from './helpers/pictures.js'
 import { to256 } from '../lib/cli/style.js'
 
 const GiB = 1024 ** 3
@@ -622,7 +623,7 @@ test('a picture to a model that does not read them is refused; a text file goes 
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-drop-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const picture = path.join(dir, 'my cat.png')
-  await fs.writeFile(picture, Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'))
+  await fs.writeFile(picture, pngBytes(2, 2))
   const notes = path.join(dir, 'notes.md')
   await fs.writeFile(notes, 'The launch is on Friday.\n')
 

@@ -274,7 +274,8 @@ The requester sends REQUEST with a fresh `id` to one executor. `kind` is
 at most 4 MiB. The executor keeps only known fields within limits
 (`lib/body.js`): messages with roles `system`, `user`, `assistant` and
 `tool`, text and inline images (`data:` URLs of PNG, JPEG or GIF
-only), sampling fields, `max_tokens`, `stop`, `tools`, `tool_choice`,
+only, by their bytes too, each of at most 64 megapixels and 256 megapixels
+together), sampling fields, `max_tokens`, `stop`, `tools`, `tool_choice`,
 `response_format`, `chat_template_kwargs.enable_thinking` and
 `reasoning_effort`. By default `max_tokens` is 2048 when the body does not
 set it, and at most 32768 for private peers and 2048 for public ones.

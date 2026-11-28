@@ -4,6 +4,7 @@
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { PNG_URL } from './helpers/pictures.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, waitFor, collect, failure, tcpTransport } from './helpers/net.js'
 import { projectorNeed } from '../lib/layers.js'
@@ -13,7 +14,7 @@ let net
 before(async () => { net = await testnet(27680) })
 after(() => net.destroy())
 
-const PICTURE = 'data:image/png;base64,iVBORw0KGgo='
+const PICTURE = PNG_URL
 const withImage = (text = 'What is in this picture?') => [{ role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: PICTURE } }] }]
 const plainText = [{ role: 'user', content: 'hi' }]
 const LOOSE = { constraints: { maxStageLatencyMs: 1000 } }

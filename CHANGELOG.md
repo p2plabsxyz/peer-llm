@@ -197,7 +197,10 @@ The first version.
   models read images, a request with images goes to one of them, and the
   projector's memory counts where it runs. A named model that does not
   read images refuses them before it loads, and WebP, which llama.cpp does
-  not read, is refused as the request comes. The local API lists `vision`
+  not read, is refused as the request comes. So is a file that is no PNG,
+  JPEG or GIF by its bytes, and a picture of more than 64 megapixels (256
+  megapixels for all of a request): llama.cpp decodes a picture whole, and
+  a small file can say it is huge. The local API lists `vision`
   among a model's capabilities.
 - **The scheduler** from the paper (Algorithm 1). A request runs on one
   device when one can hold the model (delegate), or is split by layers

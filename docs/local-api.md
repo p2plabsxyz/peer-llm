@@ -178,7 +178,9 @@ curl http://127.0.0.1:11435/api/chat \
   `/api/show`), and must be inline: Ollama's base64 `images`, or OpenAI
   `data:` URLs of PNG, JPEG or GIF (llama.cpp does not read WebP). The
   mesh never fetches a URL. Images for a model that does not read them get
-  a 400 that names the model, before anything loads.
+  a 400 that names the model, before anything loads. So does a file that
+  is not one of those three by its bytes, a picture of more than 64
+  megapixels, and pictures of more than 256 megapixels together.
 - **Limits.** A body may be at most 32 MiB. At most 16 chats and completions
   run at once; more get 429 with `Retry-After: 1`.
 - **Answers that move.** When the device running an answer fails part way,

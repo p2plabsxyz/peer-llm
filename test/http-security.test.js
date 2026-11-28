@@ -5,6 +5,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { jpegBytes, base64 } from './helpers/pictures.js'
 import http from 'node:http'
 import net from 'node:net'
 import { createServer, MAX_BODY } from '../lib/node/http.js'
@@ -347,7 +348,8 @@ test('/api/show and /api/pull take only a small body, inference a large one', as
 test('a large image under the limit gets through', async (t) => {
   const { url, mesh } = await start(t)
   // About 12 MB on the wire, as a phone photo becomes in base64.
-  const image = '/9j/' + 'A'.repeat(9 * 1024 * 1024)
+  const image = base64(Buffer.concat([jpegBytes(4032, 3024), Buffer.alloc(9 * 1024 * 1024 - 64)]))
+  assert.ok(image.length > 11.9 * 1024 * 1024 && image.startsWith('/9j/'))
   const res = await post(url, '/api/chat', { ...chat, messages: [{ role: 'user', content: 'What is this?', images: [image] }] })
   assert.equal(res.status, 200)
   const [, part] = mesh.calls[0].body.messages[0].content

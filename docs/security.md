@@ -93,6 +93,16 @@ requests there).
   million characters per message, 12 MiB per image and 24 MiB in all, 64
   tools, and JSON schemas of at most 32 KiB and 32 levels deep. Over the
   mesh a request is at most 4 MiB.
+- **Images are what their bytes say, and no larger than a device can
+  decode.** llama.cpp decodes a picture whole before it makes it the size
+  the model reads, and a picture file says its own size: 140 KB of PNG that
+  said 12000 by 12000 took 1.5 GB of memory there. So the size is read from
+  the file's own header, the way llama.cpp's reader reads it, before
+  anything runs: at most 64 megapixels a picture and 256 megapixels in one
+  request, from any device and from this one, the local API included. A
+  file that is not a PNG, a JPEG or a GIF by its bytes is refused whatever
+  its name says, so none of the other kinds that reader knows (BMP, TGA,
+  Photoshop files, sound) ever reaches it.
 - **Guessing ahead is the device's own.** How the device that runs a
   request guesses tokens ahead (speculative decoding) comes from its own
   setting and its own store: its model's prediction blocks, a smaller model

@@ -9,6 +9,7 @@ import { Router, MeshError, MAX_REPLY_TEXT } from '../lib/router.js'
 import { createKeyPair, createSecret, deriveMesh } from '../lib/secret.js'
 import { TYPES, PAD_BLOCK } from '../lib/protocol.js'
 import { pair, waitFor, collect, failure, sleep } from './helpers/net.js'
+import { pngBytes, dataUrl } from './helpers/pictures.js'
 
 const MODEL = 'ab'.repeat(32)
 const MESSAGES = [{ role: 'user', content: 'hi' }]
@@ -331,6 +332,27 @@ test('a public device is not served unless serving the public is on', async (t) 
   assert.equal(final.finish_reason, 'stop')
   // Public requests get the public token limit.
   assert.equal(run.seen.requests.at(-1).request.body.max_tokens, 2048)
+})
+
+test('a picture that says it is far larger than its file never reaches the model, from a stranger or a device of one\'s own', async (t) => {
+  // 140 KB of PNG that said 12000 x 12000 took 1.5 GB in llama.cpp, which
+  // decodes a picture whole before it makes it small.
+  const bomb = dataUrl(pngBytes(12000, 12000, { whole: false }))
+  const fine = dataUrl(pngBytes(640, 480, { whole: false }))
+  const withPicture = (url) => ({ kind: 'chat', model: { id: MODEL }, body: { messages: [{ role: 'user', content: [{ type: 'text', text: 'What is this?' }, { type: 'image_url', image_url: { url } }] }] } })
+  const mesh = meshOf()
+  for (const scope of ['public', 'private']) {
+    const a = node(t, { scope, meshes: [mesh] })
+    const b = node(t, { scope, meshes: [mesh], executor: executor(), servePublic: true })
+    await connect(a, b)
+    await assert.rejects(collect(a.router.remote(b.id, withPicture(bomb))), { code: 'ERR_BAD_REQUEST', message: 'An image is too large: at most 64 megapixels' })
+    await assert.rejects(collect(a.router.remote(b.id, withPicture('data:image/png;base64,Qk0AAAAA'))), { code: 'ERR_BAD_REQUEST', message: 'An image is not a PNG, JPEG or GIF that can be read' })
+    assert.equal(b.router.executor.seen.requests.length, 0)
+    // One of a size it says, and is, runs.
+    const { final } = await collect(a.router.remote(b.id, withPicture(fine)))
+    assert.equal(final.finish_reason, 'stop')
+    assert.equal(b.router.executor.seen.requests.length, 1)
+  }
 })
 
 test('how a split ran comes back from the person\'s own device, by name and numbers only, and never from a stranger\'s', async (t) => {

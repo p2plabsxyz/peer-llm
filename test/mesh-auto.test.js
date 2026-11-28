@@ -6,6 +6,7 @@
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { PNG_URL } from './helpers/pictures.js'
 import { Mesh } from '../lib/mesh.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, linkPublic, waitFor, collect, failure, text } from './helpers/net.js'
@@ -131,7 +132,7 @@ test('nothing can run it: the refusal says what the smallest model is missing', 
 test('images need a model that reads them', async (t) => {
   const eyes = sized('Eyes-2B', 2e9)
   const mesh = await device(t, { network: false, engine: new FakeEngine({ models: [eyes, MID], memory: 64 * GiB }) })
-  const picture = [{ role: 'user', content: [{ type: 'text', text: 'What is in this picture? Describe it in detail and compare it with a typical street scene.' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw0KGgo=' } }] }]
+  const picture = [{ role: 'user', content: [{ type: 'text', text: 'What is in this picture? Describe it in detail and compare it with a typical street scene.' }, { type: 'image_url', image_url: { url: PNG_URL } }] }]
   // No model here says it reads images.
   const refused = mesh.plan({ model: 'auto', messages: picture })
   assert.equal(refused.ok, false)

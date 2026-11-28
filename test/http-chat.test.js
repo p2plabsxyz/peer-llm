@@ -4,6 +4,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { PNG_BASE64 } from './helpers/pictures.js'
 import net from 'node:net'
 import { createServer, MAX_ANSWER } from '../lib/node/http.js'
 import { FakeMesh, QWEN, FINAL, HELLO, request, open, ndjson, openaiStream, waitFor } from './helpers/fake-mesh.js'
@@ -207,7 +208,7 @@ test('a whole answer keeps thinking that came as its text apart, in both APIs', 
 
 test('Ollama requests reach the mesh as the OpenAI bodies llama-server takes', async (t) => {
   const { url, mesh } = await start(t)
-  const png = 'iVBORw0KGgo' + 'A'.repeat(64)
+  const png = PNG_BASE64
   const res = await post(url, '/api/chat', {
     model: 'qwen3.5:0.8b',
     stream: false,

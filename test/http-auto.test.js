@@ -5,6 +5,7 @@
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { PNG_BASE64 } from './helpers/pictures.js'
 import { createServer } from '../lib/node/http.js'
 import { Mesh } from '../lib/mesh.js'
 import { MemoryStorage } from '../lib/storage.js'
@@ -192,7 +193,7 @@ test('when no model can run the request, the mesh says why', async (t) => {
   assert.match(res.json.error.message, /^The connected devices do not have the \d+\.\d GB this model needs$/)
   // Images and no model that reads them: the request's own doing, a 400.
   const roomy = await start(t)
-  const picture = await post(roomy.url, '/api/chat', { model: 'auto', messages: [{ role: 'user', content: 'What is this?', images: ['iVBORw0KGgo='] }], stream: false })
+  const picture = await post(roomy.url, '/api/chat', { model: 'auto', messages: [{ role: 'user', content: 'What is this?', images: [PNG_BASE64] }], stream: false })
   assert.equal(picture.status, 400)
   assert.equal(picture.json.error, 'None of the models on your devices reads images')
   assert.equal(engine.calls.length, 0)
