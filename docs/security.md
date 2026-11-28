@@ -250,7 +250,7 @@ What this does not cover:
   them. Each stage keeps weight tensors over 10 MiB in `<dir>/cache/rpc`
   for the next load, as files named by their hash. llama.cpp never deletes
   one, and a head decides what it sends, so peer-llm keeps the folder
-  within bounds: at most 16 GiB of them, or the size of the part being
+  within bounds: at most 32 GiB of them, or the size of the part being
   lent when that is more, and never so many that the disk has less than
   2 GiB free. The ones used longest ago go first. It looks before a part
   starts, every 15 seconds while a head drives it, and when it ends, so a

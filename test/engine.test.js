@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
-  reservation, collect as collectLines, pruneRpcCache
+  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
@@ -1368,6 +1368,8 @@ test('pruneRpcCache keeps the tensors used last, within a size and with room lef
   const roomy = async () => 100 * GiB
   // A folder that is not there yet is nothing to do.
   assert.deepEqual(await pruneRpcCache(cache, { free: roomy }), { files: 0, bytes: 0, removed: 0, freed: 0 })
+  // Left to itself it keeps two large parts' worth, with room on the disk.
+  assert.deepEqual(RPC_CACHE, { maxBytes: 32 * GiB, minFree: 2 * GiB, every: 15_000 })
 
   await tensors(cache, [[hash(1), 400, 50], [hash(2), 300, 40], [hash(3), 200, 30], [hash(4), 100, 20], [hash(5), 50, 10]])
   // Not the RPC server's: a note someone left, a folder, a name like one of

@@ -625,7 +625,7 @@ With `--dir` none of this happens.
 | `cli.json` | What the chat keeps between runs: the model and the options set with its commands |
 | `cache/llama/` | The pinned llama.cpp build, in `b12063/`. While it downloads, a `.download-` folder beside it holds the archive, so it is unpacked on the same disk |
 | `cache/run/` | The running llama.cpp programs and llama-server's keys, so the next start can stop programs a crash left behind |
-| `cache/rpc/` | Model tensors another device sent while this one lent it memory, kept for its next load: at most 16 GiB of them (or one part's size, when that is more), fewer when the disk has under 2 GiB free, the ones used longest ago going first |
+| `cache/rpc/` | Model tensors another device sent while this one lent it memory, kept for its next load: at most 32 GiB of them (or one part's size, when that is more), fewer when the disk has under 2 GiB free, the ones used longest ago going first |
 
 Whoever can read `state/` can join your meshes as this device, so keep the
 folder private and out of backups you share.
