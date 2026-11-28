@@ -99,6 +99,50 @@ test('64 MiB through a tunnel never has more than the window in flight', async (
   assert.equal(s1.engine.stages[0].bytes, size)
 })
 
+test('small messages back and forth are acknowledged together, not one ack for each', async (t) => {
+  const { model, h, s1, s2 } = await cluster(t)
+  const opened = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  t.after(() => opened.close())
+  // Every ack either end sends, and the bytes it names.
+  const acks = { count: 0, bytes: 0 }
+  for (const mesh of [h, s1]) {
+    const send = mesh.pipelines.send
+    mesh.pipelines.send = (peerId, type, json, raw, conn) => {
+      if (type === TYPES.TUNNEL_ACK) { acks.count++; acks.bytes += json.bytes }
+      return send(peerId, type, json, raw, conn)
+    }
+  }
+  const tunnels = () => [...h.pipelines.tunnels.values(), ...s1.pipelines.tunnels.values()]
+
+  // As llama.cpp's RPC talks to a stage: a small message, its answer, the
+  // next one. 300 of them are 600 writes; an ack for each was 600 frames
+  // more.
+  const client = await dial(Number(opened.endpoints[0].split(':')[1]))
+  t.after(() => client.socket.destroy())
+  const message = Buffer.alloc(48, 7)
+  for (let i = 1; i <= 300; i++) {
+    client.socket.write(message)
+    await waitFor(() => client.length >= i * 48, { interval: 1, what: `answer ${i}` })
+  }
+  assert.deepEqual(client.received(), xor(Buffer.alloc(300 * 48, 7), 0x11))
+  assert.ok(acks.count < 150, `${acks.count} acks for 600 small writes`)
+  // Every byte is acknowledged in the end: nothing stays counted in flight.
+  await waitFor(() => acks.bytes === 600 * 48 && tunnels().every((tunnel) => tunnel.inflight === 0 && tunnel.unacked === 0), { what: 'the last bytes to be acknowledged' })
+  assert.equal(tunnels().length, 2)
+
+  // A large transfer is acknowledged as it goes, long before the delay: an
+  // ack for at most every ackBytes and a chunk, none larger than a frame.
+  const { ackBytes, chunk } = PIPELINE_DEFAULTS
+  const before = { ...acks }
+  const large = randomBytes(8 * MiB)
+  client.socket.write(large)
+  await waitFor(() => client.length >= 300 * 48 + large.byteLength, { timeout: 30_000, what: 'the large answer' })
+  assert.ok(client.received().subarray(300 * 48).equals(xor(large, 0x11)))
+  await waitFor(() => tunnels().every((tunnel) => tunnel.inflight === 0), { what: 'the transfer to be acknowledged' })
+  assert.equal(acks.bytes - before.bytes, 2 * large.byteLength)
+  assert.ok(acks.count - before.count >= Math.floor(2 * large.byteLength / (ackBytes + chunk)), `${acks.count - before.count} acks for 16 MiB`)
+})
+
 test('a head gets only so many tunnels to a stage at once, however many it asks for', async (t) => {
   const { model, h, s1, s2 } = await cluster(t)
   const opened = await h.pipelines.open(model.id, stagesFor(h, s1, s2))

@@ -466,7 +466,10 @@ The head then listens on a loopback port per stage and starts `llama-server`
 with `--rpc` pointing at those ports. Each TCP connection llama-server opens
 becomes a tunnel: TUNNEL_OPEN, then TUNNEL_DATA both ways in pieces of at
 most 1 MiB, then TUNNEL_END. The receiver of TUNNEL_DATA answers TUNNEL_ACK
-once the bytes are written to its socket. A sender with 8 MiB or more
+for the bytes written to its socket: once 256 KiB of them wait, or 20 ms
+after the first, so llama.cpp's many small messages are acknowledged
+together and a large transfer as it goes. One TUNNEL_ACK names at most
+4 MiB. A sender with 8 MiB or more
 unacknowledged stops reading its socket until less than half of that is
 left, and a receiver closes a tunnel when more than 16 MiB wait to be
 written. A stage holds at most 8 tunnels for its head at once (llama-server
