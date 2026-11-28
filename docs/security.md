@@ -420,7 +420,8 @@ depends on what the model does.
   a tab, the whole address. The tool then runs with the arguments that
   were shown, which nothing can change in between. No `confirm`, an answer
   that is not `true`, a `confirm` that fails, or a change that cannot be
-  shown all mean no, and the model is told "The person said no.".
+  shown all mean no. The model is then told that the person said no, that
+  nothing was changed, and to say so in its answer.
 - **There is one gate.** Every tool call goes through one function, from a
   model's turn, from several calls in one turn, or from a saved state. A
   state can hold calls that have no result yet. They are checked and asked

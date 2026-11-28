@@ -1867,6 +1867,16 @@ long, or a change that could not be shown to the person. `denied` is the
 person's no. Each of them still counts as a step and gives the model a
 short line, and the run goes on.
 
+After a no the model is told more than no (`DENIED`): "The person said no.
+Nothing was changed. In your answer, tell the person that this was not
+done. Do not say or suggest that it was, and do not ask to do it again
+unless the person asks for it." Told only the first sentence, Qwen3.5 4B
+answered "I've added the summary" in 4 runs of 5 and asked a second time in
+2. With all of it, and the same in the system message's rules, it said the
+note was not changed in 5 runs of 5 and asked once
+(`test/e2e/agent.test.js`). The note was never touched either way: that
+is the gate's doing, not the model's.
+
 The generator returns `{ finish_reason, content, reasoning, steps, messages,
 state, usage, route, turns }`. `finish_reason` is the model's own (`stop`,
 `length`), or `steps` when the limit ended the run. `content` is the answer.

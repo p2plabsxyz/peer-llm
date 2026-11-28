@@ -487,7 +487,9 @@ test('a no gives the model "The person said no." and it carries on', async () =>
   const save = writer(store)
   const mesh = scripted([calls(['save', { name: 'Reading', text: 'gone' }, 'w1']), says('I left it as it was.')])
   const { final } = await drain(runAgent(mesh, { messages: ASK, tools: [save], confirm: async () => false }))
-  assert.equal(DENIED, 'The person said no.')
+  // The model is told no, that nothing changed, and to say so.
+  assert.ok(DENIED.startsWith('The person said no. Nothing was changed. '))
+  assert.match(DENIED, /tell the person that this was not done\. Do not say or suggest that it was, and do not ask to do it again/)
   assert.deepEqual(toolTurns(mesh.requests[1]).map((m) => m.content), [DENIED])
   assert.equal(final.content, 'I left it as it was.')
   assert.equal(final.steps[0].status, 'denied')
