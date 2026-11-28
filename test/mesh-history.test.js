@@ -154,6 +154,39 @@ test('a device that joins with a code learns the creator\'s name; renames stay w
   assert.deepEqual(a.peers().find((p) => p.id === b.id).meshes, [home.id])
 })
 
+// The maker of "Family mesh" forgot it and joined again with the code: it
+// showed "Your mesh" there, and "Family mesh" on the device that had learned
+// the name, which never passed it on.
+test('a learned name is passed on: the maker gets it back after forget and join, and so does a device that joins while the maker is away', async (t) => {
+  const a = await createMesh(t, net.bootstrap, { name: 'Studio' })
+  const b = await createMesh(t, net.bootstrap, { name: 'Laptop' })
+  const home = await a.create('Family mesh')
+  await a.private.swarm.flush()
+  await b.join(home.code)
+  await waitFor(() => isLinked(a, b) && b.meshes()[0]?.name === 'Family mesh', { what: 'b to learn the name' })
+
+  // The maker leaves, forgets, and joins again with the code and no name.
+  await a.leave(home.id)
+  await a.forget(home.id)
+  assert.deepEqual(a.meshes(), [])
+  await waitFor(() => !isLinked(b, a), { what: 'b to see a go' })
+  await a.join(home.code)
+  assert.equal(a.meshes()[0].name, '')
+  await waitFor(() => isLinked(a, b) && a.meshes()[0]?.name === 'Family mesh', { what: 'a to get the name back from b' })
+  assert.equal(b.meshes()[0].name, 'Family mesh')
+
+  // The maker is away: a third device joins and learns the name from b.
+  await a.close()
+  const c = await createMesh(t, net.bootstrap, { name: 'Phone' })
+  await c.join(home.code)
+  await waitFor(() => isLinked(c, b) && c.meshes()[0]?.name === 'Family mesh', { what: 'c to learn the name from b' })
+  // A name chosen on a device still stays where it was chosen.
+  await c.rename(home.id, 'Mine')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(b.meshes()[0].name, 'Family mesh')
+  assert.equal(c.meshes()[0].name, 'Mine')
+})
+
 test('a mesh name goes only to the devices of that mesh', async (t) => {
   const a = await createMesh(t, net.bootstrap, { name: 'Studio' })
   const d = await createMesh(t, net.bootstrap, { name: 'Friend' })

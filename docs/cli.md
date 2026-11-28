@@ -376,7 +376,8 @@ $ peer-llm meshes
 The name after `create` or `join`, one word or several, is what this device
 calls the mesh. The name given at `create` goes to the devices that join,
 inside the mesh's encrypted connections: one that joined without a name of
-its own takes it the first time it meets the device that named the mesh. A
+its own takes it the first time it meets a device that has a name for the
+mesh, the one that named it or one that learned the name. A
 name chosen here is never replaced. `join` takes the code in any case, and with spaces
 or line breaks in it when it is in quotes.
 `invite`, `rename`, `leave`, `rejoin` and `forget` take the mesh's name or
