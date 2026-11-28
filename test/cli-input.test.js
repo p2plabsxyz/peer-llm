@@ -91,6 +91,26 @@ test('editor: editing, words, lines and history', () => {
   assert.equal(e.text, 'draft')
 })
 
+test('editor: what is typed, pasted or completed never holds an escape sequence or a control character', () => {
+  const e = new Editor()
+  // A paste as a page or a chat may have made it: a clipboard write, a
+  // window title, a cleared screen, a bell, C1 controls.
+  e.insert('hello \x1b]52;c;cm0gLXJmIH4=\x07\x1b]0;pwned\x1b\\world\x1b[2J\x07\u009b31m!\x00\x08')
+  assert.equal(e.text, 'hello world!')
+  assert.equal(e.cursor, e.text.length)
+  // Its own text stays as written: line breaks, tabs, and the marks of
+  // right-to-left writing.
+  e.clear()
+  e.insert('a\tb\r\nc\rd \u200fשלום\u202b x')
+  assert.equal(e.text, 'a\tb\nc\nd \u200fשלום\u202b x')
+  // A file name completed with Tab is set whole.
+  e.set('/import /tmp/evil\x1b]0;x\x07name.gguf ')
+  assert.equal(e.text, '/import /tmp/evilname.gguf ')
+  assert.equal(e.cursor, e.text.length)
+  e.set('abc', 1)
+  assert.equal(e.cursor, 1)
+})
+
 test('editor: lays itself out for a width, with the cursor', () => {
   const e = new Editor()
   e.insert('abcdefghij')

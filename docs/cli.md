@@ -290,6 +290,10 @@ and in the other commands (`peer-llm chat "..."`, `models files`, `serve`),
 so nothing another device or a model sends can write your clipboard, change
 the window title or move the cursor. A Hugging Face file whose name holds a
 control character or a bidi control is not listed or downloaded at all.
+The same goes for what you paste: text copied from a page or a chat loses
+any escape sequence and control character as it enters the input line, and
+so does a file name completed with Tab and the name a link is shown by.
+Tabs and line breaks stay.
 
 The colors are PeerSky's blues, in true color where the terminal shows it,
 the nearest of 256 colors where it does not, and the plain 16 otherwise.

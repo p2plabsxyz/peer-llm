@@ -502,6 +502,40 @@ test('model output, peer names and Hugging Face results never reach the terminal
   assert.ok(!/[\x07\x80-\x9f]/.test(s.written())) // eslint-disable-line no-control-regex
 })
 
+test('a paste, a file name and a link never reach the terminal as controls either', async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-names-'))
+  t.after(() => fs.rm(folder, { recursive: true, force: true }))
+  // A file someone else named: with a window title and a clipboard write.
+  await fs.writeFile(path.join(folder, 'aa\x1b]0;owned\x07.gguf'), '')
+  await fs.writeFile(path.join(folder, 'ab\x1b]52;c;eA==\x07\x1b[2J.gguf'), '')
+  const fetched = []
+  const s = await start(t, { cfg: { web: true }, fetchText: async (url) => { fetched.push(url); return { status: 404, url, type: 'text/html', text: '' } } })
+  // Text copied from a page, as a terminal hands a paste over.
+  await s.type('\x1b[200~copied \x1b]52;c;cm0gLXJmIH4=\x07\x1b]0;pwned\x07text\x1b[2J\x07\u009b31m\x1b[201~')
+  assert.equal(s.app.editor.text, 'copied text')
+  await s.type('\r')
+  await s.waitFor(/Hi there\./)
+  assert.equal(s.app.messages[0].content, 'copied text')
+  // Tab in a folder lists its files, and takes one.
+  await s.type(`/import ${folder}/a`)
+  await s.type('\t')
+  await s.waitFor(/aa\]?0?;?owned|aa.*\.gguf/)
+  await s.type('\t')
+  assert.doesNotMatch(s.app.editor.text, /[\x00-\x1f\x7f-\x9f]/) // eslint-disable-line no-control-regex
+  await s.type('\x15')
+  s.app.editor.clear()
+  // A link whose address spells an escape sequence with % signs.
+  await s.type('read https://example.com/a%1b%5d0;pwned%07b/%1b%5b2Jc\r')
+  await s.waitFor(/Could not read example\.com/, { flat: true })
+  assert.ok(fetched.some((url) => url.startsWith('https://example.com/a%1b')))
+  assert.deepEqual(s.vt.osc, [])
+  assert.equal(s.vt.bells, 0)
+  assert.match(s.vt.lines()[0], /peer-llm/)
+  const codes = s.written().match(/\x1b(\[[0-?]*[ -/]*[@-~]|.)/g) // eslint-disable-line no-control-regex
+  for (const c of new Set(codes)) assert.match(c, /^\x1b\[(\??[\d;]*[mHKrhl]|2J)$/, JSON.stringify(c)) // eslint-disable-line no-control-regex
+  assert.ok(!/[\x07\x80-\x9f]/.test(s.written())) // eslint-disable-line no-control-regex
+})
+
 test('an answer that never ends its line leaves the chat answering its keys', async (t) => {
   const s = await start(t)
   let sent = 0

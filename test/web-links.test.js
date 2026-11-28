@@ -58,6 +58,15 @@ test('a link reads as its site and path', () => {
   assert.equal(linkLabel('https://example.com/'), 'example.com')
   assert.equal(linkLabel('https://example.com/' + 'a'.repeat(100), 20), 'example.com/aaaaaaa…')
   assert.equal(linkLabel('not a link'), '')
+  // An address can spell an escape sequence or a direction mark with %
+  // signs: none of it is in the label, nor in a title made from the name.
+  assert.equal(linkLabel('https://example.com/a%1b%5d0;pwned%07b/%1b%5b2Jc%E2%80%AEd%00%C2%9B'), 'example.com/a]0;pwnedb/[2Jcd')
+})
+
+test('a page named after its file has no control characters from its address in the title', async () => {
+  const url = 'https://example.com/notes%1b%5d0;x%07%E2%80%AE.txt'
+  const page = await readLink(url, { fetchText: table({ [url]: { status: 200, type: 'text/plain', text: 'words' } }) })
+  assert.equal(page.title, 'notes]0;x.txt')
 })
 
 test('reads a web page as its title and words', async () => {
