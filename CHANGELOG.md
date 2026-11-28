@@ -109,6 +109,10 @@ The first version.
 - **A deleted model stops running.** `store.remove()` in a node also stops
   the model's llama-server, which kept its deleted files open, and so their
   space taken, until the app quit.
+- **llama.cpp gets none of your secrets.** The programs peer-llm starts
+  get the environment without tokens, keys, the variables of cloud and AI
+  services, and proxies. `PEER_LLM_PASS_ENV` (or `llama.passEnv`) lets one
+  through by name, and `cleanEnv` does the same for an app's own programs.
 - **Answer sizes hidden.** Each streamed answer frame is padded to a
   multiple of 64 bytes, so its size on an encrypted connection no longer
   shows how long each token is.

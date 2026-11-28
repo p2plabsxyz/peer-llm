@@ -10,7 +10,7 @@ import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
   reservation, collect as collectLines, pruneRpcCache, RPC_CACHE
 } from '../lib/node/llama/engine.js'
-import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
+import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
 import { MAX_DELTA_TEXT } from '../lib/think.js'
@@ -247,6 +247,148 @@ test('hidePaths keeps file names and drops the folders', () => {
 test('childEnv drops llama.cpp option variables and sets LLAMA_CACHE', () => {
   const env = childEnv('/cache', { PATH: '/bin', LLAMA_ARG_HOST: '0.0.0.0', llama_arg_port: '80', LLAMA_API_KEY: 'x', LLAMA_CACHE: '/elsewhere', GGML_METAL_X: '1' })
   assert.deepEqual(env, { PATH: '/bin', GGML_METAL_X: '1', LLAMA_CACHE: '/cache' })
+  // Not even when named: the engine's own command line is the only way in.
+  assert.deepEqual(childEnv('/cache', { PATH: '/bin', LLAMA_ARG_HOST: '0.0.0.0' }, { pass: ['LLAMA_ARG_HOST'] }), { PATH: '/bin', LLAMA_CACHE: '/cache' })
+  assert.deepEqual(childEnv('/cache', { PATH: '/bin', LLAMA_ARG_HOST: '0.0.0.0', PEER_LLM_PASS_ENV: 'LLAMA_ARG_HOST' }), { PATH: '/bin', LLAMA_CACHE: '/cache' })
+})
+
+test('a program started from here gets the environment without its secrets', () => {
+  // What a person's shell or an app may hold.
+  const secrets = {
+    HF_TOKEN: 'hf_secret',
+    HF_HOME: '/home/me/.cache/hf',
+    HUGGING_FACE_HUB_TOKEN: 'hf_secret',
+    AWS_ACCESS_KEY_ID: 'AKIA',
+    AWS_SECRET_ACCESS_KEY: 'aws',
+    AWS_SESSION_TOKEN: 'aws',
+    AWS_PROFILE: 'work',
+    AZURE_CLIENT_SECRET: 'az',
+    GCP_PROJECT: 'p',
+    GCLOUD_PROJECT: 'p',
+    GH_TOKEN: 'gh',
+    GITHUB_TOKEN: 'gh',
+    GITLAB_CI: '1',
+    NPM_TOKEN: 'npm',
+    npm_config_userconfig: '/home/me/.npmrc',
+    OPENAI_API_KEY: 'sk',
+    OPENAI_BASE_URL: 'https://example.com/v1',
+    ANTHROPIC_API_KEY: 'sk',
+    MISTRAL_API_KEY: 'k',
+    COHERE_API_KEY: 'k',
+    GROQ_API_KEY: 'k',
+    OPENROUTER_API_KEY: 'k',
+    STRIPE_SECRET_KEY: 'sk_live',
+    TWILIO_ACCOUNT_SID: 'AC',
+    SLACK_WEBHOOK_URL: 'https://hooks.example.com/x',
+    DOCKER_HOST: 'tcp://10.0.0.2:2376',
+    KUBECONFIG: '/home/me/.kube/config',
+    KUBERNETES_SERVICE_HOST: '10.0.0.1',
+    SSH_AUTH_SOCK: '/tmp/agent',
+    SSH_AGENT_PID: '123',
+    GPG_AGENT_INFO: '/tmp/gpg',
+    NETRC: '/home/me/.netrc',
+    PGPASSWORD: 'p',
+    PGPASSFILE: '/home/me/.pgpass',
+    DATABASE_URL: 'postgres://db/x',
+    // By a part of the name, whatever the rest says.
+    MY_APP_SECRET: 's',
+    DB_PASSWORD: 'p',
+    DB_PASSWD: 'p',
+    SERVICE_CREDENTIALS: '/home/me/key.json',
+    SOME_CREDENTIAL: 'c',
+    BASIC_AUTH: 'me:pw',
+    SESSION_COOKIE: 'c',
+    SIGNING_KEY: 'k',
+    my_api_key: 'k',
+    NGROK_AUTHTOKEN: 't',
+    MYSQL_PWD: 'p',
+    OAUTH_CLIENTSECRET: 's',
+    // Under the name of a GPU's maker too.
+    NVIDIA_API_KEY: 'nvapi',
+    CUDA_AUTH_TOKEN: 't',
+    // An address with a login in it, under any name.
+    REDIS_URL: 'redis://me:pw@cache:6379',
+    SOME_SERVICE: 'https://user:secret@example.com/path',
+    // A proxy is for downloads, and no program started here downloads.
+    HTTP_PROXY: 'http://proxy:3128',
+    HTTPS_PROXY: 'http://user:pw@proxy:3128',
+    https_proxy: 'http://proxy:3128',
+    ALL_PROXY: 'socks5://proxy',
+    NO_PROXY: 'localhost',
+    // Options of the runtime this runs in.
+    NODE_OPTIONS: '--inspect',
+    ELECTRON_RUN_AS_NODE: '1',
+    PEER_LLM_PASS_ENV: '',
+    // llama.cpp's own options, which only the engine gives it.
+    LLAMA_ARG_HOST: '0.0.0.0',
+    llama_arg_port: '80'
+  }
+  // What the loader, llama.cpp, a GPU's driver and its libraries read, and
+  // anything else that is nobody's secret: nobody can list it in full.
+  const rest = {
+    PATH: '/usr/bin:/bin',
+    HOME: '/home/me',
+    USER: 'me',
+    TMPDIR: '/tmp',
+    LANG: 'en_US.UTF-8',
+    LC_ALL: 'C',
+    DYLD_LIBRARY_PATH: '/opt/lib',
+    LD_LIBRARY_PATH: '/opt/lib',
+    LD_PRELOAD: '/opt/lib/libfoo.so',
+    XDG_DATA_DIRS: '/usr/share',
+    XDG_RUNTIME_DIR: '/run/user/1000',
+    XDG_SESSION_TYPE: 'wayland',
+    CUDA_VISIBLE_DEVICES: '0',
+    NVIDIA_VISIBLE_DEVICES: 'all',
+    __NV_PRIME_RENDER_OFFLOAD: '1',
+    __GLX_VENDOR_LIBRARY_NAME: 'nvidia',
+    DRI_PRIME: '1',
+    VK_ICD_FILENAMES: '/usr/share/vulkan/icd.d/nvidia_icd.json',
+    VK_DRIVER_FILES: '/x.json',
+    MESA_VK_DEVICE_SELECT: '10de:1234',
+    HSA_OVERRIDE_GFX_VERSION: '10.3.0',
+    ROCM_PATH: '/opt/rocm',
+    HIP_VISIBLE_DEVICES: '0',
+    ONEAPI_ROOT: '/opt/intel/oneapi',
+    SYCL_DEVICE_FILTER: 'level_zero:gpu',
+    OMP_NUM_THREADS: '8',
+    KMP_AFFINITY: 'compact',
+    MKL_NUM_THREADS: '8',
+    OPENBLAS_NUM_THREADS: '8',
+    GGML_VK_VISIBLE_DEVICES: '0',
+    GGML_METAL_NO_RESIDENCY: '1',
+    DISPLAY: ':0',
+    WAYLAND_DISPLAY: 'wayland-0',
+    XAUTHORITY: '/run/user/1000/.Xauthority',
+    __CF_USER_TEXT_ENCODING: '0x1F5:0x0:0x0',
+    SOME_DRIVER_FLAG: '1',
+    KEYBOARD_LAYOUT: 'us',
+    PWD: '/home/me',
+    OLDPWD: '/',
+    HOTKEY: 'f1',
+    AUTHOR: 'me',
+    HOMEPAGE: 'https://example.com/a:b@c',
+    Path: 'C:\\Windows\\System32',
+    SystemRoot: 'C:\\Windows',
+    'ProgramFiles(x86)': 'C:\\Program Files (x86)',
+    NoDefaultCurrentDirectoryInExePath: '1'
+  }
+  assert.deepEqual(cleanEnv({ ...secrets, ...rest }), rest)
+  for (const name of Object.keys(secrets)) assert.deepEqual(cleanEnv({ [name]: secrets[name], PATH: '/bin' }), { PATH: '/bin' }, name)
+  // In whatever case a name comes.
+  assert.deepEqual(cleanEnv({ Hf_Token: 'x', github_token: 'y', Aws_Profile: 'z', PATH: '/bin' }), { PATH: '/bin' })
+  // One of them goes along when it is named: by the caller, or in
+  // PEER_LLM_PASS_ENV.
+  assert.deepEqual(cleanEnv({ PATH: '/bin', HF_HOME: '/hf', HF_TOKEN: 'x' }, { pass: ['HF_HOME'] }), { PATH: '/bin', HF_HOME: '/hf' })
+  assert.deepEqual(cleanEnv({ PATH: '/bin', HTTPS_PROXY: 'http://proxy', docker_host: 'unix:///x', HF_TOKEN: 'x', PEER_LLM_PASS_ENV: 'HTTPS_PROXY, DOCKER_HOST' }), { PATH: '/bin', HTTPS_PROXY: 'http://proxy', docker_host: 'unix:///x' })
+  // Never one of llama.cpp's own options.
+  assert.deepEqual(cleanEnv({ PATH: '/bin', LLAMA_ARG_HOST: '0.0.0.0', PEER_LLM_PASS_ENV: 'LLAMA_ARG_HOST' }, { pass: ['LLAMA_ARG_HOST'] }), { PATH: '/bin' })
+  // Names that are no names are not taken for one.
+  assert.deepEqual(cleanEnv({ PATH: '/bin', HF_TOKEN: 'x' }, { pass: ['HF TOKEN', '*', '', null, 7] }), { PATH: '/bin' })
+  assert.deepEqual(cleanEnv({}), {})
+  assert.deepEqual(cleanEnv(null), {})
+  // The engine's programs get the same, with their cache folder.
+  assert.deepEqual(childEnv('/cache', { ...secrets, PATH: '/bin', CUDA_VISIBLE_DEVICES: '0', DRI_PRIME: '1' }), { PATH: '/bin', CUDA_VISIBLE_DEVICES: '0', DRI_PRIME: '1', LLAMA_CACHE: '/cache' })
 })
 
 test('output lines keep their order, and an endless line is cut', async () => {

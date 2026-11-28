@@ -600,6 +600,7 @@ the pool.
 | --- | --- |
 | `HF_TOKEN` | Hugging Face token, for gated models. It is sent to the Hub (or the mirror in `HF_ENDPOINT`) only, never to the servers downloads are redirected to. |
 | `HF_ENDPOINT` | A Hugging Face mirror |
+| `PEER_LLM_PASS_ENV` | Names of variables llama.cpp's programs get though they read like a secret's, with commas between them (see below) |
 | `NO_COLOR` | Any value but an empty one: no colors |
 | `FORCE_COLOR` | `1` (or `2`, `3`, `true`, empty): colors even into a pipe or a file. Any other value, such as `0`, turns them off. It comes before `NO_COLOR`, the way Node reads the two. |
 
@@ -611,7 +612,14 @@ warnings in color.
 
 llama.cpp reads options from `LLAMA_*` variables, so peer-llm starts its
 llama.cpp programs without any of them, except `LLAMA_CACHE`, which it sets
-to its own cache folder.
+to its own cache folder. Nor do they get your secrets: variables with
+`KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `AUTH` in their name, those of cloud
+and AI services, package managers and key agents (`AWS_*`, `GITHUB_*`,
+`NPM_*`, `HF_*`, `OPENAI_*`, `SSH_AUTH_SOCK` and their kind) and proxy
+variables are left out, so a token in your shell never reaches them. The
+rest of the environment goes along as it is, a GPU driver's variables
+included. One that is left out and needed after all gets through once you
+name it: `PEER_LLM_PASS_ENV=HF_HOME peer-llm serve`.
 
 ## The data folder
 

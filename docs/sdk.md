@@ -51,6 +51,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.parallel` | 2 | Requests one llama-server runs at once |
 | `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
 | `llama.watchdog` | `{ every: 2000, cancelled: 15000, silent: 120000 }` | When a llama-server that stopped working is stopped ([Engines](#engines)), or `false` for never |
+| `llama.passEnv` | `[]` | Names of environment variables llama.cpp's programs get though they read like a secret's. They get the environment without tokens, keys, cloud and AI services' variables and proxies otherwise (`cleanEnv` from `/node`, which apps can use for programs of their own). `PEER_LLM_PASS_ENV` names more |
 | `llama.rpcCache` | `{ maxBytes: 32 GiB, minFree: 2 GiB, every: 15000 }` | How much `<dir>/cache/rpc` keeps of the weights other devices sent while this one lent them memory: at most `maxBytes` (or the part being lent, when that is more), never leaving the disk under `minFree`, looked at every `every` ms while a part is lent. `false` keeps them all |
 | `llama.speculative` | `true` | Guessing tokens ahead ([Guessing ahead](#guessing-ahead)): `true` lets the device decide when it pays, `false` turns it off, and a list of `'mtp'`, `'draft'` and `'ngram'` uses those, in that order, whenever they fit |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
@@ -1749,7 +1750,7 @@ From `@p2plabs/peer-llm/think`: `splitThinking`, `withoutThinking`,
 From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
 `createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
-`ASSETS`.
+`ASSETS`, `cleanEnv`.
 
 From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,

@@ -291,6 +291,23 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
   and other programs out.
 - It starts without the caller's `LLAMA_*` environment variables, which
   llama.cpp would read as options, and never with prompt logging.
+- **It gets none of your secrets.** The environment an app or a shell runs
+  in often holds tokens and keys (`HF_TOKEN`, cloud and API keys, a proxy
+  with its password). llama-server and the RPC server parse model files and
+  bytes from other devices, so they, and every other program peer-llm
+  starts (`tar`, `ps`), get the environment without them. Left out: any
+  variable with `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIALS` or
+  `AUTH` as a part of its name (`NVIDIA_API_KEY` too); what cloud, code
+  hosting and AI services, package managers, containers and key agents read
+  (`AWS_*`, `AZURE_*`, `GH_*`, `GITHUB_*`, `NPM_*`, `HF_*`, `OPENAI_*`,
+  `ANTHROPIC_*`, `DOCKER_*`, `KUBE*`, `SSH_AUTH_SOCK`, `GPG_*` and their
+  kind); every proxy variable, since no program started here downloads; an
+  address with a login in it, under any name; and `ELECTRON_*` and
+  `NODE_OPTIONS`. Everything else goes along, a GPU driver's own variables
+  among them, which nobody can list in full. To hand on one that is left
+  out, name it in `PEER_LLM_PASS_ENV` (names with commas between them) or
+  in `llama.passEnv`. A secret under a name that says nothing of it still
+  passes: this is a list of what is known, not a wall.
 - peer-llm talks to it with an HTTP agent of its own, so proxy settings in
   the environment never send prompts or the key anywhere else.
 - Error text that goes to other devices has the folders taken out of file

@@ -73,6 +73,8 @@ Options:
 Environment:
   HF_TOKEN                    Hugging Face token, for gated models
   HF_ENDPOINT                 A Hugging Face mirror
+  PEER_LLM_PASS_ENV           Variables llama.cpp gets though they read like a secret's
+                              (names with commas between them)
   NO_COLOR                    Print without colors
   FORCE_COLOR                 Print colors into a pipe or a file too (0 turns them off)
 `
