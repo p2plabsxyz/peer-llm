@@ -226,7 +226,9 @@ b12063 release and `PEER_LLM_TEST_MODEL` a small GGUF chat model;
 `PEER_LLM_TEST_MOE_MODEL` adds a mixture of experts, and
 `PEER_LLM_TEST_MTP_MODEL` a model with multi-token prediction blocks, for
 guessing ahead, with `PEER_LLM_TEST_DRAFT_MODEL` a smaller one of its family
-as a draft. The ones that read real
+as a draft. `PEER_LLM_AGENT_MODEL`, a model that calls tools (Qwen3.5 4B
+does), runs an agent that reads three pages and keeps them in one note. The
+ones that read real
 headers from Hugging Face run with `PEER_LLM_LIVE_HF=1`. See
 [docs/benchmarks.md](docs/benchmarks.md).
 
