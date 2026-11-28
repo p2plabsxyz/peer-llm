@@ -8,6 +8,7 @@
     ".": "./index.js",
     "./node": "./lib/node/index.js",
     "./web": "./lib/web/index.js",
+    "./agent": "./lib/agent.js",
     "./intent": "./lib/intent.js",
     "./think": "./lib/think.js",
     "./package.json": "./package.json"

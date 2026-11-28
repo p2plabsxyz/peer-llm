@@ -37,6 +37,29 @@ The first version.
   used. Without a terminal, `peer-llm` serves as before. Models that
   reason answer straight away, in the chat and in `peer-llm chat`, as in
   PeerSky's apps, unless `/think on` or `--think` lets them think first.
+- **Agents.** `runAgent(mesh, options)` lets a model work with tools: it
+  sends the chat and the tools, runs the calls on this device, gives the
+  results back and goes on until the model answers, 8 tool calls at most
+  unless asked otherwise. A tool that writes runs only after the app's
+  `confirm` said yes to that very call, shown with the tool's preview of
+  the change; arguments are checked against the tool's schema first; and
+  what a tool reads reaches the model between marks, as information and
+  not instructions. Every turn is asked with `agent: true`, which the Mesh
+  never plans on a public peer and marks in the turn's route, and
+  `local: true` keeps a request on this device. An app whose Mesh is in
+  another process sends each turn across to `agentChat`, and a turn whose
+  route lacks the Mesh's mark ends the run. A turn whose device failed is
+  asked again without running a tool twice, and a run goes on later from a
+  saved state, which leaves the chat's pictures out. `agentTools` builds
+  the first tools from an app's own functions (`web_search`, `read_page`,
+  `list_notes`, `read_note`, `read_drive_file`, and, asking first,
+  `write_note`, `append_note`, `open_tab`); `normalizeAgent`, `agentSystem`,
+  `agentModel` and `stepText` are what an editor and a chat need for an
+  agent a person makes; `encodeAgentInvite` and `decodeAgentInvite` share
+  one as a text that never carries its memory, notes or files; and
+  `DEFAULT_AGENTS` are a Researcher and a Notes helper to start from. All
+  of it is plain JavaScript, also at `@p2plabs/peer-llm/agent`
+  ([sdk.md](docs/sdk.md#agents), [security.md](docs/security.md#agents)).
 - **A left mesh can come back.** A mesh this device leaves keeps its code
   here, so `mesh.rejoin(id)` joins it again without one, until
   `mesh.forget(id)` drops it; `mesh.rename(id, name)` names a mesh on this

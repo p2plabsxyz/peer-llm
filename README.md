@@ -148,6 +148,7 @@ await node.close()
 | `@p2plabs/peer-llm` | The core: the mesh, the scheduler and the protocol. It runs in Node and in [Bare](https://github.com/holepunchto/bare), which is how PeerSky's phone app joins. |
 | `@p2plabs/peer-llm/node` | A full node: the llama.cpp engine, the model store, the local API. |
 | `@p2plabs/peer-llm/web` | Web search with your own model: DuckDuckGo, page reading, sources. Plain JavaScript for Node, Bare and React Native. |
+| `@p2plabs/peer-llm/agent` | Agents: a loop that lets a model call your tools, asks the person before anything is written, and keeps every turn on their own devices. Plain JavaScript too. |
 
 The whole API is in [docs/sdk.md](docs/sdk.md).
 
@@ -156,7 +157,7 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
 | Doc | What is in it |
 | --- | --- |
 | [docs/cli.md](docs/cli.md) | Every command and option |
-| [docs/sdk.md](docs/sdk.md) | Using it from code: requests, events, failures, model `auto`, big models, web search |
+| [docs/sdk.md](docs/sdk.md) | Using it from code: requests, events, failures, model `auto`, big models, web search, agents |
 | [docs/local-api.md](docs/local-api.md) | The OpenAI and Ollama API, and how apps use it |
 | [docs/protocol.md](docs/protocol.md) | What devices say to each other |
 | [docs/security.md](docs/security.md) | What is protected and what is not |
@@ -180,6 +181,10 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
   refuses web pages from other sites. An API key can be required.
 - **Web search** opens only public web pages on the usual ports, checks every
   redirect, and sends no cookies.
+- **Agents** run their tools on the device that asked. A tool that writes
+  runs only after the person allowed that exact change, what a tool reads
+  reaches the model as data, and an agent's turns never go to the public
+  mesh.
 - **Mesh memory** is a pool, off until an app turns it on, on that device.
   A device in the pool answers and asks only the devices of its private
   meshes that are in the pool too, within limits and a rate limit, and stops

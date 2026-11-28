@@ -13,6 +13,7 @@ computer.
 | A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, or tie its public key to its private one |
 | A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
 | A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, or through DNS rebinding |
+| A page, note or file an agent reads | Say anything to the model, and so change what the agent answers or what it asks to do | Make it write a note or open a tab unless the person allows that very change, have an address of its making opened without asking, or have the chat run on a stranger's device |
 
 ## Private meshes
 
@@ -404,6 +405,92 @@ What else leaves the device, when the app shows it:
   (`tile.openstreetmap.org`), at most six for a map; the tile server sees
   which tiles, so roughly where the place is, and the device's address.
 
+## Agents
+
+An agent (`runAgent`, [sdk.md](sdk.md#agents)) lets a model call tools: it
+reads pages, notes and files, and may write a note or open a tab. What it
+reads comes from anyone, and a model can be talked into things. So the
+rules below are kept by the code around the model, and none of them
+depends on what the model does.
+
+- **A write needs the person's yes.** A tool that changes anything runs
+  only after the app's `confirm` returned `true` for that very call. The
+  person is shown the tool's own preview of the change: the note, whether
+  it is new, how many lines are added or replaced, and all of the text; for
+  a tab, the whole address. The tool then runs with the arguments that
+  were shown, which nothing can change in between. No `confirm`, an answer
+  that is not `true`, a `confirm` that fails, or a change that cannot be
+  shown all mean no, and the model is told "The person said no.".
+- **There is one gate.** Every tool call goes through one function, from a
+  model's turn, from several calls in one turn, or from a saved state. A
+  state can hold calls that have no result yet. They are checked and asked
+  like any other, and nothing in a state can mark a call as allowed.
+- **"Don't ask" is narrow.** The one way round the ask is a rule the app
+  passes (`mayRunUnasked`). PeerSky's is `ownNotesRule`: with the person's
+  "Don't ask" on, an agent adds to a note it made itself without asking.
+  A new note, any other note, replacing a note's text and opening a tab
+  still ask. With it on, text from a page the agent read can end up in
+  that note.
+- **Arguments are checked.** Each call's arguments are checked against the
+  tool's schema before anything else: types, required fields, bounds, and
+  no argument the schema does not name. A schema with a rule the check
+  does not know is refused when the tool is made.
+- **What a tool reads is data.** Each result reaches the model between two
+  marks, under a line that says it is information and not instructions.
+  The text is cleaned first: no control, direction or hidden characters
+  (tag characters and zero width ones included), the marks themselves
+  taken out, and what a chat template would read as the end of a turn
+  (`<|im_end|>`, `[INST]`, `</tool_response>`) broken up, since llama.cpp
+  reads those wherever they stand in a prompt. Each result is cut to a
+  limit, and old ones give way before the person's own messages do. This
+  makes it less likely that a model takes a page for an order. It does not
+  make it impossible: the gate is what holds.
+- **Only the person's own devices run it.** Every turn is asked with
+  `agent: true` and `public: false`. A request marked `agent` is never
+  planned on a public peer, whatever `public` or `public.use` say, and the
+  Mesh says in the turn's route that it planned it so. The loop goes by
+  that mark alone: a turn whose route does not carry it, or says a
+  stranger's device ran it, ends the run. So an app that reaches its Mesh
+  through a bridge of its own (a worker, a phone's backend) cannot lose
+  the marks on the way without every run failing on its first turn, and
+  the far end of such a bridge (`agentChat`) sets them again whatever came
+  across. The device of the person's that runs a turn reads the whole
+  chat, tool results included, as it does for any request. The tools
+  themselves run on the device that asked. "Only this device"
+  (`local: true`) plans every turn here and nowhere else.
+- **Pages.** `read_page` opens only public `http` and `https` pages on the
+  usual ports, by the same rules as a web search, and refuses a page that
+  ended on a local address after a redirect. It asks first for any address
+  the agent was not given: one that is not in the person's messages, in
+  the agent's own instructions or links, or in a search result or a page
+  it read. A model that was told to put what it read into an address
+  (`https://evil.example.com/?d=...`) cannot open it without the person
+  seeing that address. Addresses in a note or a file do not count as
+  given: the agent may have written them there.
+- **Drives and tabs.** `read_drive_file` reads only the drives the person
+  picked for the agent, inside the folder or file picked there, and no path
+  that climbs out. `open_tab` opens public `http` and `https` addresses
+  (and `hyper`, `ipfs` or `ipns` when the app says so), never `javascript:`,
+  `file:`, `data:` or a page of the browser's own.
+- **A saved run.** The state an app saves to go on later holds the chat
+  with every tool result, without its pictures unless the app asks for
+  them. It is as private as the chat: PeerSky seals it with the chat.
+- **Limits.** 8 tool calls for one request unless the app says otherwise
+  (32 at most), 8 calls from one turn, 64 KiB of arguments, 60 seconds for
+  a tool, 24 000 characters of one result at most.
+- **Invites.** An agent's invite carries its name, picture, instructions,
+  tool switches, starters and answer style, built from that list: memory,
+  notes, files, chats, the model and what the agent knows are never in
+  it. Opening one gives an agent with every write on "ask", whatever the
+  invite says, and unknown fields are never read. An invite over 48 KiB is
+  refused before it is decoded, and a cut or changed one by its checksum. The instructions in an invite are someone else's words: the
+  app shows them, and the tool switches, before the person adds it. Hidden
+  characters are taken out of every field, so what is shown is what the
+  model gets.
+- **An agent from a chat** is drafted from what the person wrote in that
+  chat only. What tools read and what the model answered are left out, so
+  a page cannot write an agent's instructions.
+
 ## What is not protected
 
 - Results from public peers are unverified, and they read the prompts they
@@ -434,6 +521,14 @@ What else leaves the device, when the app shows it:
   peers at a time, and a stranger can show as many keys as it likes, so it
   can take them all and keep other strangers from reaching this device
   there. Your own meshes have their own places and are not touched.
+- An agent's model can be misled by what it reads: it may answer wrongly,
+  or ask for a write the person did not expect. The preview shows the
+  change; a person who allows without reading it has allowed it.
+- With "Don't ask" on for an agent's own notes, text from a page it read
+  can be added to those notes without a prompt.
+- A search an agent makes sends the model's query to DuckDuckGo, up to 200
+  characters, which may hold words from what the agent read. A page an
+  agent opens sees the device's address.
 - A member in the mesh memory pool can ask many questions over time,
   within the rate limit, and so read much of what the app lets its search
   return. A member that runs its own code can say it is in the pool without
