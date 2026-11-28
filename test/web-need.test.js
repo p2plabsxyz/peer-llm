@@ -91,6 +91,25 @@ test('a question about the person who asks is never searched, and its answer is 
   assert.equal(webNeed('search the web for what is known about me', { date }), 'yes')
 })
 
+// With web search on, "I am allergic to peanuts." was searched as "Priya
+// Lisbon peanut", a query the model built from the chat before it.
+test('what a person tells about themselves is not searched: it asks for nothing', () => {
+  for (const q of [
+    'I am allergic to peanuts.', 'My dog is called Biscuit and she is a beagle.', 'My name is Priya and I live in Lisbon.',
+    'I work at a bakery and my boss is called Tom', 'also, I was born in 1990', 'I have two cats', "I'm a nurse", 'Call me Sam'
+  ]) {
+    assert.equal(webNeed(q, { date }), 'no', q)
+    assert.equal(needsNoWeb(q, { date }), true, q)
+    assert.equal(isQuestion(q), false, q)
+  }
+  // A question, or an ask put as a statement, is still for the model or the web.
+  for (const q of ['I am looking for a plumber in Austin', 'I have a question about taxes', "I'm going to Paris next week", 'I feel sad today', 'I have a headache, what should I take?']) {
+    assert.equal(webNeed(q, { date }), 'maybe', q)
+  }
+  assert.equal(webNeed('I need a cheap flight to Rome', { date }), 'yes')
+  assert.equal(webNeed('I like pizza, where can I get one near me?', { date }), 'yes')
+})
+
 test('a question about a place needs the web: where it is, the way there, what to do there', () => {
   for (const q of [
     'Where is the Eiffel Tower?', 'where is pune', 'show me Tokyo on a map', 'directions from Pune to Mumbai',

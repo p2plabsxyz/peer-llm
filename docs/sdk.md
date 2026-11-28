@@ -1432,7 +1432,8 @@ needs the web. `webNeed(question, { date })` reads its words first:
   question itself when the model writes no queries.
 - `'no'`: small talk, a question about the person who asks ("what do you
   know about me?", "what's my dog's name?": `asksAboutSelf`, which an app
-  with a memory answers from there), writing, translation (also "say hello in French" and
+  with a memory answers from there), what they tell about themselves and
+  ask nothing with ("I am allergic to peanuts"), writing, translation (also "say hello in French" and
   "how do you say thanks in Japanese?"), math (also a sum in words or with
   more to say, "what is 12 times 12, in one line?") or code. No model, no
   network.

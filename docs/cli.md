@@ -171,7 +171,8 @@ none would help), DuckDuckGo finds pages, this device reads up to four of
 them, and the model answers from them, with the sources listed under the
 answer. Small talk (a greeting, a thanks, a goodbye, "ok", in any of the
 SDK's languages) is never searched, and neither is a question about
-yourself ("what do you know about me?"), which no page can answer. Writing,
+yourself ("what do you know about me?"), which no page can answer, nor
+what you tell about yourself ("I am allergic to peanuts"). Writing,
 translation ("say hello in French"), math ("what is 12 times 12?") and code
 are not searched, unless they
 ask for something that changes or name a site, the same rule as the SDK's

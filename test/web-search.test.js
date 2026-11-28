@@ -519,6 +519,21 @@ test('strict: what the model wrote searches only when it is about the question o
   assert.equal(sharesWords('', 'x'), false)
 })
 
+test('sent as a search, what a person tells about themselves reaches neither the model nor the network', async () => {
+  const { calls, fetchText } = network()
+  let asked = 0
+  const messages = [
+    { role: 'user', content: 'My name is Priya and I live in Lisbon.' },
+    { role: 'assistant', content: 'Hello Priya!' },
+    { role: 'user', content: 'I am allergic to peanuts.' }
+  ]
+  const out = await webSearch({ messages, chat: async () => { asked++; return 'Priya Lisbon peanut allergy' }, fetchText, small: true })
+  assert.equal(out.searched, false)
+  assert.equal(out.stale, undefined)
+  assert.equal(asked, 0)
+  assert.equal(calls.length, 0)
+})
+
 test('strict parsing: no question fallback, and answers are not queries', () => {
   assert.deepEqual(parseQueries('', 'What is new?', { strict: true }), [])
   assert.deepEqual(parseQueries('None needed.', 'q', { strict: true }), [])
