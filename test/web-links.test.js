@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { linksIn, linkLabel, readLink, withPages, githubItem, githubRaw, githubText, linkProblem, MAX_LINKS, LINK_TYPES } from '../lib/web/index.js'
+import { slowdown } from './helpers/timing.js'
 
 // Links in a question, read as its sources (lib/web/links.js). The network
 // is a table: address -> response, or an Error to throw. Every call is kept.
@@ -91,6 +92,53 @@ test('reads text, markdown without its HTML, and JSON', async () => {
   assert.equal(json.text, '{"name":"PeerSky"}')
 })
 
+test('markdown loses its comments and names its pictures as the patterns before did', () => {
+  // An issue's text is read as markdown, after two lines about the issue.
+  const head = githubText({ number: 1, title: 't', body: 'Z' }, []).text.slice(0, -1)
+  const read = (body) => githubText({ number: 1, title: 't', body }, []).text.slice(head.length)
+  // What the two patterns this replaced gave, for any text.
+  const before = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/!\[([^\]]*)\]\([^)]*\)/g, (_, alt) => alt ? `(picture: ${alt})` : '(picture)').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  const texts = [
+    'a <!-- one --> b <!-- two\nlines --> c',
+    'a <!-- never closed, so it stays',
+    'a <!---> b --> c <!----> d',
+    '![](x.png) ![alt](y.png) ![a [b](c)',
+    '![no address] then ![one](u) and ![open](never closed',
+    '![![![a](b) ] ![c] (d) ![e](f)',
+    'text ![a\nb](c\nd) more ![x]',
+    '![a](b)![c](d)]) ![',
+    '<!-- ![a](b) --> ![c](<!-- d -->)'
+  ]
+  // And a few thousand made from the pieces that matter, in any order.
+  const pieces = ['![', ']', '(', ')', '<!--', '-->', 'a', ' ', '\n', '!', '[', '-', '>']
+  let seed = 7
+  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648)
+  for (let i = 0; i < 3000; i++) {
+    let text = 'x'
+    for (let n = 2 + next() % 14; n > 0; n--) text += pieces[next() % pieces.length]
+    texts.push(text + 'y')
+  }
+  for (const text of texts) assert.equal(read(text), before(text), JSON.stringify(text))
+})
+
+test('a markdown page or a GitHub comment made to be slow to read costs one read', async () => {
+  // Each of these took minutes at the size a page is read to: every "<!--"
+  // and every "![" was looked up to the end of the page again.
+  const hostile = ['<!--', '![', '![](', '![a]', '<a ', '<!---', '![x](y']
+  for (const piece of hostile) {
+    for (const tail of ['', ']', ')', '-->']) {
+      const text = piece.repeat(Math.ceil(1536 * 1024 / piece.length)) + tail
+      const fetchText = table({ 'https://example.com/x.md': { status: 200, type: 'text/markdown', text } })
+      const started = Date.now()
+      await readLink('https://example.com/x.md', { fetchText })
+      assert.ok(Date.now() - started < 1500 * slowdown(), `${piece} took ${Date.now() - started} ms`)
+    }
+    const started = Date.now()
+    githubText({ number: 1, title: 'x', body: piece.repeat(Math.ceil(200000 / piece.length)), comments: 50 }, Array.from({ length: 50 }, () => ({ body: piece.repeat(Math.ceil(100000 / piece.length)) })))
+    assert.ok(Date.now() - started < 1500 * slowdown(), `${piece} in an issue took ${Date.now() - started} ms`)
+  }
+})
+
 test('gives a PDF back as bytes for the app to read, by its type or, sent as a download, by its name', async () => {
   const fetchText = table({
     'https://example.com/paper': { status: 200, type: 'application/pdf', bytes: PDF },
@@ -136,6 +184,8 @@ test('says why a link could not be read, and never makes up a page', async () =>
   // A redirect that left the public web is refused here too.
   assert.deepEqual(await why('https://example.com/moved'), ['blocked'])
   assert.match(linkProblem('not-found'), /not found/)
+  // A reason it does not know, even one every object has a name for.
+  for (const why of ['nope', 'constructor', '__proto__', undefined, 7]) assert.equal(linkProblem(why), 'it could not be read')
 })
 
 test('never asks for a link that is not a public web page, and stops on time', async () => {
