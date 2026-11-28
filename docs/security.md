@@ -408,17 +408,32 @@ What else leaves the device, when the app shows it:
 
 - Results from public peers are unverified, and they read the prompts they
   run.
-- A member device can use the whole mesh, read what it runs, and answer
-  with anything. Membership cannot be taken back without a new mesh.
+- Members are trusted in full. A member device can use the whole mesh,
+  read what it runs, answer with anything, drive the RPC server of a device
+  that lends it memory, and have a device rest on its word that a stage
+  failed. The checks on what members send keep a broken or careless device
+  from harming the others; they do not make a hostile one safe. Membership
+  cannot be taken back without a new mesh.
 - The device that runs a request sees the prompt in full; pipeline stages
   see its activations. When an answer moves, the device that carries it on
   sees the prompt and the answer so far.
 - Peers see each other's addresses, and public adverts describe the
   device's hardware and models.
 - Programs on this computer can use the local API unless it has a key.
+- A program on this computer can end a split answer. The loopback ports of
+  a split take no key: llama.cpp's RPC has none. A program that connects to
+  the head's port for a stage and sends anything, or holds enough
+  connections there, ends that split, and its answers move or fail.
 - peer-llm does not encrypt `<dir>/state` itself.
-- Limits on requests and frames are basic. A member can keep a device busy
-  within them.
+- Limits on requests and frames are basic. Frames are limited by their
+  number, 400 a second from a connection, not by their bytes: each may hold
+  256 KiB of JSON and 4 MiB of data, which this device reads before it
+  knows what it is. A member, or a stranger on the public mesh, can keep a
+  device busy within that.
+- One stranger can hold the public mesh's places. A device takes 32 public
+  peers at a time, and a stranger can show as many keys as it likes, so it
+  can take them all and keep other strangers from reaching this device
+  there. Your own meshes have their own places and are not touched.
 - A member in the mesh memory pool can ask many questions over time,
   within the rate limit, and so read much of what the app lets its search
   return. A member that runs its own code can say it is in the pool without
