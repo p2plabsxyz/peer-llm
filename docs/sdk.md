@@ -1414,7 +1414,7 @@ together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
 `date` (today, for the model), `small`, `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `parseQueries`, `searchQueries`, `sharesWords`, `isSmallTalk`, `webNeed`, `needsNoWeb`,
-`asksForFacts`, `isQuestion`, `mayBeOutOfDate`, `smallModel`, `withSources`,
+`asksForFacts`, `asksAboutSelf`, `isQuestion`, `mayBeOutOfDate`, `smallModel`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`, and for links in a question `linksIn`,
 `readLink`, `withPages` (below).
 
@@ -1430,7 +1430,9 @@ needs the web. `webNeed(question, { date })` reads its words first:
   trip, a stay or a seat ("book a flight from SF to LA", "cheap hotels in
   Lisbon", "train tickets to Boston"). It is searched, with the
   question itself when the model writes no queries.
-- `'no'`: small talk, writing, translation (also "say hello in French" and
+- `'no'`: small talk, a question about the person who asks ("what do you
+  know about me?", "what's my dog's name?": `asksAboutSelf`, which an app
+  with a memory answers from there), writing, translation (also "say hello in French" and
   "how do you say thanks in Japanese?"), math (also a sum in words or with
   more to say, "what is 12 times 12, in one line?") or code. No model, no
   network.

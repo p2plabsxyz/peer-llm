@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { webNeed, needsNoWeb, askedToSearch, asksForFacts, isQuestion, mayBeOutOfDate, smallModel } from '../lib/web/index.js'
+import { webNeed, needsNoWeb, askedToSearch, asksForFacts, asksAboutSelf, isQuestion, mayBeOutOfDate, smallModel } from '../lib/web/index.js'
 
 const date = new Date(2026, 10, 18, 12)
 
@@ -67,6 +67,28 @@ test('a word or phrase asked for in another language is a translation, however i
   assert.equal(webNeed("what's the news in spanish", { date }), 'yes')
   assert.equal(webNeed('Say hello in French and tell me the weather in Paris', { date }), 'yes')
   assert.equal(webNeed('What is the capital of Germany?', { date }), 'maybe')
+})
+
+// "What do you know about me?" got "I know nothing about you" with a line
+// saying the answer may be out of date, and with web search on its words
+// were searched.
+test('a question about the person who asks is never searched, and its answer is not out of date', () => {
+  for (const q of [
+    'What do you know about me?', 'What is my name?', 'Who am I?', 'Where do I live?', "What is my dog's name?",
+    'What am I allergic to?', 'Do you remember me?', 'do you know my name', "What's my favorite color?",
+    'Tell me about myself', 'who is my wife', 'how old am I', "hi, what's my name?", 'When is my birthday?'
+  ]) {
+    assert.equal(asksAboutSelf(q), true, q)
+    assert.equal(webNeed(q, { date }), 'no', q)
+    assert.equal(asksForFacts(q), false, q)
+    assert.equal(mayBeOutOfDate(q, { date }), false, q)
+    assert.equal(isQuestion(q), false, q)
+  }
+  for (const q of [
+    'What is my IP address?', 'Who is Tim Berners-Lee?', 'What do you know about Mars?', 'where do I find the settings',
+    'what do I need for a cake', 'Do you know where I can buy a kettle?', 'What is my best option for a cheap flight?', ''
+  ]) assert.equal(asksAboutSelf(q), false, q)
+  assert.equal(webNeed('search the web for what is known about me', { date }), 'yes')
 })
 
 test('a question about a place needs the web: where it is, the way there, what to do there', () => {
