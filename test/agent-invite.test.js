@@ -73,6 +73,9 @@ test('an invite carries the name, picture, instructions, tool switches, starters
     ask: { writeNotes: 'ask' },
     model: { kind: 'auto' },
     memory: true,
+    // Someone else's instructions: what PeerSky remembers about the person
+    // is not theirs until the person turns it on.
+    aboutMe: false,
     starters: MINE.starters,
     style: MINE.style,
     ownNotes: []
@@ -117,14 +120,15 @@ test('an added agent asks before every write, whatever the sender had and whatev
     knows: [{ kind: 'note', name: 'Passwords' }, { kind: 'drive', drive: 'k'.repeat(52), name: 'All', path: '/' }],
     model: { kind: 'name', name: 'their-model' },
     memory: false,
+    aboutMe: true,
     id: 'researcher',
     mayRunUnasked: true,
     confirm: false,
     __proto__: { ask: { writeNotes: 'own' } }
   })
   const got = decodeAgentInvite(pushy)
-  assert.deepEqual(got, normalizeAgent({ ...GOOD, tools: { readNotes: true, writeNotes: true, openTabs: true } }))
-  assert.deepEqual([got.ask, got.ownNotes, got.knows, got.model, got.memory, 'id' in got], [{ writeNotes: 'ask' }, [], [], { kind: 'auto' }, true, false])
+  assert.deepEqual(got, normalizeAgent({ ...GOOD, tools: { readNotes: true, writeNotes: true, openTabs: true }, aboutMe: false }))
+  assert.deepEqual([got.ask, got.ownNotes, got.knows, got.model, got.memory, got.aboutMe, 'id' in got], [{ writeNotes: 'ask' }, [], [], { kind: 'auto' }, true, false, false])
   assert.deepEqual(Object.keys(got.tools), ['webSearch', 'readPages', 'readNotes', 'writeNotes', 'openTabs'])
   assert.equal(Object.getPrototypeOf(got), Object.prototype)
   assert.equal({}.ask, undefined)
@@ -168,7 +172,7 @@ test('anything that is not a whole invite is refused with one error', () => {
 })
 
 test('an invite with a good checksum is still checked field by field', () => {
-  assert.deepEqual(decodeAgentInvite(inviteOf(GOOD)), normalizeAgent({ ...GOOD, tools: { readNotes: true } }))
+  assert.deepEqual(decodeAgentInvite(inviteOf(GOOD)), normalizeAgent({ ...GOOD, tools: { readNotes: true }, aboutMe: false }))
   const bad = [
     // Not an object at all.
     'null', '7', '"text"', '[]', '[{"name":"x"}]', 'true', '', '{', '{"name":"Helper"', 'not json',
@@ -225,7 +229,7 @@ test('whatever is thrown at it, an invite gives a checked agent that asks first,
   const valid = encodeAgentInvite(MINE)
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
   const junk = () => pick([null, undefined, 7, -1, 1e308, true, '', 'x', 'own', 'icon:p2pmd', 'x'.repeat(int(300)), cp(0x1f4da), cp(0x202e) + 'x', [], [1], ['a', 'b'], {}, { kind: 'custom', text: 'x' }, { kind: 'short' }, { writeNotes: 'own' }, ['writeNotes', 'openTabs'], [['writeNotes']], { length: 3 }])
-  const keys = ['name', 'picture', 'instructions', 'tools', 'starters', 'style', 'ask', 'knows', 'ownNotes', 'model', 'memory', 'id', 'constructor', 'toString', 'length']
+  const keys = ['name', 'picture', 'instructions', 'tools', 'starters', 'style', 'ask', 'knows', 'ownNotes', 'model', 'memory', 'aboutMe', 'id', 'constructor', 'toString', 'length']
   let agents = 0
   let errors = 0
   const check = (text) => {
@@ -240,8 +244,8 @@ test('whatever is thrown at it, an invite gives a checked agent that asks first,
     agents++
     // An agent like any other, with nothing of the sender's own.
     assert.deepEqual(normalizeAgent(got), got)
-    assert.deepEqual([got.ask, got.knows, got.ownNotes, got.model, got.memory, 'id' in got], [{ writeNotes: 'ask' }, [], [], { kind: 'auto' }, true, false])
-    assert.deepEqual(Object.keys(got).sort(), ['ask', 'instructions', 'knows', 'memory', 'model', 'name', 'ownNotes', 'picture', 'starters', 'style', 'tools'])
+    assert.deepEqual([got.ask, got.knows, got.ownNotes, got.model, got.memory, got.aboutMe, 'id' in got], [{ writeNotes: 'ask' }, [], [], { kind: 'auto' }, true, false, false])
+    assert.deepEqual(Object.keys(got).sort(), ['aboutMe', 'ask', 'instructions', 'knows', 'memory', 'model', 'name', 'ownNotes', 'picture', 'starters', 'style', 'tools'])
   }
   for (let i = 0; i < 4000; i++) {
     const kind = i % 5

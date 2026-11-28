@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { runAgent, agentTools, agentSystem, writePreview, checkTools, normalizeAgent, ownNotesRule, TOOL_NAMES, TOOL_LIMITS, DENIED, RESULT_NOTE, MARK_OPEN } from '../lib/agent.js'
+import { runAgent, agentTools, agentSystem, writePreview, checkTools, normalizeAgent, ownNotesRule, stepText, memoryText, TOOL_NAMES, TOOL_LIMITS, DENIED, RESULT_NOTE, MARK_OPEN } from '../lib/agent.js'
 import { DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL } from '../lib/web/index.js'
 import { scripted, calls, says, drain, toolTurns } from './helpers/agent-script.js'
 
@@ -236,6 +236,71 @@ test('read_page opens an address it was given, and asks before one the model put
   assert.equal(fetchText.asked.some((a) => /evil|innote|hunter2/.test(a.url)), false)
   // The write to its own note did run unasked, as the person set it.
   assert.equal(final.steps.find((s) => s.tool === 'append_note').unasked, true)
+})
+
+test('web_search asks before words the agent has only from memory leave the device, and shows the whole query', async () => {
+  const fetchText = table({ [DUCKDUCKGO_URL]: { text: RESULTS } })
+  const agent = agentWith({ tools: { webSearch: true }, instructions: 'Plan trips for me. I like trains.' })
+  // What PeerSky remembers about the person (another device's line, quoted
+  // as it sent it), and what the agent keeps of its own chats.
+  const remembered = ['[ai-chat on Pixel 2026-11-28T10:00] user: "My flight to Pune is on December 3, seat 14C"', '[p2pmd 2026-11-20T09:00] assistant: Packing list for the Lisbon trains trip']
+  const memory = ['2026-11-27: the person asked "find sourdough starters". You did: Searched for "sourdough starter". You answered "Here are three."']
+  const asked = []
+  const search = (query, id) => calls(['web_search', { query }, id])
+  const mesh = scripted([
+    search('hotel near the airport', 'plain'),
+    search('trains hotel 2026', 'given'),
+    search('hotel near Pune airport December', 'memory'),
+    search('Pune hotels', 'allowed'),
+    search('Pune airport taxi', 'again'),
+    search('sourdough starter recipe', 'own'),
+    search('seat 14C upgrade', 'number'),
+    says('Done.')
+  ])
+  const { final } = await drain(runAgent(mesh, {
+    messages: [
+      { role: 'system', content: agentSystem(agent, { memory, remembered, date: new Date('2026-11-28T12:00:00Z') }) },
+      { role: 'user', content: 'Find me a hotel near the airport for my trip.' }
+    ],
+    tools: agentTools({ agent, web: { fetchText } }),
+    maxSteps: 20,
+    confirm: async (ask) => { asked.push([ask.id, ask.writes, ask.preview]); return ask.id === 'allowed' }
+  }))
+  const status = Object.fromEntries(final.steps.map((s) => [s.id, s.status]))
+  assert.deepEqual(status, {
+    // Words of the person's message, the agent's own instructions and the date.
+    plain: 'done',
+    given: 'done',
+    // A place and a day it has only from what PeerSky remembers.
+    memory: 'denied',
+    allowed: 'done',
+    // Out once the person allowed it: the search for it said so.
+    again: 'done',
+    // From the agent's own memory too, and a number in it.
+    own: 'denied',
+    number: 'denied'
+  })
+  assert.deepEqual(asked, [
+    ['memory', false, { kind: 'search', query: 'hotel near Pune airport December', remembered: ['Pune', 'December'] }],
+    ['allowed', false, { kind: 'search', query: 'Pune hotels', remembered: ['Pune'] }],
+    ['own', false, { kind: 'search', query: 'sourdough starter recipe', remembered: ['sourdough', 'starter'] }],
+    ['number', false, { kind: 'search', query: 'seat 14C upgrade', remembered: ['seat', '14C'] }]
+  ])
+  // Only what was allowed or held nothing remembered went to the search site.
+  const sent = fetchText.asked.map((a) => decodeURIComponent(a.options.body.match(/^q=([^&]*)/)[1]))
+  assert.deepEqual(sent, ['hotel near the airport', 'trains hotel 2026', 'Pune hotels', 'Pune airport taxi'])
+  // The step says it waited for the person, in the search's own words.
+  assert.deepEqual(stepText(final.steps.find((s) => s.id === 'memory')), { kind: 'search', status: 'denied', query: 'hotel near Pune airport December' })
+
+  // With nothing remembered in the run, a search never asks.
+  const quiet = byName(agentTools({ agent, web: { fetchText } }), 'web_search')
+  const none = { ...context, fromMemory: () => [] }
+  assert.equal(quiet.asks({ query: 'Pune' }, none), false)
+  assert.equal(quiet.asks({ query: 'Pune' }, context), false)
+  // An agent with aboutMe off is never given what PeerSky remembers.
+  const off = agentSystem({ ...agent, aboutMe: false }, { remembered, date: new Date('2026-11-28T12:00:00Z') })
+  assert.equal(off.includes('Pune'), false)
+  assert.equal(memoryText(off), '')
 })
 
 test('read_drive_file reads only the drives, folders and files the agent was given', async () => {

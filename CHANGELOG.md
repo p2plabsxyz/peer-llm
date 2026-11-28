@@ -55,8 +55,12 @@ The first version.
   `list_notes`, `read_note`, `read_drive_file`, and, asking first,
   `write_note`, `append_note`, `open_tab`); `normalizeAgent`, `agentSystem`,
   `agentModel` and `stepText` are what an editor and a chat need for an
-  agent a person makes; `encodeAgentInvite` and `decodeAgentInvite` share
-  one as a text that never carries its memory, notes or files; and
+  agent a person makes; `agentSystem` takes what the app remembers about
+  the person (`remembered`, for an agent with `aboutMe` on), and a web
+  search with words the agent has only from memory asks first;
+  `encodeAgentInvite` and `decodeAgentInvite` share one as a text that
+  never carries its memory, notes or files, and an added one has
+  `aboutMe` off; and
   `DEFAULT_AGENTS` are a Researcher and a Notes helper to start from. All
   of it is plain JavaScript, also at `@p2plabs/peer-llm/agent`
   ([sdk.md](docs/sdk.md#agents), [security.md](docs/security.md#agents)).

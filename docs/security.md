@@ -468,6 +468,15 @@ depends on what the model does.
   (`https://evil.example.com/?d=...`) cannot open it without the person
   seeing that address. Addresses in a note or a file do not count as
   given: the agent may have written them there.
+- **Memory stays home.** What an agent is told it remembers (its own
+  memory, and what the app remembers about the person from other chats
+  and devices) is in its system message, and a model writes search
+  queries from everything it read. A `web_search` whose query has words
+  the agent can have only from there asks first, with the whole query and
+  those words shown. Words the person wrote in the chat, the agent's own
+  instructions and what a search or a page gave do not ask. An agent from
+  an invite is not given what the app remembers about the person until
+  they turn it on (`aboutMe`).
 - **Drives and tabs.** `read_drive_file` reads only the drives the person
   picked for the agent, inside the folder or file picked there, and no path
   that climbs out. `open_tab` opens public `http` and `https` addresses

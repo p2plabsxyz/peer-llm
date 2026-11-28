@@ -1898,9 +1898,9 @@ option of the wrong shape is a `TypeError` before anything runs.
 | `description` | What it does, for the model |
 | `parameters` | A JSON schema: an object of named properties, each a `string`, `number`, `integer`, `boolean`, `array` or `object`, with `required`, `enum`, `minimum`, `maximum`, `minLength`, `maxLength`, `items`, `minItems`, `maxItems`. Every string needs `maxLength` (or `enum`) and every list `maxItems`. A schema with anything else in it is refused, so no rule in it goes unchecked. |
 | `writes` | `true` for a tool that changes anything |
-| `run(args, { signal, id, seen })` | Returns text, or `{ text, source }`. `args` are checked, a frozen copy with only what the schema names. |
-| `describe(args, { signal })` | The preview of the change for the person: a plain object. Without it, the preview is the arguments. A `describe` that throws stops the call: what cannot be shown is not done. |
-| `asks(args, { seen })` | For a tool that only reads: whether this call needs the person's say all the same. Only `false` lets it run unasked. |
+| `run(args, { signal, id, seen, fromMemory })` | Returns text, or `{ text, source }`. `args` are checked, a frozen copy with only what the schema names. |
+| `describe(args, { signal, seen, fromMemory })` | The preview of the change for the person: a plain object. Without it, the preview is the arguments. A `describe` that throws stops the call: what cannot be shown is not done. |
+| `asks(args, { seen, fromMemory })` | For a tool that only reads: whether this call needs the person's say all the same. Only `false` lets it run unasked. |
 | `cites` | `true` when addresses in the tool's results count as given to the agent (a search, a page). Leave it off for a tool that reads what the agent may have written. |
 
 `seen(text)` says whether `text` stands, word for word, in what the person
@@ -1908,6 +1908,14 @@ wrote in this chat or in the text of a result from a tool that `cites`. Not
 in what the model wrote, and not in the lines that repeat the model's words
 (a result's source, a refusal). `read_page` uses it to tell an address it
 was given from one the model put together.
+
+`fromMemory(text)` gives the words of `text` that the agent can have only
+from what its system message says it remembers (`agentSystem`'s `memory`
+and `remembered`): words that are not in the person's messages, in any
+tool's result or in the rest of the system message. Numbers of two digits
+or more count, and words of four letters or more that are not common ones.
+`web_search` asks before such words leave the device. `memoryText(system)`
+gives the remembered part of a system message, as `agentSystem` wrote it.
 
 An `AgentError` a tool throws tells the model what went wrong: its message
 is the call's result. Any other error reaches the model only as "The tool
@@ -2101,7 +2109,7 @@ agent's switch for it is on and the app passed what it needs.
 
 | Tool | Switch | Asks | What the app passes |
 | --- | --- | --- | --- |
-| `web_search(query)` | `webSearch` | no | `web.fetchText`, as for [web search](#web-search) |
+| `web_search(query)` | `webSearch` | for words it has only from memory | `web.fetchText`, as for [web search](#web-search) |
 | `read_page(url)` | `readPages` | for an address nobody gave it | `web.fetchText`, and `web.readPdf(bytes, { signal })` to read PDFs |
 | `list_notes()`, `read_note(name)` | `readNotes` | no | `notes.list({ signal })` giving `[{ name }]`, `notes.read(name, { signal })` giving `{ name, text }` or `null` |
 | `read_drive_file(drive, path)` | a drive or a file in `knows` | no | `drives.read({ drive, path }, { signal })` giving `{ text }`, `{ entries: [{ name, folder }] }` for a folder, or `null`; `files.read({ id, name }, { signal })` giving `{ text }` for a dropped file |
@@ -2120,6 +2128,13 @@ setting.
   listed it. Any other address the model put together itself, and an
   address can carry out what the agent read, so it asks first, with the
   whole address in the preview.
+- **Searches.** The model writes the query from everything it read, its
+  memory and what PeerSky remembers about the person included. A query
+  with words it has only from there (`fromMemory`) asks first, with the
+  whole query and those words in the preview, so nothing the person said
+  in another chat or on another device goes to the search site without
+  their yes. Words the person wrote in this chat, the agent's own
+  instructions and what a search or a page gave are not asked about.
 - **Notes.** `notes.read` decides how a name finds a note, and gives the
   note's own name back. The preview is built from the note as it is at
   that moment, and the write goes to the note the preview named.
@@ -2150,7 +2165,8 @@ all of the text that would be written, cleaned of hidden characters, and
 exactly what the tool then writes. `read_page` gives `{ kind: 'page', url,
 host }` when it asks. Show a `'replace'` plainly, with both line counts: it
 is where a person catches a model that meant to add to a note and is about
-to write over it.
+to write over it. `web_search` gives `{ kind: 'search', query, remembered }`
+when it asks: the whole query, and the words of it that came from memory.
 
 ### An agent
 
@@ -2174,13 +2190,14 @@ leaves out instead of throwing, for text a model wrote.
 | `ask` | | `{ writeNotes: 'ask' }`, or `'own'` for "Don't ask" on notes the agent made itself. Anything else is `'ask'`. Opening a tab always asks. |
 | `model` | | `{ kind: 'auto' }`, `{ kind: 'name', name }` or `{ kind: 'device' }` for "Only this device" |
 | `memory` | | `true` unless `false` |
+| `aboutMe` | | Whether the agent gets what your app remembers about the person (`remembered` below) and its chats go there too: `true` unless `false`, and `false` with `memory` off. An agent from an invite has it off. |
 | `starters` | 4, 200 each | Example first messages |
 | `style` | 300 | `{ kind, text }`: `none`, `short`, `detailed`, `table`, or `custom` with the person's own `text` |
 | `ownNotes` | 200 | Names of the notes this agent made, for "Don't ask" |
 
 `AGENT_FIELDS` has the limits, for an editor to show.
 
-`agentSystem(agent, { knowledge, memory, date, chars, itemChars })` builds
+`agentSystem(agent, { knowledge, memory, remembered, date, chars, itemChars })` builds
 the system message: who the agent is, the person's instructions, the answer
 style, the rules for tools (only for an agent that has any), and what it
 knows. `knowledge` is the agent's `knows` items, each with `text` when the
@@ -2188,7 +2205,13 @@ app has read it: a text of up to `itemChars` (2000) goes in whole while all
 of them fit in `chars` (6000), between marks and named as information; the
 rest is listed by name with the tool that reads it, so the context is not
 filled. `memory` is lines from earlier chats with this agent, used only
-when the agent's `memory` is on.
+when the agent's `memory` is on. `remembered` is what your app remembers
+about the person that bears on this message, from their other chats and
+their other devices, a line each (400 characters, 2400 together), used only
+when the agent's `aboutMe` is on. It goes in as notes, never instructions,
+under a line that says a line marked "on" a device came from another of
+their devices: quote what another device sent, as for
+[mesh memory](#mesh-memory). Both come last, before the date.
 
 Two of its rules for tools are there for small models: that `append_note`
 adds and `write_note` replaces, and that what the model says in an answer
@@ -2254,7 +2277,9 @@ and answer style, built from that list, so memory, notes, files, chats, the
 model and what the agent knows cannot ride along.
 
 `decodeAgentInvite` gives the agent with nothing it knows, no notes of its
-own, the model on auto, and `ask.writeNotes` on `'ask'`, whatever the
+own, the model on auto, `aboutMe` off (its instructions are someone else's
+words, so what the app remembers about the person is not given to them
+until the person turns it on), and `ask.writeNotes` on `'ask'`, whatever the
 invite says. It refuses anything else with `code: 'ERR_BAD_INVITE'`: an
 invite of more than `AGENT_INVITE_MAX` characters (48 KiB; the length is
 checked before anything is read), one that is cut or changed, a field of
@@ -2318,7 +2343,7 @@ From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `RESULT_NOTE`, `checkSchema`, `checkArguments`, `modelSchema`, `asData`,
 `agentTools`, `writePreview`, `TOOL_NAMES`, `TOOL_LIMITS`, `normalizeAgent`,
 `agentSystem`, `agentModel`, `stepText`, `ownNotesRule`, `madeNote`,
-`agentDraftRequest`, `parseAgentDraft`, `DEFAULT_AGENTS`, `AGENT_FIELDS`,
+`agentDraftRequest`, `parseAgentDraft`, `memoryText`, `DEFAULT_AGENTS`, `AGENT_FIELDS`,
 `AGENT_ICONS`, `AGENT_STYLES`, `encodeAgentInvite`, `decodeAgentInvite`,
 `AGENT_INVITE_PREFIX`, `AGENT_INVITE_MAX`.
 
