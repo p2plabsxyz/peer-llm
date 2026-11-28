@@ -14,7 +14,7 @@ import { usableMemory, lendMemory, listDevices } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
 import { MAX_DELTA_TEXT } from '../lib/think.js'
-import { LLAMA_BUILD, LLAMA_RPC, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
+import { LLAMA_BUILD, LLAMA_RPC, ASSETS, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 
 const MiB = 1024 * 1024
@@ -412,6 +412,29 @@ test('the llama.cpp download is unpacked beside its folder, not in the system te
   assert.deepEqual(seen.temp, [])
   // A failed one leaves nothing.
   assert.deepEqual((await fs.readdir(dir)).sort(), ['.download-going'])
+})
+
+test('a llama.cpp download longer than the build is known to be stops there', async (t) => {
+  const tmp = await tempDir('download-long')
+  t.after(tmp.cleanup)
+  const dir = path.join(tmp.dir, 'cache', 'llama')
+  const fetch = globalThis.fetch
+  t.after(() => { globalThis.fetch = fetch })
+  const { size } = ASSETS['darwin-arm64']
+  // It says so up front: nothing is read at all.
+  let pulled = 0
+  const endless = () => new ReadableStream({ pull (controller) { pulled += 1024 * 1024; controller.enqueue(new Uint8Array(1024 * 1024)) } }, { highWaterMark: 1 })
+  globalThis.fetch = async () => new Response(endless(), { headers: { 'content-length': String(size + 1) } })
+  await assert.rejects(ensureLlama({ dir, platform: 'darwin', arch: 'arm64' }), /larger than the build/)
+  assert.ok(pulled <= 4 * 1024 * 1024, `read ${pulled} bytes`)
+  // It does not say, and never ends: it is cut off just past the size the
+  // build has, not when the disk is full.
+  pulled = 0
+  globalThis.fetch = async () => new Response(endless())
+  await assert.rejects(ensureLlama({ dir, platform: 'darwin', arch: 'arm64' }), /larger than the build/)
+  assert.ok(pulled > size && pulled <= size + 16 * 1024 * 1024, `read ${pulled} bytes of ${size}`)
+  // Nothing of it stays.
+  assert.deepEqual(await fs.readdir(dir), [])
 })
 
 test('on Windows, tar and PowerShell are the system\'s, named in full', () => {

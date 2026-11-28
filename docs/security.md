@@ -291,7 +291,8 @@ Details are in [local-api.md](local-api.md#who-can-reach-it).
 
 - **llama.cpp.** peer-llm uses one pinned build (b12063). Each platform's
   archive is checked against a SHA-256 in the code before it is unpacked; a
-  mismatch is deleted.
+  mismatch is deleted. A download longer than the archive is known to be
+  stops there, before it fills the disk.
 - **Models.** Every file from Hugging Face is checked before it is used.
   A file in LFS (model files almost always are) is checked against the
   SHA-256 the Hub lists for it (its LFS object id). A small file kept
