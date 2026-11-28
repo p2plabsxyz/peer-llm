@@ -139,6 +139,12 @@ requests there).
 - **Answers are bounded.** An answer from another device may not run much
   past the tokens asked for, nor past 32 MiB of text in UTF-8; the request
   stops there.
+- **So are pictures.** A picture another of your devices makes comes as a
+  PNG of at most 4 MiB, and a PNG that small can say it is 16384 by 16384,
+  a gigabyte for the app that decodes it. Its size is read from its own
+  bytes before the app sees it: no side past 2048, and no larger than was
+  asked for (each side named, rounded up to 64, and at least 512, the
+  smallest a model makes).
 - **Frames are checked.** Frames and adverts have size limits, peers have a
   rate limit and a fault limit, adverts are validated field by field, and
   names lose control, bidi and invisible characters (zero-width spaces and

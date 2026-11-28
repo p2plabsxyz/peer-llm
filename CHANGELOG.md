@@ -88,9 +88,10 @@ The first version.
   plan says it too: `cause: 'not-lending'`, with the devices in `idle`.
 - **Pictures from your other devices.** `mesh.image()` makes a picture on
   this device or another of your own devices, never a stranger's, with
-  progress as it goes and the PNG checked on both sides. A device lists its
-  picture models apart from its text models and makes one at a time
-  (`images` option, `imageModels()`).
+  progress as it goes and the PNG checked on both sides: its size read from
+  its own bytes, no side past 2048, and none larger than was asked for. A
+  device lists its picture models apart from its text models and makes one
+  at a time (`images` option, `imageModels()`).
 - **Schemas that would stop llama.cpp are refused.** A JSON schema with a
   `pattern` or `patternProperties`, a length or item bound over 256, or
   more than 256 values is refused before it reaches llama.cpp, from any

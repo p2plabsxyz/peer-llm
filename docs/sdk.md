@@ -944,6 +944,13 @@ or out of bounds is refused with `ERR_BAD_REQUEST`. The device that makes it
 brings the size and steps within what its model can do. `timeout` (ms,
 10 minutes when left out) bounds the whole job.
 
+The PNG is checked before the app gets it (`checkPng`): its size is read
+from its own bytes, no side may pass 2048, and one made on another device
+may not be larger than was asked for (each side named, rounded up to 64,
+and at least 512, the smallest a model makes). A small file can say it is
+16384 by 16384, a gigabyte for whatever decodes it; such a picture ends
+the job with `ERR_BAD_OUTPUT`.
+
 The events, in order:
 
 | Event | When |

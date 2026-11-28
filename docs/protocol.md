@@ -347,8 +347,12 @@ model's id such as `sdxs-512`). The executor checks the body as
   'image/png', width, height, seed, steps, model, ms, bytes } }` and the PNG
   as the frame's raw payload, at most 4 MiB. The executor checks the PNG
   before it sends it, and the requester checks it again: the signature, the
-  IHDR header, and the width and height the result says. A picture that
-  fails either check ends the request with `ERR_BAD_OUTPUT`.
+  IHDR header, and the width and height the result says. Neither side takes
+  a picture with a side past 2048, and the requester takes none larger
+  than it asked for: each side it named, rounded up to 64 and at least 512
+  (the smallest a model makes). The size is read from the PNG's own bytes,
+  whatever the result says. A picture that fails a check ends the request
+  with `ERR_BAD_OUTPUT`.
 - A device makes one picture at a time and answers `ERR_BUSY` to another.
 
 - Only the peer a request was sent to may answer it, on the connection it

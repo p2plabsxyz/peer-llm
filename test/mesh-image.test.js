@@ -8,7 +8,8 @@ import zlib from 'node:zlib'
 import { randomBytes } from 'node:crypto'
 import { FakeEngine, fakeModel, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, linkPublic, waitFor, collect, failure, sleep, tcpTransport } from './helpers/net.js'
-import { cleanImageBody, cleanProgress, checkPng, pngSize, MAX_IMAGE_BYTES } from '../lib/image.js'
+import { cleanImageBody, cleanProgress, cleanImageInfo, checkPng, pngSize, sideLimit, MAX_IMAGE_BYTES, MAX_SIDE } from '../lib/image.js'
+import { pngBytes } from './helpers/pictures.js'
 import { validateAdvert } from '../lib/capabilities.js'
 import { TYPES } from '../lib/protocol.js'
 
@@ -117,6 +118,44 @@ test('progress and a PNG are checked', () => {
   assert.throws(() => checkPng(png, { width: 65 }), { code: 'ERR_BAD_OUTPUT' })
   assert.throws(() => checkPng('png'), { code: 'ERR_BAD_OUTPUT' })
   assert.throws(() => checkPng(Buffer.concat([png, Buffer.alloc(MAX_IMAGE_BYTES)])), { code: 'ERR_BAD_OUTPUT' })
+})
+
+test('a picture is no larger than was asked for, and never past 2048 a side', () => {
+  // A side asked for, rounded up to a model's step, at least what the
+  // smallest model makes; any side up to the most when none was asked for.
+  assert.deepEqual([undefined, null, 0, 64, 512, 513, 1000, 1024, 2048, 5000, 1.5, '512'].map(sideLimit), [2048, 2048, 2048, 512, 512, 576, 1024, 1024, 2048, 2048, 2048, 2048])
+  assert.equal(MAX_SIDE, 2048)
+  const header = (width, height) => pngBytes(width, height, { whole: false })
+  // A few hundred bytes of PNG may say any size: 16384 x 16384 is a
+  // gigabyte for the app that decodes it.
+  const huge = header(16384, 16384)
+  assert.ok(huge.length < 200)
+  assert.equal(pngSize(huge), null)
+  assert.throws(() => checkPng(huge), { code: 'ERR_BAD_OUTPUT', message: 'The picture is larger than a picture may be (2048 pixels a side)' })
+  assert.throws(() => checkPng(huge, { width: 16384, height: 16384 }), { code: 'ERR_BAD_OUTPUT' })
+  assert.throws(() => checkPng(header(2049, 64)), { code: 'ERR_BAD_OUTPUT' })
+  assert.throws(() => checkPng(header(64, 2 ** 31 - 1)), { code: 'ERR_BAD_OUTPUT' })
+  assert.deepEqual(pngSize(header(2048, 2048)), { width: 2048, height: 2048 })
+  assert.equal(checkPng(header(2048, 2048)).height, 2048)
+  // What a result says of its size is kept within the same bound.
+  assert.deepEqual(cleanImageInfo({ width: 16384, height: 2048 }), { mime: 'image/png', height: 2048 })
+  assert.deepEqual(cleanProgress({ phase: 'start', width: 4096, height: 512 }), { phase: 'start', height: 512 })
+  // Held to the request's own size: as asked, a step more, or the smallest
+  // a model makes, and nothing past that.
+  const asked = { width: 1000, height: 600 }
+  for (const [w, h] of [[1000, 600], [1024, 640], [992, 592], [512, 512], [64, 64]]) assert.equal(checkPng(header(w, h), {}, asked).width, w)
+  for (const [w, h] of [[1025, 600], [1000, 641], [2048, 2048], [1536, 1536]]) {
+    assert.throws(() => checkPng(header(w, h), {}, asked), { code: 'ERR_BAD_OUTPUT', message: 'The picture is larger than was asked for' }, `${w} x ${h}`)
+  }
+  assert.equal(checkPng(header(512, 512), {}, { width: 64, height: 64 }).width, 512)
+  assert.throws(() => checkPng(header(576, 512), {}, { width: 64, height: 64 }), { message: 'The picture is larger than was asked for' })
+  // One side asked for leaves the other to the model, up to the most.
+  assert.equal(checkPng(header(768, 2048), {}, { width: 768 }).height, 2048)
+  assert.throws(() => checkPng(header(832, 512), {}, { width: 768 }), { message: 'The picture is larger than was asked for' })
+  // No size asked for: any size a picture may have.
+  assert.equal(checkPng(header(1536, 1536), {}, {}).width, 1536)
+  // A file that is a PNG by its first bytes only is none.
+  assert.throws(() => checkPng(Buffer.concat([huge.subarray(0, 8), Buffer.alloc(40)])), { message: 'The picture is not a PNG' })
 })
 
 test('picture models go only to the person\'s own devices, apart from the text models', () => {
@@ -239,6 +278,49 @@ test('a picture that is not a PNG, or not the size it says, is refused on either
   assert.equal(sent.error.code, 'ERR_BAD_OUTPUT')
   maker.router.sendImage = (reply) => reply(TYPES.RESULT, { finish_reason: 'stop', image: {} }, randomBytes(512))
   assert.equal((await failure(asker.image({ prompt: 'fox' }))).error.code, 'ERR_BAD_OUTPUT')
+})
+
+test('a device of the mesh that answers with a far larger picture than was asked for is refused before the app sees it', async (t) => {
+  const { asker, maker } = await pair(t)
+  // A member that runs its own code answers with a PNG header that says
+  // 16384 x 16384: under 200 bytes on the wire, a gigabyte decoded.
+  const answer = (width, height, said = { width, height }) => {
+    maker.router.sendImage = (reply) => reply(TYPES.RESULT, { finish_reason: 'stop', image: said }, pngBytes(width, height, { whole: false }))
+  }
+  answer(16384, 16384)
+  const huge = await failure(asker.image({ prompt: 'fox' }))
+  assert.equal(huge.error.code, 'ERR_BAD_OUTPUT')
+  assert.equal(huge.error.message, 'The picture is larger than a picture may be (2048 pixels a side)')
+  // Saying nothing of its size, or another size, changes nothing: the size
+  // is read from the picture's own bytes.
+  answer(16384, 16384, {})
+  assert.equal((await failure(asker.image({ prompt: 'fox' }))).error.code, 'ERR_BAD_OUTPUT')
+  answer(16384, 16384, { width: 512, height: 512 })
+  assert.equal((await failure(asker.image({ prompt: 'fox' }))).error.code, 'ERR_BAD_OUTPUT')
+  // Within the most a picture may be, but far past what was asked for.
+  answer(2048, 2048)
+  const larger = await failure(asker.image({ prompt: 'fox', width: 256, height: 256 }))
+  assert.equal(larger.error.code, 'ERR_BAD_OUTPUT')
+  assert.equal(larger.error.message, 'The picture is larger than was asked for')
+  // Nothing of any of them reached the caller.
+  for (const run of [huge, larger]) assert.ok(run.events.every((event) => !event.png))
+  // A model that makes its smallest size for a smaller ask, and one that
+  // rounds a side up to its step, are what real engines do: both pass.
+  answer(512, 512)
+  const small = (await collect(asker.image({ prompt: 'fox', width: 256, height: 256 }))).final
+  assert.deepEqual([small.width, small.height], [512, 512])
+  answer(1024, 640)
+  const stepped = (await collect(asker.image({ prompt: 'fox', width: 1000, height: 600 }))).final
+  assert.deepEqual([stepped.width, stepped.height], [1024, 640])
+  // And with no size asked for, the model's own, up to the most.
+  answer(1536, 1024)
+  assert.equal((await collect(asker.image({ prompt: 'fox' }))).final.width, 1536)
+})
+
+test('a picture this device makes itself is held to the most a picture may be too', async (t) => {
+  const mesh = await createMesh(t, net.bootstrap, { name: 'Studio', network: false, images: fakeImages({ output: pngBytes(4096, 4096, { whole: false }) }) })
+  const made = await failure(mesh.image({ prompt: 'fox' }))
+  assert.equal(made.error.code, 'ERR_BAD_OUTPUT')
 })
 
 test('no picture jobs over the public mesh, and none for a kind a device does not know', async (t) => {
