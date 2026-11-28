@@ -1413,7 +1413,7 @@ together (8000), `pageTimeout` (4000 ms), `searchTimeout` (8000 ms),
 `retryDelay` (1000 ms),
 `date` (today, for the model), `small`, `strict` and `files` (below). The pieces are exported
 too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
-`parseQueries`, `searchQueries`, `isSmallTalk`, `webNeed`, `needsNoWeb`,
+`parseQueries`, `searchQueries`, `sharesWords`, `isSmallTalk`, `webNeed`, `needsNoWeb`,
 `asksForFacts`, `isQuestion`, `mayBeOutOfDate`, `smallModel`, `withSources`,
 `isPublicHttpUrl`, `isPublicAddress`, and for links in a question `linksIn`,
 `readLink`, `withPages` (below).
@@ -1430,11 +1430,16 @@ needs the web. `webNeed(question, { date })` reads its words first:
   trip, a stay or a seat ("book a flight from SF to LA", "cheap hotels in
   Lisbon", "train tickets to Boston"). It is searched, with the
   question itself when the model writes no queries.
-- `'no'`: small talk, writing, translation, math or code. No model, no
+- `'no'`: small talk, writing, translation (also "say hello in French" and
+  "how do you say thanks in Japanese?"), math (also a sum in words or with
+  more to say, "what is 12 times 12, in one line?") or code. No model, no
   network.
 - `'maybe'`: the model decides, asked to reply NONE unless the question
   needs live or current information, a specific website, or a search. A
-  reply that reads as an answer counts as NONE.
+  reply that reads as an answer counts as NONE, and so does one that shares
+  no word with the question or the turns before it (`sharesWords`): a small
+  model sometimes answers in a word instead of deciding, and that word is
+  never searched.
 
 `searched` in the result says what was decided. An app can turn web search
 on when it is true.

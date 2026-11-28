@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   webSearch, parseDuckDuckGo, duckDuckGoRequest, resultUrl, pageText, decodeEntities, cut,
-  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, isSmallTalk, fitSources, withSources, withoutResults, withPages, DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL
+  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, sharesWords, isSmallTalk, fitSources, withSources, withoutResults, withPages, DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL
 } from '../lib/web/index.js'
 import { RESULTS_FIRST } from '../lib/web/prompts.js'
 
@@ -489,6 +489,34 @@ test('strict: a question its words leave open goes to the model, which must say 
   const out = await ask('France capital city')
   assert.equal(out.searched, true)
   assert.deepEqual(out.queries, ['What is the capital of France?', 'France capital city'])
+})
+
+// With web search off, "Name a good word for a rainy day" went to the model
+// to decide, the model answered in a word, and the word was searched.
+test('strict: what the model wrote searches only when it is about the question or the turns before it', async () => {
+  const { calls, fetchText } = network()
+  const ask = (messages, reply) => webSearch({ messages, chat: async () => reply, fetchText, strict: true })
+  // An answer in a word or two is no query: nothing is searched.
+  assert.equal((await ask([{ role: 'user', content: 'Give me a nice word for a rainy day' }], 'Petrichor')).searched, false)
+  assert.equal((await ask([{ role: 'user', content: 'Is a tomato a fruit' }], 'Yes botanically')).searched, false)
+  assert.equal(calls.length, 0)
+  // A query about the question's own words is one.
+  const out = await ask([{ role: 'user', content: 'How are the markets doing' }], 'stock market now')
+  assert.equal(out.searched, true)
+  // So is one about the turns before a follow-up.
+  const next = await ask([
+    { role: 'user', content: 'How is Arsenal doing' },
+    { role: 'assistant', content: 'I cannot know without the web.' },
+    { role: 'user', content: 'and their next game' }
+  ], 'Arsenal fixtures')
+  assert.equal(next.searched, true)
+  assert.deepEqual(next.queries, ['Arsenal fixtures', 'and their next game'])
+
+  assert.equal(sharesWords('Bonjour', 'Say hello in French.'), false)
+  assert.equal(sharesWords('stock market today', 'how are the markets doing'), true)
+  assert.equal(sharesWords('東京 天気', '東京の天気はどうですか'), true)
+  assert.equal(sharesWords('こんにちは', '東京の天気はどうですか'), false)
+  assert.equal(sharesWords('', 'x'), false)
 })
 
 test('strict parsing: no question fallback, and answers are not queries', () => {

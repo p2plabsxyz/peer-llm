@@ -51,6 +51,24 @@ test('a sum is worked out, never searched: in words, with more to say, a root, a
   assert.equal(webNeed('search for 12 times 12', { date }), 'yes')
 })
 
+// "Say hello in French." turned web search on and searched for "Bonjour".
+test('a word or phrase asked for in another language is a translation, however it is put', () => {
+  for (const q of [
+    'Say hello in French.', 'How do you say thank you in Japanese?', 'what is good morning in German?',
+    'What does gracias mean in English?', 'how would you write my name in Hindi', 'Spell water in Dutch, please'
+  ]) {
+    assert.equal(webNeed(q, { date }), 'no', q)
+    assert.equal(asksForFacts(q), false, q)
+    assert.equal(mayBeOutOfDate(q, { date }), false, q)
+    assert.equal(needsNoWeb(q, { date }), true, q)
+  }
+  // The language ends the sentence, and what changes still needs the web.
+  assert.equal(webNeed('What is the weather in French Guiana?', { date }), 'yes')
+  assert.equal(webNeed("what's the news in spanish", { date }), 'yes')
+  assert.equal(webNeed('Say hello in French and tell me the weather in Paris', { date }), 'yes')
+  assert.equal(webNeed('What is the capital of Germany?', { date }), 'maybe')
+})
+
 test('a question about a place needs the web: where it is, the way there, what to do there', () => {
   for (const q of [
     'Where is the Eiffel Tower?', 'where is pune', 'show me Tokyo on a map', 'directions from Pune to Mumbai',
