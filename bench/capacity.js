@@ -1,4 +1,4 @@
-// How many devices a model needs (paper Sections 9.1 and 12.2), from the
+// How many devices a model needs, from the
 // real GGUF headers of models on Hugging Face. Only headers are fetched, with
 // HTTP Range requests: a few megabytes per model, never the weights.
 //

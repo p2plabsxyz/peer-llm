@@ -1,4 +1,4 @@
-// Small SVG charts for the paper: black and white, vector, readable at one
+// Small SVG charts: black and white, vector, readable at one
 // column wide. Series are told apart by marker shape and dash pattern, not
 // colour, so they survive a printer.
 

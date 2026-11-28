@@ -1,4 +1,4 @@
-// Turns bench/results/*.json into the evaluation figures in paper/figures.
+// Turns bench/results/*.json into SVG figures in bench/results/figures.
 // Each figure is drawn only when its results exist.
 //
 //   node bench/figures.js [--results <dir>] [--out <dir>]

@@ -1,7 +1,7 @@
-// Every benchmark of the paper's evaluation, then its figures.
+// Every benchmark, then its figures.
 //
 //   npm run bench                  everything: results in bench/results,
-//                                  figures in paper/figures
+//                                  figures in bench/results/figures
 //   npm run bench -- --quick       small sizes, to see that it all runs;
 //                                  writes to a temporary folder
 //   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real,sim]

@@ -476,7 +476,7 @@ export function runOrder (list) {
   return order.sort((a, b) => rank(list[a]) - rank(list[b]) || a - b)
 }
 
-// The tables for the paper's evaluation.
+// The tables of the results.
 
 const cell = (v) => (v === null || v === undefined ? 'n/a' : String(v).replace(/\|/g, '/'))
 

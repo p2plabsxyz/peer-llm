@@ -1,7 +1,7 @@
 // Mixture-of-experts models across memory tiers: GPU memory, then RAM next
 // to a discrete GPU, then pages of the model file on disk, from GGUF headers
-// shaped like real models to llama.cpp's flags. Also the capacity numbers in
-// the paper: how many devices a model needs with and without the disk.
+// shaped like real models to llama.cpp's flags. Also capacity numbers: how
+// many devices a model needs with and without the disk.
 
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -328,7 +328,7 @@ function devicesNeeded (plan, gb, { disk = false, max = 256 } = {}) {
   return null
 }
 
-test('capacity for the paper: devices a mixture of experts needs with and without the disk', (t) => {
+test('capacity: devices a mixture of experts needs with and without the disk', (t) => {
   const sizes = [16, 32, 64, 128, 512]
   const rows = {}
   for (const [name, { plan }] of [['30B-A3B', A3B], ['DeepSeek V3 size', V3]]) {

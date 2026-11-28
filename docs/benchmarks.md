@@ -1,8 +1,8 @@
 # Benchmarks
 
-The scripts in `bench/` measure what the paper's evaluation reports. Each
-writes JSON to `bench/results/`, and `bench/figures.js` turns the results
-into the SVG charts in `paper/figures/`.
+The scripts in `bench/` measure the mesh. Each writes JSON to
+`bench/results/`, and `bench/figures.js` turns the results into SVG charts
+in `bench/results/figures/`.
 
 ```sh
 npm run bench                  # everything, then the figures
@@ -303,8 +303,8 @@ node bench/run.js --only real    # the same with its defaults; --quick for a sho
   same count unbroken, and `summary` has the medians and counts.
 
 The round trips are given in milliseconds. 10 ms is the home Wi-Fi of
-`bench/results/home`, whose pings were 7.5 to 10 ms; at 15 ms the fit of
-the paper's Section 10 gives the 21.5 ms per hop measured on that Wi-Fi;
+`bench/results/home`, whose pings were 7.5 to 10 ms; at 15 ms a fit of the
+measured home splits gives the 21.5 ms per hop measured on that Wi-Fi;
 20, 80 and 150 ms stand for devices in one city, far apart and on other
 continents, with no claim about what such links measure. Every section
 writes a short `.md` beside its `.json`, with the date, the machine, the
@@ -412,8 +412,7 @@ asked to run it alone.
 node bench/devices.js run --expect 2 --model-file <70B gguf> --shares auto --head 18 --sizes 2,3 --tokens 128 --bootstrap none
 ```
 
-`bench/results/home` holds the runs on one home network that the paper's
-Section 9.3 reports. `devices.json` and `devices.md` are a short check: one
+`bench/results/home` holds the runs on one home network. `devices.json` and `devices.md` are a short check: one
 run of 8 tokens after a warmup, so its generation speeds are rough, while
 its prompt speeds, first tokens and round trips hold. `deepseek-70b-alone.json`
 and `.md` are DeepSeek R1 Distill Llama 70B (UD-IQ2_XXS) on the 32 GB
@@ -531,8 +530,7 @@ node bench/figures.js [--results <dir>] [--out <dir>]
 
 Each figure is drawn only when its results are there. `bench/plot.js` draws
 the charts: black and white, told apart by marker, dash and shade, so they
-print. The architecture figures (`fig*.svg`) come from
-`paper/figures/build.mjs` instead.
+print.
 
 ## Reading the numbers
 

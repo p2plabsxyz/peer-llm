@@ -1,4 +1,4 @@
-// Frames per request as the network grows (paper Fig. 7): peer-llm sends a
+// Frames per request as the network grows: peer-llm sends a
 // request only to the device the scheduler picked, while a broadcast scheme
 // sends the same request to every peer.
 //

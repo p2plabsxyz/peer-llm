@@ -166,7 +166,7 @@ test('when a device leaves, the plan is made again without it', () => {
   assert.ok(short.coverage < 1)
 })
 
-test('the paper\'s example: a 405B model at 16 bits does not fit on 16 GB devices', () => {
+test('a 405B model at 16 bits does not fit on 16 GB devices', () => {
   // Llama 3.1 405B: 126 blocks of 3.19B parameters, 128256 x 16384 embeddings
   // and output, 8 KV heads of 128 dims.
   const block = (2 * 16384 * 16384 + 2 * 16384 * 1024 + 3 * 16384 * 53248 + 2 * 16384) * 2

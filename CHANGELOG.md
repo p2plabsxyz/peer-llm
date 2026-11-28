@@ -207,7 +207,7 @@ The first version.
   megapixels for all of a request): llama.cpp decodes a picture whole, and
   a small file can say it is huge. The local API lists `vision`
   among a model's capabilities.
-- **The scheduler** from the paper (Algorithm 1). A request runs on one
+- **The scheduler.** A request runs on one
   device when one can hold the model (delegate), or is split by layers
   across devices (pipeline), with layers assigned by bytes.
 - **Pipelines** on llama.cpp's RPC backend, tunnelled over the mesh's
@@ -307,7 +307,7 @@ The first version.
 - **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
 - **The core runs in Bare**, so phones can join a mesh and use its models.
-- **Benchmarks** for the paper's evaluation, in `bench/`: the scheduler,
+- **Benchmarks** in `bench/`: the scheduler,
   capacity (with the SSD tier for mixtures of experts), routing, messages,
   and throughput, latency, failure and recovery on real llama.cpp, and
   `bench/devices.js` for a mesh of real devices.

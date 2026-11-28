@@ -51,8 +51,7 @@ flowchart LR
   devices ("what did I work on in P2PMD on my Mac?"). It is off on every
   device until you turn it on there, and never reaches the public mesh.
 
-peer-llm is the prototype of the paper
-[A Peer-to-Peer Global AI Computer](paper/paper.md). It is built into
+peer-llm is built into
 [PeerSky](https://github.com/p2plabsxyz/peersky-browser), and runs on its own
 with Node.js 20 or later on macOS, Linux and Windows, x64 or arm64.
 
@@ -214,7 +213,7 @@ npm test               # unit and integration tests on a local DHT testnet
 npm run test:e2e       # with a real llama.cpp build and model
 npm run lint
 npm run words          # after changing lib/words/*.json
-npm run bench          # writes bench/results and paper/figures
+npm run bench          # writes bench/results and its figures
 ```
 
 The tests that need llama.cpp run when `PEER_LLM_LLAMA_DIR` names an unpacked

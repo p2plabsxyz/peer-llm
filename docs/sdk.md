@@ -753,8 +753,7 @@ eighth and eight times), so a device not measured yet does not win a request
 on a speed it would not reach.
 
 The scheduler and its pieces are exported too (`schedule`, `assignLayers`,
-`memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions. [The paper](../paper/paper.md)
-describes the algorithm (Section 3.5, Algorithm 1).
+`memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions.
 
 ### Model auto
 

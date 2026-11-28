@@ -1,4 +1,4 @@
-// Throughput, latency and failure with real llama.cpp (paper Section 9).
+// Throughput, latency and failure with real llama.cpp.
 //
 // Three meshes run in this process on a local DHT testnet, each with its own
 // LlamaEngine and cache folder. Device A holds the model; B and C lend
