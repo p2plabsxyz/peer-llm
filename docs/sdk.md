@@ -1932,6 +1932,8 @@ from what its system message says it remembers (`agentSystem`'s `memory`
 and `remembered`): words that are not in the person's messages, in any
 tool's result or in the rest of the system message. Numbers of two digits
 or more count, and words of four letters or more that are not common ones.
+Today's year, month and day, as the system message's date gives them, are
+never among them, though memory may have them too.
 `web_search` asks before such words leave the device. `memoryText(system)`
 gives the remembered part of a system message, as `agentSystem` wrote it.
 
