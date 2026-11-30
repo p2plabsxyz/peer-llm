@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
-import { runAgent, agentChat, checkTools, wrapResult, AgentError, AGENT_LIMITS, DENIED, RESULT_NOTE, MARK_OPEN, MARK_CLOSE } from '../lib/agent.js'
+import { runAgent, agentChat, checkTools, wrapResult, AgentError, AGENT_LIMITS, DENIED, ANSWER_NOW, RESULT_NOTE, MARK_OPEN, MARK_CLOSE } from '../lib/agent.js'
 import { scripted, calls, says, drain, ended, toolTurns, reader, writer, ROUTE } from './helpers/agent-script.js'
 import { slowdown } from './helpers/timing.js'
 
@@ -163,8 +163,8 @@ test('a turn whose route does not say it was kept private ends the run, at once'
   }
   // A route that names no device at all still has to carry the mark, and
   // an empty answer with a marked route at its end is an answer.
-  const empty = await drain(runAgent(scripted([{ deltas: [], route: null, finalRoute: ROUTE }]), { messages: ASK }))
-  assert.deepEqual([empty.error, empty.final.content, empty.final.route], [null, '', ROUTE])
+  const empty = await drain(runAgent(scripted([{ deltas: [], route: null, finalRoute: ROUTE }, { deltas: [], route: null, finalRoute: ROUTE }]), { messages: ASK }))
+  assert.deepEqual([empty.error, empty.final.content, empty.final.route, empty.final.turns], [null, '', ROUTE, 2])
   // A bridge may be its chat function alone.
   const mesh = scripted([says('Hi.')])
   const direct = await drain(runAgent((request, options) => mesh.chat(request, options), { messages: ASK }))
@@ -263,13 +263,23 @@ test('a saved state keeps the chat\'s pictures out unless the app asks for them'
 })
 
 test('it stops calling tools at the step limit, and the model gets one last turn to answer', async () => {
-  const again = (request) => (request.body.tool_choice === 'none' ? says('Out of steps.') : calls(['look_up', { what: 'more' }]))
+  const again = (request, n) => (request.body.tools ? calls(['look_up', { what: 'more ' + n }]) : says('Out of steps.'))
   const look = reader('look_up')
   const mesh = scripted(again)
   const { events, final } = await drain(runAgent(mesh, { messages: ASK, tools: [look], maxSteps: 2 }))
   assert.equal(look.runs.length, 2)
   assert.deepEqual(events.filter((e) => e.limit), [{ delta: {}, limit: { steps: 2 } }])
-  assert.deepEqual(mesh.requests.map((r) => r.body.tool_choice), ['auto', 'auto', 'none'])
+  assert.deepEqual(mesh.requests.map((r) => r.body.tool_choice), ['auto', 'auto', undefined])
+  // The last turn is not told of the tools at all, and is told to answer
+  // now, after the last result. That line is for that turn only: the chat
+  // does not keep it.
+  const lastTurn = mesh.requests.at(-1).body
+  assert.equal('tools' in lastTurn || 'parallel_tool_calls' in lastTurn, false)
+  assert.equal(lastTurn.messages.length, mesh.requests[1].body.messages.length + 2)
+  assert.equal(lastTurn.messages.at(-1).role, 'tool')
+  assert.equal(final.messages.at(-2).role, 'tool')
+  assert.equal(lastTurn.messages.at(-1).content, `${final.messages.at(-2).content}\n${ANSWER_NOW}`)
+  assert.equal(final.messages.some((m) => m.content.includes(ANSWER_NOW)), false)
   assert.deepEqual({ reason: final.finish_reason, content: final.content, steps: final.steps.length }, { reason: 'steps', content: 'Out of steps.', steps: 2 })
   // The limit comes before the last turn.
   const kinds = events.map(kind)
@@ -281,20 +291,157 @@ test('it stops calling tools at the step limit, and the model gets one last turn
   const out = await drain(runAgent(three, { messages: ASK, tools: [tool], maxSteps: 2 }))
   assert.deepEqual(tool.runs, [{ what: '1' }, { what: '2' }])
   assert.deepEqual(out.final.steps.map((s) => [s.status, s.error?.code]), [['done', undefined], ['done', undefined], ['refused', 'ERR_STEP_LIMIT']])
-  assert.equal(toolTurns(three.requests[1])[2].content, 'Not run: the limit of 2 tool calls for one request is reached. Answer with what you have.')
+  assert.equal(out.final.messages.filter((m) => m.role === 'tool')[2].content, 'Not run: the limit of 2 tool calls for one request is reached. Answer with what you have.')
   assert.equal(out.final.finish_reason, 'steps')
 
   // 8 unless asked, never under 1 or over 32, and a model that ignores
-  // the last turn's rule gets no more calls.
+  // the last turn's rule gets no more calls: it is asked once more, from
+  // what was found, and then the answer is the links found (none here).
   for (const [asked, steps] of [[undefined, 8], [0, 1], [-5, 1], [99, 32], [3.9, 3], ['7', 8], [NaN, 8]]) {
     const t = reader('look_up')
-    const stubborn = scripted(() => calls(['look_up', {}]))
+    const stubborn = scripted((request, n) => calls(['look_up', { what: String(n) }]))
     const run = await drain(runAgent(stubborn, { messages: ASK, tools: [t], maxSteps: asked }))
     assert.equal(t.runs.length, steps, `maxSteps ${asked}`)
-    assert.equal(stubborn.requests.length, steps + 1)
+    assert.equal(stubborn.requests.length, steps + 2)
     assert.deepEqual([run.final.finish_reason, run.final.content], ['steps', ''])
   }
   assert.deepEqual([AGENT_LIMITS.steps, AGENT_LIMITS.maxSteps], [8, 32])
+})
+
+// What Qwen3.8 27B wrote on the last turn of a run that used its 8 steps,
+// as the person got it for an answer.
+const WRITTEN_READ = '<tool_call>\n<function=read_page>\n<parameter=url>\nhttps://luma.com/Web3_Events\n</parameter>\n</function>\n</tool_call>'
+// The same in the forms other models write, by the text llama.cpp passes
+// on when it does not read them.
+const WRITTEN = [
+  WRITTEN_READ,
+  'Let me check one more page.\n\n' + WRITTEN_READ,
+  '<tool_call>\n{"name": "read_page", "arguments": {"url": "https://luma.com/Web3_Events"}}\n</tool_call>',
+  '[TOOL_CALLS]read_page[ARGS]{"url": "https://luma.com/Web3_Events"}',
+  '<|python_tag|>{"name": "read_page", "parameters": {"url": "https://luma.com/Web3_Events"}}',
+  '{"name": "read_page", "parameters": {"url": "https://luma.com/Web3_Events"}}',
+  '<|channel|>commentary to=functions.read_page <|constrain|>json<|message|>{"url":"https://luma.com/Web3_Events"}',
+  '<|tool_call>call:read_page{url:<|"|>https://luma.com/Web3_Events<|"|>}<tool_call|>'
+]
+// A turn that writes `text`, a few characters at a time, as a model streams.
+const writes = (text) => ({ finish: 'stop', deltas: text.match(/[\s\S]{1,3}/g).map((content) => ({ content })) })
+const shownText = (events) => events.map((e) => e.delta?.content || '').join('')
+
+test('a tool call the model writes as text is never the answer, and never shown: it answers from what the tools found', async () => {
+  const PAGE = 'Web3 Events\nDecentralized Web Night, Tuesday 2026-12-01 18:00, https://luma.com/dweb-night'
+  const SEARCH = '1. Decentralized Web Night\nhttps://luma.com/dweb-night\nA meetup on data ownership.'
+  for (const text of WRITTEN) {
+    const tools = [reader('web_search', SEARCH, { cites: true }), reader('read_page', PAGE, { cites: true })]
+    const mesh = scripted((request, n) => {
+      if (n === 0) return calls(['web_search', { what: 'dweb events' }])
+      if (n === 1) return calls(['read_page', { what: 'https://luma.com/dweb-night' }])
+      // The last turn writes a call; asked from what was found, it answers.
+      if (n === 2) return writes(text)
+      return says('Decentralized Web Night is on Tuesday 1 December at 18:00: https://luma.com/dweb-night')
+    })
+    const { events, final, error } = await drain(runAgent(mesh, { messages: ASK, tools, maxSteps: 2 }))
+    assert.equal(error, null)
+    assert.equal(final.content, 'Decentralized Web Night is on Tuesday 1 December at 18:00: https://luma.com/dweb-night', text)
+    assert.equal(final.finish_reason, 'steps')
+    assert.deepEqual(final.messages.at(-1), { role: 'assistant', content: final.content })
+    // Nothing of the call went out, not even its first characters.
+    const words = shownText(events)
+    for (const bit of ['<tool', '<function', '[TOOL', '<|', '{"name"', 'read_page', 'Web3_Events']) assert.equal(words.includes(bit), false, `${bit} in ${JSON.stringify(text)}`)
+    // The turn that answers from what was found has the results and the
+    // question, and no tools and no call to copy.
+    const found = mesh.requests[3].body
+    assert.equal('tools' in found, false)
+    assert.deepEqual(found.messages.map((m) => m.role), ['system', 'user'])
+    assert.deepEqual(found.messages[0], ASK[0])
+    const asked = found.messages[1].content
+    assert.ok(asked.includes(PAGE) && asked.includes(SEARCH) && asked.endsWith('\nCapital of France?'))
+    assert.ok(asked.includes(`${MARK_OPEN}result of read_page${MARK_CLOSE}\n${RESULT_NOTE}`))
+    assert.equal(found.messages.some((m) => m.tool_calls || m.role === 'tool'), false)
+  }
+
+  // A turn that has its tools writes a call as text: the same, it is not
+  // the answer. And when the model writes one again, the answer is the
+  // links that were found.
+  const tools = [reader('web_search', '1. Decentralized Web Night\nhttps://luma.com/dweb-night\nA meetup.\n\n2. Local only\nhttp://192.168.1.2/admin\nNot public.', { cites: true }), reader('read_page', 'Web3 Events · Calendar\nThe page.', { cites: true })]
+  const mesh = scripted((request, n) => {
+    if (n === 0) return calls(['web_search', { what: 'dweb' }], ['read_page', { what: 'https://luma.com/Web3_Events' }])
+    return writes(WRITTEN_READ)
+  })
+  const stubborn = await drain(runAgent(mesh, { messages: ASK, tools, parallel: true, maxSteps: 8 }))
+  assert.equal(mesh.requests.length, 3)
+  assert.equal(stubborn.final.finish_reason, 'stop')
+  assert.equal(stubborn.final.content, '- [Decentralized Web Night](https://luma.com/dweb-night)')
+  assert.equal(shownText(stubborn.events), '')
+
+  // A chat kept from before, whose answer was such a call: the model gets
+  // that turn without it, and the person's words as they were.
+  const older = [...ASK, { role: 'assistant', content: 'Here is one more.\n' + WRITTEN_READ }, { role: 'user', content: 'Try again <tool_call>' }]
+  const again = scripted([says('Here they are.')])
+  await drain(runAgent(again, { messages: older, tools }))
+  assert.deepEqual(again.requests[0].body.messages.slice(2), [{ role: 'assistant', content: 'Here is one more.' }, { role: 'user', content: 'Try again <tool_call>' }])
+})
+
+test('a tool can see the arguments of its own calls that ran before in this run', async () => {
+  const seenBefore = []
+  const look = reader('look_up', 'ok', {
+    async run (args, { earlier }) {
+      seenBefore.push(earlier())
+      if (args.what === 'bad') throw new AgentError('No', 'ERR_TOOL')
+      return 'ok'
+    }
+  })
+  const other = reader('other')
+  const mesh = scripted([calls(['look_up', { what: 'a' }]), calls(['other', { what: 'z' }]), calls(['look_up', { what: 'bad' }]), calls(['look_up', { what: 'b' }]), says('Done.')])
+  await drain(runAgent(mesh, { messages: ASK, tools: [look, other] }))
+  // Only its own, only those that ran, oldest first, as copies.
+  assert.deepEqual(seenBefore, [[], [{ what: 'a' }], [{ what: 'a' }]])
+})
+
+test('a call written inside code is part of an answer, and a mark cut across pieces is still caught', async () => {
+  const example = 'The model writes a call like this:\n\n```\n<tool_call>\n<function=read_page>\n</function>\n</tool_call>\n```\n\nOr inline: `<tool_call>`.'
+  const shown = await drain(runAgent(scripted([writes(example)]), { messages: ASK, tools: [reader('read_page')] }))
+  assert.equal(shown.final.content, example)
+  assert.equal(shownText(shown.events), example)
+  assert.equal(shown.final.turns, 1)
+
+  // Words before a call go out; the call does not, however it is cut up.
+  for (const pieces of [['Hi <to', 'ol_c', 'all>\n{"name"'], ['Hi ', '<', 'tool_call', '>'], ['Hi ', '<TOOL_CALL>']]) {
+    const mesh = scripted([{ finish: 'stop', deltas: pieces.map((content) => ({ content })) }, says('Answer.')])
+    const { events, final } = await drain(runAgent(mesh, { messages: ASK, tools: [reader('read_page')] }))
+    assert.equal(final.content, 'Answer.')
+    const first = events.slice(0, events.findIndex((e, i) => i > 0 && e.turn))
+    assert.equal(shownText(first), 'Hi ', JSON.stringify(pieces))
+  }
+  // An end that only looked like a mark goes out once it is clear, and a
+  // JSON answer that names no tool of the agent is an answer.
+  for (const text of ['A <b>bold</b> word and <toolbox> too', '{"name": "Ada", "parameters": 2}', 'Line one\n[TOOL_CALL notes]']) {
+    const { events, final } = await drain(runAgent(scripted([writes(text)]), { messages: ASK, tools: [reader('read_page')] }))
+    assert.deepEqual([final.content, shownText(events), final.turns], [text, text, 1])
+  }
+})
+
+test('a model going round gets its last turn early: the same call again, after it came to nothing', async () => {
+  // As Qwen3.5 4B searched again and again for words it was told it had
+  // searched for already.
+  const refused = reader('look_up', 'x', { async run () { throw new AgentError('You searched for that already', 'ERR_BAD_ARGUMENTS') } })
+  const round = (request, n) => (request.body.tools ? calls(['look_up', { what: n < 2 ? 'a' + n : 'same' }]) : says('Here is what I found.'))
+  let mesh = scripted(round)
+  let out = await drain(runAgent(mesh, { messages: ASK, tools: [refused], maxSteps: 16 }))
+  assert.deepEqual(out.final.steps.map((s) => s.args.what), ['a0', 'a1', 'same', 'same'])
+  assert.deepEqual([out.final.content, out.final.finish_reason, mesh.requests.length], ['Here is what I found.', 'stop', 5])
+  assert.equal('tools' in mesh.requests.at(-1).body, false)
+  assert.ok(mesh.requests.at(-1).body.messages.at(-1).content.endsWith(`\n${ANSWER_NOW}`))
+  assert.equal(out.events.some((e) => e.limit), false)
+  // A call that gave a result may come again: its result may have been
+  // left out to save room.
+  const ok = reader('look_up')
+  mesh = scripted((request, n) => (n < 4 ? calls(['look_up', { what: 'same' }]) : says('Done.')))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [ok], maxSteps: 16 }))
+  assert.equal(out.final.steps.length, 4)
+  // Other arguments are another call.
+  mesh = scripted((request, n) => (n < 6 ? calls(['look_up', { what: 'q' + (n % 3) }]) : says('Done.')))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [refused], maxSteps: 16 }))
+  assert.deepEqual(out.final.steps.map((s) => s.args.what), ['q0', 'q1', 'q2', 'q0'])
 })
 
 test('the stop signal ends it before it starts, while the model answers, and while a tool runs', async () => {
@@ -410,7 +557,7 @@ test('bad arguments never reach the tool: the model gets a short error, may try 
   for (const m of final.messages) for (const c of m.tool_calls || []) assert.equal(typeof JSON.parse(c.function.arguments), 'object')
 
   // Each bad call counts against the step limit.
-  const junk = scripted((request) => (request.body.tool_choice === 'none' ? says('Sorry.') : calls(['save', {}])))
+  const junk = scripted((request) => (request.body.tools ? calls(['save', {}]) : says('Sorry.')))
   const out = await drain(runAgent(junk, { messages: ASK, tools: [writer(new Map())], maxSteps: 3 }))
   assert.equal(junk.requests.length, 4)
   assert.equal(out.final.finish_reason, 'steps')
@@ -977,6 +1124,42 @@ test('each result is bounded, and the oldest give way first when they are too mu
   }
 })
 
+test('a turn that must answer sees a share of every result, not only the newest', async () => {
+  const words = (letter) => (letter + ' ').repeat(400)
+  const look = reader('look_up', (args) => ({ text: words(args.what), source: 'page ' + args.what }))
+  const script = (request, n) => (request.body.tools ? calls(['look_up', { what: 'abcd'[n] }, 'id_' + n]) : says('From all four.'))
+  const limits = { contextChars: 2000, resultChars: 900 }
+  // The last turn at the step limit.
+  const mesh = scripted(script)
+  const first = await drain(runAgent(mesh, { messages: ASK, tools: [look], maxSteps: 4, limits }))
+  const results = mesh.requests.at(-1).body.messages.filter((m) => m.role === 'tool').map((m) => m.content)
+  assert.equal(results.length, 4)
+  assert.ok(results.reduce((n, r) => n + r.length, 0) <= 2000 + ANSWER_NOW.length + 1)
+  for (const [i, letter] of ['a', 'b', 'c', 'd'].entries()) {
+    assert.ok(results[i].startsWith(`${MARK_OPEN}result of look_up from page ${letter}${MARK_CLOSE}\n${RESULT_NOTE}\n${letter} ${letter} `), results[i])
+    assert.match(results[i], /\n\(Cut here: \d+ more characters were not read\.\)\n/)
+  }
+  // A turn that may still call tools lets the oldest give way, as before.
+  assert.ok(mesh.requests[3].body.messages.filter((m) => m.role === 'tool')[0].content.includes('(Left out to save room.'))
+  // Results of the messages before give way first: a chat that goes on
+  // still fits.
+  const goOn = scripted(script)
+  await drain(runAgent(goOn, { messages: [...first.final.messages, { role: 'user', content: 'And more?' }], tools: [look], maxSteps: 4, limits }))
+  const kept = goOn.requests.at(-1).body.messages.filter((m) => m.role === 'tool').map((m) => m.content)
+  assert.equal(kept.length, 8)
+  assert.ok(kept.reduce((n, r) => n + r.length, 0) <= 2000 + ANSWER_NOW.length + 1)
+  assert.ok(kept.slice(0, 4).every((r) => r.includes('(Left out to save room.')))
+  assert.ok(kept.slice(4).every((r) => r.includes(RESULT_NOTE)))
+
+  // The turn that answers from what was found shares the room the same way.
+  const stubborn = scripted((request, n) => (n < 4 ? calls(['look_up', { what: 'abcd'[n] }, 'id_' + n]) : n === 4 ? says('<tool_call>') : says('From all four.')))
+  const out = await drain(runAgent(stubborn, { messages: ASK, tools: [look], maxSteps: 4, limits }))
+  assert.equal(out.final.content, 'From all four.')
+  const asked = stubborn.requests.at(-1).body.messages.at(-1).content
+  for (const letter of ['a', 'b', 'c', 'd']) assert.ok(asked.includes(`page ${letter}${MARK_CLOSE}\n${RESULT_NOTE}\n${letter} ${letter} `), letter)
+  assert.ok(asked.length < 2400)
+})
+
 test('a chat too long for the context is asked again with fewer old results', async () => {
   const look = reader('look_up', (args) => args.what.repeat(600))
   const size = (request) => toolTurns(request).reduce((n, m) => n + m.content.length, 0)
@@ -1107,7 +1290,7 @@ test('the agent files are plain JavaScript: they run where there is no Node, as 
   const files = (await fs.readdir(dir)).filter((name) => /^agent.*\.js$/.test(name)).sort()
   assert.deepEqual(files, ['agent-def.js', 'agent-invite.js', 'agent-schema.js', 'agent-text.js', 'agent-tools.js', 'agent.js'])
   // Their own files, and parts of the core that are plain too.
-  const plain = new Set([...files.map((name) => './' + name), './routing.js', './think.js', './web/url.js', './web/links.js', './web/duckduckgo.js'])
+  const plain = new Set([...files.map((name) => './' + name), './routing.js', './think.js', './web/url.js', './web/links.js', './web/duckduckgo.js', './web/prompts.js'])
   for (const name of files) {
     const source = await fs.readFile(new URL(name, dir), 'utf8')
     const imports = [...source.matchAll(/^(?:import|export)\b[^'\n]*\bfrom '([^']+)'/gm)].map((m) => m[1])

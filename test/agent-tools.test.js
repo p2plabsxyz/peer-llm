@@ -119,6 +119,29 @@ test('web_search gives the results as a list, with their addresses', async () =>
   assert.equal(refused.code, 'ERR_BLOCKED')
 })
 
+test('web_search refuses a search for nearly the same words as one this run made, before any request', async () => {
+  const fetchText = table({ [DUCKDUCKGO_URL]: { text: RESULTS } })
+  const tool = byName(agentTools({ agent: agentWith(), web: { fetchText } }), 'web_search')
+  // As the 27B searched for its agent's topics, again and again.
+  const earlier = () => [{ query: 'AI privacy events San Francisco December 2026' }, { query: 'luma tech events' }, { query: 'luma privacy decentralized web data ownership events San Francisco Bay Area' }]
+  for (const query of ['San Francisco AI privacy events December 2026', 'ai privacy events, san francisco, december 2026', 'luma  Tech Events', 'privacy events San Francisco December 2026']) {
+    const err = await problem(tool.run({ query }, { ...context, earlier }))
+    assert.equal(err.code, 'ERR_BAD_ARGUMENTS', query)
+    assert.match(err.message, /^You searched for nearly the same words already \(".+"\)\. Use those results: read one of the pages found, or answer$/)
+  }
+  assert.equal(fetchText.asked.length, 0)
+  // Another thing, the same with more to it, or one of the things a long
+  // search asked for together, is searched.
+  for (const query of ['decentralized web meetups December 2026', 'luma tech events Berlin December 2026', 'AI privacy', 'luma decentralized web events San Francisco Bay Area']) {
+    const out = await tool.run({ query }, { ...context, earlier })
+    assert.match(out.text, /^1\. Fastest animals/, query)
+  }
+  assert.equal(fetchText.asked.length, 4)
+  // Without a run around it, nothing is a repeat.
+  await tool.run({ query: 'luma tech events' }, context)
+  assert.equal(fetchText.asked.length, 5)
+})
+
 test('read_page reads a public web page, and refuses any other address before a request is made', async () => {
   const fetchText = table({ 'https://blog.example.com/post': page('A post', 'Peers talk directly. ' + 'Each device keeps what it shares. '.repeat(10)) })
   const tool = byName(agentTools({ agent: agentWith(), web: { fetchText } }), 'read_page')

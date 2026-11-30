@@ -118,6 +118,49 @@ test('a page made only of menus keeps them, and a lone < is text', () => {
   assert.match(text, /a < b and c/)
 })
 
+test('what a page lists as schema.org data comes first, as lines: an event calendar drawn by scripts', () => {
+  const ld = (data) => `<script data-x="1" type="application/ld+json">${JSON.stringify(data)}</script>`
+  const html = `<html><head><title>Meetups · Calendar</title>
+    <meta property="og:title" content="Meetups"><meta name="description" content="Meetups about the open web, every week.">
+    ${ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Calendars', url: 'https://cal.example.com' })}
+    ${ld({ '@type': 'Organization', name: 'Calendars Inc' })}
+    ${ld({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, item: { '@type': 'Event', name: 'Open Web Night &amp; <b>demos</b>', url: 'https://cal.example.com/owb', startDate: '2026-12-01T18:00:00.000-08:00', endDate: '2026-12-01T21:00:00.000-08:00', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', location: { '@type': 'Place', name: 'The Hall', address: { '@type': 'PostalAddress', addressLocality: 'San Francisco', addressRegion: 'California', addressCountry: 'US' } }, offers: [{ '@type': 'Offer', price: 0, priceCurrency: 'USD', availability: 'https://schema.org/InStock' }], organizer: [{ '@type': 'Person', name: 'Ada' }, { '@type': 'Person', name: 'Ada' }, { '@type': 'Organization', name: 'Open Web Club' }] } },
+        { '@type': 'ListItem', position: 2, item: { '@type': 'MusicEvent', name: 'Data Ownership Talk', url: 'javascript:alert(1)', startDate: '2026-12-03', location: { '@type': 'VirtualLocation', url: 'https://meet.example.com' }, eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', eventStatus: 'https://schema.org/EventCancelled' } },
+        { '@type': 'ListItem', position: 3, url: 'https://cal.example.com/no-item' }
+      ]
+    })}
+    ${ld({ '@graph': [{ '@type': 'WebPage', name: 'A page', mainEntity: { '@type': ['Product', 'Thing'], name: 'Mesh router', brand: { name: 'Peer' }, offers: { lowPrice: '49.50', highPrice: '79', priceCurrency: 'EUR', availability: 'https://schema.org/SoldOut' }, aggregateRating: { ratingValue: 4.6, bestRating: 5, reviewCount: 120 }, description: 'x'.repeat(500) } }] })}
+    <script type="application/ld+json">{ not json</script>
+    <script type="application/ld+json"><!-- {"@type": "Event", "name": "In a comment", "startDate": "2026-12-05"} --></script>
+    <script>var events = [{"@type": "Event", "name": "Not schema data"}]</script>
+    </head><body><div id="app"><h1>Meetups</h1><p>December</p><p>\u2022</p><p>\u2022</p></div></body></html>`
+  const { title, text } = pageText(html)
+  assert.equal(title, 'Meetups · Calendar')
+  assert.equal(text, [
+    'Event: Open Web Night & demos | Tue 2026-12-01 18:00 -08:00 to Tue 2026-12-01 21:00 -08:00 | The Hall, San Francisco, California, US | free, in stock | by Ada, Open Web Club | https://cal.example.com/owb',
+    'MusicEvent: Data Ownership Talk | Thu 2026-12-03 | online | cancelled | online',
+    `Product: Mesh router | 49.50-79 EUR, sold out | rated 4.6/5 by 120 | by Peer | ${'x'.repeat(197)}...`,
+    'Event: In a comment | Sat 2026-12-05',
+    '',
+    'Meetups about the open web, every week.',
+    'Meetups',
+    'December'
+  ].join('\n'))
+  // A page with words of its own and no data is read as it was, and its
+  // description is not added to it.
+  const words = '<p>' + 'Peers keep what they share. '.repeat(30) + '</p>'
+  assert.equal(pageText(`<head><meta name="description" content="About peers"></head><body>${words}</body>`).text, 'Peers keep what they share. '.repeat(30).trim())
+  // The data gets half the room at most, and the page the rest.
+  const many = { '@type': 'ItemList', itemListElement: Array.from({ length: 200 }, (_, i) => ({ '@type': 'Event', name: `Event ${i}`, startDate: '2026-12-01' })) }
+  const cut = pageText(ld(many) + words, { maxChars: 1000 }).text
+  assert.ok(cut.length <= 1000 && cut.startsWith('Event: Event 0 | Tue 2026-12-01\nEvent: Event 1') && cut.includes('Peers keep'), cut)
+  assert.equal(pageText(ld(many) + words, { maxChars: 100000 }).text.split('\n').filter((l) => l.startsWith('Event:')).length, 40)
+})
+
 test('reading a hostile page takes one pass, however it is built', () => {
   const pages = [
     '<script>'.repeat(200000),
@@ -130,7 +173,13 @@ test('reading a hostile page takes one pass, however it is built', () => {
     // Results it skips, by the thousand, far from anything they need.
     '<a class="result__a" href="http://127.0.0.1/">x</a>'.repeat(40000),
     'result__a'.repeat(200000),
-    'x'.repeat(1000000) + '<a class="result__a" href="javascript:1">x</a>'.repeat(20000)
+    'x'.repeat(1000000) + '<a class="result__a" href="javascript:1">x</a>'.repeat(20000),
+    // Schema.org data and meta tags, by the thousand, broken and deep.
+    'application/ld+json'.repeat(100000),
+    '<script type="application/ld+json">'.repeat(50000) + '</script>',
+    ('<script type="application/ld+json">' + '['.repeat(4000) + '</script>').repeat(100),
+    '<script type="application/ld+json">' + JSON.stringify(Array.from({ length: 20000 }, () => ({ '@type': 'Thing', itemListElement: [[[{ '@type': 'Event' }]]] }))) + '</script>',
+    '<meta name="description" content="'.repeat(60000)
   ]
   for (const page of pages) {
     const start = process.hrtime.bigint()

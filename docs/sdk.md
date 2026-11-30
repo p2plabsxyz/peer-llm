@@ -1580,7 +1580,13 @@ addresses only, checked after the name is looked up and on every redirect,
 no cookies. A GitHub issue or pull request is read from GitHub's public API
 with its comments (60 asks an hour from one address, no token), and from its
 page when the API says no; a file's page on GitHub is read as the file.
-Markdown loses its HTML, a README's badges and centred logos. `why` is
+Markdown loses its HTML, a README's badges and centred logos. A web page's
+schema.org data (`<script type="application/ld+json">`) is read too, as one
+line for each thing it lists, before the page's words and in at most half
+of the room: an event calendar or a shop drawn by scripts has little text,
+and its events with their dates, places and links, or its products with
+their prices, are there. A page with little text of its own also gets its
+meta description. That data is read as JSON, never run. `why` is
 `'not-found'`, `'refused'`, `'busy'` or `'status'` (the site's answer, with
 `status`), `'too-big'`, `'not-text'`, `'empty'`, `'blocked'`, `'redirects'`,
 `'timeout'` (15 s by default), `'offline'` or `'scheme'`, and `linkProblem(why)`
@@ -1839,7 +1845,7 @@ do, so a loop that writes out `delta.content` works as it is:
 | `{ step }` | A tool call, each time it moves on: `asking`, `running`, then `done`, `failed`, `denied` or `refused` |
 | `{ state }` | What to save to go on from here later: after each turn that calls tools, before a write that was allowed starts, and after each result |
 | `{ retry: { turn, attempt, of, code, message } }` | The turn failed and is asked again. Drop what this turn said so far. |
-| `{ limit: { steps } }` | The step limit is reached. The model gets one last turn to answer, without tools. |
+| `{ limit: { steps } }` | The step limit is reached. The model gets one last turn to answer: without tools (it is not told of them at all), and told to answer now (`ANSWER_NOW`, after the last result). |
 
 A step:
 
@@ -1877,6 +1883,16 @@ note was not changed in 5 runs of 5 and asked once
 (`test/e2e/agent.test.js`). The note was never touched either way: that
 is the gate's doing, not the model's.
 
+The words a run passes on never hold a tool call the model wrote as text.
+llama.cpp turns such text into a call only on a turn asked with tools; on
+any other it comes as answer text (`<tool_call>`, `<function=...>`,
+`[TOOL_CALLS]`, `<|python_tag|>` and the other forms models write), and the
+loop keeps it back. A run whose last turn gave no answer, only such a call
+or nothing, asks the model once more: the system message, then the
+person's message with what the tools found, and no tools and no call in
+sight. Should that give no answer either, the answer is the links the tools
+found, a line each.
+
 The generator returns `{ finish_reason, content, reasoning, steps, messages,
 state, usage, route, turns }`. `finish_reason` is the model's own (`stop`,
 `length`), or `steps` when the limit ended the run. `content` is the answer.
@@ -1898,7 +1914,7 @@ option of the wrong shape is a `TypeError` before anything runs.
 | `description` | What it does, for the model |
 | `parameters` | A JSON schema: an object of named properties, each a `string`, `number`, `integer`, `boolean`, `array` or `object`, with `required`, `enum`, `minimum`, `maximum`, `minLength`, `maxLength`, `items`, `minItems`, `maxItems`. Every string needs `maxLength` (or `enum`) and every list `maxItems`. A schema with anything else in it is refused, so no rule in it goes unchecked. |
 | `writes` | `true` for a tool that changes anything |
-| `run(args, { signal, id, seen, fromMemory })` | Returns text, or `{ text, source }`. `args` are checked, a frozen copy with only what the schema names. |
+| `run(args, { signal, id, seen, fromMemory, earlier })` | Returns text, or `{ text, source }`. `args` are checked, a frozen copy with only what the schema names. `earlier()` gives the arguments of this tool's calls that ran before in this run, oldest first. |
 | `describe(args, { signal, seen, fromMemory })` | The preview of the change for the person: a plain object. Without it, the preview is the arguments. A `describe` that throws stops the call: what cannot be shown is not done. |
 | `asks(args, { seen, fromMemory })` | For a tool that only reads: whether this call needs the person's say all the same. Only `false` lets it run unasked. |
 | `cites` | `true` when addresses in the tool's results count as given to the agent (a search, a page). Leave it off for a tool that reads what the agent may have written. |
@@ -1959,8 +1975,11 @@ grammar. Such bounds are still checked here.
    text)` is this on its own.
 5. **Old results give way.** When all results together are over
    `contextChars`, the oldest are replaced, for the model only, by a line
-   that says where they came from and that they were left out. The person's
-   messages are never cut, and the `messages` you get back are whole.
+   that says where they came from and that they were left out. A turn
+   that must answer (the last one, or one from what was found) gets an
+   even share of the room for every result instead, so its answer can
+   use all of them. The person's messages are never cut, and the
+   `messages` you get back are whole.
 6. **No stranger reads it.** Every turn is asked with `agent: true` and
    `public: false`. The Mesh never plans an agent's turn on a public peer,
    whatever the request or the settings say, so a call to `chat` with
@@ -1969,8 +1988,10 @@ grammar. Such bounds are still checked here.
    turn whose first route has no such mark, or whose words come with no
    route before them, ends the run (`ERR_NOT_AGENT_ROUTE`), and so does one
    whose route says a stranger's device ran it (`ERR_PUBLIC_ROUTE`).
-7. **It ends.** After `maxSteps` tool calls the model gets one last turn,
-   without tools. The signal stops it at any point. A tool that takes
+7. **It ends, with an answer.** After `maxSteps` tool calls the model gets
+   one last turn, without tools, and the person gets an answer whatever
+   the model writes on it (above). So does a model going round: one that
+   makes a call again, with the same arguments, after it came to nothing. The signal stops it at any point. A tool that takes
    longer than `toolTimeout` is stopped, and its call fails.
 
 The marks and the cleaning make it less likely that a model takes a page's
@@ -2134,7 +2155,10 @@ setting.
   whole query and those words in the preview, so nothing the person said
   in another chat or on another device goes to the search site without
   their yes. Words the person wrote in this chat, the agent's own
-  instructions and what a search or a page gave are not asked about.
+  instructions and what a search or a page gave are not asked about. A
+  search for nearly the same words as one this run made (eight in ten of
+  them or more) is refused before any request, and the model is told to
+  use those results.
 - **Notes.** `notes.read` decides how a name finds a note, and gives the
   note's own name back. The preview is built from the note as it is at
   that moment, and the write goes to the note the preview named.
@@ -2211,7 +2235,11 @@ their other devices, a line each (400 characters, 2400 together), used only
 when the agent's `aboutMe` is on. It goes in as notes, never instructions,
 under a line that says a line marked "on" a device came from another of
 their devices: quote what another device sent, as for
-[mesh memory](#mesh-memory). Both come last, before the date.
+[mesh memory](#mesh-memory). Both come last, before the date: today on the
+person's own calendar, with its weekday, and the six days after it, so
+"this week" or "on Friday" become dates. An agent with web search is also
+told to search for one thing at a time in a few words, with dates and not
+"this week", and not to search for nearly the same words again.
 
 Two of its rules for tools are there for small models: that `append_note`
 adds and `write_note` replaces, and that what the model says in an answer
@@ -2339,7 +2367,7 @@ From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,
 `MAX_IMAGE_BYTES`, `splitThinking`, `withoutThinking`, `opensThinking`,
 `ThinkingStream`, `deltaPieces`, `THINK_TAGS`, and for agents `runAgent`,
-`agentChat`, `checkTools`, `wrapResult`, `AgentError`, `AGENT_LIMITS`, `DENIED`,
+`agentChat`, `checkTools`, `wrapResult`, `AgentError`, `AGENT_LIMITS`, `DENIED`, `ANSWER_NOW`,
 `RESULT_NOTE`, `checkSchema`, `checkArguments`, `modelSchema`, `asData`,
 `agentTools`, `writePreview`, `TOOL_NAMES`, `TOOL_LIMITS`, `normalizeAgent`,
 `agentSystem`, `agentModel`, `stepText`, `ownNotesRule`, `madeNote`,
