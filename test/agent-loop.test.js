@@ -1264,6 +1264,16 @@ test('a tool that fails or takes too long gives the model a short line, and the 
   assert.equal(final.content, 'Sorry.')
 })
 
+test('an app check or preview that never settles fails that call, and the run goes on', async () => {
+  const mesh = scripted([calls(['save', { name: 'a', text: 'x' }], ['look_up', {}]), says('Done.')])
+  const saves = writer(new Map(), { describe: () => never() })
+  const look = reader('look_up', 'ok', { asks: () => never() })
+  const { final } = await drain(runAgent(mesh, { messages: ASK, tools: [saves, look], toolTimeout: 1, confirm: () => true }))
+  assert.deepEqual(final.steps.map((s) => [s.status, s.error?.code]), [['failed', 'ERR_TIMEOUT'], ['done', undefined]])
+  assert.equal(saves.runs.length, 0)
+  assert.equal(final.content, 'Done.')
+})
+
 test('a tool the loop could not hold to its rules is refused before anything runs', () => {
   const good = { name: 'look_up', description: 'Looks up.', parameters: { type: 'object', properties: {} }, writes: false, run: async () => 'x' }
   assert.equal(checkTools([good])[0].name, 'look_up')
