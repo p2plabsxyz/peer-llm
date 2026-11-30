@@ -233,6 +233,20 @@ test('an error that names a file of the device that ran it goes out without its 
   assert.equal(error.message, "ENOSPC: no space left on device, open '41-a.key'")
 })
 
+test('a serve-start listener that throws fails that request and frees its place', async (t) => {
+  const mesh = meshOf()
+  const a = node(t, { meshes: [mesh] })
+  const b = node(t, { meshes: [mesh], executor: executor(), maxConcurrent: 1 })
+  await connect(a, b)
+  b.router.on('serve-start', () => { throw new Error('Listener failed') })
+  for (let i = 0; i < 2; i++) {
+    const { error } = await failure(a.router.remote(b.id, { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }))
+    assert.equal(error.message, 'Listener failed')
+  }
+  assert.equal(b.router.running, 0)
+  assert.equal(b.router.incoming.size, 0)
+})
+
 test('an executor at its limits says it is busy', async (t) => {
   const mesh = meshOf()
   const run = executor({ pauseAfter: 0 })
