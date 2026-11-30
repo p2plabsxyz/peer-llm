@@ -769,6 +769,18 @@ test('a chat streams deltas and returns the totals', { skip: fakeSkip }, async (
   await engine.release(modelId('a'), 'nothing')
 })
 
+// "### 🌌 The Menu" cut to 5 characters ends in half of the emoji, and
+// llama-server refused the whole request for it.
+test('half of a character cut off before the engine goes as U+FFFD, and the run goes on', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir } = await setup(t)
+  const cut = '### \u{1F30C} The Menu'.slice(0, 5)
+  assert.equal(cut.isWellFormed(), false)
+  const { final } = await collect(engine.run(modelId('a'), chat(cut, { max_tokens: 5 })))
+  assert.equal(final.done, true)
+  const [request] = await readRecords(cacheDir, 'fake-requests.jsonl')
+  assert.equal(request.body.messages[0].content, '### \uFFFD')
+})
+
 test('the API key keeps other programs out', { skip: fakeSkip }, async (t) => {
   const { engine } = await setup(t)
   await collect(engine.run(modelId('a'), chat('hello')))
