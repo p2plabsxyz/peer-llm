@@ -68,12 +68,16 @@ test('a model that stops running here stops being sent here for nothing', async 
   assert.notEqual(plan.running, true)
 })
 
-test('strangers on the public mesh are not told which models run here', async (t) => {
+test('strangers on the public mesh are not told which models run here, nor which ran', async (t) => {
   const model = fakeModel({ name: 'Private-1B' })
   const mesh = await createMesh(t, net.bootstrap, { name: 'Laptop', engine: new FakeEngine({ models: [model], loaded: [model.id] }) })
   await mesh._refreshCapabilities()
   assert.equal(mesh._advert('private').storage.models[0].running, true)
   assert.equal(mesh._advert('public').storage.models[0].running, undefined)
+  // The speed a run here measured goes to the person's own devices only.
+  await collect(mesh.chat({ model: model.id, messages: [{ role: 'user', content: 'hi' }] }))
+  assert.ok(mesh._advert('private').compute.tps[model.id] > 0)
+  assert.deepEqual(validateAdvert(mesh._advert('public'), { scope: 'public' }).compute.tps, {})
 })
 
 test('a device takes a part of a split model only with the memory for it now', async (t) => {

@@ -219,6 +219,8 @@ scheduling.
   `compute.score` is a memory bandwidth class in GB/s. `compute.tps` is the
   generation speed the node measured per model; a requester that plans a
   request for that model on that node alone uses it instead of the score.
+  A public advert's is empty: a speed that changes would say which model
+  just ran.
 - A model is identified by the SHA-256 of its first GGUF file. `kv` is the
   KV cache in bytes per token of context, all layers together. `active` is
   the bytes one generated token reads: its blocks and the output layer, and
