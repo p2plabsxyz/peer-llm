@@ -379,6 +379,11 @@ test('a tool call the model writes as text is never the answer, and never shown:
   const again = scripted([says('Here they are.')])
   await drain(runAgent(again, { messages: older, tools }))
   assert.deepEqual(again.requests[0].body.messages.slice(2), [{ role: 'assistant', content: 'Here is one more.' }, { role: 'user', content: 'Try again <tool_call>' }])
+  // Cut at the same place after a letter that is longer in lower case.
+  const turkish = [...ASK, { role: 'assistant', content: 'İzmir, İstanbul. ' + WRITTEN_READ }, { role: 'user', content: 'Try again' }]
+  const cut = scripted([says('Here they are.')])
+  await drain(runAgent(cut, { messages: turkish, tools }))
+  assert.equal(cut.requests[0].body.messages[2].content, 'İzmir, İstanbul.')
 })
 
 test('a tool can see the arguments of its own calls that ran before in this run', async () => {

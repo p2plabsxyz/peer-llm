@@ -112,6 +112,18 @@ test('a page gives its title and article words, without scripts, styles or menus
   }
 })
 
+test('a page with İ in it is read where its tags are', () => {
+  const event = { '@type': 'Event', name: 'İzmir Meetup', url: 'https://cal.example.com/izmir', startDate: '2026-12-05' }
+  const html = `<html><head><title>İzmir İçin</title><meta name="description" content="İstanbul ve İzmir buluşmaları, her hafta, herkese açık.">
+    <script type="application/ld+json">${JSON.stringify(event)}</script></head>
+    <body><nav>İ İ İ</nav><main><article><h1>İzmir</h1><p>${'Buluşma İzmir şehrinde. '.repeat(30)}</p></article></main></body></html>`
+  const { title, text } = pageText(html)
+  assert.equal(title, 'İzmir İçin')
+  assert.match(text, /^Event: İzmir Meetup \| Sat 2026-12-05 \| https:\/\/cal\.example\.com\/izmir\n/)
+  assert.match(text, /\nİzmir\nBuluşma İzmir şehrinde\./)
+  assert.ok(!text.includes('<'))
+})
+
 test('a page made only of menus keeps them, and a lone < is text', () => {
   const { text } = pageText('<html><body><nav>Links: <a>one</a> <a>two</a></nav><p>a < b and c</p></body></html>')
   assert.match(text, /Links: one two/)
