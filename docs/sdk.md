@@ -1645,12 +1645,12 @@ question is put, in English and the languages `askedToMake` reads (the
 For a question about a place, a small map with a pin. All pure; the app
 fetches, with the same network rules as the search, and must follow
 OpenStreetMap's usage policies: an identifying User-Agent, at most one
-Nominatim request a second (`oneAtATime`), no search as you type, results
-cached, and `OSM_ATTRIBUTION` ("© OpenStreetMap contributors") shown on the
-map.
+Nominatim request a second (`oneAtATime`), map tiles two at a time
+(`inTurns` with `TILES_AT_ONCE`), no search as you type, results cached, and
+`OSM_ATTRIBUTION` ("© OpenStreetMap contributors") shown on the map.
 
 ```js
-import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime } from '@p2plabs/peer-llm/web'
+import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, duckDuckGoMapsUrl, mapsSearch, oneAtATime, inTurns, TILES_AT_ONCE } from '@p2plabs/peer-llm/web'
 
 const asked = askedForPlace('cafes near Shibuya')
 // { place: 'Shibuya', search: 'cafes near Shibuya', min: 0, sure: true }, or null
@@ -1667,6 +1667,7 @@ if (placeFits(asked, spot)) {
   const map = mapTiles(spot, { width: 400, height: 200 })
   // { zoom, width, height, pin: { left, top },
   //   tiles: [{ zoom, x, y, url, left, top }] } (at most 6 tiles)
+  const pngs = await inTurns(map.tiles, TILES_AT_ONCE, (t) => fetchBytes(t.url))
   const open = duckDuckGoMapsUrl(mapsSearch(asked, spot))
   // https://duckduckgo.com/?q=cafes%20near%20Shibuya%2C%20Japan&iaxm=maps
 }

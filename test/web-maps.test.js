@@ -427,6 +427,22 @@ test('Nominatim is asked one at a time, a second apart, in order', async () => {
   assert.equal(starts.length, 3)
 })
 
+test('map tiles are asked for two at a time, and come back in order', async () => {
+  const { inTurns, TILES_AT_ONCE } = await import('../lib/web/index.js')
+  assert.equal(TILES_AT_ONCE, 2)
+  let going = 0
+  let most = 0
+  const got = await inTurns([1, 2, 3, 4, 5, 6], TILES_AT_ONCE, async (n) => {
+    most = Math.max(most, ++going)
+    await new Promise((resolve) => setTimeout(resolve, 7 - n))
+    going--
+    return n * 10
+  })
+  assert.deepEqual(got, [10, 20, 30, 40, 50, 60])
+  assert.equal(most, 2)
+  assert.deepEqual(await inTurns([], 2, async () => 1), [])
+})
+
 // "a flight from SF to LA" found Laos, whose code is LA. Two or three
 // capitals fit only a place with that very name.
 test('an abbreviation fits only a place with that name, never a country by its code', () => {
