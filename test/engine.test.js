@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort,
-  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE
+  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE, engineError
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
@@ -2278,4 +2278,22 @@ test('ready() without llama.cpp says so, and can be tried again', async (t) => {
     await engine.ready()
     assert.equal(engine.info().build, LLAMA_BUILD)
   }
+})
+
+test('an engine error says the first line, short, never the request it quotes', () => {
+  const quoted = 'You write the document the user asks for.\\n\\nThe user\'s recent activity: my dog is called Biscuit'
+  const parse = engineError({ code: 500, type: 'server_error', message: `[json.exception.parse_error.101] parse error at line 1, column 1694: syntax error while parsing value - invalid string: surrogate U+D800..U+DBFF must be followed by U+DC00..U+DFFF; last read: '"${quoted}` }, 500)
+  assert.equal(parse.code, 'ERR_ENGINE')
+  assert.equal(parse.status, 500)
+  assert.match(parse.message, /^\[json\.exception\.parse_error\.101\] parse error at line 1/)
+  assert.doesNotMatch(parse.message, /Biscuit|last read|You write/)
+  assert.ok(parse.message.length <= 300)
+  const long = engineError('x'.repeat(5000))
+  assert.equal(long.message.length, 300)
+  assert.ok(long.message.endsWith('...'))
+  assert.equal(engineError('first line\nsecond line').message, 'first line')
+  // Too much to read keeps its words: they say how many tokens fit.
+  const context = engineError({ type: 'exceed_context_size_error', message: 'request (9000 tokens) exceeds the available context size (8192 tokens)', n_prompt_tokens: 9000, n_ctx: 8192 }, 400)
+  assert.equal(context.code, 'ERR_CONTEXT')
+  assert.equal(context.message, 'request (9000 tokens) exceeds the available context size (8192 tokens)')
 })
