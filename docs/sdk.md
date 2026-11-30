@@ -2226,7 +2226,7 @@ leaves out instead of throwing, for text a model wrote.
 
 `AGENT_FIELDS` has the limits, for an editor to show.
 
-`agentSystem(agent, { knowledge, memory, remembered, date, chars, itemChars })` builds
+`agentSystem(agent, { knowledge, memory, remembered, date, chars, itemChars, voice })` builds
 the system message: who the agent is, the person's instructions, the answer
 style, the rules for tools (only for an agent that has any), and what it
 knows. `knowledge` is the agent's `knows` items, each with `text` when the
@@ -2244,7 +2244,9 @@ their devices: quote what another device sent, as for
 person's own calendar, with its weekday, and the six days after it, so
 "this week" or "on Friday" become dates. An agent with web search is also
 told to search for one thing at a time in a few words, with dates and not
-"this week", and not to search for nearly the same words again.
+"this week", and not to search for nearly the same words again. With
+`voice: true` (a message said out loud, its answer read aloud) it is asked,
+last, for one to three short sentences of plain speech.
 
 Two of its rules for tools are there for small models: that `append_note`
 adds and `write_note` replaces, and that what the model says in an answer
@@ -2290,6 +2292,21 @@ without asking. A new note, another note, and replacing a note's text
 (`write_note`), which could lose what was in it, still ask. `madeNote(step)`
 gives the name of the note a step made, or `null`: add it to the agent's
 `ownNotes` when a step ends.
+
+**Retry and edit.** `againChat(model, shown, at, text)` gives the chat to
+run a message again from: Retry on the answer at `shown[at]`, or the
+question at `shown[at]` edited to `text`. `model` is the model's messages
+of the chat as you kept them, tool turns included; `shown` is the chat as
+the person sees it (`{ role, content }`). It gives `{ before, ask,
+question, from }`: run `[system, ...before, ...ask]`, and keep
+`shown.slice(0, from)` with the question and the new answer. Retry on an
+answer with words asks the question again with the tool calls and results
+of that answer, the answer as the model's own turn, and `AGAIN_NOTE`: the
+person wants a better one, so look again where it was thin, and do not make
+a change again that is done already. Its words stay the model's, so an
+address in them is not taken as given by the person. Run it without
+`mayRunUnasked`, so every write asks again. An answer with no words, and an
+edit, ask the question alone.
 
 `DEFAULT_AGENTS` are the two agents PeerSky comes with, by `id`:
 `researcher` (web search and pages, asks before it writes a note) and

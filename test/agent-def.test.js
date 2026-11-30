@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeAgent, agentSystem, agentModel, stepText, madeNote, agentDraftRequest, parseAgentDraft, memoryText, DEFAULT_AGENTS, AGENT_FIELDS, AGENT_ICONS, MARK_OPEN, MARK_CLOSE } from '../lib/agent.js'
+import { normalizeAgent, agentSystem, agentModel, stepText, madeNote, agentDraftRequest, parseAgentDraft, againChat, AGAIN_NOTE, memoryText, DEFAULT_AGENTS, AGENT_FIELDS, AGENT_ICONS, MARK_OPEN, MARK_CLOSE, DENIED, wrapResult } from '../lib/agent.js'
 import { cleanChatBody } from '../lib/body.js'
 
 // What an agent is (lib/agent-def.js): its fields, its system message, the
@@ -461,4 +461,105 @@ test('the model\'s reply becomes a draft for the editor: checked, cut to fit, wi
   assert.equal(parseAgentDraft('').name, 'New agent')
   assert.equal(parseAgentDraft('', { name: '   ' }).name, 'New agent')
   assert.deepEqual(parseAgentDraft(reply).tools, { webSearch: false, readPages: false, readNotes: false, writeNotes: false, openTabs: false })
+})
+
+// A chat with an agent: what the person sees, and the model's own messages
+// with its tool turns, as an app keeps them.
+const calls = (...list) => ({ role: 'assistant', content: '', tool_calls: list.map(([id, name, args]) => ({ id, type: 'function', function: { name, arguments: JSON.stringify(args) } })) })
+const result = (id, name, content) => ({ role: 'tool', tool_call_id: id, name, content })
+const PAGE = wrapResult('read_page', 'https://example.com/a', 'A page about tide pools.')
+const MODEL = [
+  { role: 'system', content: 'You are a helper.' },
+  { role: 'user', content: 'What are tide pools?' },
+  calls(['c1', 'read_page', { url: 'https://example.com/a' }]),
+  result('c1', 'read_page', PAGE),
+  { role: 'assistant', content: 'Pools left by the sea.' },
+  { role: 'user', content: 'Add that to my note Sea' },
+  calls(['c2', 'append_note', { name: 'Sea', text: 'Tide pools' }]),
+  result('c2', 'append_note', wrapResult('append_note', 'the note "Sea"', 'Added 1 line.')),
+  { role: 'assistant', content: 'Added it.' }
+]
+const SHOWN = [
+  { role: 'user', content: 'What are tide pools?' },
+  { role: 'assistant', content: 'Pools left by the sea.', steps: [] },
+  { role: 'user', content: 'Add that to my note Sea' },
+  { role: 'assistant', content: 'Added it.', steps: [] }
+]
+
+test('Retry asks the question again with what was found, the answer shown and the note, and says a change is done', () => {
+  const again = againChat(MODEL, SHOWN, 3)
+  assert.equal(again.from, 2)
+  assert.equal(again.question, 'Add that to my note Sea')
+  // The chat before it, without the system message, which the app writes anew.
+  assert.deepEqual(again.before, MODEL.slice(1, 5))
+  assert.deepEqual(again.ask.map((m) => m.role), ['user', 'assistant', 'tool', 'assistant', 'user'])
+  assert.deepEqual(again.ask[1].tool_calls, MODEL[6].tool_calls)
+  assert.deepEqual(again.ask[3], { role: 'assistant', content: 'Added it.' })
+  assert.equal(again.ask.at(-1).content, `${AGAIN_NOTE} What you changed above is done already: do not do it again. The message:\nAdd that to my note Sea`)
+  // An earlier answer: what came after it goes, and a page read is no change.
+  const first = againChat(MODEL, SHOWN, 1)
+  assert.deepEqual([first.from, first.before], [0, []])
+  assert.deepEqual(first.ask.slice(0, 3), MODEL.slice(1, 4))
+  assert.equal(first.ask.at(-1).content, `${AGAIN_NOTE} The message:\nWhat are tide pools?`)
+  // The model's words never stand as the person's: the answer it gave is the
+  // model's turn, and only the loop's note and the question are the person's.
+  assert.ok(first.ask.filter((m) => m.role === 'user').every((m) => !m.content.includes('Pools left by the sea')))
+})
+
+test('Retry on an answer with no words asks the question as it was, and a change said no to is no change', () => {
+  const model = [...MODEL.slice(0, 6), calls(['c2', 'append_note', { name: 'Sea', text: 'x' }]), result('c2', 'append_note', DENIED), { role: 'assistant', content: 'I did not add it.' }]
+  assert.ok(!againChat(model, SHOWN, 3).ask.at(-1).content.includes('done already'))
+  const failed = [...SHOWN.slice(0, 3), { role: 'assistant', content: '', steps: [{ kind: 'page', status: 'failed' }] }]
+  assert.deepEqual(againChat(MODEL, failed, 3).ask, [{ role: 'user', content: 'Add that to my note Sea' }])
+})
+
+test('an edit asks the new words from where the question was', () => {
+  const again = againChat(MODEL, SHOWN, 2, '  Add that to my note Ocean  ')
+  assert.deepEqual(again.before, MODEL.slice(1, 5))
+  assert.deepEqual(again.ask, [{ role: 'user', content: 'Add that to my note Ocean' }])
+  assert.deepEqual([again.question, again.from], ['Add that to my note Ocean', 2])
+  assert.deepEqual(againChat(MODEL, SHOWN, 0, 'What is a reef?').before, [])
+})
+
+test('a question the model never got, a call left open and a Retry before are passed over', () => {
+  // The second question was cut off before its run was kept, then a third
+  // was asked. The first answer is retried: its own work, not the third's.
+  const shown = [SHOWN[0], SHOWN[1], { role: 'user', content: 'Cut off' }, { role: 'assistant', content: '', steps: [] }, SHOWN[2], SHOWN[3]]
+  const first = againChat(MODEL, shown, 1)
+  assert.deepEqual(first.ask.slice(0, 3), MODEL.slice(1, 4))
+  assert.deepEqual(againChat(MODEL, shown, 3).before, MODEL.slice(1, 5))
+  // A run stopped while a call ran: the call without its result is gone,
+  // and the chat before the next question says it stopped.
+  const stopped = [...MODEL.slice(0, 3), { role: 'user', content: 'Add that to my note Sea' }]
+  const edit = againChat(stopped, SHOWN, 2, 'Add it to Sea')
+  assert.deepEqual(edit.before, [MODEL[1], { role: 'assistant', content: '(Stopped before the answer.)' }])
+  // Retried once already: the note and the first try are in the model's
+  // chat. A second Retry finds the question and keeps every result.
+  const once = againChat(MODEL, SHOWN, 1)
+  const model = [MODEL[0], ...once.ask, calls(['c3', 'web_search', { query: 'tide pools' }]), result('c3', 'web_search', PAGE), { role: 'assistant', content: 'Rock pools by the shore.' }, ...MODEL.slice(5)]
+  const shown2 = [SHOWN[0], { role: 'assistant', content: 'Rock pools by the shore.' }, SHOWN[2], SHOWN[3]]
+  const twice = againChat(model, shown2, 1)
+  assert.deepEqual(twice.before, [])
+  assert.deepEqual(twice.ask.filter((m) => m.role === 'tool').map((m) => m.tool_call_id), ['c1', 'c3'])
+  assert.deepEqual(twice.ask.filter((m) => m.role === 'user').length, 2)
+  assert.deepEqual(againChat(model, shown2, 3).before.at(-1), { role: 'assistant', content: 'Rock pools by the shore.' })
+})
+
+test('a message said out loud asks for a few sentences of speech, after everything else', () => {
+  const plain = agentSystem(FULL, { date: new Date('2026-11-30T10:00:00') })
+  const spoken = agentSystem(FULL, { date: new Date('2026-11-30T10:00:00'), voice: true })
+  assert.ok(!plain.includes('read to them by a voice'))
+  assert.equal(spoken, `${plain}\n\nThe person is talking with you out loud, and your answer is read to them by a voice. Answer in one to three short sentences of plain speech, with no lists, headings, tables or code.`)
+  assert.equal(memoryText(spoken), memoryText(plain))
+})
+
+test('againChat takes only an answer with a question before it, or a question with new words', () => {
+  for (const at of [-1, 4, 1.5, '1', null]) assert.equal(againChat(MODEL, SHOWN, at), null)
+  assert.equal(againChat(MODEL, SHOWN, 0), null)
+  assert.equal(againChat(MODEL, SHOWN, 0, '   '), null)
+  assert.equal(againChat(MODEL, SHOWN, 1, 'x'), null)
+  assert.equal(againChat(MODEL, [{ role: 'assistant', content: 'Hi' }], 0), null)
+  assert.equal(againChat(MODEL, 'chat', 0, 'x'), null)
+  // No model chat kept at all: the question is asked from the start.
+  assert.deepEqual(againChat(null, SHOWN, 2, 'x').before, [])
 })
