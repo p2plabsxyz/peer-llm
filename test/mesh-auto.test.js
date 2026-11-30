@@ -256,6 +256,31 @@ test('the person\'s own devices first: a stranger\'s model only when none of the
   assert.equal(stranger.engine.calls.length, 1)
 })
 
+test('strangers\' adverts cannot make auto plan without end', async (t) => {
+  // Two strangers list 64 models each that nothing can run, nor can the
+  // person's own model run here.
+  const listed = (who) => Array.from({ length: 64 }, (_, i) => sized(`${who}-${i}-70B`, 70e9, 80))
+  const asker = await device(t, { name: 'Asker', engine: new FakeEngine({ models: [MID], memory: 1 * GiB }) })
+  const strangers = [
+    await device(t, { name: 'A', engine: new FakeEngine({ models: listed('A'), memory: 1 * GiB }) }),
+    await device(t, { name: 'B', engine: new FakeEngine({ models: listed('B'), memory: 1 * GiB }) })
+  ]
+  await linkPublic([...strangers, asker], `peer-llm-auto-many-${process.pid}`, [{ serve: true }, { serve: true }, { use: true }])
+  await waitFor(() => asker.models().length === 129, { what: 'every model' })
+
+  const planned = []
+  const plan = asker.plan.bind(asker)
+  asker.plan = (request, opts) => {
+    if (request.model !== 'auto') planned.push({ id: request.model, open: request.public })
+    return plan(request, opts)
+  }
+  assert.equal(asker.plan({ model: 'auto', messages: PROOF }).ok, false)
+  // The first pass plans only the person's own model; the second at most
+  // 64 of the strangers'.
+  assert.deepEqual([...new Set(planned.filter((p) => !p.open).map((p) => p.id))], [MID.id])
+  assert.equal(new Set(planned.filter((p) => p.open && p.id !== MID.id).map((p) => p.id)).size, 64)
+})
+
 test('auto never crosses the wire: other devices get the model it picked', async (t) => {
   const phone = await device(t, { name: 'Phone' })
   const laptop = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [SMALL8, TINY], memory: 16 * GiB }) })
