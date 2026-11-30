@@ -7,13 +7,14 @@ import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
-  LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort, hidePaths,
+  LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort,
   reservation, collect as collectLines, pruneRpcCache, RPC_CACHE
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { placeExperts, projectorNeed } from '../lib/layers.js'
 import { MAX_DELTA_TEXT } from '../lib/think.js'
+import { hidePaths } from '../lib/protocol.js'
 import { LLAMA_BUILD, LLAMA_RPC, ASSETS, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
 

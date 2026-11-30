@@ -223,6 +223,16 @@ test('what the executor throws comes back with its code', async (t) => {
   await assert.rejects(collect(a.router.remote(b.id, { kind: 'embedding', model: { id: MODEL }, body: {} })), { code: 'ERR_BAD_REQUEST' })
 })
 
+test('an error that names a file of the device that ran it goes out without its folders', async (t) => {
+  const mesh = meshOf()
+  const a = node(t, { meshes: [mesh] })
+  const message = "ENOSPC: no space left on device, open '/Users/jane/peer-llm/cache/run/41-a.key'"
+  const b = node(t, { meshes: [mesh], executor: executor({ fail: { code: 'ENOSPC', message } }) })
+  await connect(a, b)
+  const { error } = await failure(a.router.remote(b.id, { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }))
+  assert.equal(error.message, "ENOSPC: no space left on device, open '41-a.key'")
+})
+
 test('an executor at its limits says it is busy', async (t) => {
   const mesh = meshOf()
   const run = executor({ pauseAfter: 0 })
