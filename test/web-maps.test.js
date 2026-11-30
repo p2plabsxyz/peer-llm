@@ -276,6 +276,10 @@ test('asks Nominatim for one result and reads it, refusing anything malformed', 
     method: 'GET',
     headers: { Accept: 'application/json' }
   })
+  // "near Shibuya Station in Tokyo": Nominatim finds the place only as "X, Y".
+  assert.match(nominatimRequest('Shibuya Station in Tokyo').url, /&q=Shibuya%20Station%2C%20Tokyo$/)
+  assert.match(nominatimRequest('Golden Gate Bridge In San Francisco').url, /&q=Golden%20Gate%20Bridge%2C%20San%20Francisco$/)
+  assert.match(nominatimRequest('Indiranagar').url, /&q=Indiranagar$/)
   const reply = JSON.stringify([{ lat: '48.8582599', lon: '2.2945006', name: 'Tour Eiffel', display_name: 'Tour Eiffel,\u0007 Paris, France', boundingbox: ['48.8574753', '48.8590453', '2.2933119', '2.2956897'] }])
   assert.deepEqual(parseNominatim(reply), {
     lat: 48.8582599, lon: 2.2945006, name: 'Tour Eiffel', label: 'Tour Eiffel, Paris, France', bbox: [48.8574753, 48.8590453, 2.2933119, 2.2956897], importance: 0, category: '', rank: 0, names: []

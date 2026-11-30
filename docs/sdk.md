@@ -1655,6 +1655,8 @@ import { askedForPlace, placeFits, nominatimRequest, parseNominatim, mapTiles, d
 const asked = askedForPlace('cafes near Shibuya')
 // { place: 'Shibuya', search: 'cafes near Shibuya', min: 0, sure: true }, or null
 const find = oneAtATime((url, headers) => fetchText(url, { headers })) // one a second
+// "Shibuya Station in Tokyo" is asked for as "Shibuya Station, Tokyo",
+// which Nominatim finds.
 const { url, headers } = nominatimRequest(asked.place)
 // Nominatim names places in the language the request asks for.
 const spot = parseNominatim((await find(url, { ...headers, 'Accept-Language': 'en' })).text)
