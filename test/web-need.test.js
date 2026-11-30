@@ -76,7 +76,11 @@ test('a question about the person who asks is never searched, and its answer is 
   for (const q of [
     'What do you know about me?', 'What is my name?', 'Who am I?', 'Where do I live?', "What is my dog's name?",
     'What am I allergic to?', 'Do you remember me?', 'do you know my name', "What's my favorite color?",
-    'Tell me about myself', 'who is my wife', 'how old am I', "hi, what's my name?", 'When is my birthday?'
+    'Tell me about myself', 'who is my wife', 'how old am I', "hi, what's my name?", 'When is my birthday?',
+    // Asked with "of my", or of a person they know: a small model was given
+    // nothing of "My dog is called Biscuit" and said it could not know.
+    'What is the name of my dog?', 'Do you know the name of my cat?', 'Where does my sister live?',
+    'Which city does my sister Priya live in?', 'How old is my son?', "When is my mother's birthday?"
   ]) {
     assert.equal(asksAboutSelf(q), true, q)
     assert.equal(webNeed(q, { date }), 'no', q)
@@ -86,7 +90,8 @@ test('a question about the person who asks is never searched, and its answer is 
   }
   for (const q of [
     'What is my IP address?', 'Who is Tim Berners-Lee?', 'What do you know about Mars?', 'where do I find the settings',
-    'what do I need for a cake', 'Do you know where I can buy a kettle?', 'What is my best option for a cheap flight?', ''
+    'what do I need for a cake', 'Do you know where I can buy a kettle?', 'What is my best option for a cheap flight?',
+    'Where does my code crash?', 'How old is the universe?', 'What is the name of this song?', ''
   ]) assert.equal(asksAboutSelf(q), false, q)
   assert.equal(webNeed('search the web for what is known about me', { date }), 'yes')
 })
