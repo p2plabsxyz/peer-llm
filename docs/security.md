@@ -539,6 +539,10 @@ depends on what the model does.
 - A search an agent makes sends the model's query to DuckDuckGo, up to 200
   characters, which may hold words from what the agent read. A page an
   agent opens sees the device's address.
+- A page the agent read, or the instructions of an agent from an invite,
+  can list addresses for the model to choose between. Opening one of them
+  does not ask, and which one the model picks tells that site a little of
+  what the agent read, at most once a step.
 - A member in the mesh memory pool can ask many questions over time,
   within the rate limit, and so read much of what the app lets its search
   return. A member that runs its own code can say it is in the pool without
