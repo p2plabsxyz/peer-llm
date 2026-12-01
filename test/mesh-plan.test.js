@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { MeshError } from '../lib/router.js'
 import { schedule } from '../lib/scheduler.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
-import { testnet, createMesh, link, isLinked, waitFor, once, collect, failure, tcpTransport } from './helpers/net.js'
+import { testnet, createMesh, link, linkPublic, isLinked, waitFor, once, collect, failure, tcpTransport } from './helpers/net.js'
 
 let net
 before(async () => { net = await testnet(27580) })
@@ -254,6 +254,44 @@ test('a refusal says why: memory, devices to split with, their build, round trip
     assert.match(err.message, /^No model to run/)
     return true
   })
+})
+
+test('a request kept to the person\'s own devices that only a stranger could run says so', async (t) => {
+  const model = fakeModel({ name: 'Open-1B' })
+  const huge = fakeModel({ name: 'Huge-70B', layers: 80, layerBytes: GiB })
+  const stranger = await createMesh(t, net.bootstrap, { name: 'Stranger', engine: new FakeEngine({ models: [model] }) })
+  const me = await createMesh(t, net.bootstrap, { name: 'Me', engine: new FakeEngine({ models: [huge] }) })
+  const bare = await createMesh(t, net.bootstrap, { name: 'Bare' })
+  await linkPublic([stranger, me, bare], `peer-llm-plan-own-${process.pid}`, [{ serve: true }, { use: true }, { use: true }])
+  await waitFor(() => me.models().length === 2 && bare.models().length === 1, { what: 'the stranger\'s model' })
+  assert.equal(me.plan({ model: model.id }).route.public, true)
+
+  // An agent's turn or a private question, by name or with auto, with a
+  // model too big here or none at all.
+  const SAYS = 'This stays on your own devices, and none of them can run it now'
+  for (const [asker, ref] of [[me, model.id], [me, 'auto'], [bare, model.id], [bare, 'auto']]) {
+    for (const kept of [{ public: false }, { agent: true }]) {
+      const plan = asker.plan({ model: ref, messages: MESSAGES, ...kept })
+      assert.equal(plan.ok, false)
+      assert.equal(plan.cause, 'own-only', JSON.stringify({ asker: asker.name, ref, ...kept }))
+    }
+    await assert.rejects(collect(asker.chat({ model: ref, messages: MESSAGES, public: false })), { code: 'ERR_NO_ROUTE', message: SAYS })
+  }
+  assert.equal(stranger.engine.calls.length, 0)
+
+  // Not when no stranger could run it either, nor only this device was
+  // asked, nor with public use off.
+  assert.equal(me.plan({ model: huge.id, public: false }).cause, 'memory')
+  assert.notEqual(me.plan({ model: model.id, local: true }).cause, 'own-only')
+  await me.setPublic({ use: false })
+  assert.equal(me.plan({ model: 'auto', messages: MESSAGES, public: false }).cause, 'memory')
+  await me.setPublic({ use: true })
+
+  // A cause about the person's own device stays: its round trip.
+  const far = await createMesh(t, net.bootstrap, { name: 'Far', engine: new FakeEngine({ models: [model] }) })
+  await link([me, far])
+  measured(me, far, [300])
+  assert.equal(me.plan({ model: model.id, public: false }).cause, 'latency')
 })
 
 test('a device that fails sits out longer each time, up to ten minutes, and a success ends it', async (t) => {

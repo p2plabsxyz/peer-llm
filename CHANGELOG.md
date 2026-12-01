@@ -327,7 +327,8 @@ The first version.
   have one, and a stranger's request never unloads a model. A device that uses it sends a
   request there only when its own devices cannot run it. `publicMesh()`
   says how many strangers' devices this one sees there now (`seen`) and how
-  many of them lend models (`lending`).
+  many of them lend models (`lending`). A request kept to the person's own
+  devices that only a stranger's could run says so: `cause: 'own-only'`.
 - **Prefer and never use.** `mesh.markDevice(id, 'prefer' | 'never' | null)`
   is the person's word on any device, theirs or a stranger's. Never: nothing
   is planned on it (chat, splits, pictures, agents, model `auto`), and a

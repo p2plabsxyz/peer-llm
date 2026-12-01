@@ -226,7 +226,8 @@ none. In `peers()` it is `why`.
 With `use` on, a request is planned on this device and its private meshes
 first, and on public peers only when that finds nothing; when neither can
 run it, the plan's reasons are about the private devices. Pass
-`public: false` on a request to keep it private whatever happens. Among
+`public: false` on a request to keep it private whatever happens; when only
+a public peer could run it then, the plan says so (cause `own-only`). Among
 public peers, `scheduler.constraints.minTrust` above 0.5 keeps out the ones
 this device has no good record of, and 1 keeps out all of them: with the
 built-in reputation, public peers never score above 0.95. See
@@ -719,9 +720,11 @@ say what is missing in `cause`, which the error message follows:
 | `memory` | Memory: the message says how many GB the model needs |
 | `not-lending` | A device that lends: one of the person's devices has the model (or any model, for none named or `auto`) but lends nothing now. `idle` lists them, `[{ id, name, why }]`, `why` as their adverts say it (`off`, `battery`, `low-power`, `hot`, `closed`, `memory`, `no-engine`) or `null`, and `asked` is the model the request named. The message names them, and why when they all say the same: "Studio has a model but lends nothing now (it is on battery)", or "qwen3.5-0.8b:q4_0 is on Studio, which lends nothing now (it is on battery)" |
 | `never-used` | A device the person did not set to never use: the only devices of theirs that have the model (or any model) are marked `'never'`. `idle` lists them, `[{ id, name }]`, and `asked` is the model the request named. "Studio has a model, but you set it to never use" |
+| `own-only` | One of the person's own devices that can run it: the request stays on them (`public: false`, or an agent's turn) and none can, while `public.use` is on and a stranger's device could. It takes the place of `memory` and of no cause |
 
-`no-executor` has no cause other than `latency`; `no-model` and
-`unknown-model` have none but `not-lending` and `never-used`.
+`no-executor` has no cause other than `latency` and `own-only`; `no-model`
+has none but `not-lending`, `never-used` and `own-only`, and
+`unknown-model` none but `not-lending` and `never-used`.
 
 Building a pipeline loads every stage's layers, so one stays up between
 requests and goes after 10 minutes unused. While each of its devices is
