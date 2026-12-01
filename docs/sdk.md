@@ -185,8 +185,8 @@ else there uses it; the CLI uses 49801.
 | `await mesh.forget(id)` | Drops a left mesh and its secret for good: joining it again takes a code. Resolves to `true`, or `false` for an unknown id. |
 | `mesh.leftMeshes()` | `[{ id, name, joinedAt, leftAt }]`, the newest first, at most `MAX_LEFT_MESHES` (32). |
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret`. A device that joins with a code and gives no name learns the name the mesh's creator (or any device that chose one) gave it, from the first device it meets that has a name for the mesh, chosen there or learned. It is sent only to devices that proved they are in that mesh, inside the encrypted connection. A name chosen on a device is never replaced. Older devices ignore the names. |
-| `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
-| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. `meshMemory` is `true` when it says it is in the mesh memory pool for this device. |
+| `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt, mark }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
+| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, mark, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `trust` is the device's score as it stands (1 for the person's own), and `mark` the person's word on it ([Prefer and never use](#prefer-and-never-use)), or `null`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. `meshMemory` is `true` when it says it is in the mesh memory pool for this device. |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes`. Each alias is one model's: when two different files share a name and quantization, this device's own keeps the plain alias, and the others, in id order, add the start of their id (`qwen3.5-0.8b:q4_0-444406dd`), as the local API lists them |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
@@ -197,7 +197,10 @@ else there uses it; the CLI uses 49801.
 | `mesh.meshMemoryReaders()` | The mesh memory pool as this device has it: `{ meshes: [{ id, name }], devices: [{ id, name, online, pool, meshes }] }`, the meshes it shares with and their devices. `pool` is `true` for the devices that say they are in the pool for it now. |
 | `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images }`, where `left` is `leftMeshes()`, where `images` is `imageModels()` and `meshMemory` is `{ share, meshes, pool, serving, readers }` |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images, marks }`, where `left` is `leftMeshes()`, `images` is `imageModels()`, `marks` is `deviceMarks()` and `meshMemory` is `{ share, meshes, pool, serving, readers }`. `public` is `publicMesh()`. |
+| `mesh.publicMesh()` | The public settings with `connected`, and `seen` and `lending`: how many strangers' devices this one is connected to on the public mesh now, and how many of them lend models. That is what this device sees, at most `maxPeers` (32), not how many devices the public mesh has. |
+| `await mesh.markDevice(id, mark)` | The person's word on another device, theirs or a stranger's, by its id: `'prefer'`, `'never'`, or `null` (or `'normal'`) to clear it ([Prefer and never use](#prefer-and-never-use)). Resolves to `deviceMarks()`. `ERR_BAD_REQUEST` for this device's own ids or anything else. |
+| `mesh.deviceMarks()` | `[{ id, mark }]`, the one set longest ago first, at most `MAX_MARKS` (512) |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
 | `await mesh.close()` | Ends requests, pipelines and connections. Safe to call more than once. |
@@ -715,9 +718,10 @@ say what is missing in `cause`, which the error message follows:
 | `engine` | Devices that lend memory and run the same llama.cpp build |
 | `memory` | Memory: the message says how many GB the model needs |
 | `not-lending` | A device that lends: one of the person's devices has the model (or any model, for none named or `auto`) but lends nothing now. `idle` lists them, `[{ id, name, why }]`, `why` as their adverts say it (`off`, `battery`, `low-power`, `hot`, `closed`, `memory`, `no-engine`) or `null`, and `asked` is the model the request named. The message names them, and why when they all say the same: "Studio has a model but lends nothing now (it is on battery)", or "qwen3.5-0.8b:q4_0 is on Studio, which lends nothing now (it is on battery)" |
+| `never-used` | A device the person did not set to never use: the only devices of theirs that have the model (or any model) are marked `'never'`. `idle` lists them, `[{ id, name }]`, and `asked` is the model the request named. "Studio has a model, but you set it to never use" |
 
 `no-executor` has no cause other than `latency`; `no-model` and
-`unknown-model` have none but `not-lending`.
+`unknown-model` have none but `not-lending` and `never-used`.
 
 Building a pipeline loads every stage's layers, so one stays up between
 requests and goes after 10 minutes unused. While each of its devices is
@@ -760,6 +764,41 @@ on a speed it would not reach.
 
 The scheduler and its pieces are exported too (`schedule`, `assignLayers`,
 `memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions.
+
+### Prefer and never use
+
+The person can mark any other device, one of theirs or a stranger's on the
+public mesh, with `markDevice(id, mark)`:
+
+- `'never'`: nothing of this device's is planned on it. No chat, split,
+  picture, agent turn or model `'auto'` choice, and its models leave
+  `models()` and `imageModels()`. A split this device heads that holds
+  layers there lets them go (now when it is not answering, else at its next
+  request). A stranger marked `'never'` also gets nothing run here: it hears
+  what it would with `public.serve` off. One of the person's own devices
+  marked `'never'` can still use this one.
+- `'prefer'`: picked first whenever it can run the request at about the same
+  cost. Its time per token counts `PREFER` (a fifth) less, so it wins over a
+  device up to a fifth quicker per token and never over a much quicker one,
+  and it ranks that much higher as a stage. Memory, round trips and every
+  bound hold as for any device. A model loaded already on a device that is
+  not preferred does not win over it by that alone (it does between two
+  devices the person does not prefer): the cost decides. Of the person's
+  other devices that make pictures, a preferred one is asked first. A
+  stranger marked `'prefer'` is also at the top of the
+  public range of trust (0.95), and is still a stranger: it is used only
+  with `public.use` on and when none of the person's devices can run the
+  request, and never for an agent's turn, a split or a request with
+  `public: false`.
+- `null`: what the scheduler decides alone.
+
+A device's id is its node key, which it proves on every connection, so a
+mark holds for that device until it makes a new key; then it is a device
+never seen before, with no mark. Marks are kept on this device only, in
+storage as `marks`, at most `MAX_MARKS` (512; the one set longest ago goes
+first), checked as they load, and never sent to any other device. Another
+device this one asks plans with its own marks: a split it heads may use its
+own devices as stages.
 
 ### Model auto
 
@@ -1132,7 +1171,8 @@ console.log([...values.keys()]) // [ 'identity', 'meshes', 'reputation' ]
 The Mesh keeps these values: `identity` (the seeds of its two keys),
 `meshes` (the secret, name and join time of each private mesh),
 `reputation` (scores of public peers), once it has met another device
-`devices` (the devices of its meshes it has met, for `offline()`), and once
+`devices` (the devices of its meshes it has met, for `offline()`), once
+the person marks a device `marks` (`markDevice()`), and once
 it has left a mesh `left` (the secret, name and times of each, for
 `rejoin()`). `left` holds mesh secrets as `meshes` does: keep it as safe. `MemoryStorage` keeps them in memory
 only. `FileStorage(dir)` from `/node` writes one JSON file per value, whole
@@ -2382,8 +2422,8 @@ or audio also needs a line in `lib/intent.js`, for how an ask starts there.
 From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `DEFAULT_MESH_MEMORY`, `MESH_MEMORY_LIMITS`, `cleanMemoryQuery`,
 `cleanMemoryItem`, `cleanMemoryItems`,
-`MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `schedule`,
-`DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `assignLayers`, `memoryNeed`,
+`MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `MARKS`,
+`MAX_MARKS`, `schedule`, `DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `PREFER`, `assignLayers`, `memoryNeed`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
 `assessRequest`, `modelTier`, `AUTO`, `encodeInvite`, `decodeInvite`,
 `TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,

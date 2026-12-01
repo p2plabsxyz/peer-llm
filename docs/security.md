@@ -98,6 +98,14 @@ requests there).
   a request goes to a public peer only when this device and its private
   meshes cannot run it. Pass `public: false` on a request to keep it
   private whatever happens, or set `scheduler.constraints.minTrust` to 1.
+- **Prefer and never use.** The person can mark a stranger's device
+  (`markDevice`). One marked never is planned on for nothing, and gets
+  nothing run on this device; it hears only that this device does not
+  serve the public mesh. One marked prefer is picked first among strangers,
+  at a score of 0.95, and is still a stranger in every other way. A mark
+  follows the device's public key, which it proves on each connection, so
+  it cannot be put on another device; a stranger that makes a new key is a
+  new device, unmarked. Marks stay on this device and are never sent.
 
 ## Requests from other devices
 

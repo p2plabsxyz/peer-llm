@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Reputation, PUBLIC_START, FLOOR, CEILING, MAX_TRACKED } from '../lib/trust.js'
+import { Reputation, Marks, MARKS, MAX_MARKS, PUBLIC_START, FLOOR, CEILING, MAX_TRACKED } from '../lib/trust.js'
 
 const stranger = (id) => ({ id, scope: 'public' })
 
@@ -117,4 +117,54 @@ test('a saved file is input too: bad entries are dropped and the size is bounded
   assert.equal(trimmed.scores.has('s0'), false)
   assert.ok(trimmed.scores.has('s' + (MAX_TRACKED + 99)))
   assert.ok(trimmed.scores.has('mine'))
+})
+
+const key = (n) => n.toString(16).padStart(64, '0')
+
+test('a device is marked prefer or never, or cleared, by its id only', () => {
+  const marks = new Marks()
+  assert.deepEqual(MARKS, ['prefer', 'never'])
+  assert.equal(marks.get(key(1)), null)
+  assert.equal(marks.set(key(1), 'never'), true)
+  assert.equal(marks.set(key(1), 'never'), false)
+  assert.equal(marks.get(key(1)), 'never')
+  assert.equal(marks.set(key(2), 'prefer'), true)
+  assert.deepEqual(marks.list(), [{ id: key(1), mark: 'never' }, { id: key(2), mark: 'prefer' }])
+  assert.equal(marks.set(key(1), null), true)
+  assert.equal(marks.set(key(1), null), false)
+  assert.deepEqual(marks.toJSON(), { [key(2)]: 'prefer' })
+  for (const id of ['', 'a', key(0xabc).toUpperCase(), key(1) + '0', null, 42, '__proto__']) assert.throws(() => marks.set(id, 'never'), TypeError, String(id))
+  for (const mark of ['normal', 'Never', '', 1, true, {}, undefined]) assert.throws(() => marks.set(key(3), mark), TypeError, String(mark))
+  assert.deepEqual(marks.toJSON(), { [key(2)]: 'prefer' })
+})
+
+test('at most MAX_MARKS marks: the one set longest ago goes first, a saved file is checked', () => {
+  const marks = new Marks()
+  for (let i = 0; i < MAX_MARKS; i++) marks.set(key(i), 'never')
+  // Set again, the first is the newest.
+  marks.set(key(0), 'prefer')
+  marks.set(key(MAX_MARKS), 'never')
+  assert.equal(marks.marks.size, MAX_MARKS)
+  assert.equal(marks.get(key(1)), null)
+  assert.equal(marks.get(key(0)), 'prefer')
+
+  const loaded = new Marks()
+  loaded.load({ [key(1)]: 'never', [key(2)]: 'normal', [key(3)]: 1, nope: 'never', [key(0xabc).toUpperCase()]: 'prefer', [key(5)]: 'prefer' })
+  assert.deepEqual(loaded.toJSON(), { [key(1)]: 'never', [key(5)]: 'prefer' })
+  for (const saved of [null, 'x', [key(1)], 42]) {
+    const m = new Marks()
+    m.load(saved)
+    assert.deepEqual(m.list(), [])
+  }
+  const odd = new Marks()
+  odd.load(JSON.parse('{"__proto__": "never"}'))
+  assert.deepEqual(odd.list(), [])
+  // More than the bound: the newest are kept.
+  const big = {}
+  for (let i = 0; i < MAX_MARKS + 10; i++) big[key(i)] = 'never'
+  const trimmed = new Marks()
+  trimmed.load(big)
+  assert.equal(trimmed.marks.size, MAX_MARKS)
+  assert.equal(trimmed.get(key(0)), null)
+  assert.equal(trimmed.get(key(MAX_MARKS + 9)), 'never')
 })

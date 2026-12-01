@@ -325,7 +325,18 @@ The first version.
   smaller limits for strangers' requests. Strangers together take one
   request fewer than a device runs for others, so its owner's devices always
   have one, and a stranger's request never unloads a model. A device that uses it sends a
-  request there only when its own devices cannot run it.
+  request there only when its own devices cannot run it. `publicMesh()`
+  says how many strangers' devices this one sees there now (`seen`) and how
+  many of them lend models (`lending`).
+- **Prefer and never use.** `mesh.markDevice(id, 'prefer' | 'never' | null)`
+  is the person's word on any device, theirs or a stranger's. Never: nothing
+  is planned on it (chat, splits, pictures, agents, model `auto`), and a
+  stranger so marked gets nothing run here. Prefer: picked first when it
+  can run a request at about the same cost, a bounded bonus (`PREFER`, a
+  fifth of its time per token), never past memory or a much quicker device,
+  and asked first for pictures; a stranger stays a stranger. Marks stay on the device (`marks`, at most
+  512) and are never sent. With only marked devices left for a model, plans
+  say so: `cause: 'never-used'`.
 - **`@p2plabs/peer-llm/node`**: the llama.cpp engine (one pinned build,
   b12063, checked against its SHA-256), a model store for Hugging Face
   downloads (each file checked against the SHA-256 the Hub lists, or the

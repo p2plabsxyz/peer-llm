@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule, EXPECTED_TOKENS } from '../lib/scheduler.js'
+import { schedule, EXPECTED_TOKENS, PREFER } from '../lib/scheduler.js'
 import { memoryNeed } from '../lib/layers.js'
 import { slowdown } from './helpers/timing.js'
 
@@ -58,7 +58,8 @@ function node (id, o = {}) {
     gpu: o.gpu ?? false,
     links: o.links ?? {},
     ...(o.head !== undefined ? { head: o.head } : {}),
-    ...(o.msPerToken !== undefined ? { msPerToken: o.msPerToken } : {})
+    ...(o.msPerToken !== undefined ? { msPerToken: o.msPerToken } : {}),
+    ...(o.prefer ? { prefer: true } : {})
   }
 }
 
@@ -127,6 +128,32 @@ test('at the same cost a request stays on this device, whatever the keys', () =>
   const z = node('z', { gib: 64, models: ['m'], rtt: 0 })
   assert.equal(schedule(request('delegate'), graph(away, a, z), BIG).executor, 'a')
   assert.equal(schedule(request('delegate'), graph(z, a, away), BIG).executor, 'a')
+})
+
+test('a device the person prefers wins at about the same cost, never against a much quicker one', () => {
+  const alike = (o = {}) => node('b', { gib: 64, models: ['m'], rtt: 1, ...o })
+  // Alike, the request stays here; preferred, b gets it.
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 64 }), alike()), BIG).executor, 'self')
+  const preferred = schedule(request('delegate'), graph(self({ gib: 64 }), alike({ prefer: true })), BIG)
+  assert.equal(preferred.executor, 'b')
+  // What it says of its speed is its own: the mark only weighs the choice.
+  assert.equal(preferred.estimate.msPerToken, schedule(request('delegate'), graph(self({ gib: 64, roles: { delegate: false, stage: false } }), alike()), BIG).estimate.msPerToken)
+  // A little slower, still b; much slower, not.
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 64 }), alike({ prefer: true, compute: 100 * (1 - PREFER) + 5 })), BIG).executor, 'b')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 64 }), alike({ prefer: true, compute: 100 * (1 - PREFER) - 5 })), BIG).executor, 'self')
+  // Never past memory.
+  assert.equal(schedule(request('auto'), graph(self({ gib: 64 }), alike({ prefer: true, gib: 8 })), BIG).executor, 'self')
+  // A model loaded on a device the person does not prefer wins only on
+  // cost; between two loaded or two preferred ones, the loaded one wins.
+  const loaded = (o = {}) => ({ ...node('c', { gib: 64, models: ['m'], rtt: 1, ...o }), running: ['m'] })
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 8 }), alike(), loaded()), BIG).executor, 'c')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 8 }), alike({ prefer: true }), loaded()), BIG).executor, 'b')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 8 }), alike({ prefer: true }), loaded({ compute: 200 })), BIG).executor, 'c')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 8 }), alike({ prefer: true }), loaded({ prefer: true, compute: 50 })), BIG).executor, 'c')
+  // As a stage too: of two alike devices the preferred one holds blocks.
+  const stages = (prefer) => ids(schedule(request(), graph(self({ gib: 32 }), node('p1', { gib: 24 }), node('p2', { gib: 24, prefer })), BIG))
+  assert.deepEqual(stages(false).sort(), ['p1', 'self'])
+  assert.deepEqual(stages(true).sort(), ['p2', 'self'])
 })
 
 test('auto hands the request to a peer that can run it alone', () => {

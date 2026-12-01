@@ -462,7 +462,7 @@ test('status() says what this device is, has and sees', async (t) => {
   const created = await link([a, b])
 
   const status = a.status()
-  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'meshMemory', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'marks', 'meshMemory', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
   // Mesh memory is off, and would be read by the one other device.
   assert.equal(status.meshMemory.share, false)
   assert.equal(status.meshMemory.serving, false)
@@ -477,7 +477,8 @@ test('status() says what this device is, has and sees', async (t) => {
   assert.equal(status.network, true)
   assert.deepEqual(status.connected, { private: true, lan: false, public: false })
   assert.deepEqual(status.meshes.map((m) => [m.id, m.name, m.linked]), [[created.id, 'test', false]])
-  assert.deepEqual(status.public, { enabled: false, serve: false, use: false, topic: '', connected: false })
+  assert.deepEqual(status.public, { enabled: false, serve: false, use: false, topic: '', connected: false, seen: 0, lending: 0 })
+  assert.deepEqual(status.marks, [])
   assert.deepEqual(status.share, { enabled: true, stage: true, memoryLimit: GiB, budget: GiB })
   assert.equal(status.scheduler.mode, 'auto')
   assert.equal(status.scheduler.contextLength, 8192)
@@ -494,6 +495,7 @@ test('status() says what this device is, has and sees', async (t) => {
   assert.equal(peer.connections, 1)
   assert.equal(peer.fresh, true)
   assert.equal(peer.trust, 1)
+  assert.equal(peer.mark, null)
   assert.ok(peer.rtt >= 0)
   // JSON all the way: apps send it over IPC.
   assert.deepEqual(JSON.parse(JSON.stringify(status)), status)

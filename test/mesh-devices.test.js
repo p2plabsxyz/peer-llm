@@ -96,7 +96,7 @@ test('what is read back is checked, and the list stays bounded', async (t) => {
   await again.ready()
   const list = again.offline()
   assert.ok(list.length <= MAX_KNOWN_DEVICES)
-  assert.deepEqual(list[0], good)
+  assert.deepEqual(list[0], { ...good, mark: null })
   const odd = list.find((d) => d.id === 'd'.repeat(64))
   assert.equal(odd.name.length, 64)
   assert.equal(odd.name.includes('\u0000'), false)
