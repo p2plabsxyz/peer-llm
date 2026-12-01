@@ -33,7 +33,9 @@ test('never: nothing is planned on the device, and the request goes to another o
   const model = fakeModel({ name: 'Shared-1B' })
   const a = await createMesh(t, net.bootstrap, { name: 'Laptop', scheduler: NEAR })
   const b = await createMesh(t, net.bootstrap, { name: 'Studio', engine: new FakeEngine({ models: [model], compute: 400 }) })
-  const c = await createMesh(t, net.bootstrap, { name: 'Mini', engine: new FakeEngine({ models: [model], compute: 100 }) })
+  // Slow per token too: the chat below measures Mini, and a fake engine with
+  // no delay would measure faster than Studio and win the last plan.
+  const c = await createMesh(t, net.bootstrap, { name: 'Mini', engine: new FakeEngine({ models: [model], compute: 100, delay: 25 }) })
   await link([a, b, c])
   await waitFor(() => a.models()[0]?.peers.length === 2, { what: 'both adverts' })
   assert.equal(a.plan({ model: model.id }).executor, b.id)
