@@ -110,6 +110,27 @@ test('a question gets the exchanges that share its words, what the person told o
   assert.equal(bearsOnMemory('Write a haiku about snow'), true)
 })
 
+// As PeerSky's own memory: a word of three letters counts when it says
+// what a chat is about ("dog", "car"), never a filler one ("day", "fix").
+test('short words people type find their chat, and filler words find none', async (t) => {
+  const memory = await memoryWith(t, [
+    ['My dog is called Biscuit and he loves the beach.', 'Biscuit sounds lovely!'],
+    ['Fix my car battery that keeps dying', 'Check the alternator and the terminals.'],
+    ['Plan a three day trip to Kyoto in April', 'Day 1: Fushimi Inari.'],
+    ['Summarize the news about the Mars rover', 'The rover found new rock samples.'],
+    ['Write a haiku about snow', 'Silent white blanket.']
+  ])
+  assert.deepEqual(await asked(memory, 'dog'), ['My dog is called Biscuit and he loves the beach.'])
+  assert.deepEqual(await asked(memory, 'my dog\'s vet is closed'), ['My dog is called Biscuit and he loves the beach.'])
+  assert.deepEqual(await asked(memory, 'my car makes a noise'), ['Fix my car battery that keeps dying'])
+  assert.deepEqual(await asked(memory, 'what are the top news?'), ['Summarize the news about the Mars rover'])
+  for (const question of ['what day is it today?', 'fix the bug in my code', 'write a poem about the sea', 'try again', 'add 2 and 3']) {
+    assert.deepEqual(await asked(memory, question), [], question)
+  }
+  assert.equal(bearsOnMemory('what day is it today?'), false)
+  assert.equal(bearsOnMemory('dog'), true)
+})
+
 test('what another device gets: whole exchanges, best first, as mesh memory items, at most the limit; nothing while off', async (t) => {
   const memory = await memoryWith(t, [...TOLD, ['My cat Pixel likes tuna', 'Noted: '.padEnd(2000, 'z')]])
   const items = await memory.items('cat', { limit: 3 })
