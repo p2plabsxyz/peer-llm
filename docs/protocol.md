@@ -369,8 +369,10 @@ model's id such as `sdxs-512`). The executor checks the body as
   any request after its `timeout` (default 10 minutes, at most 30). The
   requester gives up on an executor that sends nothing for 120 seconds
   before the first token, or for 60 seconds after it.
-- A device runs at most 2 requests for others at once, 4 per private peer
-  and 1 per public peer.
+- A device runs at most 2 requests for others at once, or for the person's
+  own devices as many as a model loaded there runs at once when that is
+  more (up to 8, `policy.concurrency` in its advert to them); 4 per private
+  peer and 1 per public peer, and strangers together 1.
 - A request from a public peer runs on that device alone. One from a private
   peer may use the executor's own private peers as pipeline stages.
 - The requester stops an answer that runs past what it asked for: more

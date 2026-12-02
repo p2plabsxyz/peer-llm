@@ -137,6 +137,29 @@ test('strangers never take every slot, nor unload this device\'s models', async 
   await mine.return()
 })
 
+test('the person\'s devices hear how many requests this device takes at once now; strangers hear one', async (t) => {
+  const engine = new FakeEngine({ models: [fakeModel()] })
+  let most = 2
+  engine.concurrency = () => most
+  const lender = await createMesh(t, net.bootstrap, { name: 'Lender', engine })
+  const policy = () => [lender._advert('private').policy.concurrency, lender._advert('public').policy.concurrency]
+  assert.deepEqual(policy(), [2, 1])
+  // A model loaded here runs six at once: the person's devices may send six.
+  most = 6
+  assert.deepEqual(policy(), [6, 1])
+  assert.equal(lender.router.opts.concurrency(), 6)
+  // An engine that says fewer than two, or nothing, leaves two.
+  most = 1
+  assert.deepEqual(policy(), [2, 1])
+  delete engine.concurrency
+  assert.deepEqual(policy(), [2, 1])
+  // A number the app sets wins.
+  engine.concurrency = () => 6
+  await lender.configure({ limits: { maxConcurrent: 3 } })
+  assert.deepEqual(policy(), [3, 2])
+  assert.equal(lender.router.opts.concurrency(), 3)
+})
+
 test('a stop in the middle of a reply reaches the device that runs it', async (t) => {
   const model = fakeModel()
   const engine = new FakeEngine({ models: [model], pauseAfter: 1 })

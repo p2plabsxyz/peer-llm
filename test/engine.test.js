@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort,
-  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE, engineError
+  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE, engineError, chooseSlots, SLOTS
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
@@ -1164,6 +1164,92 @@ test('a run for a model that answers all it can at once waits its turn and says 
   assert.deepEqual(rest.waits, [false])
   assert.equal(rest.deltas.map((d) => d.content).join(''), 'Hello!')
   assert.equal(await sent(), 3)
+})
+
+// How many at once: from the memory free when a model loads.
+
+test('chooseSlots: as many requests at once as half the memory left holds, from 2 to 8', () => {
+  const C = 8192
+  // A 1 GiB model with 32 KiB of cache a token and 50 MiB of state a
+  // request: each slot past the least adds half a context, 128 MiB of
+  // cache, and its state.
+  const small = (slots, context) => GiB + context * 32 * 1024 + slots * 50 * MiB
+  const step = 178 * MiB
+  const least = { slots: 2, context: C, extra: 0 }
+  // Plenty of room: the most, sharing four contexts.
+  assert.deepEqual(chooseSlots({ contextLength: C, room: 24 * GiB, need: small }), { slots: 8, context: 4 * C, extra: 6 * step })
+  assert.deepEqual(SLOTS, { least: 2, most: 8 })
+  // Half of what is left beside the model holds three more: five.
+  assert.deepEqual(chooseSlots({ contextLength: C, room: small(2, C) + 2 * 3 * step + MiB, need: small }), { slots: 5, context: 5 * C / 2, extra: 3 * step })
+  // No room past the model, or less than it needs: the least, as before.
+  assert.deepEqual(chooseSlots({ contextLength: C, room: small(2, C), need: small }), least)
+  assert.deepEqual(chooseSlots({ contextLength: C, room: GiB, need: small }), least)
+  assert.deepEqual(chooseSlots({ contextLength: C, room: NaN, need: small }), least)
+  // A 40 GiB model, 320 KiB a token, 42.5 GiB with the least and 1.25 GiB
+  // a slot more: with 44 GiB, the least; with 48, half of the 5.5 GiB left
+  // holds two more.
+  const big = (slots, context) => 40 * GiB + context * 320 * 1024
+  assert.deepEqual(chooseSlots({ contextLength: C, room: 44 * GiB, need: big }), least)
+  assert.deepEqual(chooseSlots({ contextLength: C, room: 48 * GiB, need: big }), { slots: 4, context: 2 * C, extra: 2.5 * GiB })
+  // Memory short: the least, whatever the room.
+  for (const pressure of ['warn', 'critical']) assert.deepEqual(chooseSlots({ contextLength: C, room: 24 * GiB, need: small, pressure }), least)
+  // Never past the most.
+  assert.equal(chooseSlots({ contextLength: C, room: Infinity, need: small }).slots, 8)
+  assert.equal(chooseSlots({ contextLength: C, room: Infinity, need: small, most: 4 }).slots, 4)
+})
+
+test('a model alone runs as many requests at once as memory holds, and they start together', { skip: fakeSkip }, async (t) => {
+  // 1 GiB of weights, 32 KiB of cache a token, 50 MiB of state a request:
+  // small beside the 24 GiB free.
+  const plan = { blockCount: 8, layerBytes: new Array(8).fill(GiB / 8), kvBytesPerToken: new Array(8).fill(4096), totalBytes: GiB, stateBytes: 50 * MiB }
+  const models = await threeModels(t, { plan })
+  const logs = []
+  const { engine, cacheDir } = await setup(t, { models, parallel: undefined, log: (line) => logs.push(line) })
+  const sent = async () => (await readRecords(cacheDir, 'fake-requests.jsonl')).length
+  // Four answers of 2048 tokens: more than the 4096 tokens two slots share.
+  const runs = [1, 2, 3, 4].map(() => engine.run(modelId('a'), chat('slow', { max_tokens: 2048 })))
+  for (const run of runs) assert.deepEqual((await run.next()).value, { delta: { content: 't0 ' } })
+  assert.equal(await sent(), 4)
+  assert.equal((await engine.capabilities()).load.active, 4)
+  const argv = (await readRecords(cacheDir, 'fake-server.jsonl'))[0].argv
+  assert.equal(argv[argv.indexOf('-np') + 1], '8')
+  assert.equal(argv[argv.indexOf('-c') + 1], String(4 * 4096))
+  assert.deepEqual(engine.running().map((r) => r.slots), [8])
+  assert.equal(engine.concurrency(), 8)
+  assert.ok(logs.some((line) => /, 8 requests at once/.test(line)))
+  for (const run of runs) await run.return()
+})
+
+test('little memory free, memory short, or slots set: as before', { skip: fakeSkip }, async (t) => {
+  const plan = { blockCount: 8, layerBytes: new Array(8).fill(GiB / 8), kvBytesPerToken: new Array(8).fill(4096), totalBytes: GiB, stateBytes: 50 * MiB }
+  const started = async (opts) => {
+    const { engine, cacheDir } = await setup(t, { models: await threeModels(t, { plan }), parallel: undefined, ...opts })
+    await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 10 })))
+    const argv = (await readRecords(cacheDir, 'fake-server.jsonl'))[0].argv
+    return { slots: argv[argv.indexOf('-np') + 1], context: argv[argv.indexOf('-c') + 1], concurrency: engine.concurrency() }
+  }
+  const least = { slots: '2', context: '4096', concurrency: 2 }
+  // 3 GiB free: the model and the 2 GiB the machine keeps, nothing more.
+  assert.deepEqual(await started({ freeMemory: () => 3 * GiB }), least)
+  for (const level of ['warn', 'critical']) assert.deepEqual(await started({ pressure: () => level }), least)
+  // Set by the app: as set, sharing the context as always.
+  assert.deepEqual(await started({ parallel: 3 }), { slots: '3', context: '4096', concurrency: 3 })
+  assert.deepEqual(await started({ parallel: 1 }), { slots: '1', context: '4096', concurrency: 2 })
+})
+
+test('a start with more requests at once than memory takes starts again with the least', { skip: fakeSkip }, async (t) => {
+  const plan = { blockCount: 8, layerBytes: new Array(8).fill(GiB / 8), kvBytesPerToken: new Array(8).fill(4096), totalBytes: GiB }
+  const { dir } = await tempDir('engine-slots')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = [{ id: modelId('a'), path: await scenario(dir, 'a', { maxSlots: 4 }), plan }]
+  const { engine, cacheDir, events } = await setup(t, { models, parallel: undefined })
+  const { final } = await collect(engine.run(modelId('a'), chat('hello', { max_tokens: 10 })))
+  assert.equal(final.finish_reason, 'stop')
+  const starts = (await readRecords(cacheDir, 'fake-server.jsonl')).map((r) => r.argv[r.argv.indexOf('-np') + 1] + '/' + r.argv[r.argv.indexOf('-c') + 1])
+  assert.deepEqual(starts, ['8/16384', '2/4096'])
+  assert.deepEqual(engine.running().map((r) => r.slots), [2])
+  assert.ok(engine.logs(modelId('a')).includes('-- trying again with fewer requests at once --'))
+  assert.equal(events.filter((e) => e.state === 'crashed').length, 0)
 })
 
 test('a crash mid-stream is reported and the next run starts again', { skip: fakeSkip }, async (t) => {

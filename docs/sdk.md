@@ -50,7 +50,7 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `storage` | `FileStorage` in `<dir>/state` | Where the Mesh keeps its keys and meshes ([Storage](#storage)) |
 | `llama.binDir` | `null` | A folder with an unpacked llama.cpp release (`llama-server` and `ggml-rpc-server` in it, or one or two folders down). `null` downloads the pinned build. |
 | `llama.contextLength` | 8192 | The context llama-server runs with. Set `scheduler.contextLength` to the same value, as the CLI's `--ctx` does. |
-| `llama.parallel` | 2 | Requests one llama-server runs at once |
+| `llama.parallel` | decided per model | Requests one llama-server runs at once, sharing `llama.contextLength`. Left out, the engine runs 2 to 8 by the memory free when it loads the model ([Requests at once](#requests-at-once)) |
 | `llama.maxLoaded` | 3 | Most models loaded at once. A model loads beside others only while memory clearly holds it ([Waiting for room](#waiting-for-room)); 1 runs one model at a time. |
 | `llama.watchdog` | `{ every: 2000, cancelled: 15000, silent: 120000 }` | When a llama-server that stopped working is stopped ([Engines](#engines)), or `false` for never |
 | `llama.passEnv` | `[]` | Names of environment variables llama.cpp's programs get though they read like a secret's. They get the environment without tokens, keys, cloud and AI services' variables and proxies otherwise (`cleanEnv` from `/node`, which apps can use for programs of their own). `PEER_LLM_PASS_ENV` names more |
@@ -450,7 +450,7 @@ already never waits for room to load it, so it cannot get stuck behind a
 request that waits for that model to be let go.
 
 `reason` is `'busy'` when the model it needs is loaded but answers as many
-requests at once as it runs (`llama.parallel`, 2): the request waits for one
+requests at once as it runs (2 or more, [Requests at once](#requests-at-once)): the request waits for one
 of them to end, first come first served, and `ahead` is how many wait
 before it. llama-server would hold it too, but with nothing to say so. It
 is also `'busy'` when every device that can run it said no for now:
@@ -943,7 +943,7 @@ others:
 
 | Limit | Default |
 | --- | --- |
-| `maxConcurrent` | 2 at once; strangers together get one fewer, so one is always left for your own devices (none with 1) |
+| `maxConcurrent` | 2 at once, and for your own devices as many as a model loaded here runs at once when that is more ([Requests at once](#requests-at-once)); strangers together get one fewer than `maxConcurrent`, so one is always left for your own devices (none with 1). A number you set is the most for everyone. |
 | `perPeerPrivate`, `perPeerPublic` | 4 and 1 per peer |
 | `privateMaxTokens`, `publicMaxTokens` | 32768 and 2048 tokens per answer |
 | `idleTimeout` | 120 000 ms without a token |
@@ -1196,6 +1196,7 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 | `models()` | `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, params, expertBytes, vision, visionBytes }]`, where `id` is 64 hex characters, and `vision` says the model reads images with a vision projector of `visionBytes` |
 | `modelPlan(id)` | A layer plan (`modelPlan` from `lib/gguf.js`), or `null` |
 | `run(modelId, { kind, body }, { signal, layout, placement, budget, timeout, evict, guess })` | An async generator that yields `{ delta }` and returns `{ done: true, finish_reason, usage, timings, guesses }`. `layout` is `null` for a run on this device alone, and describes the pipeline when this device is its head. A run that waits for room before it starts may yield `{ waiting: { reason: 'memory', ahead } }` and then `{ waiting: false }`, and gives up with `ERR_TIMEOUT` after `timeout` ms. `evict: false` (the Mesh passes it for a stranger's request) stops no loaded model to load this one: with no room beside them, the run fails with `ERR_BUSY` at once. `guess` is how a llama-server that starts for the run guesses tokens ahead, as the plan counted its memory: `{ kind, id, ngram }`, or `null` for not at all; left out, the engine decides ([Guessing ahead](#guessing-ahead)). |
+| `concurrency()` | The most requests one model loaded here runs at once now, at least 2 (optional). Unless `limits.maxConcurrent` is set, the Mesh takes that many from your own devices at a time and says so in its advert (`policy.concurrency`). |
 | `guesses(modelId)` | What the engine can guess tokens ahead with for a model (optional): `[{ kind, bytes, tokenBytes, drafted, accepted, id, name }]`, the memory each takes beside the model and the bytes it reads per guess. The Mesh counts them in the plan when this device runs it. |
 | `release(modelId, key)` | Stops the pipeline instance with that key (optional) |
 | `async startStage({ budget })` | Starts a stage for another device's pipeline and resolves to `{ port, stop() }` (optional; needed to lend memory) |
@@ -1278,6 +1279,25 @@ for await (const event of mesh.chat({ messages: [{ role: 'user', content: 'hello
 console.log()
 await mesh.close()
 ```
+
+### Requests at once
+
+A llama-server runs a few requests at once, its slots, which share one
+context of KV cache, and a request starts when its prompt and `max_tokens`
+fit beside the ones running ([Waiting for room](#waiting-for-room)). Unless
+`llama.parallel` sets it, `LlamaEngine` decides for each model it loads
+alone, from the memory free then: at least 2, which share
+`llama.contextLength` as before, and one more for each half a context of
+cache (and the state a recurrent model keeps for each request) that fits in
+half of what is left beside the model, up to 8. The other half stays for
+other models and the person's apps. A small model on a computer with room
+runs 8, with four contexts to share; a large one runs what fits, often 2.
+It runs 2 while the system says memory is short, as the head of a split
+(its stages keep the cache the plan counted) and with experts out of fast
+memory, and a model started for another device's request stays within what
+the person lends (`budget`). A start that runs out of memory with more
+starts again with 2. `running()` says how many each runs (`slots`), and
+`concurrency()` the most of them.
 
 ### Guessing ahead
 

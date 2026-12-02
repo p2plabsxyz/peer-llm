@@ -71,8 +71,11 @@ The first version.
   `forget` (`/rename`, `/rejoin` and `/forget` in the chat), and `meshes`
   lists the left ones.
 - **Requests wait for room instead of failing.** A device runs as many
-  requests at once as its memory holds. One with no room for another holds
-  it, first come first served, and the chat says so with
+  requests at once as its memory holds: a model alone runs 2 to 8, by the
+  memory free when it loads, sharing a context that grows by half for each
+  past 2, and the person's other devices may send it that many at a time
+  (`llama.parallel` and `limits.maxConcurrent` set them). One with no room
+  for another holds it, first come first served, and the chat says so with
   `{ delta: {}, waiting: { reason, ahead } }` and then `{ waiting: false }`,
   on this device and across devices. A model loads beside others only while
   memory clearly holds it (up to 3, `llama.maxLoaded`). A request for a

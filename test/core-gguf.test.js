@@ -445,6 +445,20 @@ test('blocks that keep a state instead of a cache make a model recurrent', () =>
   assert.equal(modelPlan(parse(dense({ arch: 'llama' }))).recurrent, false)
 })
 
+test('the state a request keeps is counted from the header, in the blocks that keep one', () => {
+  // Qwen3.5 0.8B's sizes, in 8 blocks of which 6 keep a state: what
+  // llama.cpp gives each request, in f32.
+  const ssm = { 'qwen35.full_attention_interval': 4, 'qwen35.ssm.inner_size': 2048, 'qwen35.ssm.state_size': 128, 'qwen35.ssm.group_count': 16, 'qwen35.ssm.conv_kernel': 4 }
+  const qwen = modelPlan(parse(dense({ arch: 'qwen35', blocks: 8, extra: ssm })))
+  assert.equal(qwen.stateBytes, 6 * (3 * (2048 + 2 * 16 * 128) + 128 * 2048) * 4)
+  // RWKV keeps one in every block: two token shifts and a WKV state.
+  assert.equal(modelPlan(parse(dense({ arch: 'rwkv7', extra: { 'rwkv7.wkv.head_size': 64 } }))).stateBytes, 4 * (2 * 64 + 64 * 64) * 4)
+  assert.equal(modelPlan(parse(dense({ arch: 'llama' }))).stateBytes, 0)
+  // A header past any real model's counts as more than any device has.
+  const huge = modelPlan(parse(dense({ arch: 'qwen35', blocks: 8, extra: { ...ssm, 'qwen35.ssm.inner_size': 2 ** 40, 'qwen35.ssm.state_size': 2 ** 20 } })))
+  assert.equal(huge.stateBytes, Number.MAX_SAFE_INTEGER)
+})
+
 // A model in three files the way gguf-split writes them: all metadata in the
 // first, split keys in every one.
 function split ({ count = 3 } = {}) {

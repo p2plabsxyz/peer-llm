@@ -111,6 +111,12 @@ if (scenario.oomWhenPlaced && argv.includes('--fit') && argv[argv.indexOf('--fit
   log('E llama_model_load: error loading model: unable to allocate CUDA0 buffer')
   process.exit(1)
 }
+// Memory for no more than scenario.maxSlots requests at once.
+if (scenario.maxSlots && Number(opt('-np')) > scenario.maxSlots) {
+  log('E ggml_metal_buffer_type_alloc_buffer: error: failed to allocate buffer, size = 9000.00 MiB')
+  log('E llama_init_from_model: failed to initialize the context: failed to allocate buffer for kv cache')
+  process.exit(1)
+}
 // The accelerators this start uses: --device's, else every one listed, as
 // llama.cpp takes them by default. scenario.gpuFail names one it cannot
 // start on (a V3D, say) and scenario.gpuOom one whose memory runs out.

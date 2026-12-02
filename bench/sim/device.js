@@ -113,18 +113,10 @@ export class SimEngine extends LlamaEngine {
   // As LlamaEngine's, with the emulated device's memory and platform.
   async capabilities () {
     const gpus = await this._devices()
-    let active = 0
-    let queued = 0
-    for (const inst of this.instances.values()) {
-      active += Math.min(inst.streams, this.parallel)
-      queued += inst.waiting + Math.max(0, inst.streams - this.parallel)
-    }
-    queued += this.line.length
     const t = this.type
     return describeSystem({
       gpus,
-      active,
-      queued,
+      ...this._load(),
       platform: t.platform,
       arch: t.arch,
       total: t.memory,
@@ -204,6 +196,9 @@ export async function createDevice (spec, { root, bootstrap, settings, batch = 0
     cacheDir: path.join(dir, 'cache'),
     store: store(spec.held, modelFiles, dir),
     speculative: false,
+    // Two requests at once, as every engine ran when the results in
+    // bench/results were made; a real one decides from its memory.
+    parallel: 2,
     log: spec.log || null,
     ...(spec.engine || {})
   })

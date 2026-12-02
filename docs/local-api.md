@@ -147,8 +147,10 @@ model that thinks first to answer straight away: see Thinking, below.
   `options.num_predict`), an answer runs until the model stops or fills the
   context (8192 tokens in PeerSky), up to the mesh's own limit (32768
   tokens by default).
-- **Two at once.** The requests one model runs share its context. A request
-  starts when its prompt and its `max_tokens` fit beside the ones running;
+- **Several at once.** One model runs 2 to 8 requests at once, as many as
+  the device's free memory held when it loaded the model, and they share
+  its context, which grows by half for each one past 2. A request starts
+  when its prompt and its `max_tokens` fit beside the ones running;
   otherwise it waits its turn. A request without `max_tokens` may need the
   whole context, so it runs alone. Setting `max_tokens` lets short requests
   run side by side.

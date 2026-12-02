@@ -310,6 +310,44 @@ test('strangers together leave one request for the person\'s own devices', async
   await mine.return()
 })
 
+test('while a model here runs more at once, the person\'s devices get more; strangers still one', async (t) => {
+  const mesh = meshOf()
+  const own = new PeerManager({ scope: 'private', keyPair: createKeyPair(), meshes: () => [mesh], advert: () => advert('Lender') })
+  const pub = new PeerManager({ scope: 'public', keyPair: createKeyPair(), advert: () => advert('') })
+  let most = 4
+  const router = new Router({ id: own.id, managers: [own, pub], executor: executor({ pauseAfter: 0 }), maxConcurrent: 2, concurrency: () => most, servePublic: true })
+  t.after(() => {
+    router.close()
+    own.close()
+    pub.close()
+  })
+  const s1 = node(t, { scope: 'public' })
+  const s2 = node(t, { scope: 'public' })
+  const laptop = node(t, { meshes: [mesh] })
+  await connect(s1, { manager: pub, router, id: pub.id })
+  await connect(s2, { manager: pub, router, id: pub.id })
+  await connect(laptop, { manager: own, router, id: own.id })
+  const request = { kind: 'chat', model: { id: MODEL }, body: { messages: MESSAGES } }
+
+  const held = [s1.router.remote(pub.id, request)]
+  await held[0].next()
+  await assert.rejects(collect(s2.router.remote(pub.id, request)), { code: 'ERR_BUSY' })
+  // Three of the person's own beside the stranger's: four in all.
+  for (let i = 0; i < 3; i++) {
+    const mine = laptop.router.remote(own.id, request)
+    assert.deepEqual((await mine.next()).value.delta, { role: 'assistant' })
+    held.push(mine)
+  }
+  assert.equal(router.running, 4)
+  await assert.rejects(collect(laptop.router.remote(own.id, request)), { code: 'ERR_BUSY', why: 'slots' })
+  // Fewer at once now: what runs goes on, and nothing more starts.
+  most = 2
+  await held.pop().return()
+  await waitFor(() => router.running === 3)
+  await assert.rejects(collect(laptop.router.remote(own.id, request)), { code: 'ERR_BUSY' })
+  for (const run of held) await run.return()
+})
+
 test('a body sent as raw bytes keeps no "__proto__" key, however it is spelt', async () => {
   let seen = null
   const router = new Router({ id: 'f'.repeat(64), executor: async function * (request) { seen = request; yield { done: true } } })

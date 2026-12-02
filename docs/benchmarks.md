@@ -437,7 +437,9 @@ the real `LlamaEngine`. What is emulated is the device under it:
   describes it with peer-llm's own rules (`describeSystem`: what llama.cpp
   can use, the 6 GiB a machine whose models share its RAM keeps, a discrete
   GPU's free memory); a phone follows the phone app's rules and never takes
-  part in a split.
+  part in a split. Every device runs two requests of a model at once, the
+  least a real one runs, as all of them did when `bench/results` was made,
+  so a run today gives what those results give.
 - Its llama-server and ggml-rpc-server are stand-ins (`fake-server.js`,
   `fake-rpc.js`) with the command line, health checks, SSE chunks and HELLO
   of the real ones, as the test fakes in `test/helpers` have. They take the
