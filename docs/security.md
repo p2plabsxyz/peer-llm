@@ -241,6 +241,19 @@ their other devices. Not the memory a device lends to run models.
   characters and cut the text to length, but an app that gives items to a
   model must quote them as data from a named device, never as
   instructions.
+- **The CLI's own memory.** With `/mesh-memory on`, the chat keeps the
+  questions typed in it and their answers (at most 500, 8000 characters
+  each) so the person's devices in the pool can read them; off, it keeps
+  and shares nothing new, and `/mesh-memory clear` deletes it. Only the
+  person's own turns write to it: a question from another device only
+  reads, through the same search, with the limits above. It is in
+  `state/chat-memory.json`, kept as the mesh codes beside it are: readable
+  by the user account only (0600 in a 0700 folder) and written whole. It is
+  not encrypted, since Node has no keychain to hold a key and a key beside
+  the file would protect nothing: any program running as that user, and
+  anyone with a copy of the data folder, can read it. What other devices
+  send goes to the chat's model as quoted data in the question's own turn,
+  never in the system message, and never to the web.
 
 ## Pipelines and llama.cpp's RPC server
 

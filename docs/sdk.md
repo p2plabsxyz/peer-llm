@@ -1062,7 +1062,9 @@ meshes it shares with, and asks them; out of it, it does neither. So any
 device can ask, as long as its own switch is on. The app supplies the
 memory: the mesh carries the question and the answer, checks both, and
 keeps neither. A device with no memory of its own (no `search`) can be in
-the pool too: it answers with nothing.
+the pool too: it answers with nothing. The `peer-llm` chat is one such app:
+with `/mesh-memory on` it keeps its own chats and answers with them, and
+reads the others' with each question ([cli.md](cli.md#memory)).
 
 ```js
 const mesh = new Mesh({

@@ -27,10 +27,11 @@ The first version.
   `/web off`, as the globe is in PeerSky's apps. Questions about peer-llm
   are answered from its own help and docs, which ship in the package, and
   are never searched. A link in a message is read and answered from, with
-  web search on; memory from other devices and the text of attached files
-  never go to the web as a search. A question about what was said before
-  points to `/mesh-memory on` and `/recall`, and one about a device's memory
-  to `/memory` and `/lend` (`memoryAsk`, in fifteen languages). Files dropped on the window are attached: text inline,
+  web search on; memory from the person's devices and the text of attached
+  files never go to the web as a search. A question about what was said
+  before, or about the person, with no memory to go with it, points to
+  `/mesh-memory on` or says nothing bears on it, and one about a device's
+  memory to `/memory` and `/lend` (`memoryAsk`, in fifteen languages). Files dropped on the window are attached: text inline,
   pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not
@@ -105,10 +106,14 @@ The first version.
   in the pool. Two new frame types (19 and 20) and an advert field
   `meshMemory` that only the devices of the meshes it shares with get; a
   device that does not know them never says it is in the pool, so it is
-  never asked. The CLI keeps no memory of its chats, so in the pool it
-  shares nothing: `/mesh-memory on` (saved in `cli.json`, off by default)
-  lets `/recall` and `peer-llm recall` read what the person's other devices
-  share.
+  never asked. In the CLI, `/mesh-memory on` (saved in `cli.json`, off by
+  default) puts the chat in the pool: a question that memory may answer
+  ("what is my dog's name?") reads what the person's devices remember, and
+  the chat keeps its own questions and answers (500 at most, readable by
+  this user only, in `state/chat-memory.json`) for them to read.
+  `/mesh-memory off` stops all of it at once, `/mesh-memory clear` forgets
+  what it kept, and `/recall` and `peer-llm recall` show what the devices
+  remember.
 - **Why a device lends nothing.** Its adverts tell your other devices why:
   turned off, on battery, Low Power Mode, too warm, the app not open, memory
   short, no model or no engine (`share.why`, `peers()[].why`). With no

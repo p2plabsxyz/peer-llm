@@ -88,18 +88,23 @@ this device out of models split across devices.
 each answer on one device, and `/mode auto` picks. A split needs the
 devices close by: within a 25 ms round trip.
 
-## Mesh memory: what your other devices remember
+## Mesh memory: what your devices remember
 
-The chat keeps no memory of its conversations: they go when it ends, or
-with `/new`. It can read what your other devices remember of their chats:
+With mesh memory off, the chat keeps no memory of its conversations: they
+go when it ends, or with `/new`. To share memory with your other devices:
 
 1. `/mesh-memory on` puts this device in the mesh memory pool. In PeerSky,
    "Share memory with my meshes" puts a computer or phone in it.
-2. `/recall <words>`, such as `/recall p2pmd release`, asks your devices in
-   the pool what they remember about it, shows it, and sends it with your
-   next message. `/recall` alone asks for the newest.
+2. Ask as usual, such as "what is my dog's name?": your devices in the pool
+   are asked what they remember about it, and it goes with your question
+   (`◌ From what Studio remembers` above the answer).
+3. This device keeps your questions here and their answers, so your
+   computer and phone can recall them too. `/mesh-memory clear` forgets
+   them; `/mesh-memory off` stops asking, keeping and sharing at once.
 
-From a terminal: `peer-llm recall <words>`.
+`/recall <words>`, such as `/recall p2pmd release`, shows what your devices
+remember about it and sends it with your next message. `/recall` alone asks
+for the newest. From a terminal: `peer-llm recall <words>`.
 
 ## Web search: search the web
 
@@ -135,13 +140,15 @@ first.
 
 ## Privacy: what stays on this device
 
-Your chats stay in this process and go when it ends. Prompts go only to
-your own devices, inside your private meshes, encrypted, unless you turn
-on `/use-public`. With web search on (it is at first, until `/web off`),
-the searches go to DuckDuckGo and the pages it finds are opened. With mesh memory on, your `/recall` words go to
-your devices in the pool. A mesh code is the key to the mesh: whoever has
-it can join. The data folder (`~/.peer-llm`, or `--dir`) holds this
-device's keys: keep it private.
+Your chats stay in this process and go when it ends, unless mesh memory
+is on. Prompts go only to your own devices, inside your private meshes,
+encrypted, unless you turn on `/use-public`. With web search on (it is at
+first, until `/web off`), the searches go to DuckDuckGo and the pages it
+finds are opened. With mesh memory on, your questions and `/recall` words
+go to your devices in the pool, and this device keeps your chats here for
+them, readable by your user account only. A mesh code is the key to the
+mesh: whoever has it can join. The data folder (`~/.peer-llm`, or `--dir`)
+holds this device's keys: keep it private.
 
 ## Options: settings, context and the screen
 

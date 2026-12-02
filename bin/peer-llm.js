@@ -231,8 +231,9 @@ function hf () {
 }
 
 // cfg: the interactive mode's options (its saved settings with the command
-// line's on top) instead of the command line alone.
-function meshOptions (cfg = null) {
+// line's on top) instead of the command line alone. memory: what the chat
+// keeps of its conversations (lib/cli/memory.js).
+function meshOptions (cfg = null, memory = null) {
   const usePublic = cfg ? cfg.usePublic : !!opts['use-public']
   const servePublic = cfg ? cfg.servePublic : !!opts['serve-public']
   return {
@@ -245,9 +246,9 @@ function meshOptions (cfg = null) {
       : { enabled: !opts['no-lend'], stage: !opts['no-stage'], memoryLimit: number(opts.memory, 0, 'memory') * GiB },
     public: { enabled: !!((cfg ? cfg.public : opts.public) || usePublic || servePublic), use: usePublic, serve: servePublic },
     scheduler: { mode: cfg ? cfg.mode : mode(), contextLength: cfg ? cfg.ctx : contextLength() },
-    // In the mesh memory pool only in the chat, as cli.json says. It keeps no
-    // memory, so it answers the pool with nothing.
-    meshMemory: { share: cfg?.meshMemory === true }
+    // In the mesh memory pool only in the chat, as cli.json says. It answers
+    // the pool with what the chat keeps.
+    meshMemory: { share: cfg?.meshMemory === true, ...(memory ? { search: memory.search } : {}) }
   }
 }
 
@@ -274,10 +275,10 @@ async function llamaDir () {
 // node.apiNote, instead of stopping.
 // onstart: called once the options are checked, before the slow part (a
 // first start fetches llama.cpp, and asking the GPU takes a while).
-async function fullNode ({ api = true, cfg = null, soft = false, onstart = null } = {}) {
+async function fullNode ({ api = true, cfg = null, memory = null, soft = false, onstart = null } = {}) {
   const port = number(opts.port, DEFAULT_PORT, 'port', { integer: true })
   if (port > 65535) fail('--port needs a port number')
-  const options = meshOptions(cfg)
+  const options = meshOptions(cfg, memory)
   onstart?.()
   const binDir = await llamaDir()
   const start = (http) => createNodeMesh({
@@ -326,7 +327,10 @@ async function interactive () {
   if (opts['serve-public']) flags.servePublic = true
   const cfg = cleanSettings({ ...saved, ...flags })
   process.stdout.write(ink.out.blue('starting peer-llm…') + '\n')
-  const node = await fullNode({ cfg, soft: true })
+  const { ChatMemory } = await import('../lib/cli/memory.js')
+  const memory = new ChatMemory(dir)
+  memory.enabled = cfg.meshMemory === true
+  const node = await fullNode({ cfg, memory, soft: true })
   const { App } = await import('../lib/cli/app.js')
   const app = new App({
     node,
@@ -340,7 +344,8 @@ async function interactive () {
     api: node.server ? `${node.server.url}/v1` : null,
     apiNote: node.apiNote || null,
     notes: folder ? [folder] : [],
-    maxTokens: number(opts['max-tokens'], null, 'max-tokens', { min: 1, integer: true })
+    maxTokens: number(opts['max-tokens'], null, 'max-tokens', { min: 1, integer: true }),
+    memory
   })
   // The terminal is put back however the process ends.
   const restore = () => app.exit()
