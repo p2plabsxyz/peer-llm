@@ -347,6 +347,10 @@ The first version.
   and asked first for pictures; a stranger stays a stranger. Marks stay on the device (`marks`, at most
   512) and are never sent. With only marked devices left for a model, plans
   say so: `cause: 'never-used'`.
+- **Devices met before.** `offline()` lists the person's devices that cannot
+  be reached now, by id, so a renamed device is listed once, by its newest
+  name. `forgetDevice(id)` takes one off the list that made new keys and
+  will not come back under its old id.
 - **`@p2plabs/peer-llm/node`**: the llama.cpp engine (one pinned build,
   b12063, checked against its SHA-256), a model store for Hugging Face
   downloads (each file checked against the SHA-256 the Hub lists, or the
