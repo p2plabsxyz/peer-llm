@@ -199,7 +199,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
 | `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images, marks }`, where `left` is `leftMeshes()`, `images` is `imageModels()`, `marks` is `deviceMarks()` and `meshMemory` is `{ share, meshes, pool, serving, readers }`. `public` is `publicMesh()`. |
 | `mesh.publicMesh()` | The public settings with `connected`, and `seen` and `lending`: how many strangers' devices this one is connected to on the public mesh now, and how many of them lend models. That is what this device sees, at most `maxPeers` (32), not how many devices the public mesh has. |
-| `await mesh.markDevice(id, mark)` | The person's word on another device, theirs or a stranger's, by its id: `'prefer'`, `'never'`, or `null` (or `'normal'`) to clear it ([Prefer and never use](#prefer-and-never-use)). Resolves to `deviceMarks()`. `ERR_BAD_REQUEST` for this device's own ids or anything else. |
+| `await mesh.markDevice(id, mark)` | The person's word on another device, theirs or a stranger's, by its id: `'prefer'`, `'never'`, or `null` (or `'auto'`, as the apps call it; `'normal'` works too) to clear it ([Prefer and never use](#prefer-and-never-use)). Resolves to `deviceMarks()`. `ERR_BAD_REQUEST` for this device's own ids or anything else. |
 | `mesh.deviceMarks()` | `[{ id, mark }]`, the one set longest ago first, at most `MAX_MARKS` (512) |
 | `mesh.budget()` | The bytes this device lends now |
 | `mesh.advertise()` | Tells peers about a change now, such as a model added |
@@ -793,7 +793,7 @@ public mesh, with `markDevice(id, mark)`:
   with `public.use` on and when none of the person's devices can run the
   request, and never for an agent's turn, a split or a request with
   `public: false`.
-- `null`: what the scheduler decides alone.
+- `null`, Auto in the apps: what the scheduler decides alone.
 
 A device's id is its node key, which it proves on every connection, so a
 mark holds for that device until it makes a new key; then it is a device

@@ -338,7 +338,8 @@ The first version.
   many of them lend models (`lending`). A request kept to the person's own
   devices that only a stranger's could run says so: `cause: 'own-only'`.
 - **Prefer and never use.** `mesh.markDevice(id, 'prefer' | 'never' | null)`
-  is the person's word on any device, theirs or a stranger's. Never: nothing
+  is the person's word on any device, theirs or a stranger's; `'auto'`
+  clears it as `null` does. Never: nothing
   is planned on it (chat, splits, pictures, agents, model `auto`), and a
   stranger so marked gets nothing run here. Prefer: picked first when it
   can run a request at about the same cost, a bounded bonus (`PREFER`, a

@@ -64,9 +64,12 @@ test('never: nothing is planned on the device, and the request goes to another o
   assert.match(named.error.message, /^shared-1b:q4_0 is on .+, which you set to never use$/)
   assert.equal(b.engine.calls.length + c.engine.calls.length, 1)
 
-  // Normal again: the scheduler decides alone.
-  await a.markDevice(b.id, 'normal')
+  // Auto again, as the apps say it, or as they said it before: the
+  // scheduler decides alone.
+  await a.markDevice(b.id, 'auto')
   await a.markDevice(c.id, null)
+  await a.markDevice(b.id, 'prefer')
+  await a.markDevice(b.id, 'normal')
   assert.deepEqual(a.deviceMarks(), [])
   assert.equal(a.plan({ model: model.id }).executor, b.id)
 })
