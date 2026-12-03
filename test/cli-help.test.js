@@ -96,3 +96,16 @@ test('every doc the help reads ships in the npm package', () => {
   const files = new Set(JSON.parse(out)[0].files.map((f) => f.path))
   for (const source of HELP_SOURCES) assert.ok(files.has(source.file), `${source.file} is not in the package`)
 })
+
+// npmjs.com shows the README away from the repository's files, so a picture
+// there needs its full address. One from this repository must be in it.
+test('the README\'s pictures have full addresses, so they show on npmjs.com', () => {
+  const readme = read('README.md')
+  const sources = [...readme.matchAll(/<img\s[^>]*\bsrc="([^"]*)"/g), ...readme.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1])
+  assert.ok(sources.length >= 2)
+  for (const src of sources) {
+    assert.match(src, /^https:\/\//, `${src} is not a full address`)
+    const own = /^https:\/\/raw\.githubusercontent\.com\/p2plabsxyz\/peer-llm\/HEAD\/(.+)$/.exec(src)
+    if (own) assert.ok(fs.existsSync(ROOT + own[1]), `${own[1]} is not in the repository`)
+  }
+})
