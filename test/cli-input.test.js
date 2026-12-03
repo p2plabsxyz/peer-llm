@@ -38,6 +38,10 @@ test('keys: text, controls, arrows and modifiers', () => {
   assert.deepEqual(keys('\x1b'), ['escape'])
   // A sequence split across two reads.
   assert.deepEqual(keys('\x1b[', '1;5D'), ['C-left'])
+  // F1 to F5 from the Linux console (and Windows' on older Node) type
+  // nothing, in one read or split.
+  assert.deepEqual(keys('\x1b[[A\x1b[[E', '\x1b[', '[C', 'x'), ['f1', 'f5', 'f3', 'text:x'])
+  assert.deepEqual(keys('\x1b[[', 'B'), ['f2'])
   // Mouse and focus reports are not keys.
   assert.deepEqual(keys('\x1b[<0;10;5M\x1b[I'), [])
   assert.deepEqual(keys('é日👍'), ['text:é日👍'])
