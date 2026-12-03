@@ -214,7 +214,9 @@ The first version.
   is dialled again.
 - **Capability adverts and liveness.** Devices say what memory,
   accelerators and models they have, how busy they are and what they lend,
-  and measure round trips to each other.
+  and measure round trips to each other. How busy is the load average per
+  processor; Windows keeps none, so there it is the share of time the
+  processors were busy, measured between adverts.
 - **Memory as it is now.** A device that runs a model now gets the
   requests for it, whatever memory it has left, so no second copy is loaded
   anywhere. On a Mac, the free RAM past the GPU's share holds a mixture of

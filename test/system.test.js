@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
-import { parseDevices, describeSystem, usableMemory, lendMemory, memoryPressure, pressureByFree, parseStall, pressureByStall, KEEP, pickGpu, listDevices, unusableDevices, crashedBackend, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
+import { parseDevices, describeSystem, cpuLoad, busyBetween, usableMemory, lendMemory, memoryPressure, pressureByFree, parseStall, pressureByStall, KEEP, pickGpu, listDevices, unusableDevices, crashedBackend, probeSystem, ramForExperts, isIntegrated, readSpeed, diskFree } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
 import { tempDir, fakeLlama } from './helpers/engine-fixture.js'
 
@@ -203,6 +204,28 @@ test('describeSystem gives the capabilities shape', () => {
   assert.ok(now.memory.total > 0 && now.memory.free > 0 && now.memory.free <= now.memory.total)
   assert.ok(now.load.utilization >= 0 && now.load.utilization <= 1)
   assert.deepEqual(now.devices.map((d) => d.kind), ['cpu'])
+})
+
+test('on Windows, how busy the machine is comes from its processors\' time', () => {
+  // Windows keeps no load average: Node gives 0 there.
+  const none = () => [0, 0, 0]
+  const cores = (busy, idle) => [0, 1].map(() => ({ times: { user: busy, nice: 0, sys: 0, idle, irq: 0 } }))
+  let list = cores(1000, 9000)
+  const cpus = () => list
+  const start = Date.now() - 1500
+  const first = cpuLoad({ platform: 'win32', cpus, loadavg: none, now: start })
+  assert.ok(first >= 0 && first <= 1)
+  // Then over the time between: three quarters busy.
+  list = cores(1750, 9250)
+  assert.equal(cpuLoad({ platform: 'win32', cpus, loadavg: none, now: start + 1000 }), 0.75)
+  // Asked again within a second: the same, not a figure over a few ms.
+  list = cores(1750, 9300)
+  assert.equal(cpuLoad({ platform: 'win32', cpus, loadavg: none, now: start + 1400 }), 0.75)
+  assert.equal(describeSystem({ platform: 'win32', arch: 'x64', total: GiB, free: GiB }).load.utilization, 0.75)
+  // Elsewhere, the load average over the processors.
+  assert.equal(cpuLoad({ platform: 'linux', cpus, loadavg: () => [os.availableParallelism() / 2, 0, 0] }), 0.5)
+  assert.equal(busyBetween({ busy: 5, total: 10 }, { busy: 5, total: 10 }), 0)
+  assert.equal(busyBetween({ busy: 0, total: 0 }, { busy: 1, total: 4 }), 0.25)
 })
 
 test('parseDevices leaves out a GPU llama.cpp cannot run models on, and says which', () => {
