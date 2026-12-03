@@ -370,6 +370,10 @@ The first version.
 - **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
 - **The core runs in Bare**, so phones can join a mesh and use its models.
+- **A model's name for people.** `modelName` (also
+  `@p2plabs/peer-llm/model-name`) names a model the same in every app and
+  on every device: an app's own name for the file, else the file's name
+  without its quantization (`Qwen3.5 4B`, not `Qwen3.5-4B-Q6_K`).
 - **Benchmarks** in `bench/`: the scheduler,
   capacity (with the SSD tier for mixtures of experts), routing, messages,
   and throughput, latency, failure and recovery on real llama.cpp, and

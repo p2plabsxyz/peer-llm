@@ -13,6 +13,7 @@ export { schedule, DEFAULT_WEIGHTS, DEFAULT_CONSTRAINTS, PREFER } from './lib/sc
 export { assignLayers, memoryNeed, placeExperts, hasExperts, projectorNeed, PICTURE_TOKENS, DEFAULTS as DEFAULT_LAYERS } from './lib/layers.js'
 export { modelPlan, readGGUF, parseGGUF } from './lib/gguf.js'
 export { modelAlias } from './lib/capabilities.js'
+export { modelName, modelNames, nameOfModelFile } from './lib/model-name.js'
 export { assessRequest } from './lib/complexity.js'
 export { splitThinking, withoutThinking, opensThinking, ThinkingStream, deltaPieces, THINK_TAGS } from './lib/think.js'
 export { modelTier, AUTO } from './lib/routing.js'

@@ -11,6 +11,7 @@
     "./agent": "./lib/agent.js",
     "./intent": "./lib/intent.js",
     "./think": "./lib/think.js",
+    "./model-name": "./lib/model-name.js",
     "./package.json": "./package.json"
   },
   "bin": {

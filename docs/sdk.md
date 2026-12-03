@@ -1444,6 +1444,19 @@ const need = memoryNeed(plan, { contextLength: 8192 })
 console.log(`${plan.blockCount} blocks, ${(need.total / 2 ** 30).toFixed(1)} GiB at an 8K context`)
 ```
 
+### A model's name for people
+
+A model's `name` is its file's (`Qwen3.5-4B-Q6_K`) and its alias is the
+local API's (`qwen3.5-4b:q6_k`). To show a model to a person the same way
+in every app and on every device, `modelName(model, catalog)` gives the
+name an app's own list (`catalog`, `[{ id, name, quant }]`) gives the same
+file, else its file's name without the quantization: `Qwen3.5 4B`.
+`modelNames(models, catalog)` does each model of a list, and adds the quant
+to a name two of them share (`Qwen3.5 4B Q4_K_M`, `Qwen3.5 4B Q8_0`).
+`nameOfModelFile(path)` gives `{ name, quant }` of a file's name. They are
+also at `@p2plabs/peer-llm/model-name`, plain JavaScript with nothing to
+import, for an app's pages or a phone app.
+
 ## Web search
 
 `@p2plabs/peer-llm/web` answers a question from the web with your own model.
@@ -2493,6 +2506,7 @@ From `@p2plabs/peer-llm`: `Mesh`, `DEFAULT_SHARE`, `DEFAULT_PUBLIC`,
 `MeshError`, `DEFAULT_LIMITS`, `MemoryStorage`, `Reputation`, `MARKS`,
 `MAX_MARKS`, `schedule`, `DEFAULT_WEIGHTS`, `DEFAULT_CONSTRAINTS`, `PREFER`, `assignLayers`, `memoryNeed`,
 `placeExperts`, `hasExperts`, `DEFAULT_LAYERS`, `modelPlan`, `readGGUF`, `parseGGUF`, `modelAlias`,
+`modelName`, `modelNames`, `nameOfModelFile`,
 `assessRequest`, `modelTier`, `AUTO`, `encodeInvite`, `decodeInvite`,
 `TYPES`, `PROTOCOL`, `cleanImageBody`, `checkPng`, `pngSize`,
 `MAX_IMAGE_BYTES`, `splitThinking`, `withoutThinking`, `opensThinking`,
@@ -2511,6 +2525,9 @@ From `@p2plabs/peer-llm/agent`: the same agent exports, and `asDataLine`,
 From `@p2plabs/peer-llm/think`: `splitThinking`, `withoutThinking`,
 `opensThinking`, `ThinkingStream`, `deltaPieces`, `MAX_DELTA_TEXT`,
 `THINK_TAGS`.
+
+From `@p2plabs/peer-llm/model-name`: `modelName`, `modelNames`,
+`nameOfModelFile`.
 
 From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
