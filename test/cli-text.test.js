@@ -309,6 +309,9 @@ test('markdown: emphasis, code, links with their address, lists and tables', () 
   assert.equal(segs.find((s) => s.t === 'it').s.i, true)
   assert.equal(segs.find((s) => s.t === 'code').s.fg, 'sky')
   assert.equal(segs.find((s) => s.t === 'site').s.u, true)
+  // Bold and italic at once, with no stars left over.
+  assert.deepEqual(inline('a ***both*** b'), [{ t: 'a ', s: null }, { t: 'both', s: { b: true, i: true } }, { t: ' b', s: null }])
+  assert.equal(text([inline('**bold *it* more** and ***')])[0], 'bold it more and ***')
 
   const lines = render('# Title\n\n- one\n- two that is long enough to wrap\n\n| A | B |\n|---|--:|\n| x | 10 |\n\n```js\nlet a = 1\n```')
   const rows = lines.flatMap((l) => wrap(l, 24))
