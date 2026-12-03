@@ -416,7 +416,6 @@ test('two devices that cannot reach each other stop dialling, as Hyperswarm does
   const b = await device(t, { name: 'Laptop', lookAgain: [], engine: new FakeEngine({ models: [model] }) }, walls, Quick)
   const home = await create(a, 'home')
   await join(b, home)
-  const ab = () => dials(a, b)
   const both = () => dials(a, b) + dials(b, a)
   const hex = (m) => b4a.toString(swarmKey(m), 'hex')
   const known = (x, y) => x.private.swarm.peers.has(hex(y))
@@ -430,34 +429,42 @@ test('two devices that cannot reach each other stop dialling, as Hyperswarm does
   assert.equal(a.private.swarm.relayThrough, null)
   assert.equal(seen(a, b), undefined)
 
-  // A relay of the person's own that does not reach the laptop: the phone
-  // asks it for a relay to the laptop after the direct dial fails, gets
-  // none, and its dials end all the same.
+  // A relay of the person's own that does not reach the other device. Of
+  // the two, the one with the larger swarm key is the one that dials
+  // through a relay: it asks this one for a relay after the direct dial
+  // fails, gets none, and its dials end all the same.
+  const [hi, lo] = b4a.compare(swarmKey(a), swarmKey(b)) > 0 ? [a, b] : [b, a]
   const r = await device(t, { name: 'Relay', relay: true, engine: new FakeEngine() })
-  await join(a, await create(r, 'work'))
-  await waitFor(() => a.private.manager.peers.get(r.id)?.advert?.relay, { timeout: RELAYED, what: 'the relay\'s advert' })
-  await waitFor(() => a.private.swarm.relayThrough !== null, { what: 'the phone to ask for relays' })
-  const asked = []
-  const pick = a._relayTo.bind(a)
-  a._relayTo = (key) => {
-    const chosen = pick(key)
-    if (b4a.equals(key, swarmKey(b))) asked.push(chosen)
-    return chosen
+  await join(hi, await create(r, 'work'))
+  await waitFor(() => hi.private.swarm.relayThrough !== null, { timeout: RELAYED, what: 'the device to ask for relays' })
+  const picks = []
+  for (const [m, other] of [[a, b], [b, a]]) {
+    const pick = m._relayTo.bind(m)
+    m._relayTo = (key) => {
+      const chosen = pick(key)
+      if (b4a.equals(key, swarmKey(other))) picks.push({ from: m, chosen })
+      return chosen
+    }
   }
-  const before = ab()
-  for (const discovery of a.private.topics.values()) await discovery.refresh()
-  await waitFor(() => ab() > before, { what: 'the phone to dial the laptop again' })
-  await stopped(ab)
-  assert.ok(ab() - before <= 6, `${ab() - before} dials`)
-  assert.ok(asked.length > 0 && asked.every((chosen) => chosen === null), 'asked for a relay, and got none')
-  await waitFor(() => !known(a, b), { what: 'the phone\'s swarm to let the laptop go' })
+  const out = () => dials(hi, lo)
+  const before = out()
+  for (const discovery of hi.private.topics.values()) await discovery.refresh()
+  await waitFor(() => out() > before, { what: 'the device to dial the other again' })
+  await stopped(out)
+  assert.ok(out() - before <= 6, `${out() - before} dials`)
+  assert.ok(picks.some(({ from }) => from === hi), 'asked for a relay')
+  assert.ok(picks.every(({ chosen }) => chosen === null), 'and got none')
+  await waitFor(() => !known(hi, lo), { what: 'the swarm to let the other device go' })
   assert.equal(seen(a, b), undefined)
 
   // The relay joins their mesh: it reaches both, says so, and they meet
   // through it without waiting for the swarm to look the mesh up again.
+  // Only the one with the larger key dialled through it.
   await join(r, home)
   await waitFor(() => seen(a, b) && seen(b, a), { timeout: RELAYED, what: 'the two devices to meet through their relay' })
   assert.deepEqual(seen(a, b).via, { id: r.id, name: 'Relay' })
+  assert.ok(picks.some(({ from, chosen }) => from === hi && chosen && b4a.toString(chosen, 'hex') === relayKey(r)))
+  assert.ok(picks.every(({ from, chosen }) => from === hi || chosen === null))
   const { final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
   assert.equal(final.route.executor, b.id)
 })

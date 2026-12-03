@@ -71,18 +71,21 @@ gets through.
   would go out under the dialling node's swarm key and read as that node
   dialling again.
 - A node that dials another asks for a relay only after the direct dial
-  failed. It picks a node of a mesh the other was found in, that it reaches
-  directly and whose advert lists the start of the key it dials, the one
-  with the lowest round trip. A relay the other side names in its
+  failed, and of the two only the node whose swarm key is larger (compared
+  byte by byte) asks: two relayed dials at once can leave neither
+  connection up. It picks a node of a mesh the other was found in, that it
+  reaches directly and whose advert lists the start of the key it dials,
+  the one with the lowest round trip. A relay the other side names in its
   handshake is used only when it is the relay of a node of its own meshes
   that it reaches directly. Any other relay socket is closed before
   anything is sent on it.
 - Hyperswarm's backoff holds as without relays. A node sets `relayThrough`
   only while a node of its own meshes names a relay, and a failed dial
-  that no relay can follow counts toward the backoff: two nodes that
-  cannot reach each other stop dialling after a few tries. A node looks
-  its meshes up again when a relay of its own names a node it does not
-  reach, once for each relay and node.
+  counts toward the backoff unless it was direct and a relay of its own
+  reaches the other node: two nodes that cannot reach each other stop
+  dialling after a few tries. A node looks its meshes up again when a
+  relay of its own names a node it does not reach, once for each relay
+  and node.
 - The relay takes a socket only from the swarm key of a node it reaches
   directly over the internet, one that proved a mesh in common with it, and
   joins two nodes' streams only when they share a mesh. It passes their
