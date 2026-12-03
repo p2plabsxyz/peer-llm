@@ -9,8 +9,8 @@ computer.
 | --- | --- | --- |
 | Anyone on the internet | See the addresses of devices on the public mesh, if yours is on it | Find or join a private mesh without its code, or read mesh traffic |
 | A device with a mesh's code | Join it and do everything a member can | |
-| A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, and read its mesh memory while both are in the mesh memory pool for that mesh | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, or read its mesh memory while its switch is off (it asks nothing then either) |
-| A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, or tie its public key to its private one |
+| A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, read its mesh memory while both are in the mesh memory pool for that mesh, and, as a desktop or laptop, relay its connection to another of your devices that it cannot reach directly, and see when they talk and how much | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, read its mesh memory while its switch is off (it asks nothing then either), or read or change what passes through its relay |
+| A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, tie its public key to its private one, or relay for it or through it |
 | A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
 | A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, with no origin (a local file in an Electron app), or through DNS rebinding |
 | A page, note or file an agent reads | Say anything to the model, and so change what the agent answers or what it asks to do | Make it write a note or open a tab unless the person allows that very change, have an address of its making opened without asking, or have the chat run on a stranger's device |
@@ -66,6 +66,57 @@ computer.
   and its mesh secrets as JSON, in a folder only this user can read. Whoever
   can read those files can join your meshes as this device. PeerSky passes
   a storage that seals them; the CLI and `FileStorage` keep plain JSON.
+
+## Relays
+
+Two of your devices that cannot reach each other directly, both behind
+NATs that change their ports for every destination (many mobile networks,
+offices and hotels), connect through a third of yours. The code is in
+`lib/relay.js`.
+
+- **Direct first.** A device always dials directly. Only after the hole
+  punch fails does it dial again through a relay. hyperdht goes on with the
+  hole punch while the relayed connection runs, and moves the connection
+  onto the direct path if the punch gets through.
+- **Only your own devices relay.** A relay is a desktop or laptop in a
+  private mesh with both devices, that reaches both directly over the
+  internet. It runs under a key of its own, which it names in its advert
+  only to the devices it reaches that way. A device opens a socket to a
+  relay only when that relay is named by a device of its own meshes that it
+  reaches directly; any other relay, one a stranger names in its advert or
+  in its handshake included, is closed before anything is sent to it.
+  Phones never relay: a phone offers no relay, and its devices drop one
+  from its advert. Nothing is relayed on the public mesh, for strangers or
+  through them, and there is no relay server of ours.
+- **A relay takes only your devices, and pairs only two that share a
+  mesh.** It turns away in the handshake every key that is not the swarm
+  key of a device of its meshes it reaches directly, and joins two
+  devices' streams only when they share a mesh. It checks again every 5
+  seconds and lets go of a device that left or that it no longer reaches.
+  Each pairing is checked on its own.
+- **A relay cannot read what it passes along.** The connection is
+  Noise-encrypted end to end between the two devices, as a direct one is,
+  and its membership proofs are bound to that connection's handshake. The
+  relay joins the two devices' UDX streams in the native layer and passes
+  their packets along: it cannot read them, and a packet it changed would
+  fail to decrypt. The tests check that what crosses a relay never holds
+  the prompt or the answer.
+- **Limits.** A relay takes at most 32 relay sockets at once, 8 from one
+  device, relays at most 32 connections, lets a socket wait on at most 4
+  pairings, and lets each device send at most 64 MiB a minute through one
+  connection. Past a limit it turns the device away or closes its socket.
+- **A split never runs through a relay.** A device reached only through a
+  relay runs whole-model requests: it is never a stage or the head of a
+  split, a stage turns away a head that asks through a relay, and pipeline
+  tunnels and the stage chain never go through one. A split passes
+  activations between its devices for every token, and a relay would add
+  its round trip to each.
+- **What a relay sees.** That two of your devices talk through it, when
+  and how much, and their addresses, which it sees as a member anyway. It
+  can end their relayed connection at any time. A device made with
+  `createNodeMesh` (the CLI too) relays unless `relay: false` (the CLI's
+  `--no-relay`); a `Mesh` made directly relays only with `relay: true`.
+  Using another device's relay needs no setting.
 
 ## The public mesh
 
@@ -546,6 +597,8 @@ depends on what the model does.
   sees the prompt and the answer so far.
 - Peers see each other's addresses, and public adverts describe the
   device's hardware and models.
+- A relay of yours sees when two of your devices talk through it and how
+  much, and can cut them off. It cannot read or change what they send.
 - Programs on this computer can use the local API unless it has a key.
 - A program on this computer can end a split answer. The loopback ports of
   a split take no key: llama.cpp's RPC has none. A program that connects to

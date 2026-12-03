@@ -3,7 +3,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { useColor, palette, gb, size, peerName, lent, latency, modelList, peerLines, summary, publicLine, peerList, steady, steadyPeers, oncePer } from '../bin/format.js'
+import { useColor, palette, gb, size, peerName, lent, latency, modelList, peerWhere, peerLines, summary, publicLine, peerList, steady, steadyPeers, oncePer } from '../bin/format.js'
 
 const GiB = 1024 ** 3
 const tty = { isTTY: true }
@@ -93,6 +93,23 @@ test('a peer that lends: where it is, what it lends, its round trip and models',
   assert.match(peerLines([peer({ lan: false })])[0], /^ {2}Laptop {2}internet {2}lends 24 GB/)
   // Lending memory for split models only still counts.
   assert.equal(lent(peer({ roles: { delegate: false, stage: true } })), 24 * GiB)
+})
+
+test('a peer reached through another device names that device, never its key', () => {
+  const via = (name) => ({ id: 'cd'.repeat(32), name })
+  assert.equal(peerWhere(peer()), 'LAN')
+  assert.equal(peerWhere(peer({ lan: false })), 'internet')
+  assert.equal(peerWhere(peer({ lan: false, via: via('Studio') })), 'relayed via Studio')
+  assert.equal(peerWhere(peer({ lan: false, via: via('') })), 'relayed via another device')
+  // A name with escape sequences or lines in it is printed as plain text.
+  assert.equal(peerWhere(peer({ lan: false, via: via('Stu\u001b[31mdio\nPC') })), 'relayed via Studio PC')
+  assert.equal(peerLines([peer({ lan: false, via: via('Studio') })])[0], '  Laptop  relayed via Studio  lends 24 GB  2 ms  qwen3.5-0.8b:q4_0')
+  // The list serve prints shows it too, and again when the path changes.
+  const relayed = peerList([peer({ lan: false, via: via('Studio') })])
+  const direct = peerList([peer({ lan: false })])
+  assert.match(relayed, /relayed via Studio/)
+  assert.notEqual(relayed, direct)
+  assert.equal(steadyPeers([peer({ lan: false, via: via('Studio') })]).peers[0].via.name, 'Studio')
 })
 
 test('a peer that does not lend says so in red', () => {

@@ -5,7 +5,8 @@ Version 2. This is what two peer-llm nodes say to each other. It runs inside a
 already encrypted and authenticated with Noise, so nothing here encrypts
 again. It is written down so another implementation can interoperate. The
 code is in `lib/protocol.js`, `lib/secret.js`, `lib/peer-manager.js`,
-`lib/capabilities.js`, `lib/router.js` and `lib/pipeline.js`.
+`lib/capabilities.js`, `lib/router.js`, `lib/pipeline.js` and
+`lib/relay.js`.
 
 ## Meshes and topics
 
@@ -42,6 +43,48 @@ When the app turns LAN discovery on, nodes also join their private topics on
 a [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) LAN DHT, so a
 mesh works with no internet. mDNS records carry no topic. The public mesh
 is never on the LAN.
+
+## Connections through a relay
+
+Two nodes of a private mesh that cannot reach each other directly, both
+behind NATs that change their ports for every destination (many mobile
+networks, offices and hotels), connect through a third node of theirs.
+Hyperswarm always dials directly first. Only when the hole punch fails
+(`HOLEPUNCH_ABORTED`, `HOLEPUNCH_DOUBLE_RANDOMIZED_NATS`, `CANNOT_HOLEPUNCH`
+or `REMOTE_NOT_HOLEPUNCHABLE`) does it dial again with hyperdht's
+`relayThrough`. hyperdht goes on with the hole punch while the relayed
+connection runs, and moves the connection onto the direct path if the punch
+gets through.
+
+- A relay is a desktop or laptop node that runs a
+  [blind-relay](https://github.com/holepunchto/blind-relay) server on its
+  private swarm's DHT node, under a key pair of its own made up when it
+  starts. It names that key in its private advert (`relay`, see
+  [Capability advertisement](#capability-advertisement)) to the nodes it
+  reaches directly over the internet. Phones never run one, and a
+  receiver drops `relay` from a phone's advert (`platform` `ios-*` or
+  `android-*`).
+- A node that dials another asks for a relay only after the direct dial
+  failed. It picks a node of a mesh the other was found in, that it reaches
+  directly and whose advert lists the start of the key it dials, the one
+  with the lowest round trip. A relay the other side names in its
+  handshake is used only when it is the relay of a node of its own meshes
+  that it reaches directly. Any other relay socket is closed before
+  anything is sent on it.
+- The relay takes a socket only from the swarm key of a node it reaches
+  directly over the internet, one that proved a mesh in common with it, and
+  joins two nodes' streams only when they share a mesh. It passes their
+  packets along unchanged: the Noise handshake, the channel, the hello and
+  every frame are the same as on a direct connection, encrypted end to end
+  between the two nodes.
+- A connection through a relay carries no pipeline: a stage refuses a
+  STAGE_PREPARE that comes over one, tunnels over one are ended, and the
+  stage chain sends and takes nothing over one (see
+  [Pipelines](#pipelines-llamacpp-rpc)). Delegated requests and everything
+  else go over it as over a direct connection.
+- The public mesh never relays: its swarm never asks for a relay, closes
+  any relay socket the other side names, and runs none, and a public advert
+  carries no `relay`.
 
 ## Channel and hello
 
@@ -259,9 +302,18 @@ scheduling.
 - `links` are the path round trips this node measured to its peers, in ms
   (see [Liveness](#liveness)), which let another device plan a pipeline
   that this node heads. Each peer gets only those to itself and to the
-  peers that share a mesh with it.
-- Public adverts carry no name, no links, no `storage.free` and no
-  `storage.read`, and `roles.stage` is always false for them.
+  peers that share a mesh with it. A peer reached only through a relay is
+  left out: no split runs over that connection.
+- `relay: { key, reach }`, in private adverts only, says the node relays
+  for its own meshes' nodes ([Connections through a
+  relay](#connections-through-a-relay)): `key` is its relay's public key
+  (64 hex characters) and `reach` the first 16 hex characters of the swarm
+  keys of the nodes it reaches directly that share a mesh with this peer,
+  at most 64. A node sends it only to the peers it reaches directly over the
+  internet. Receivers drop it from a phone's advert, and older nodes ignore
+  it.
+- Public adverts carry no name, no links, no `relay`, no `storage.free`
+  and no `storage.read`, and `roles.stage` is always false for them.
 
 Receivers keep only the fields above. A number out of range becomes 0
 (`memory.budget` and `memory.ram` are capped at `memory.total`, a model's
@@ -464,7 +516,10 @@ llama.cpp build and RPC protocol version (`engine`). It measures a
 graphics card's free memory again for the part. Otherwise it answers ERROR with the `session`
 and a code (`ERR_NOT_ALLOWED`, `ERR_BAD_REQUEST`, `ERR_NOT_SERVING`,
 `ERR_ENGINE_MISMATCH`, `ERR_BUSY`, `ERR_STAGE_FAILED`). The head gives up on a stage that has not
-answered within 90 seconds.
+answered within 90 seconds. A split runs over direct connections only: a
+head plans no stage it reaches only through a relay, and a stage refuses a
+STAGE_PREPARE that came through one, or from a head it reaches only through
+one, with `ERR_NOT_ALLOWED`.
 
 The head then listens on a loopback port per stage and starts `llama-server`
 with `--rpc` pointing at those ports. Each TCP connection llama-server opens
@@ -478,7 +533,7 @@ unacknowledged stops reading its socket until less than half of that is
 left, and a receiver closes a tunnel when more than 16 MiB wait to be
 written. A stage holds at most 8 tunnels for its head at once (llama-server
 keeps one, and a second for a moment as it starts) and answers TUNNEL_END
-to a TUNNEL_OPEN past that.
+to a TUNNEL_OPEN past that, and to one that came through a relay.
 
 STAGE_RELEASE from the head ends a stage's part. Sent on another connection,
 it can overtake its own STAGE_PREPARE; a stage keeps the last 256 sessions
@@ -507,4 +562,6 @@ from the origin for the first stage. The last stage answers the origin with
 RESULT and the output as raw bytes, directly or relayed back along the route
 when it has no connection to the origin. Relayed frames carry `origin`,
 `route` and `at`, and a relaying node checks that the frame came from a
-later stage of the same route. Only private peers take part.
+later stage of the same route. Only private peers take part, over direct
+connections: a node sends no ACTIVATION or RESULT over a connection through
+a relay, and ignores one that came over one.

@@ -85,15 +85,24 @@ function pad (text, width) {
   return ' '.repeat(Math.max(0, width - text.length))
 }
 
-// One line per peer, in columns: name, LAN or internet, what it lends, its
-// round trip when there is one, and its models.
+// How a peer is reached: on the LAN, directly over the internet, or relayed
+// through another of the person's devices, named by its name, never its key.
+export function peerWhere (peer) {
+  if (peer.lan) return 'LAN'
+  if (peer.via) return `relayed via ${oneLine(peer.via.name, 40) || 'another device'}`
+  return 'internet'
+}
+
+// One line per peer, in columns: name, LAN, internet or the device it is
+// relayed through, what it lends, its round trip when there is one, and its
+// models.
 export function peerLines (peers, c = palette(false)) {
   const rows = peers.map((p) => {
     const bytes = lent(p)
     const lending = !p.memory
       ? { text: 'not known yet', paint: c.dim }
       : bytes === null ? { text: 'not lending', paint: c.red } : { text: `lends ${gb(bytes)}`, paint: c.green }
-    return { name: peerName(p), where: p.lan ? 'LAN' : 'internet', lending, rtt: latency(p.rtt), models: modelList(p.models) }
+    return { name: peerName(p), where: peerWhere(p), lending, rtt: latency(p.rtt), models: modelList(p.models) }
   })
   const widest = (pick, max = Infinity) => Math.min(max, Math.max(0, ...rows.map((r) => pick(r).length)))
   const name = widest((r) => r.name, NAME_WIDTH)

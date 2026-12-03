@@ -530,6 +530,22 @@ test('Ctrl+C stops an answer, and twice when idle quits', async (t) => {
   assert.deepEqual([s.vt.top, s.vt.bottom], [0, 29])
 })
 
+test('/devices says which of your devices relays a connection, by its name, never its key', async (t) => {
+  const s = await start(t)
+  const studio = 'b'.repeat(64)
+  s.mesh.peerList = [
+    { id: 'a'.repeat(64), scope: 'private', name: 'Laptop', fresh: true, lan: false, via: { id: studio, name: 'Studio' }, rtt: 40, memory: { budget: 4 * GiB }, roles: { delegate: true }, models: [] },
+    { id: 'c'.repeat(64), scope: 'private', name: 'Phone', fresh: true, lan: false, via: { id: null, name: '' }, rtt: 60, memory: { budget: GiB }, roles: { delegate: true }, models: [] },
+    { id: studio, scope: 'private', name: 'Studio', fresh: true, lan: false, via: null, rtt: 20, memory: { budget: 8 * GiB }, roles: { delegate: true }, models: [] }
+  ]
+  await s.type('/devices\r')
+  await s.waitFor(/Phone +relayed via another device/)
+  const text = s.vt.text()
+  assert.match(text, /Laptop +relayed via Studio/)
+  assert.match(text, /Studio +internet/)
+  assert.ok(!text.includes(studio.slice(0, 8)))
+})
+
 test('model output, peer names and Hugging Face results never reach the terminal as controls', async (t) => {
   const s = await start(t)
   s.mesh.reply = async function * () {

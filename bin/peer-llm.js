@@ -50,6 +50,8 @@ Options:
   --no-api                    Do not serve the local API
   --lan-port <n>              LAN discovery UDP port (default 49801)
   --no-lan                    Find peers over the internet only
+  --no-relay                  Do not relay for your devices that cannot reach each
+                              other directly
   --bootstrap <host:port,..>  DHT bootstrap nodes, for a network of your own
   --memory <GB>               Most memory to lend (default: what the device can spare)
   --no-lend                   Use the mesh without running requests for others
@@ -96,6 +98,7 @@ try {
       'no-api': { type: 'boolean' },
       'lan-port': { type: 'string' },
       'no-lan': { type: 'boolean' },
+      'no-relay': { type: 'boolean' },
       bootstrap: { type: 'string' },
       memory: { type: 'string' },
       'no-lend': { type: 'boolean' },
@@ -241,6 +244,7 @@ function meshOptions (cfg = null, memory = null) {
     app: 'peer-llm-cli',
     bootstrap: bootstrap(),
     lan: opts['no-lan'] ? false : { port: number(opts['lan-port'], 49801, 'lan-port', { min: 1, integer: true }) },
+    relay: !opts['no-relay'],
     share: cfg
       ? { enabled: cfg.lend, stage: cfg.stage, memoryLimit: cfg.memory * GiB }
       : { enabled: !opts['no-lend'], stage: !opts['no-stage'], memoryLimit: number(opts.memory, 0, 'memory') * GiB },
@@ -275,7 +279,8 @@ async function llamaDir () {
 // node.apiNote, instead of stopping.
 // onstart: called once the options are checked, before the slow part (a
 // first start fetches llama.cpp, and asking the GPU takes a while).
-async function fullNode ({ api = true, cfg = null, memory = null, soft = false, onstart = null } = {}) {
+// log: log(line), see createNodeMesh.
+async function fullNode ({ api = true, cfg = null, memory = null, soft = false, onstart = null, log = null } = {}) {
   const port = number(opts.port, DEFAULT_PORT, 'port', { integer: true })
   if (port > 65535) fail('--port needs a port number')
   const options = meshOptions(cfg, memory)
@@ -287,7 +292,8 @@ async function fullNode ({ api = true, cfg = null, memory = null, soft = false, 
     llama: { binDir, contextLength: cfg ? cfg.ctx : contextLength(), speculative: !opts['no-guesses'] && cfg?.guesses !== false },
     http,
     hf: hf(),
-    ...options
+    ...options,
+    ...(log ? { log } : {})
   })
   const http = api && !opts['no-api'] ? { port } : false
   try {
@@ -406,7 +412,13 @@ function meshLabel (m) {
 
 async function serve () {
   // Said at once: a cold start can take a while before the banner.
-  const node = await fullNode({ onstart: () => console.log(ink.out.blue('starting peer-llm…')) })
+  const node = await fullNode({
+    onstart: () => console.log(ink.out.blue('starting peer-llm…')),
+    // The mesh's lines: how each of your devices is reached, directly or
+    // relayed via which one, and what this one relays. llama.cpp's and the
+    // model store's stay out of the way, as before.
+    log: (line) => { if (line.startsWith('mesh: ')) console.log(ink.out.dim(oneLine(line, 300))) }
+  })
   const { mesh, engine } = node
   let stopping = false
   const stop = async () => {

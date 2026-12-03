@@ -58,11 +58,13 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 | `llama.speculative` | `true` | Guessing tokens ahead ([Guessing ahead](#guessing-ahead)): `true` lets the device decide when it pays, `false` turns it off, and a list of `'mtp'`, `'draft'` and `'ngram'` uses those, in that order, whenever they fit |
 | `http` | `{ port: 11435 }` | `{ port, origins, apiKey }` for the local API, or `false` for none |
 | `hf` | `{}` | `{ endpoint, token }` for the Hugging Face client. Environment variables are not read here; the CLI passes `HF_ENDPOINT` and `HF_TOKEN`. |
-| `log` | `null` | A function that gets one line at a time from the engine, the model store and the local API. Lines never hold a prompt. |
+| `log` | `null` | A function that gets one line at a time from the engine, the model store, the local API and the mesh. Lines never hold a prompt, and name devices by their names, never their keys. |
 
 Every other option goes to the [`Mesh`](#new-meshoptions): `name`, `app`,
 `network`, `lan`, `bootstrap`, `share`, `public`, `scheduler`, `trust`,
-`limits` and the rest. LAN discovery is off unless you pass `lan`.
+`limits` and the rest. LAN discovery is off unless you pass `lan`. A node
+relays for the person's other devices unless you pass `relay: false`
+([Relays](#relays)): Node runs on desktops and laptops.
 
 It resolves once llama.cpp is ready (downloaded on the first run) and the
 mesh has started, to `{ mesh, engine, store, hf, server, close }`:
@@ -140,7 +142,9 @@ await mesh.ready()
 | `network` | `true` | `false` opens no socket at all. Meshes can still be created, joined and left, and requests run on this device. |
 | `bootstrap` | Hyperswarm's | DHT bootstrap nodes, `[{ host, port }]`, for a network of your own |
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
-| `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. |
+| `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. The mesh neither relays nor asks for a relay on it ([Relays](#relays)). |
+| `relay` | `false` | `true` relays for the person's other devices that cannot reach each other directly ([Relays](#relays)). Only a desktop or laptop does, with a swarm of its own: a phone never does, whatever this says. Using another device's relay needs no setting. `createNodeMesh` turns it on. |
+| `log` | `null` | `log(line)`: a line when one of the person's devices is reached another way, directly, on the LAN or relayed via another device, and when this device relays between two of them. Devices go by their names, never their keys. |
 | `lookAgain` | `[3000, 15000]` | When to look a mesh's topic up again after joining it, in ms. Hyperswarm itself looks again only every 10 minutes, and two devices that join at the same moment can each look before the other has announced. |
 | `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent, up to what the device can hold (0: what the device can spare, which on a machine whose models share the RAM with its apps leaves 6 GiB of the RAM to them). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. With `enabled: false`, `why` says why to the person's other devices: one of `LEND_WHY`, `'off'` when left out ([Settings](#settings)). |
 | `public` | `DEFAULT_PUBLIC` | The public mesh: `{ enabled: false, serve: false, use: false, topic: '' }`. See [Settings](#settings). |
@@ -187,7 +191,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.meshes()` | `[{ id, name, joinedAt, linked }]`, where `linked` marks a mesh joined with `joinSecret`. A device that joins with a code and gives no name learns the name the mesh's creator (or any device that chose one) gave it, from the first device it meets that has a name for the mesh, chosen there or learned. It is sent only to devices that proved they are in that mesh, inside the encrypted connection. A name chosen on a device is never replaced. Older devices ignore the names. |
 | `mesh.offline()` | Devices of the person's meshes this one has met and cannot reach now: `[{ id, name, app, meshes, seenAt, mark }]`, `seenAt` the last time it reached it. Kept in storage as `devices`, at most `MAX_KNOWN_DEVICES` (256). A device keeps its id when it is renamed, so it is listed once, by its newest name. A device that leaves every mesh it shares with this one, or that this one leaves, is forgotten. |
 | `await mesh.forgetDevice(id)` | Takes a device off `offline()`, with its mark: one that made new keys and will not come back under this id, such as a computer or phone whose P2P data was reset or that was set up again, or a deleted peer-llm folder. It is listed again if it connects. Resolves to `true`, or `false` for a device connected now, which stays. `ERR_BAD_REQUEST` for this device's own id or anything not a device id. |
-| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, mark, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `trust` is the device's score as it stands (1 for the person's own), and `mark` the person's word on it ([Prefer and never use](#prefer-and-never-use)), or `null`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. `meshMemory` is `true` when it says it is in the mesh memory pool for this device. |
+| `mesh.peers()` | Connected devices: `[{ id, scope, meshes, name, app, lan, connections, rtt, reliability, trust, mark, memory, devices, models, load, roles, engine, fresh, cooldown }]`. `trust` is the device's score as it stands (1 for the person's own), and `mark` the person's word on it ([Prefer and never use](#prefer-and-never-use)), or `null`. `rtt` is the moving average of round trips in ms, and `cooldown` the ms the device still sits out of plans after a failure ([Errors](#errors)), 0 when it does not. `meshes` lists the private meshes it shares with this device. `why` is why a device of the person's lends nothing now, as it says (one of `LEND_WHY`), else `null`. `meshMemory` is `true` when it says it is in the mesh memory pool for this device. `via` is `{ id, name }` of the device of the person's that relays the connection to it, or `null` when the connection is direct ([Relays](#relays)). |
 | `mesh.models()` | Every model this device can reach: `[{ id, name, alias, bytes, layers, arch, quant, ctx, kv, active, vision, visionBytes, local, peers }]`, where `peers` lists the other devices that have it as `{ id, name, scope }`, and `vision` says it reads images, with a vision projector of `visionBytes`. Each alias is one model's: when two different files share a name and quantization, this device's own keeps the plain alias, and the others, in id order, add the start of their id (`qwen3.5-0.8b:q4_0-444406dd`), as the local API lists them |
 | `mesh.resolveModel(ref)` | A model by id, alias in any case (`qwen3.5-0.8b:q4_0`), the family alone when only one model has it (`qwen3.5-0.8b`, or `qwen3.5-0.8b:latest`), name, or an id prefix of 8 characters or more. This device's own models win a tie. No `ref`: this device's first model, else any. |
 | `mesh.plan(request)` | The Execution Graph for a request, without running it ([Planning](#planning-without-running)) |
@@ -198,7 +202,7 @@ else there uses it; the CLI uses 49801.
 | `mesh.meshMemoryReaders()` | The mesh memory pool as this device has it: `{ meshes: [{ id, name }], devices: [{ id, name, online, pool, meshes }] }`, the meshes it shares with and their devices. `pool` is `true` for the devices that say they are in the pool for it now. |
 | `mesh.imageModels()` | The picture models this device and the person's other devices make pictures with: `[{ id, name, local, peers: [{ id, name }] }]` |
 | `mesh.graph()` | The devices as the scheduler sees them: `{ self, nodes }` |
-| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images, marks }`, where `left` is `leftMeshes()`, `images` is `imageModels()`, `marks` is `deviceMarks()` and `meshMemory` is `{ share, meshes, pool, serving, readers }`. `public` is `publicMesh()`. |
+| `mesh.status()` | A snapshot for a settings page: `{ id, name, network, connected, meshes, left, public, share, scheduler, engine, local, peers, offline, models, pipelines, images, marks }`, where `left` is `leftMeshes()`, `images` is `imageModels()`, `marks` is `deviceMarks()` and `meshMemory` is `{ share, meshes, pool, serving, readers }`. `public` is `publicMesh()`. `relay` is `{ on, serving, devices, connections }`: whether relaying is on, whether this device relays now, and for how many devices and connections ([Relays](#relays)). |
 | `mesh.publicMesh()` | The public settings with `connected`, and `seen` and `lending`: how many strangers' devices this one is connected to on the public mesh now, and how many of them lend models. That is what this device sees, at most `maxPeers` (32), not how many devices the public mesh has. |
 | `await mesh.markDevice(id, mark)` | The person's word on another device, theirs or a stranger's, by its id: `'prefer'`, `'never'`, or `null` (or `'auto'`, as the apps call it; `'normal'` works too) to clear it ([Prefer and never use](#prefer-and-never-use)). Resolves to `deviceMarks()`. `ERR_BAD_REQUEST` for this device's own ids or anything else. |
 | `mesh.deviceMarks()` | `[{ id, mark }]`, the one set longest ago first, at most `MAX_MARKS` (512) |
@@ -212,7 +216,7 @@ else there uses it; the CLI uses 49801.
 | --- | --- |
 | `await mesh.setNetwork(enabled)` | Turns every network on or off. Off keeps the meshes and settings, ends pipelines and requests in flight on other devices, and closes every socket this mesh opened. |
 | `await mesh.setPublic({ enabled, serve, use, topic })` | `enabled` joins the public mesh; `serve` runs requests from public peers on this device; `use` sends this device's requests to public peers when its own devices cannot run them; `topic` names another public mesh. Resolves to the new settings. |
-| `await mesh.configure({ name, share, scheduler, limits, meshMemory })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. Turning mesh memory off, or leaving out a mesh, stops answering and asking at once, a question being looked up included. |
+| `await mesh.configure({ name, share, scheduler, limits, meshMemory, relay })` | Changes any of these while running. Turning lending off ends the memory this device lends now; requests it runs for others finish. Turning mesh memory off, or leaving out a mesh, stops answering and asking at once, a question being looked up included. Turning `relay` off ends the connections this device relays now. |
 
 A device that lends nothing tells the person's other devices why, so they
 can say so ("Not lending: on battery"): `share.why`, one of `LEND_WHY` from
@@ -233,6 +237,37 @@ public peers, `scheduler.constraints.minTrust` above 0.5 keeps out the ones
 this device has no good record of, and 1 keeps out all of them: with the
 built-in reputation, public peers never score above 0.95. See
 [security.md](security.md).
+
+### Relays
+
+Two of the person's devices that cannot reach each other directly, both
+behind NATs that change their ports for every destination (many mobile
+networks, offices and hotels), connect through a third of theirs: a
+desktop or laptop in a private mesh with both, that reaches both directly
+and has `relay: true` (`createNodeMesh` and the CLI turn it on). Hyperswarm
+dials directly first and asks for a relay only after the hole punch fails,
+and the connection moves onto a direct path if the punch gets through while
+it is relayed. The connection stays encrypted end to end between the two
+devices: the relay passes along bytes it cannot read. Nothing is relayed for
+strangers or through them, a phone never relays, and a device reached only
+through a relay runs whole-model requests and is never part of a split. See
+[security.md](security.md#relays) and
+[protocol.md](protocol.md#connections-through-a-relay).
+
+- `peers()` gives each device's `via`: the device that relays the
+  connection to it, `{ id, name }`, or `null` when it is direct. The CLI's
+  `serve` prints it as `relayed via <name>`.
+- `status().relay` is `{ on, serving, devices, connections }` on the
+  relaying side.
+- `log` gets a line when a device is reached another way, and when this
+  device starts or stops relaying between two of them, by their names:
+  `mesh: Laptop is relayed via Studio`, `mesh: Laptop is reached directly`,
+  `mesh: relaying between Laptop and Phone`.
+- `graph()` marks a device reached only through a relay `relayed: true`,
+  with no stage role and never a head.
+- A device of an older version runs no relay and never asks for one. A
+  newer device may still reach it through a relay, and turns away its
+  splits over that connection.
 
 ### Events
 

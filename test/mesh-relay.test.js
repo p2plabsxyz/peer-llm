@@ -1,0 +1,573 @@
+// Relays between the person's own devices (lib/relay.js), on a local DHT.
+// Two devices that cannot reach each other directly talk through a third of
+// theirs, which passes along bytes it cannot read. A stranger's device is
+// never a relay, phones never relay, and a split never runs through one.
+
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import b4a from 'b4a'
+import HyperDHT from 'hyperdht'
+import relay from 'blind-relay'
+import { Mesh } from '../lib/mesh.js'
+import { PeerManager, Connection, Peer } from '../lib/peer-manager.js'
+import { MeshDHT, RelayServer, RELAY_LIMITS } from '../lib/relay.js'
+import { validateAdvert, isPhonePlatform } from '../lib/capabilities.js'
+import { createKeyPair } from '../lib/secret.js'
+import { MemoryStorage } from '../lib/storage.js'
+import { TYPES } from '../lib/protocol.js'
+import { newId } from '../lib/router.js'
+import { FakeEngine, fakeModel, MiB } from './helpers/fake-engine.js'
+import { testnet, waitFor, collect, text, sleep, tcpTransport } from './helpers/net.js'
+
+let net
+before(async () => { net = await testnet(28911) })
+after(() => net.destroy())
+
+const RELAYED = 40_000
+
+// Devices behind NATs that defeat hole punching, on one machine. Their DHT
+// nodes stay firewalled, and a dial from one of them to another never
+// punches a hole, tries the fast path or takes the local address. Every
+// other dial, a relay's own included, works as usual.
+const WALLED = { quickFirewall: false, ephemeral: true }
+const NO_PATH = { holepunch: () => false, fastOpen: false, localConnection: false }
+
+class WalledDHT extends MeshDHT {
+  constructor (opts, hooks, walls) {
+    super({ ...opts, ...WALLED }, hooks)
+    this.walls = walls
+    walls.add(b4a.toString(opts.keyPair.publicKey, 'hex'))
+  }
+
+  connect (key, opts) {
+    if (opts !== undefined && b4a.isBuffer(key) && this.walls.has(b4a.toString(key, 'hex'))) opts = { ...opts, ...NO_PATH }
+    return super.connect(key, opts)
+  }
+}
+
+class Walled extends Mesh {
+  constructor (opts, walls) {
+    super(opts)
+    this.walls = walls
+  }
+
+  _dht (opts, hooks) {
+    return new WalledDHT(opts, hooks, this.walls)
+  }
+}
+
+// A device that offers to relay to every device it reaches and pairs any
+// two, whatever meshes they share: what a buggy or hostile device could do.
+class Liar extends Mesh {
+  _relayFor (peer, advert) {
+    if (!advert?.relay) return advert
+    const reach = []
+    for (const other of this.private.manager.peers.values()) {
+      if (other === peer) continue
+      for (const conn of other.connections) {
+        const key = conn.socket.remotePublicKey
+        if (b4a.isBuffer(key)) reach.push(b4a.toString(key, 'hex').slice(0, 16))
+      }
+    }
+    return { ...advert, relay: { key: advert.relay.key, reach } }
+  }
+
+  _relayPairs () {
+    return true
+  }
+}
+
+class PhoneEngine extends FakeEngine {
+  async capabilities (opts) {
+    return { ...(await super.capabilities(opts)), platform: 'ios-arm64' }
+  }
+}
+
+async function device (t, opts = {}, walls = null, Kind = Mesh) {
+  const options = { storage: new MemoryStorage(), bootstrap: net.bootstrap, ...opts }
+  const mesh = walls ? new Walled(options, walls) : new Kind(options)
+  t.after(() => mesh.close())
+  if (opts.engine) t.after(() => opts.engine.close())
+  await mesh.ready()
+  return mesh
+}
+
+async function join (mesh, code) {
+  await mesh.join(code)
+  await mesh.private.swarm.flush()
+}
+
+async function create (mesh, name) {
+  const created = await mesh.create(name)
+  await mesh.private.swarm.flush()
+  return created.code
+}
+
+function seen (a, b) {
+  return a.peers().find((p) => p.id === b.id && p.memory && p.rtt !== null)
+}
+
+function swarmKey (mesh) {
+  return mesh.private.swarm.keyPair.publicKey
+}
+
+function relayKey (mesh) {
+  return b4a.toString(mesh.private.relay.publicKey, 'hex')
+}
+
+// Bytes the relay took in for the connections it relays now.
+function relayedBytes (mesh) {
+  let n = 0
+  for (const entry of mesh.private.relay.sessions) for (const link of entry.links) n += link.stream.bytesReceived
+  return n
+}
+
+// Everything a connection's UDX stream sends and gets: what a relay passes
+// along for it. Copied before the secret stream reads it, since it
+// decrypts in place.
+function tap (conn) {
+  const raw = conn.socket.rawStream
+  const bytes = []
+  for (const name of ['write', 'send', 'trySend']) {
+    const fn = raw[name]
+    if (typeof fn !== 'function') continue
+    raw[name] = function (data, ...rest) {
+      if (b4a.isBuffer(data)) bytes.push(b4a.from(data))
+      return fn.call(this, data, ...rest)
+    }
+  }
+  raw.prependListener('data', (data) => bytes.push(b4a.from(data)))
+  raw.prependListener('message', (data) => bytes.push(b4a.from(data)))
+  return bytes
+}
+
+test('two devices that cannot connect directly chat through a third of theirs, which never sees the words', async (t) => {
+  const walls = new Set()
+  const prompt = 'PROMPT-' + randomBytes(8).toString('hex')
+  const answer = 'ANSWER-' + randomBytes(8).toString('hex')
+  const model = fakeModel()
+  const logs = { r: [], a: [], b: [] }
+  const r = await device(t, { name: 'Relay', relay: true, log: (line) => logs.r.push(line) })
+  // A phone asked to relay: it never does, and still uses one.
+  const a = await device(t, { name: 'Phone', relay: true, engine: new PhoneEngine(), log: (line) => logs.a.push(line) }, walls)
+  const b = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [model], tokens: ['Hi ', answer, '.'] }), log: (line) => logs.b.push(line) }, walls)
+  const code = await create(r, 'home')
+  await join(a, code)
+  await join(b, code)
+
+  await waitFor(() => seen(a, b) && seen(b, a), { timeout: RELAYED, what: 'the two devices to meet through the relay' })
+  // Hyperswarm dialled directly first, and the hole punch failed.
+  const info = a.private.swarm.peers.get(b4a.toString(swarmKey(b), 'hex')) || b.private.swarm.peers.get(b4a.toString(swarmKey(a), 'hex'))
+  assert.equal(info.forceRelaying, true)
+  // Each sees the other through the relay, by its name. The relay sees both
+  // directly.
+  assert.deepEqual(seen(a, b).via, { id: r.id, name: 'Relay' })
+  assert.deepEqual(seen(b, a).via, { id: r.id, name: 'Relay' })
+  assert.equal(seen(r, a).via, null)
+  assert.equal(seen(r, b).via, null)
+  assert.equal(seen(a, r).via, null)
+  const ab = a.private.manager.peers.get(b.id).connection
+  const ba = b.private.manager.peers.get(a.id).connection
+  const rkey = relayKey(r)
+  assert.equal(ab.relay, rkey)
+  assert.equal(ba.relay, rkey)
+  assert.deepEqual(r.status().relay, { on: true, serving: true, devices: 2, connections: 1 })
+  // The phone was asked to relay and does not, and says nothing of it.
+  assert.deepEqual(a.status().relay, { on: true, serving: false, devices: 0, connections: 0 })
+  assert.equal(r.private.manager.peers.get(a.id).advert.relay, undefined)
+  assert.equal(b.private.manager.peers.get(r.id).advert.relay.key, relayKey(r))
+  // The log says it: which device is relayed, via which one, and what the
+  // relay relays, by their names. Lines come with the next update.
+  const logged = (lines, line) => waitFor(() => lines.includes(line), { what: `${line}, in: ${lines.join(' | ')}` })
+  await logged(logs.a, 'mesh: Laptop is relayed via Relay')
+  await logged(logs.a, 'mesh: Relay is reached directly')
+  await logged(logs.b, 'mesh: Phone is relayed via Relay')
+  await logged(logs.r, 'mesh: relay on for your devices that cannot reach each other directly')
+  await logged(logs.r, 'mesh: Phone is reached directly')
+  await logged(logs.r, 'mesh: Laptop is reached directly')
+  await waitFor(() => logs.r.some((line) => line.startsWith('mesh: relaying between ')), { what: 'the relay to log the pair' })
+  assert.equal(logs.r.filter((line) => /^mesh: relaying between (Phone and Laptop|Laptop and Phone)$/.test(line)).length, 1, logs.r.join('\n'))
+  // The phone says nothing of relaying itself.
+  assert.ok(!logs.a.some((line) => /relay on|relaying/.test(line)), logs.a.join('\n'))
+
+  const fromA = tap(ab)
+  const fromB = tap(ba)
+  const before = relayedBytes(r)
+  const { events, final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: `Say ${prompt}` }] } }))
+  // The answer came back from the laptop, through the relay.
+  assert.equal(text(events), `Hi ${answer}.`)
+  assert.equal(final.route.executor, b.id)
+  assert.equal(final.route.mode, 'delegate')
+  assert.ok(JSON.stringify(b.engine.calls.at(-1).body.messages).includes(prompt))
+  // The prompt and the answer crossed the relay, encrypted. Every byte one
+  // device sent, the other got: each is in the taps twice, and went through
+  // the relay once. None of them is the words.
+  const tapped = () => b4a.concat([...fromA, ...fromB])
+  await waitFor(() => relayedBytes(r) - before >= tapped().byteLength / 2, { timeout: 5000, what: `the relay to carry every byte (${relayedBytes(r) - before} of ${tapped().byteLength / 2})` })
+  const bytes = tapped()
+  assert.ok(bytes.byteLength > 2 * (prompt.length + answer.length), `tapped ${bytes.byteLength} bytes`)
+  for (const words of [prompt, answer, 'Say PROMPT', 'ANSWER-']) {
+    assert.equal(bytes.indexOf(b4a.from(words)), -1, `${words} in the relayed bytes`)
+    assert.equal(bytes.indexOf(b4a.from(words, 'utf16le')), -1)
+  }
+
+  // Relaying turned off: the relay stops, and says so.
+  await r.configure({ relay: false })
+  assert.deepEqual(r.status().relay, { on: false, serving: false, devices: 0, connections: 0 })
+  await waitFor(() => a.private.manager.peers.get(r.id)?.advert && !a.private.manager.peers.get(r.id).advert.relay, { what: 'the advert without the relay' })
+  await waitFor(() => logs.r.includes('mesh: relay off'), { what: 'the relay to log that it stopped' })
+  assert.equal(logs.r.filter((line) => /^mesh: stopped relaying between (Phone and Laptop|Laptop and Phone)$/.test(line)).length, 1, logs.r.join('\n'))
+  // No line holds a key: not a device's, a swarm's or the relay's.
+  const keys = [a.id, b.id, r.id, ...[a, b, r].map((m) => b4a.toString(swarmKey(m), 'hex')), rkey]
+  for (const line of [...logs.r, ...logs.a, ...logs.b]) {
+    assert.ok(!/[0-9a-f]{16}/i.test(line), line)
+    for (const key of keys) assert.ok(!line.includes(key.slice(0, 8)), line)
+  }
+})
+
+test('a stranger\'s device is never a relay, even one that says it reaches the other device', async (t) => {
+  const walls = new Set()
+  const model = fakeModel()
+  const a = await device(t, { name: 'Phone' }, walls)
+  const b = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [model] }) }, walls)
+  const s = await device(t, { name: 'Stranger', relay: true }, null, Liar)
+  // The person's mesh, and one each that the stranger shares with them.
+  const home = await create(a, 'home')
+  await join(b, home)
+  await join(a, await create(s, 'shared with the phone'))
+  await join(b, await create(s, 'shared with the laptop'))
+  // And all three on a public mesh.
+  const topic = `peer-llm-relay-${process.pid}`
+  for (const m of [a, b, s]) {
+    await m.setPublic({ enabled: true, topic })
+    await m.public.discovery.flushed()
+  }
+
+  // Every relay either device picks for a dial.
+  const asked = []
+  for (const m of [a, b]) {
+    const pick = m._relayTo.bind(m)
+    m._relayTo = (key) => {
+      const chosen = pick(key)
+      asked.push({ key, chosen })
+      return chosen
+    }
+  }
+  const prefix = (m) => b4a.toString(swarmKey(m), 'hex').slice(0, 16)
+  // The stranger offers each a relay to the other.
+  await waitFor(() => a.private.manager.peers.get(s.id)?.advert?.relay?.reach.includes(prefix(b)) && b.private.manager.peers.get(s.id)?.advert?.relay?.reach.includes(prefix(a)), { timeout: RELAYED, what: 'the stranger to offer a relay' })
+  // A direct dial between them failed, and a relay was asked for: there is
+  // none of their own.
+  const between = (x) => b4a.equals(x.key, swarmKey(a)) || b4a.equals(x.key, swarmKey(b))
+  await waitFor(() => asked.some(between), { timeout: RELAYED, what: 'a dial that asks for a relay' })
+  await sleep(1000)
+  assert.ok(asked.every((x) => x.chosen === null))
+  assert.equal(seen(a, b), undefined)
+  assert.equal(seen(b, a), undefined)
+  assert.equal(s.private.relay.relay.stats.sessions.accepted, 0)
+  // Nothing of a relay on the public mesh.
+  const onPublic = await waitFor(() => a.public.manager.peers.get(s.public.manager.id)?.advert, { timeout: RELAYED, what: 'the stranger on the public mesh' })
+  assert.equal(onPublic.relay, undefined)
+  assert.equal(s._advert('public').relay, undefined)
+
+  // One of the person's own devices relays, and the two meet through it.
+  const r = await device(t, { name: 'Relay', relay: true })
+  await join(r, home)
+  await waitFor(() => seen(a, b) && seen(b, a), { timeout: RELAYED, what: 'the two devices to meet through their relay' })
+  assert.deepEqual(seen(a, b).via, { id: r.id, name: 'Relay' })
+  assert.equal(s.private.relay.relay.stats.sessions.accepted, 0)
+  assert.ok(asked.some((x) => between(x) && x.chosen && b4a.toString(x.chosen, 'hex') === relayKey(r)))
+  assert.ok(asked.every((x) => x.chosen === null || b4a.toString(x.chosen, 'hex') === relayKey(r)))
+  const { final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
+  assert.equal(final.route.executor, b.id)
+})
+
+test('a split never runs through a relay: the device reached through one is no stage and no head', async (t) => {
+  const walls = new Set()
+  const model = fakeModel()
+  const loose = { constraints: { maxStageLatencyMs: 1000 } }
+  const chain = (name) => ({ supportsPartial: true, run: async (id, stage, input) => b4a.concat([input, b4a.from(name)]) })
+  const r = await device(t, { name: 'Relay', relay: true, transport: tcpTransport, stages: chain('r'), engine: new FakeEngine({ memory: 1200 * MiB, stageKey: 0x11 }) })
+  const a = await device(t, { name: 'Head', transport: tcpTransport, scheduler: loose, engine: new FakeEngine({ models: [model], memory: 700 * MiB }) }, walls)
+  const b = await device(t, { name: 'Lender', transport: tcpTransport, stages: chain('b'), engine: new FakeEngine({ memory: 1200 * MiB, stageKey: 0x22 }) }, walls)
+  const code = await create(r, 'home')
+  await join(a, code)
+  await join(b, code)
+  await waitFor(() => seen(a, b) && seen(b, a) && seen(a, r) && seen(r, b), { timeout: RELAYED, what: 'the devices to meet' })
+  assert.deepEqual(seen(a, b).via, { id: r.id, name: 'Relay' })
+
+  // The planner sees the lender as a device for whole requests only.
+  const node = a.graph().nodes.find((n) => n.id === b.id)
+  assert.equal(node.relayed, true)
+  assert.equal(node.head, false)
+  assert.equal(node.roles.stage, false)
+  assert.equal(a.graph().nodes.find((n) => n.id === r.id).roles.stage, true)
+  // No round trip through a relay goes out for others to plan splits with.
+  await waitFor(() => Object.hasOwn(a.private.manager.links(), r.id.slice(0, 16)), { what: 'a link to the relay' })
+  assert.equal(Object.hasOwn(a.private.manager.links(), b.id.slice(0, 16)), false)
+  assert.equal(Object.hasOwn(b.private.manager.links(), a.id.slice(0, 16)), false)
+
+  // The split uses the relay's own device, reached directly...
+  const plan = a.plan({ model: model.id })
+  assert.equal(plan.ok, true)
+  assert.equal(plan.mode, 'pipeline')
+  assert.deepEqual(plan.stages.filter((s) => !s.head).map((s) => s.id), [r.id])
+  const { final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
+  assert.equal(final.route.mode, 'pipeline')
+  assert.deepEqual(final.route.stages.map((s) => s.id).sort(), [a.id, r.id].sort())
+  // ...and without it there is no split at all.
+  assert.equal(a.plan({ model: model.id }, { exclude: [r.id] }).ok, false)
+
+  // The head will not prepare a stage through the relay...
+  const stages = [
+    { id: b.id, start: 0, end: 4, layers: 4, bytes: 300 * MiB, head: false },
+    { id: a.id, start: 4, end: 8, layers: 4, bytes: 400 * MiB, head: true }
+  ]
+  await assert.rejects(a.pipelines.open(model.id, stages), { code: 'ERR_NOT_CONNECTED' })
+  // ...and the lender turns away a head that asks through it.
+  const session = newId()
+  const refused = new Promise((resolve) => {
+    const onframe = (peer, type, json) => {
+      if (type !== TYPES.ERROR || json.session !== session) return
+      a.private.manager.off('frame', onframe)
+      resolve({ peer: peer.id, code: json.code })
+    }
+    a.private.manager.on('frame', onframe)
+  })
+  const info = a.engine.info()
+  assert.notEqual(a.router.send(b.id, TYPES.STAGE_PREPARE, { session, model: { id: model.id, bytes: 300 * MiB }, engine: { build: info.build, rpc: info.rpc }, budget: 300 * MiB }), null)
+  assert.deepEqual(await refused, { peer: b.id, code: 'ERR_NOT_ALLOWED' })
+  assert.equal(b.engine.stages.length, 0)
+
+  // A stage chain runs only over direct connections: through the relay's
+  // own device, whose link to the lender is direct, with the answer handed
+  // back along the route instead of through the relay; never from the head
+  // to the lender.
+  const through = await a.router.runChain([r.id, b.id], { id: model.id }, b4a.from('in:'))
+  assert.equal(b4a.toString(through.output), 'in:rb')
+  await assert.rejects(a.router.runChain([b.id], { id: model.id }, b4a.from('in:')), { code: 'ERR_NOT_CONNECTED' })
+  await assert.rejects(a.router.runChain([b.id, r.id], { id: model.id }, b4a.from('in:')), { code: 'ERR_NOT_CONNECTED' })
+  // An answer handed back along a route goes on only when it came directly:
+  // the same frame from the lender, through the relay, goes nowhere.
+  const handed = []
+  const relayBack = a.router.relay
+  a.router.relay = function (peer, ...rest) {
+    handed.push(peer.id)
+    return relayBack.call(this, peer, ...rest)
+  }
+  const back = (from, route) => from.router.send(a.id, TYPES.RESULT, { id: newId(), origin: from.id, route, at: 0 }, b4a.from('out'))
+  assert.notEqual(back(b, [a.id, b.id]), null)
+  assert.notEqual(back(r, [a.id, r.id]), null)
+  await waitFor(() => handed.length > 0, { what: 'the direct one to be handed on' })
+  await sleep(300)
+  assert.deepEqual(handed, [r.id])
+})
+
+test('a dial lets no relay through that is not the person\'s own, even one the other side names', async (t) => {
+  const stranger = new HyperDHT({ bootstrap: net.bootstrap })
+  const server = new HyperDHT({ bootstrap: net.bootstrap, ...WALLED })
+  t.after(() => Promise.all([stranger.destroy(), server.destroy()]))
+  // A relay that takes anyone, and notes who came.
+  const came = new Set()
+  const strangers = new RelayServer(stranger, { keyPair: createKeyPair(), admit: (key) => came.add(key) && true, pairs: () => true })
+  t.after(() => strangers.close())
+  await strangers.listen()
+  // A device that cannot be reached directly and names the stranger's relay
+  // in its handshake.
+  const listener = server.createServer({ relayThrough: strangers.publicKey, holepunch: () => false, shareLocalAddress: false }, (socket) => {
+    socket.on('error', () => {})
+    socket.on('data', (data) => socket.write(data))
+  })
+  await listener.listen()
+
+  const dial = async (allow) => {
+    const keyPair = createKeyPair()
+    const dht = new MeshDHT({ bootstrap: net.bootstrap, keyPair, ...WALLED }, { allow })
+    t.after(() => dht.destroy())
+    const socket = dht.connect(listener.publicKey, { ...NO_PATH })
+    socket.on('error', () => {})
+    const key = b4a.toString(keyPair.publicKey, 'hex')
+    return await new Promise((resolve) => {
+      socket.once('open', () => resolve({ open: true, relayed: !!dht.relayOf(socket), socket, key }))
+      socket.once('close', () => resolve({ open: false, key }))
+    })
+  }
+  // Not the person's own: closed before anything goes through it, and the
+  // relay never heard from this device.
+  const refused = await dial(() => false)
+  assert.equal(refused.open, false)
+  assert.equal(came.has(refused.key), false)
+  // The same relay, let through: the dial works through it. So it was the
+  // refusal that stopped the first.
+  const allowed = await dial(() => true)
+  assert.equal(allowed.open, true)
+  assert.equal(allowed.relayed, true)
+  assert.equal(came.has(allowed.key), true)
+  allowed.socket.destroy()
+})
+
+test('a relay pairs only devices that share a mesh, and holds them to its limits', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const one = new HyperDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair(), ...WALLED })
+  const two = new HyperDHT({ bootstrap: net.bootstrap, ...WALLED })
+  t.after(() => Promise.all([host, one, two].map((d) => d.destroy())))
+  let pairs = false
+  let admit = true
+  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => admit, pairs: () => pairs, limits: { bytesPerMinute: 64 * 1024, sweep: 50 } })
+  t.after(() => server.close())
+  await server.listen()
+  const echo = two.createServer({ holepunch: () => false, shareLocalAddress: false }, (socket) => {
+    socket.on('error', () => {})
+    socket.on('data', (data) => socket.write(data))
+  })
+  await echo.listen()
+  const dial = () => {
+    const socket = one.connect(echo.publicKey, { ...NO_PATH, relayThrough: server.publicKey })
+    socket.on('error', () => {})
+    return new Promise((resolve) => {
+      socket.once('open', () => resolve(socket))
+      socket.once('close', () => resolve(null))
+    })
+  }
+
+  // Two devices that share no mesh: nothing goes through.
+  assert.equal(await dial(), null)
+  await waitFor(() => server.sessions.size === 0, { what: 'the refused pairing to close' })
+
+  // Paired, the bytes go through, and past the limit the relay lets go.
+  pairs = true
+  const socket = await dial()
+  assert.ok(socket)
+  assert.equal(server.links, 1)
+  socket.write(b4a.alloc(1024, 1))
+  await new Promise((resolve) => socket.once('data', resolve))
+  const closed = new Promise((resolve) => socket.once('close', resolve))
+  for (let i = 0; i < 128; i++) socket.write(b4a.alloc(1024, 2))
+  await waitFor(() => server.links === 0, { what: 'the relay to let go past the limit' })
+  socket.destroy()
+  await closed
+
+  // A device that waits on more pairings than hyperdht ever asks for.
+  const raw = one.connect(server.publicKey)
+  raw.on('error', () => {})
+  await new Promise((resolve) => raw.once('open', resolve))
+  await waitFor(() => server.sessions.size === 1, { what: 'the relay to take the socket' })
+  const client = relay.Client.from(raw, { id: raw.publicKey })
+  for (let i = 0; i <= RELAY_LIMITS.pending; i++) client.pair(true, relay.token(), one.createRawStream()).on('error', () => {}).on('data', () => {})
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to close a socket with too many pairings' })
+
+  // One that is no longer the person's own is let go too.
+  const again = one.connect(server.publicKey)
+  again.on('error', () => {})
+  await new Promise((resolve) => again.once('open', resolve))
+  await waitFor(() => server.sessions.size === 1, { what: 'the relay to take the socket' })
+  admit = false
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to let go of a device that left' })
+  // And it is turned away when it comes back: no socket, ever.
+  const back = one.connect(server.publicKey)
+  back.on('error', () => {})
+  const opened = await new Promise((resolve) => {
+    back.once('open', () => resolve(true))
+    back.once('close', () => resolve(false))
+    setTimeout(() => resolve(false), 3000)
+  })
+  back.destroy()
+  assert.equal(opened, false)
+  assert.equal(server.sessions.size, 0)
+})
+
+test('a relay checks each pairing on its own, one with a token used before too', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const nodes = [0, 1, 2, 3].map(() => new HyperDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair() }))
+  t.after(() => Promise.all([host, ...nodes].map((d) => d.destroy())))
+  const keys = nodes.map((d) => b4a.toString(d.defaultKeyPair.publicKey, 'hex'))
+  // The first two share a mesh. The last two share none, with each other
+  // or the first two.
+  const together = (a, b) => [a, b].sort().join(':')
+  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: (a, b) => together(a, b) === together(keys[0], keys[1]) })
+  t.after(() => server.close())
+  await server.listen()
+  const ends = await Promise.all(nodes.map(async (dht) => {
+    const socket = dht.connect(server.publicKey)
+    socket.on('error', () => {})
+    await new Promise((resolve) => socket.once('open', resolve))
+    return { dht, client: relay.Client.from(socket, { id: socket.publicKey }) }
+  }))
+  await waitFor(() => server.sessions.size === 4, { what: 'the relay to take the four sockets' })
+  const pair = (end, isInitiator, token) => end.client.pair(isInitiator, token, end.dht.createRawStream()).on('error', () => {}).on('data', () => {})
+  const token = relay.token()
+  pair(ends[0], true, token)
+  pair(ends[1], false, token)
+  await waitFor(() => server.pairsNow().length === 1, { what: 'the first pairing' })
+  assert.deepEqual(server.pairsNow()[0].slice().sort(), [keys[0], keys[1]].sort())
+  // The same token between the two that share no mesh: turned away, with
+  // everything that used the token, and never relayed for.
+  let linked = false
+  const check = setInterval(() => { linked ||= server.pairsNow().some(([a, b]) => together(a, b) === together(keys[2], keys[3])) }, 1)
+  t.after(() => clearInterval(check))
+  pair(ends[2], true, token)
+  pair(ends[3], false, token)
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to close every socket that used the token' })
+  clearInterval(check)
+  assert.equal(linked, false)
+  assert.deepEqual(server.pairsNow(), [])
+})
+
+test('a connection is relayed until hyperdht moves it onto a direct path, and direct ones come first', (t) => {
+  const manager = new PeerManager({ scope: 'private', keyPair: createKeyPair(), relayOf: (socket) => socket.relayed })
+  t.after(() => manager.close())
+  const via = { key: 'ab'.repeat(32), host: '10.0.0.4', port: 4000 }
+  const socket = (relayed) => ({ rawStream: { remoteHost: relayed ? relayed.host : '10.0.0.9', remotePort: relayed ? relayed.port : 5000 }, relayed, on () {}, once () {}, destroy () {} })
+  const connection = (relayed, rtt) => {
+    const conn = new Connection(manager, socket(relayed))
+    clearTimeout(conn.helloTimer)
+    conn.opened = true
+    conn.rtt = rtt
+    return conn
+  }
+  const conn = connection(via, 5)
+  assert.equal(conn.relay, via.key)
+  // The relay's own device is at the same address, and reached directly.
+  conn.peer = { advert: { relay: { key: via.key } } }
+  assert.equal(conn.relay, null)
+  conn.peer = null
+  assert.equal(conn.relay, via.key)
+  // Moved onto a direct path: direct from then on.
+  conn.socket.rawStream.remoteHost = '192.168.1.7'
+  assert.equal(conn.relay, null)
+  conn.socket.rawStream.remoteHost = via.host
+  assert.equal(conn.relay, null)
+  // A device's direct connection is used before a relayed one, however
+  // much faster the relayed one is.
+  const peer = new Peer('cd'.repeat(32), 'private')
+  const relayed = connection(via, 5)
+  const direct = connection(null, 80)
+  peer.connections.add(relayed)
+  peer.connections.add(direct)
+  assert.equal(peer.connection, direct)
+  direct.closed = true
+  assert.equal(peer.connection, relayed)
+  // A hook that throws counts as no relay.
+  const broken = new PeerManager({ scope: 'private', keyPair: createKeyPair(), relayOf: () => { throw new Error('no') } })
+  t.after(() => broken.close())
+  assert.equal(broken.relayAt(socket(via)), null)
+})
+
+test('adverts carry a relay only from the person\'s own devices, and never from a phone', () => {
+  const key = 'ab'.repeat(32)
+  const base = { v: 1, platform: 'darwin-arm64', relay: { key, reach: ['0123456789abcdef', '0123456789abcdef', 'nothex', 'fedcba9876543210', 7] } }
+  assert.deepEqual(validateAdvert(base, { scope: 'private' }).relay, { key, reach: ['0123456789abcdef', 'fedcba9876543210'] })
+  assert.equal(validateAdvert(base, { scope: 'public' }).relay, undefined)
+  assert.equal(validateAdvert({ ...base, platform: 'ios-arm64' }, { scope: 'private' }).relay, undefined)
+  assert.equal(validateAdvert({ ...base, platform: 'android-arm64' }, { scope: 'private' }).relay, undefined)
+  assert.equal(validateAdvert({ ...base, relay: { key: 'xyz' } }, { scope: 'private' }).relay, undefined)
+  assert.deepEqual(validateAdvert({ ...base, relay: { key } }, { scope: 'private' }).relay, { key, reach: [] })
+  const many = Array.from({ length: 100 }, (_, i) => i.toString(16).padStart(16, '0'))
+  assert.equal(validateAdvert({ ...base, relay: { key, reach: many } }, { scope: 'private' }).relay.reach.length, 64)
+  assert.equal(isPhonePlatform('ios-arm64'), true)
+  assert.equal(isPhonePlatform('android'), true)
+  assert.equal(isPhonePlatform('darwin-arm64'), false)
+  assert.equal(isPhonePlatform('iosx-arm64'), false)
+  assert.equal(isPhonePlatform(undefined), false)
+})

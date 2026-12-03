@@ -17,6 +17,7 @@ of them.
 
 **It is private.** Your questions, the answers and the models stay on your
 own devices. They talk to each other directly, over encrypted connections,
+or through another of your own devices when two cannot reach each other,
 and only devices with your mesh's code can join. There is no account to make
 and no server of ours in between. A question leaves your devices only for
 a web search, which sends its searches to DuckDuckGo and a place name to
@@ -35,7 +36,9 @@ flowchart LR
 
 - **Finds your devices anywhere.** Over the internet, devices anywhere in the
   world meet over [Hyperswarm](https://github.com/holepunchto/hyperswarm),
-  which punches through home routers for a direct connection. On the same
+  which punches through home routers for a direct connection. Two that
+  cannot punch through, as on many mobile networks, connect through a
+  computer of yours that reaches both. On the same
   Wi-Fi they need no internet at all: they meet over
   [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and run the
   models already on them. Web search needs the internet.
@@ -175,6 +178,11 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
   can join, and members trust each other fully. Each connection proves
   membership with a token bound to its encrypted handshake, so a proof cannot
   be replayed.
+- **Relays are your own devices.** Two of your devices that cannot reach
+  each other directly connect through a desktop or laptop of yours, in a
+  mesh with both, that reaches both. The connection stays encrypted end to
+  end, so the relay passes along bytes it cannot read. Strangers never
+  relay or get relayed, and phones never relay.
 - **Splitting a model** uses llama.cpp's RPC server, which trusts whoever
   drives it. It listens on loopback only and is reached only through the
   encrypted tunnel, by your own devices. Strangers never get it.
@@ -208,6 +216,8 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
 - By default a model is only split across devices within a 25 ms round trip.
 - Phones run whole models only (in PeerSky's phone app, through llama.rn),
   and never hold part of a split model.
+- A split model never runs through a relay. A device reached only through
+  one runs whole models.
 - An answer carries on after a device fails at most twice. One that sent a
   tool call ends with the error instead.
 - Model `auto` judges questions with a fixed heuristic. On 107 held-out

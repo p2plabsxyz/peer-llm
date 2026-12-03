@@ -11,7 +11,8 @@ peer-llm runs AI models on your own devices and lets them share memory and
 compute, peer to peer. `peer-llm` in a terminal opens this chat with your
 mesh. Models run here, on one of your other devices, or split across several
 of them. Nothing goes to a company's server: your devices talk to each other
-directly, encrypted.
+directly, encrypted. Two that cannot reach each other directly talk through
+a third of yours, a computer, which passes along what it cannot read.
 
 ## Commands: see them all
 
@@ -167,7 +168,7 @@ passing. `/new` starts a new conversation, `/clear` clears the screen, and
   `rejoin` and `forget` manage meshes.
 - Options: `--dir <path>` (the data folder), `--name <name>`, `--port <n>`
   (local API, 11435 at first) or `--no-api`, `--lan-port <n>` or
-  `--no-lan`, `--memory <GB>`, `--no-lend`, `--model <name>`,
+  `--no-lan`, `--no-relay`, `--memory <GB>`, `--no-lend`, `--model <name>`,
   `--max-tokens <n>`, `--ctx <n>`, `--mode <m>`, `--public`,
   `--use-public`, `--serve-public`, `--bootstrap <host:port>`, `--llama
   <dir>`, `--no-guesses`, `--version` and `--help`.

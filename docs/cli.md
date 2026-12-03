@@ -465,7 +465,8 @@ peers:
 ```
 
 Each of your devices gets a line: its name (or the start of its id),
-whether it is on the LAN or reached over the internet, the memory it lends
+whether it is on the LAN, reached over the internet, or `relayed via` the
+device of yours that relays the connection to it, the memory it lends
 or `not lending`, the round trip once one is measured, and its first three
 models. The last line adds up this device and the peers that lend. With
 `--public`, the public mesh gets one line, how many devices and what they
@@ -477,9 +478,27 @@ keeps a figure it showed until a round trip moves by more than half and
 more than 3 ms, or lent memory by more than a tenth and more than 0.5 GB.
 The list prints again only when it reads differently.
 
-It also prints a line when it splits a model across devices. Warnings go to
-stderr, the same one at most once a minute. A second Ctrl-C stops it
-without waiting for a slow close.
+It also prints a line when it splits a model across devices, and dim
+`mesh:` lines when one of your devices is reached another way and when this
+one relays between two of them, by their names:
+
+```
+mesh: Laptop is relayed via Studio
+mesh: relaying between Laptop and Phone
+```
+
+Two of your devices that cannot reach each other directly, behind NATs
+that change their ports for every destination (many mobile networks,
+offices and hotels), connect through a third of yours: a computer that
+reaches both and runs `serve` or the chat, or PeerSky on a desktop. Phones
+never relay. The connection stays encrypted between the two devices, the
+relay passes along bytes it cannot read, and a split model never runs over
+it: a device reached only through a relay runs whole models. `--no-relay`
+keeps this computer from relaying. See
+[security.md](security.md#relays).
+
+Warnings go to stderr, the same one at most once a minute. A second Ctrl-C
+stops it without waiting for a slow close.
 
 ### models
 
@@ -596,6 +615,7 @@ the pool, and only the chat answers your devices with what it kept.
 | `--no-api` | | serve, chat | Do not serve the local API |
 | `--lan-port <n>` | 49801 | serve, chat, recall | UDP port of the LAN DHT |
 | `--no-lan` | | serve, chat, recall | Find peers over the internet only |
+| `--no-relay` | | serve, chat, recall | Do not relay for your devices that cannot reach each other directly |
 | `--bootstrap <host:port,...>` | public DHT | serve, chat, recall | DHT bootstrap nodes, for a network of your own |
 | `--memory <GB>` | what the device can spare | serve, chat | Most memory to lend |
 | `--no-lend` | | serve, chat | Use the mesh without running requests for others |

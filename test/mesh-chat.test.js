@@ -485,7 +485,10 @@ test('status() says what this device is, has and sees', async (t) => {
   const created = await link([a, b])
 
   const status = a.status()
-  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'marks', 'meshMemory', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'scheduler', 'share'])
+  assert.deepEqual(Object.keys(status).sort(), ['connected', 'engine', 'id', 'images', 'left', 'local', 'marks', 'meshMemory', 'meshes', 'models', 'name', 'network', 'offline', 'peers', 'pipelines', 'public', 'relay', 'scheduler', 'share'])
+  // It relays for no device: a Mesh does so only when asked (createNodeMesh
+  // asks).
+  assert.deepEqual(status.relay, { on: false, serving: false, devices: 0, connections: 0 })
   // Mesh memory is off, and would be read by the one other device.
   assert.equal(status.meshMemory.share, false)
   assert.equal(status.meshMemory.serving, false)
@@ -520,6 +523,8 @@ test('status() says what this device is, has and sees', async (t) => {
   assert.equal(peer.trust, 1)
   assert.equal(peer.mark, null)
   assert.ok(peer.rtt >= 0)
+  // Reached directly, through no other device.
+  assert.equal(peer.via, null)
   // JSON all the way: apps send it over IPC.
   assert.deepEqual(JSON.parse(JSON.stringify(status)), status)
 })

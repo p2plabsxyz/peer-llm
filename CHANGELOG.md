@@ -212,6 +212,21 @@ The first version.
   so devices that start at the same moment still meet, and a dialled
   connection on the local network that hears nothing back within a second
   is dialled again.
+- **Relays between your own devices.** Two devices of a private mesh that
+  cannot reach each other directly, both behind NATs that change their
+  ports for every destination, connect through a third of theirs: a
+  desktop or laptop in a mesh with both that reaches both directly
+  (`relay: true`, on in `createNodeMesh` and the CLI unless `relay: false`
+  or `--no-relay`). The direct dial always goes first, and the connection
+  moves onto a direct path if the hole punch gets through while it is
+  relayed. The relay runs blind-relay under
+  a key of its own, takes only its own meshes' devices, pairs only two that
+  share a mesh, holds them to limits, and passes along bytes encrypted end
+  to end between them. Phones never relay, nothing is relayed for strangers
+  or on the public mesh, and a device reached only through a relay runs
+  whole models and is never part of a split. `peers()` says which device
+  relays a connection (`via`), `status().relay` what this one relays, and
+  the `log` option, and the CLI's `serve`, say both by name.
 - **Capability adverts and liveness.** Devices say what memory,
   accelerators and models they have, how busy they are and what they lend,
   and measure round trips to each other. How busy is the load average per
