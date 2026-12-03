@@ -11,17 +11,14 @@ import dgram from 'node:dgram'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { startFakeHF, buildModel } from './helpers/fake-hf.js'
 import { fakeLlama } from './helpers/engine-fixture.js'
 import { FakeEngine, fakeModel } from './helpers/fake-engine.js'
+import { testnet as localTestnet } from './helpers/net.js'
 import { LLAMA_BUILD } from '../lib/node/llama/binaries.js'
 import { Mesh } from '../lib/mesh.js'
 import { MemoryStorage } from '../lib/storage.js'
-
-const require = createRequire(import.meta.url)
-const createTestnet = require('hyperdht/testnet')
 
 const CLI = fileURLToPath(new URL('../bin/peer-llm.js', import.meta.url))
 const LLAMA = process.env.PEER_LLM_LLAMA_DIR
@@ -35,7 +32,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 let testnet = null
 test.before(async () => {
-  testnet = await createTestnet(3, { host: '127.0.0.1', port: TESTNET_PORT })
+  testnet = await localTestnet(TESTNET_PORT)
 })
 test.after(() => testnet?.destroy())
 

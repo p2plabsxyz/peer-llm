@@ -21,7 +21,8 @@ const ROUNDS = 5
 const WITHIN = 4000
 
 let net
-before(async () => { net = await testnet(28510) })
+// 3 DHT nodes on purpose: the small DHT where the race above happens.
+before(async () => { net = await testnet(28510, 3) })
 after(() => net.destroy())
 
 // A device in its own process. next(event) resolves with that line, or

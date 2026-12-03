@@ -14,10 +14,12 @@ const NoiseSecretStream = require('@hyperswarm/secret-stream')
 
 export { tcpTransport }
 
-// Three DHT nodes on 127.0.0.1, the first on a fixed port. Every test file
-// uses its own port, below 30000, so files can run side by side.
-export async function testnet (port) {
-  const net = await createTestnet(3, { host: '127.0.0.1', port })
+// Eight DHT nodes on 127.0.0.1, the first on a fixed port. Every test file
+// uses its own port, below 30000, so files can run side by side. With 3,
+// hyperdht's NAT check never decides and a lookup gets only 2 answers, so
+// devices can take seconds to meet. From 9 the NAT check skips nodes.
+export async function testnet (port, size = 8) {
+  const net = await createTestnet(size, { host: '127.0.0.1', port })
   return { bootstrap: net.bootstrap, destroy: () => net.destroy() }
 }
 
