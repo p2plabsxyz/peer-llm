@@ -12,7 +12,7 @@ import relay from 'blind-relay'
 import { Mesh } from '../lib/mesh.js'
 import { PeerManager, Connection, Peer } from '../lib/peer-manager.js'
 import { MeshDHT, RelayServer, RELAY_LIMITS } from '../lib/relay.js'
-import { validateAdvert, isPhonePlatform } from '../lib/capabilities.js'
+import { validateAdvert, canRelay } from '../lib/capabilities.js'
 import { createKeyPair, signRelay, verifyRelay } from '../lib/secret.js'
 import { MemoryStorage } from '../lib/storage.js'
 import { TYPES } from '../lib/protocol.js'
@@ -126,6 +126,15 @@ class PhoneEngine extends FakeEngine {
   }
 }
 
+// An engine that cannot say what the device is at first, as when reading
+// its capabilities fails, and then says it is `platform`.
+class UnsureEngine extends FakeEngine {
+  async capabilities (opts) {
+    if (!this.platform) throw new Error('No capabilities yet')
+    return { ...(await super.capabilities(opts)), platform: this.platform }
+  }
+}
+
 async function device (t, opts = {}, walls = null, Kind = Mesh) {
   const options = { storage: new MemoryStorage(), bootstrap: net.bootstrap, ...opts }
   const mesh = walls ? new (Kind === Mesh ? Walled : Kind)(options, walls) : new Kind(options)
@@ -221,7 +230,7 @@ test('two devices that cannot connect directly chat through a third of theirs, w
   const answer = 'ANSWER-' + randomBytes(8).toString('hex')
   const model = fakeModel()
   const logs = { r: [], a: [], b: [] }
-  const r = await device(t, { name: 'Relay', relay: true, log: (line) => logs.r.push(line) })
+  const r = await device(t, { name: 'Relay', relay: true, engine: new FakeEngine(), log: (line) => logs.r.push(line) })
   // A phone asked to relay: it never does, and still uses one.
   const a = await device(t, { name: 'Phone', relay: true, engine: new PhoneEngine(), log: (line) => logs.a.push(line) }, walls)
   const b = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [model], tokens: ['Hi ', answer, '.'] }), log: (line) => logs.b.push(line) }, walls)
@@ -304,7 +313,7 @@ test('a stranger\'s device is never a relay, even one that says it reaches the o
   const model = fakeModel()
   const a = await device(t, { name: 'Phone' }, walls)
   const b = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [model] }) }, walls)
-  const s = await device(t, { name: 'Stranger', relay: true }, null, Liar)
+  const s = await device(t, { name: 'Stranger', relay: true, engine: new FakeEngine() }, null, Liar)
   // The person's mesh, and one each that the stranger shares with them.
   const home = await create(a, 'home')
   await join(b, home)
@@ -345,7 +354,7 @@ test('a stranger\'s device is never a relay, even one that says it reaches the o
   assert.equal(s._advert('public').relay, undefined)
 
   // One of the person's own devices relays, and the two meet through it.
-  const r = await device(t, { name: 'Relay', relay: true })
+  const r = await device(t, { name: 'Relay', relay: true, engine: new FakeEngine() })
   await join(r, home)
   await waitFor(() => seen(a, b) && seen(b, a), { timeout: RELAYED, what: 'the two devices to meet through their relay' })
   assert.deepEqual(seen(a, b).via, { id: r.id, name: 'Relay' })
@@ -1012,6 +1021,29 @@ test('a relayed connection is never closed for want of an answer, even through a
   relayed.destroy()
 })
 
+test('a device relays only once it knows it is a desktop or laptop, and stops if it turns out to be a phone', async (t) => {
+  const engine = new UnsureEngine()
+  const r = await device(t, { name: 'Relay', relay: true, engine })
+  await create(r, 'home')
+  // It cannot tell what it is yet: it does not relay, and offers no relay.
+  // (Booleans: a failed check on the relay itself would print all of it.)
+  assert.equal(r.local, null)
+  assert.equal(!!r.private.relay, false)
+  assert.equal(r._advert('private').relay, undefined)
+  assert.deepEqual(r.status().relay, { on: true, serving: false, devices: 0, connections: 0 })
+  // A laptop: it relays from the next time it reads what it is.
+  engine.platform = 'darwin-arm64'
+  await r._refreshCapabilities()
+  await waitFor(() => r.private.relay?.listening, { what: 'the relay to start' })
+  assert.equal(r._advert('private').relay.key, relayKey(r))
+  // A phone after all: it stops, and offers no relay.
+  engine.platform = 'ios-arm64'
+  await r._refreshCapabilities()
+  assert.equal(!!r.private.relay, false)
+  assert.equal(r._advert('private').relay, undefined)
+  assert.equal(r.status().relay.serving, false)
+})
+
 test('adverts carry a relay only from the person\'s own devices, and never from a phone', () => {
   const key = 'ab'.repeat(32)
   const proof = 'cd'.repeat(64)
@@ -1028,9 +1060,10 @@ test('adverts carry a relay only from the person\'s own devices, and never from 
   }
   const many = Array.from({ length: 100 }, (_, i) => i.toString(16).padStart(16, '0'))
   assert.equal(validateAdvert({ ...base, relay: { key, proof, reach: many } }, { scope: 'private' }).relay.reach.length, 64)
-  assert.equal(isPhonePlatform('ios-arm64'), true)
-  assert.equal(isPhonePlatform('android'), true)
-  assert.equal(isPhonePlatform('darwin-arm64'), false)
-  assert.equal(isPhonePlatform('iosx-arm64'), false)
-  assert.equal(isPhonePlatform(undefined), false)
+  // Nor from a device that names no platform, or one that is not known.
+  for (const platform of [undefined, 'unknown', '', 'Darwin arm64', 7]) {
+    assert.equal(validateAdvert({ ...base, platform }, { scope: 'private' }).relay, undefined)
+  }
+  for (const platform of ['darwin-arm64', 'linux-x64', 'win32-x64', 'iosx-arm64']) assert.equal(canRelay(platform), true, platform)
+  for (const platform of ['ios-arm64', 'android-arm64', 'android', 'unknown', '', undefined, null, 7]) assert.equal(canRelay(platform), false, String(platform))
 })

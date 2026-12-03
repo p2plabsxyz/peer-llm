@@ -62,8 +62,9 @@ gets through.
   starts. It names that key in its private advert (`relay`, see
   [Capability advertisement](#capability-advertisement)) to the nodes it
   reaches directly over the internet, with the key's signature over its
-  swarm key. Phones never run one, and a receiver drops `relay` from a
-  phone's advert (`platform` `ios-*` or `android-*`).
+  swarm key. Phones never run one, nor does a node whose engine has not
+  said its platform yet, and a receiver drops `relay` from an advert whose
+  `platform` is a phone's (`ios-*` or `android-*`) or `unknown`.
 - A node uses a relay only when its signature checks out against the swarm
   key of its direct connection to the node that names it, and never one
   that is a swarm key it knows, its own included. So no node can name
@@ -330,8 +331,8 @@ scheduling.
   characters), and `reach` the first 16 hex characters of the swarm keys
   of the nodes it reaches directly that share a mesh with this peer, at
   most 64. A node sends it only to the peers it reaches directly over the
-  internet. Receivers drop it without a `proof` and from a phone's advert,
-  and older nodes ignore it.
+  internet. Receivers drop it without a `proof`, and from an advert whose
+  `platform` is a phone's or `unknown`. Older nodes ignore it.
 - Public adverts carry no name, no links, no `relay`, no `storage.free`
   and no `storage.read`, and `roles.stage` is always false for them.
 

@@ -92,9 +92,10 @@ offices and hotels), connect through a third of yours. The code is in
   swarm key it knows is never taken as a relay. Any other relay, one a
   stranger names in its advert or in its handshake included, is closed
   before anything is sent to it.
-  Phones never relay: a phone offers no relay, and its devices drop one
-  from its advert. Nothing is relayed on the public mesh, for strangers or
-  through them, and there is no relay server of ours.
+  Phones never relay: a phone offers no relay, nor does a device before it
+  knows what it is, and the other devices drop a relay from an advert that
+  names a phone or no platform. Nothing is relayed on the public mesh, for
+  strangers or through them, and there is no relay server of ours.
 - **A relay takes only your devices, and pairs only two that share a
   mesh.** It turns away in the handshake every key that is not the swarm
   key of a device of its meshes it reaches directly, and joins two
