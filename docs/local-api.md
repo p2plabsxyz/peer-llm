@@ -216,7 +216,7 @@ ends with one such error event.
 | --- | --- |
 | 400 | A bad request, a prompt longer than the context (llama.cpp's own message, `code: context_length_exceeded` on OpenAI routes), or images for a model that does not read them (with `auto`: when no model in reach does) |
 | 401 | An API key is required and missing or wrong |
-| 403 | The `Host` header or the page's origin is not allowed |
+| 403 | The `Host` header or the page's origin is not allowed, or a page sent none |
 | 404 | No such route, or no such model |
 | 405 | The wrong method for the route |
 | 413 | The body is over 32 MiB, or the request is over the 4 MiB that can go to another device |
@@ -245,6 +245,16 @@ ends with one such error event.
   stands for any run of characters (`chrome-extension://*`).
   `createHttpServer` also takes `denyOrigins`, for local servers that show
   pages the app does not trust.
+- A browser page that sends no origin gets 403 too. A local file in an
+  Electron app sends none, as its file privileges skip CORS, but the
+  browser still sends `Sec-Fetch-Site`, which programs never send. With no
+  origin, a request with `Sec-Fetch-Site` gets in only when the person
+  typed the address (`none`) or from the API's own page (`same-origin`).
+  curl, the SDKs and Node's `fetch` send no `Sec-Fetch-Site` and get in.
+  To `0.0.0.0`, `[::]` and `host.docker.internal` a browser sends neither
+  header, so an app that opens local files must keep its pages from those
+  names, as PeerSky does. Answers carry `Cache-Control: no-store`, so a
+  browser keeps none that a page could read from its cache later.
 - A key can be required with the `apiKey` option. Clients send it as
   `Authorization: Bearer <key>` or `X-Api-Key: <key>`; `/` and `/health`
   stay open. The CLI has no option for it.

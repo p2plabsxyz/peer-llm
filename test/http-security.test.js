@@ -155,6 +155,56 @@ test('a cross-site form post never reaches the mesh', async (t) => {
   assert.equal(mesh.calls.length, 0)
 })
 
+test('a page that sends no origin is told by Sec-Fetch-Site; programs send none', async (t) => {
+  // A local file in an Electron app sends no Origin and reads the answer, as
+  // its file privileges skip CORS. This is what it sends to 127.0.0.1.
+  const { url, mesh } = await start(t)
+  const file = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' }
+  for (const site of ['cross-site', 'same-site', 'Cross-Site', ' cross-site ', 'none, cross-site', 'unknown', '']) {
+    const headers = { ...file, 'Sec-Fetch-Site': site }
+    const res = await request(url, { path: '/api/tags', headers })
+    assert.equal(res.status, 403, site)
+    assert.deepEqual(res.json, { error: 'Forbidden: a page with no origin may not use the local API' })
+    assert.equal(res.headers['access-control-allow-origin'], undefined)
+    assert.equal((await post(url, '/api/chat', chat, headers)).status, 403, site)
+    const openai = await post(url, '/v1/chat/completions', chat, headers)
+    assert.equal(openai.status, 403, site)
+    assert.equal(openai.json.error.type, 'permission_error')
+  }
+  // Its pictures, frames and form posts send no origin either.
+  for (const [mode, dest, method] of [['no-cors', 'image', 'GET'], ['navigate', 'iframe', 'GET'], ['navigate', 'document', 'POST']]) {
+    const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': mode, 'Sec-Fetch-Dest': dest }
+    const res = method === 'GET' ? await request(url, { path: '/api/tags', headers }) : await post(url, '/api/chat', chat, headers)
+    assert.equal(res.status, 403, dest)
+  }
+  assert.equal(mesh.calls.length, 0)
+
+  // The person typing the address, and this server's own page.
+  for (const site of ['none', 'same-origin']) {
+    const res = await request(url, { path: '/api/tags', headers: { 'Sec-Fetch-Site': site, 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' } })
+    assert.equal(res.status, 200, site)
+  }
+  // Programs: curl and the SDKs send no Sec-Fetch header, and Node's fetch
+  // only Sec-Fetch-Mode.
+  assert.equal((await request(url, { path: '/api/tags', headers: { 'User-Agent': 'curl/8.7.1', Accept: '*/*' } })).status, 200)
+  assert.equal((await request(url, { path: '/api/tags', headers: { 'Sec-Fetch-Mode': 'cors' } })).status, 200)
+  const tags = await fetch(url + '/api/tags')
+  assert.equal(tags.status, 200)
+  assert.ok(Array.isArray((await tags.json()).models))
+  // And no browser keeps an answer, which a page could read from its cache
+  // (fetch's cache: 'force-cache') with no request for the API to judge.
+  assert.equal(tags.headers.get('cache-control'), 'no-store')
+  const answer = await fetch(url + '/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chat) })
+  assert.equal(answer.status, 200)
+  assert.equal((await answer.json()).object, 'chat.completion')
+  // A page that sends its origin is judged by it, as before.
+  const page = await request(url, { path: '/api/tags', headers: { ...file, 'Sec-Fetch-Site': 'same-site', Origin: 'http://localhost:3000' } })
+  assert.equal(page.status, 200)
+  assert.equal(page.headers['access-control-allow-origin'], 'http://localhost:3000')
+  const evil = await request(url, { path: '/api/tags', headers: { ...file, Origin: 'https://evil.example' } })
+  assert.deepEqual(evil.json, { error: 'Forbidden: this origin may not use the local API' })
+})
+
 test('preflight: 204 with the methods and headers clients send, never credentials', async (t) => {
   const { url } = await start(t)
   const res = await request(url, {

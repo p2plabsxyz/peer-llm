@@ -360,10 +360,13 @@ The first version.
   b12063, checked against its SHA-256), a model store for Hugging Face
   downloads (each file checked against the SHA-256 the Hub lists, or the
   git blob id of a file kept outside LFS) and imported files, file storage, and a local OpenAI- and
-  Ollama-compatible API on `127.0.0.1:11435`. On Windows, a file or folder
-  a virus scanner or the search indexer holds for a moment (a new
-  llama.cpp build, a finished download, a saved setting) is moved or
-  deleted once it lets go, tried again for up to 3 seconds, not given up on.
+  Ollama-compatible API on `127.0.0.1:11435`. A browser page uses it only
+  from a local origin; one that sends none, as a local file in an Electron
+  app does, is told from a program by `Sec-Fetch-Site` and refused, and
+  no browser caches an answer. On Windows, a file or folder a virus
+  scanner or the search indexer holds for a moment (a new llama.cpp build,
+  a finished download, a saved setting) is moved or deleted once it lets
+  go, tried again for up to 3 seconds, not given up on.
 - **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
 - **The core runs in Bare**, so phones can join a mesh and use its models.

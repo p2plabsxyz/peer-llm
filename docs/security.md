@@ -12,7 +12,7 @@ computer.
 | A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, and read its mesh memory while both are in the mesh memory pool for that mesh | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, or read its mesh memory while its switch is off (it asks nothing then either) |
 | A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, or tie its public key to its private one |
 | A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
-| A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, or through DNS rebinding |
+| A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, with no origin (a local file in an Electron app), or through DNS rebinding |
 | A page, note or file an agent reads | Say anything to the model, and so change what the agent answers or what it asks to do | Make it write a note or open a tab unless the person allows that very change, have an address of its making opened without asking, or have the chat run on a stranger's device |
 
 ## Private meshes
@@ -304,6 +304,12 @@ What this does not cover:
 - Browser pages may call it only from local origins and editor webviews.
   `null`, `file:` and peer-to-peer origins are always refused, so a page
   PeerSky loads over `hyper://` or `ipfs://` cannot use your mesh.
+- A page that sends no origin, as a local file in an Electron app does, is
+  refused by its `Sec-Fetch-Site` header, unless the person typed the
+  address. To `0.0.0.0` and `[::]` a browser sends neither header, so the
+  app must keep its pages from those names, as PeerSky does. No answer is
+  kept in a browser's cache (`Cache-Control: no-store`) for a page to read
+  later.
 - With no key set, any program on this computer can use the mesh through
   it, and so can other accounts on a shared computer. Set `apiKey` with
   `createNodeMesh` or `createHttpServer`; the CLI has no option for it.
