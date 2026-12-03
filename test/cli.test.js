@@ -56,10 +56,10 @@ function cleanEnv (extra = {}) {
 
 // One command to the end: { code, signal, stdout, stderr }. With `mark`, also
 // `after`: the milliseconds from the first match of it on stdout or stderr
-// to the end.
-function run (args, { env = {}, timeout = 60_000, mark = null } = {}) {
+// to the end. node: options for Node itself.
+function run (args, { env = {}, timeout = 60_000, mark = null, node = [] } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI, ...args], { env: cleanEnv(env), stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [...node, CLI, ...args], { env: cleanEnv(env), stdio: ['ignore', 'pipe', 'pipe'] })
     let stdout = ''
     let stderr = ''
     let marked = null
@@ -540,6 +540,18 @@ test('serve refuses a port that is taken', { timeout: 60_000 }, async (t) => {
   const second = await run(['serve', '--dir', await tmpdir(t), '--port', port, '--no-lan', '--llama', llama])
   assert.equal(second.code, 1)
   assert.match(second.stderr, new RegExp(`Port ${port} is in use`))
+})
+
+test('serve says so plainly when the system keeps its port', { timeout: 60_000 }, async (t) => {
+  const dir = await tmpdir(t)
+  const llama = await llamaDir(t)
+  // As Windows refuses a port in a range it keeps for itself.
+  const refused = { env: { PEER_LLM_TEST_REFUSED_PORT: '29893' }, node: ['--import', new URL('./helpers/port-refused.js', import.meta.url).href] }
+  const got = await run(['serve', '--dir', dir, '--port', '29893', '--no-lan', '--llama', llama], refused)
+  assert.equal(got.code, 1)
+  assert.match(got.stderr, /Port 29893 cannot be used here: Windows keeps some ports for itself, and below 1024 needs root on Linux\. Pick another with `--port`/)
+  assert.doesNotMatch(got.stderr, /EACCES/)
+  assert.deepEqual(await leftovers(dir), [])
 })
 
 test('serve uses the llama.cpp build in its data folder', { timeout: 60_000 }, async (t) => {

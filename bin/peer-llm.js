@@ -293,10 +293,13 @@ async function fullNode ({ api = true, cfg = null, memory = null, soft = false, 
   try {
     return await start(http)
   } catch (err) {
-    if (err.code !== 'EADDRINUSE') throw err
-    if (!soft) fail(`Port ${port} is in use, maybe by another peer-llm. Pick another with \`--port\` (0 takes any free one).`)
+    // Taken, or one this user may not open: Windows keeps ranges of ports
+    // for itself (Hyper-V, WSL), and Linux ports below 1024 for root.
+    if (err.code !== 'EADDRINUSE' && err.code !== 'EACCES') throw err
+    const taken = err.code === 'EADDRINUSE'
+    if (!soft) fail(taken ? `Port ${port} is in use, maybe by another peer-llm. Pick another with \`--port\` (0 takes any free one).` : `Port ${port} cannot be used here: Windows keeps some ports for itself, and below 1024 needs root on Linux. Pick another with \`--port\` (0 takes any free one).`)
     const node = await start(false)
-    node.apiNote = `No local API: port ${port} is in use, maybe by another peer-llm or PeerSky. \`--port <n>\` picks another.`
+    node.apiNote = taken ? `No local API: port ${port} is in use, maybe by another peer-llm or PeerSky. \`--port <n>\` picks another.` : `No local API: port ${port} cannot be used here. \`--port <n>\` picks another.`
     return node
   }
 }
