@@ -1464,9 +1464,9 @@ A web answer cites its sources by number (`[4]`, `(Source: [4])`) and an
 app may list them after it. Kept in memory and read back in another chat,
 they point at sources that chat never had, and a small model copies them
 into its own answer. `withoutCitations(text)` gives the text without them:
-the numbers in brackets outside code, and a list of sources at the end
-(after a "Sources" or "References" heading, or lines of `[n]` and a link).
-A link's text (`[1](url)`), a note's mark (`[1]: url`), `[0]` and `[2024]`
+the numbers in brackets outside code (a line of them only goes whole), and
+a list of sources at the end (after a "Sources" or "References" heading, or
+lines of `[n]` and a link). A link's text (`[1](url)`), a note's mark (`[1]: url`), `[0]` and `[2024]`
 stay, and so does a numbered list with no such heading. Mesh memory, the
 chat's memory and an agent's memory lines use it on what an answer said;
 what the person wrote stays as it is. Also at

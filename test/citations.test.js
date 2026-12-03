@@ -31,6 +31,19 @@ test('the list of sources after an answer goes, as PeerSky and the chat write it
   assert.equal(withoutCitations('Text [1].\n\n[1] https://example.com/x\n[2] https://example.com/y'), 'Text.')
 })
 
+test('a line of citations only goes whole, with the blank line it leaves', () => {
+  // As Qwen3.5 0.8B wrote it in AI Chat: a lone [1] under the answer, then the app's list.
+  assert.equal(withoutCitations('Carlos Moedas is the mayor.\n\nHe was elected in 2021.\n\n[1]\n\nSources:\n1. [Carlos Moedas](https://example.com/cm)'), 'Carlos Moedas is the mayor.\n\nHe was elected in 2021.')
+  assert.equal(withoutCitations('Para one.\n\n[1][2]\n\nPara two.'), 'Para one.\n\nPara two.')
+  assert.equal(withoutCitations('(Source: [4])\n\nIt rains.\nSources: [1], [2]\nIt stops [3].'), 'It rains.\nIt stops.')
+  assert.equal(withoutCitations('It rains [1].\r\n[2]\r\nIt stops.'), 'It rains.\r\nIt stops.')
+  // A code line stays as it is, and so do the answer's own blank lines.
+  assert.equal(withoutCitations('Run:\n\n```\n[1]\n\n\nx\n```\n\n[2]'), 'Run:\n\n```\n[1]\n\n\nx\n```')
+  assert.equal(withoutCitations('One [1].\n\n\nTwo.'), 'One.\n\n\nTwo.')
+  // With no citation, nothing changes, not even the spaces at the end.
+  assert.equal(withoutCitations('No marks.\n\n'), 'No marks.\n\n')
+})
+
 test('what is not a citation stays: code, links, notes, years, the answer\'s own lists', () => {
   const code = 'Use `a[1]` and:\n```js\nx[2] = y[3]\n```\nDone [5].'
   assert.equal(withoutCitations(code), 'Use `a[1]` and:\n```js\nx[2] = y[3]\n```\nDone.')
