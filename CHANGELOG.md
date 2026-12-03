@@ -85,7 +85,8 @@ The first version.
   its time runs out. The route names the devices that run a request and the memory each holds
   (`route.devices`). A wait on another of the person's devices names it and
   says why (`waiting.devices`, `waiting.why`: short of memory, every slot
-  taken, or the model loading), and a request that only devices short of
+  taken, or the model loading, on this device too, or a split it heads
+  being built), and a request that only devices short of
   memory could run ends after `limits.memoryWait` (a minute) with that.
 - **Mesh memory.** The person's devices can read what each other remembers
   of their chats and work. It is a pool, off on every device until the app

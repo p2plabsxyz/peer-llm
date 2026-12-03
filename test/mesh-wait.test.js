@@ -167,6 +167,22 @@ test('a model that has to load on this device says so, naming no device, and the
   assert.deepEqual(waitsOf(warm.events), [])
 })
 
+test('a split this device heads says the model is loading while it is built, and the answer follows', async (t) => {
+  const model = fakeModel({ name: 'Split-here-1B' })
+  const mac = await createMesh(t, net.bootstrap, { name: 'Mac', transport: tcpTransport, scheduler: { ...LOOSE, mode: 'pipeline' }, engine: new FakeEngine({ models: [model], loadDelay: 1200 }) })
+  const lender = await createMesh(t, net.bootstrap, { name: 'Lender', transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB, stageKey: 0x21 }) })
+  t.after(() => Promise.all([mac, lender].map((m) => m.engine.close())))
+  await link([mac, lender])
+  const cold = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(cold.events.find((e) => e.route)?.route.mode, 'pipeline')
+  assert.deepEqual(waitsOf(cold.events), [{ reason: 'busy', ahead: 0, why: 'loading' }, false])
+  assert.equal(textOf(cold.events), 'Hello, world')
+  // Built, the next one on it says nothing of it.
+  const warm = await collect(mac.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(warm.events.find((e) => e.route)?.route.mode, 'pipeline')
+  assert.deepEqual(waitsOf(warm.events), [])
+})
+
 test('a model that loads here in less than 400 ms says nothing of it', async (t) => {
   const model = fakeModel({ name: 'Quick-1B' })
   const mac = await createMesh(t, net.bootstrap, { name: 'Mac', engine: new FakeEngine({ models: [model], loadDelay: 50 }) })

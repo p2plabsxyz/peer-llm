@@ -517,7 +517,8 @@ person's devices why it is busy. The chat shows "Studio is short of
 memory, waiting".
 
 A model that has to load on this device itself first says so the same way
-after 400 ms, with no `devices`, since it is this one:
+after 400 ms, with no `devices`, since it is this one, and so does a split
+this device heads while it is built (its devices load their layers):
 
 ```js
 { delta: {}, waiting: { reason: 'busy', ahead: 0, why: 'loading' } }
