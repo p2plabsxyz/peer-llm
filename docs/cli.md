@@ -190,7 +190,9 @@ A question for facts a model may have wrong or out of date, such as who
 someone is, what something is or how it stands now, is searched even when
 the model says none would help, and so is one whose words need the web
 (news, prices, a site). With a small model (up to 10B parameters) any
-question is: it knows less, and what it knows is older.
+question is: it knows less, and what it knows is older. What a small model
+writes searches only when it shares a word with the chat, so "Hello" for
+"say hi in three words" searches nothing.
 
 With web search off, an answer to such a question ends with a line saying
 it is from the model alone, so it may be out of date, and that `/web on`

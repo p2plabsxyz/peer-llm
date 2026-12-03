@@ -1584,6 +1584,11 @@ The model's NONE is not taken, and the question itself is searched, for:
   10B parameters (`SMALL_MODEL_PARAMS`), or a file up to 6.5 GB when the
   count is not known. A plan's `model` has `bytes`.
 
+With `small: true`, what the model wrote searches only when it shares a
+word with the question or the turns before it, as with `strict`: a 0.8B
+wrote "Hello" for "say hi in three words", and the ask and its answer
+were both searched. A question is then searched for itself, as above.
+
 Small talk, personal chat ("who are you"), writing, translation, maths and
 code are never searched for this, nor is a statement such as "I feel sad
 today".

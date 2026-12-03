@@ -605,6 +605,27 @@ test('strict: what the model wrote searches only when it is about the question o
   assert.equal(sharesWords('', 'x'), false)
 })
 
+// "Say hi in three words" with a 0.8B: it wrote "Hello", that and the ask
+// were searched, and a song's video was among the sources of its answer.
+test('sent as a search, a small model\'s answer is no query', async () => {
+  const { calls, fetchText } = network()
+  const out = await webSearch({ messages: [{ role: 'user', content: 'Say hi in three words.' }], chat: async () => 'Hello', fetchText, small: true })
+  assert.equal(out.searched, false)
+  assert.equal(calls.length, 0)
+  // Queries about the ask still search, with the ask itself.
+  const pizza = network()
+  const found = await webSearch({ messages: [{ role: 'user', content: 'Best pizza places in Brooklyn' }], chat: async () => 'best pizza Brooklyn', fetchText: pizza.fetchText, small: true })
+  assert.deepEqual(found.queries, ['Best pizza places in Brooklyn', 'best pizza Brooklyn'])
+  // A question searches for itself, as after a small model's NONE.
+  const turtle = network()
+  const named = await webSearch({ messages: [{ role: 'user', content: 'What is a good name for a pet turtle?' }], chat: async () => 'Shelly', fetchText: turtle.fetchText, small: true })
+  assert.deepEqual(named.queries, ['What is a good name for a pet turtle?'])
+  // A model that is not small: what it wrote, and the ask.
+  const big = network()
+  const asIs = await webSearch({ messages: [{ role: 'user', content: 'Say hi in three words.' }], chat: async () => 'Hello', fetchText: big.fetchText })
+  assert.deepEqual(asIs.queries, ['Say hi in three words.', 'Hello'])
+})
+
 test('sent as a search, what a person tells about themselves reaches neither the model nor the network', async () => {
   const { calls, fetchText } = network()
   let asked = 0
