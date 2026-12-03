@@ -95,6 +95,14 @@ test('a peer that lends: where it is, what it lends, its round trip and models',
   assert.equal(lent(peer({ roles: { delegate: false, stage: true } })), 24 * GiB)
 })
 
+test('a peer that lends with no memory to spare says lending, never 0.0 GB', () => {
+  const p = peer({ memory: { ...peer().memory, budget: 0 } })
+  assert.equal(lent(p), 0)
+  assert.equal(peerLines([p])[0], '  Laptop  LAN  lending  2 ms  qwen3.5-0.8b:q4_0')
+  // One that lends nothing still says so.
+  assert.match(peerLines([peer({ roles: { delegate: false, stage: false } })])[0], /not lending/)
+})
+
 test('a peer reached through another device names that device, never its key', () => {
   const via = (name) => ({ id: 'cd'.repeat(32), name })
   assert.equal(peerWhere(peer()), 'LAN')

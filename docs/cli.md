@@ -475,7 +475,8 @@ peers:
 Each of your devices gets a line: its name (or the start of its id),
 whether it is on the LAN, reached over the internet, or `relayed via` the
 device of yours that relays the connection to it, the memory it lends
-or `not lending`, the round trip once one is measured, and its first three
+(`lending` when it runs requests with no memory to spare) or `not
+lending`, the round trip once one is measured, and its first three
 models. The last line adds up this device and the peers that lend. With
 `--public`, the public mesh gets one line, how many devices and what they
 lend, and does not count in the total. `peers: none` means the last one

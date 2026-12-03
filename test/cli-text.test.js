@@ -3,14 +3,14 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { safe, oneLine, width, truncate, padEnd, padStart, bytes, count } from '../lib/cli/text.js'
+import { safe, oneLine, width, truncate, padEnd, padStart, bytes, count, lendsText } from '../lib/cli/text.js'
 import { performance } from 'node:perf_hooks'
 import { render, MarkdownStream, inline, MAX_LINE } from '../lib/cli/markdown.js'
 import { slowdown } from './helpers/timing.js'
 import { wrap, indented } from '../lib/cli/lines.js'
 import { seg, colorDepth, to256, makeTheme, THEMES, findTheme, COLORS } from '../lib/cli/style.js'
 import { bird, smallBird, BIRD_WIDTH, BIRD_HEIGHT, SMALL_BIRD_WIDTH } from '../lib/cli/bird.js'
-import { statsRow, spread, fitRow } from '../lib/cli/views.js'
+import { statsRow, spread, fitRow, devicesView, welcomeView, settingsView } from '../lib/cli/views.js'
 
 // Anything a terminal would act on.
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/ // eslint-disable-line no-control-regex
@@ -423,4 +423,19 @@ test('lines wrap at the width, under their prefix', () => {
   assert.deepEqual(text(wrap(line, 12)), ['● one two', '  three four', '  five six'])
   // A word longer than the row is broken at the edge.
   assert.deepEqual(text(wrap({ segs: [seg('abcdefghij')] }, 4)), ['abcd', 'efgh', 'ij'])
+})
+
+test('a device that lends with no memory to spare says lending, never 0 B', () => {
+  const GiB = 1024 ** 3
+  assert.equal(lendsText(24 * GiB), 'lends 24 GB')
+  assert.equal(lendsText(0), 'lending')
+  const text = (rows) => JSON.stringify(rows)
+  const peer = { id: 'ab'.repeat(32), scope: 'private', name: 'Laptop', lan: true, rtt: 2, memory: { budget: 0 }, roles: { delegate: true, stage: false }, models: [] }
+  const devices = text(devicesView({ name: 'Studio', lends: 0, lending: true, here: 'no models' }, [peer]))
+  assert.ok(devices.includes('"lending"'), devices)
+  assert.ok(!devices.includes('0 B'), devices)
+  const welcome = text(welcomeView({ version: '1.0.0', name: 'Studio', lends: 0, lending: true, models: 1, meshes: [], api: null, depth: 1, cols: 120, tip: '' }))
+  assert.ok(welcome.includes('"lending"') && !welcome.includes('0 B'), welcome)
+  const settings = text(settingsView({ lend: true }, { lends: 0 }))
+  assert.ok(!settings.includes('0 B'), settings)
 })

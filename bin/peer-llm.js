@@ -446,7 +446,8 @@ async function serve () {
   const c = ink.out
   const caps = mesh.local || {}
   const devices = (caps.devices || []).filter((d) => d.kind !== 'cpu').map((d) => d.name).filter(Boolean)
-  const lending = opts['no-lend'] ? c.red('not lending') : `${c.green(`lending ${gb(mesh.budget())}`)}${opts['no-stage'] ? ' for whole models only' : ''}`
+  const spare = mesh.budget()
+  const lending = opts['no-lend'] ? c.red('not lending') : `${c.green(spare > 0 ? `lending ${gb(spare)}` : 'lending')}${opts['no-stage'] ? ' for whole models only' : ''}`
   console.log(c.blue(`${c.bold('peer-llm node')} ${c.dim(mesh.id.slice(0, 12))} "${oneLine(mesh.name)}"`))
   console.log(c.blue(c.dim(`  llama.cpp b${engine.info()?.build}, ${devices.join(', ') || 'CPU only'}`)))
   console.log(c.blue(`  ${lending}, ${engine.models().length} model(s) here`))

@@ -2,7 +2,7 @@
 // and the list of peers `serve` shows. Nothing here writes anything.
 
 import { modelAlias } from '../lib/capabilities.js'
-import { oneLine } from '../lib/cli/text.js'
+import { oneLine, lendsText } from '../lib/cli/text.js'
 
 const GiB = 1024 ** 3
 
@@ -59,7 +59,8 @@ export function peerName (peer) {
 }
 
 // Bytes a peer lends, or null when it lends nothing. A peer lends when it
-// runs requests for others or lends memory for split models.
+// runs requests for others or lends memory for split models. It may lend
+// with no memory to spare (0): it then runs requests with its own models.
 export function lent (peer) {
   if (!peer.memory || !(peer.roles?.delegate || peer.roles?.stage)) return null
   return Number.isFinite(peer.memory.budget) ? peer.memory.budget : 0
@@ -101,7 +102,7 @@ export function peerLines (peers, c = palette(false)) {
     const bytes = lent(p)
     const lending = !p.memory
       ? { text: 'not known yet', paint: c.dim }
-      : bytes === null ? { text: 'not lending', paint: c.red } : { text: `lends ${gb(bytes)}`, paint: c.green }
+      : bytes === null ? { text: 'not lending', paint: c.red } : { text: lendsText(bytes, gb), paint: c.green }
     return { name: peerName(p), where: peerWhere(p), lending, rtt: latency(p.rtt), models: modelList(p.models) }
   })
   const widest = (pick, max = Infinity) => Math.min(max, Math.max(0, ...rows.map((r) => pick(r).length)))
