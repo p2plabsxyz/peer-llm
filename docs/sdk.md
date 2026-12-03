@@ -2387,10 +2387,12 @@ question, from }`: run `[system, ...before, ...ask]`, and keep
 answer with words asks the question again with the tool calls and results
 of that answer, the answer as the model's own turn, and `AGAIN_NOTE`: the
 person wants a better one, so look again where it was thin, and do not make
-a change again that is done already. Its words stay the model's, so an
-address in them is not taken as given by the person. Run it without
-`mayRunUnasked`, so every write asks again. An answer with no words, and an
-edit, ask the question alone.
+a change again that is done already. A call the person said no to, or that
+failed, is left out, and so is the answer, which told of it: asked again,
+it may go another way, and the new answer goes by what happens then. Its
+words stay the model's, so an address in them is not taken as given by the
+person. Run it without `mayRunUnasked`, so every write asks again. An
+answer with no words, and an edit, ask the question alone.
 
 `DEFAULT_AGENTS` are the two agents PeerSky comes with, by `id`:
 `researcher` (web search and pages, asks before it writes a note) and

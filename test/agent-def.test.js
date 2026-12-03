@@ -513,6 +513,43 @@ test('Retry on an answer with no words asks the question as it was, and a change
   assert.deepEqual(againChat(MODEL, failed, 3).ask, [{ role: 'user', content: 'Add that to my note Sea' }])
 })
 
+test('Retry after a no or a failure leaves out that call and the answer that told of it', () => {
+  // Don't allow, then Retry and Allow: given back its no and its answer, a
+  // small model said again that the note was not made, after it was.
+  const said = (answer) => [...SHOWN.slice(0, 3), { role: 'assistant', content: answer, steps: [] }]
+  const denied = [...MODEL.slice(0, 6), calls(['c2', 'append_note', { name: 'Sea', text: 'x' }]), result('c2', 'append_note', DENIED), { role: 'assistant', content: 'I did not add it.' }]
+  const again = againChat(denied, said('I did not add it.'), 3)
+  assert.deepEqual(again.before, MODEL.slice(1, 5))
+  assert.deepEqual(again.ask, [{ role: 'user', content: 'Add that to my note Sea' }])
+  // What it found stays, without the call that did not happen: a write that
+  // failed is no change either.
+  const failed = [
+    ...MODEL.slice(0, 6),
+    calls(['c2', 'read_page', { url: 'https://example.com/a' }], ['c3', 'append_note', { name: 'Sea', text: 'x' }]),
+    result('c2', 'read_page', PAGE),
+    result('c3', 'append_note', 'The tool failed.'),
+    { role: 'assistant', content: 'I could not add it.' }
+  ]
+  const retried = againChat(failed, said('I could not add it.'), 3)
+  assert.deepEqual(retried.ask.map((m) => m.role), ['user', 'assistant', 'tool', 'user'])
+  assert.deepEqual(retried.ask[1].tool_calls.map((c) => c.id), ['c2'])
+  assert.equal(retried.ask[2].content, PAGE)
+  assert.equal(retried.ask.at(-1).content, 'The person asks this message again. What your tools found for it is above: use it, and do what is still needed. The message:\nAdd that to my note Sea')
+  for (const ask of [again.ask, retried.ask]) assert.ok(ask.every((m) => !/could not add|did not add|said no|failed/.test(m.content)), JSON.stringify(ask))
+  // A change that was made stays done, beside a tab the person said no to.
+  const mixed = [
+    ...MODEL.slice(0, 6),
+    calls(['c2', 'append_note', { name: 'Sea', text: 'x' }]),
+    result('c2', 'append_note', wrapResult('append_note', 'the note "Sea"', 'Added 1 line.')),
+    calls(['c3', 'open_tab', { url: 'https://example.com/a' }]),
+    result('c3', 'open_tab', DENIED),
+    { role: 'assistant', content: 'Added it, but did not open the page.' }
+  ]
+  const both = againChat(mixed, said('Added it, but did not open the page.'), 3)
+  assert.deepEqual(both.ask.filter((m) => m.role === 'tool').map((m) => m.tool_call_id), ['c2'])
+  assert.equal(both.ask.at(-1).content, 'The person asks this message again. What your tools found for it is above: use it, and do what is still needed. What you changed above is done already: do not do it again. The message:\nAdd that to my note Sea')
+})
+
 test('an edit asks the new words from where the question was', () => {
   const again = againChat(MODEL, SHOWN, 2, '  Add that to my note Ocean  ')
   assert.deepEqual(again.before, MODEL.slice(1, 5))
