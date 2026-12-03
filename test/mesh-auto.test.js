@@ -10,6 +10,7 @@ import { PNG_URL } from './helpers/pictures.js'
 import { Mesh } from '../lib/mesh.js'
 import { FakeEngine, fakeModel, MiB, GiB } from './helpers/fake-engine.js'
 import { testnet, createMesh, link, linkPublic, waitFor, collect, failure, text } from './helpers/net.js'
+import { smallModel } from '../lib/web/need.js'
 
 let net
 before(async () => { net = await testnet(23510) })
@@ -74,6 +75,21 @@ test('on one device, each request runs on the smallest model that is up to it', 
   }
   // Any case.
   assert.equal(mesh.plan({ model: 'AUTO', messages: HELLO }).model.id, TINY.id)
+})
+
+// The web search searches a small model's way (smallModel), and the apps
+// ask the plan how big its model is: it said only its name, so to them
+// no model was ever small.
+test('a plan says how big its model is, so a small one is known as one', async (t) => {
+  const engine = new FakeEngine({ models: [BIG, TINY], memory: 64 * GiB })
+  const mesh = await device(t, { network: false, engine })
+  const tiny = mesh.plan({ model: 'auto', messages: HELLO })
+  assert.equal(tiny.model.id, TINY.id)
+  assert.equal(tiny.model.bytes, mesh.models().find((m) => m.id === TINY.id).bytes)
+  assert.equal(smallModel(tiny.model), true)
+  assert.equal(smallModel(mesh.plan({ model: BIG.id, messages: HELLO }).model), false)
+  // The pick, as pages hear it, stays which model and not its size.
+  assert.deepEqual(tiny.choice.model, { id: TINY.id, name: TINY.name, alias: alias(TINY) })
 })
 
 test('no model named keeps its meaning: this device\'s first model, and no choice in the route', async (t) => {

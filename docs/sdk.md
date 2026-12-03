@@ -695,7 +695,7 @@ else console.log(plan.reason, plan.cause)
 | `estimate` | `{ msPerToken, tokensPerSecond, cost }`, and for a pipeline `latency` and `trust` too |
 | `live` | `true` when the plan is the pipeline this device already heads for the model |
 | `need` | Bytes the model needs: `{ weights, kv, fixed, layers, total, reserve }` |
-| `model` | `{ id, name, alias }` |
+| `model` | `{ id, name, alias, bytes }`: `bytes` is the model's size, which tells a small one (`smallModel`) |
 | `route` | As in the first event of a request |
 | `choice` | With model `'auto'`: `{ model: { id, name, alias }, tier, level, reasons }` ([Model auto](#model-auto)) |
 | `placement`, `tiers`, `storage` | For a mixture of experts that does not fit in fast memory: what llama-server is told on the device that runs it, the bytes it keeps in each tier (`{ fast, ram, storage }`), and `storage: true` when it reads experts from disk ([Models bigger than memory](#models-bigger-than-memory)) |
@@ -1582,7 +1582,7 @@ The model's NONE is not taken, and the question itself is searched, for:
   knows too little to say a search would not help, and what it knows is
   older. `smallModel({ params, bytes })` says whether a model is one: up to
   10B parameters (`SMALL_MODEL_PARAMS`), or a file up to 6.5 GB when the
-  count is not known. A plan's `model` has both.
+  count is not known. A plan's `model` has `bytes`.
 
 Small talk, personal chat ("who are you"), writing, translation, maths and
 code are never searched for this, nor is a statement such as "I feel sad
