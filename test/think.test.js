@@ -59,6 +59,8 @@ test('a whole answer: thinking between its tags, or before a closing tag nothing
     [`<think>one</think>two\n</think>${ANSWER}`, 'one\ntwo', ANSWER],
     ['A\n</think>B\n</think>C', 'A\nB', 'C'],
     ['A </think>\nB</think>  \nC', 'A\nB', 'C'],
+    // Lines that end in CR LF.
+    ['A </think>\r\nB</think> \r\nC', 'A\nB', 'C'],
     // A closing tag with nothing after it: what stood before stays the answer.
     ['NONE\n</think>', '', 'NONE\n'],
     ['NONE\n</think>\n\nNONE\n</think>', 'NONE', 'NONE\n'],
@@ -190,6 +192,8 @@ test('stream: thinking between its tags in the answer text goes to its field, ho
       assert.deepEqual(run(pieces, { open }), [['reasoning_content', THOUGHT], ['content', ANSWER]], JSON.stringify(pieces).slice(0, 80))
     }
   }
+  // A line that ends in CR LF, cut between the two.
+  assert.deepEqual(run(['plan </think>', '\r', '\nAnswer'], { open: true }), [['reasoning_content', 'plan '], ['content', 'Answer']])
   // The thinking streams as it comes.
   const stream = new ThinkingStream()
   assert.equal(stream.push({ content: '<think>' }), null)
