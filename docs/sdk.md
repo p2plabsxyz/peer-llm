@@ -247,7 +247,8 @@ desktop or laptop in a private mesh with both, that reaches both directly
 and has `relay: true` (`createNodeMesh` and the CLI turn it on). Hyperswarm
 dials directly first and asks for a relay only after the hole punch fails,
 and the connection moves onto a direct path if the punch gets through while
-it is relayed. The connection stays encrypted end to end between the two
+it is relayed. Once the two are connected directly again, their next dial
+goes direct first. The connection stays encrypted end to end between the two
 devices: the relay passes along bytes it cannot read. Nothing is relayed for
 strangers or through them, a phone never relays, and a device reached only
 through a relay runs whole-model requests and is never part of a split. See

@@ -220,16 +220,18 @@ The first version.
   (`relay: true`, on in `createNodeMesh` and the CLI unless `relay: false`
   or `--no-relay`). The direct dial always goes first, and the connection
   moves onto a direct path if the hole punch gets through while it is
-  relayed. Two devices with no relay that reaches both stop dialling after
-  a few tries, as without relays. The relay runs blind-relay under
-  a key of its own, which signs its device's swarm key so no device can
-  name another's key as its relay, takes only its own meshes' devices,
-  pairs only two that share a mesh, holds them to limits, and passes along
-  bytes encrypted end to end between them. Phones never relay, nothing is relayed for strangers
-  or on the public mesh, and a device reached only through a relay runs
-  whole models and is never part of a split. `peers()` says which device
-  relays a connection (`via`), `status().relay` what this one relays, and
-  the `log` option, and the CLI's `serve`, say both by name.
+  relayed. Once two devices are connected directly again, their next dial
+  goes direct first. Two devices with no relay that reaches both stop
+  dialling after a few tries, as without relays. The relay runs
+  blind-relay under a key of its own, which signs its device's swarm key
+  so no device can name another's key as its relay, takes only its own
+  meshes' devices, pairs only two that share a mesh, holds them to limits,
+  and passes along bytes encrypted end to end between them. Phones never
+  relay, nothing is relayed for strangers or on the public mesh, and a
+  device reached only through a relay runs whole models and is never part
+  of a split. `peers()` says which device relays a connection (`via`),
+  `status().relay` what this one relays, and the `log` option, and the
+  CLI's `serve`, say both by name.
 - **Capability adverts and liveness.** Devices say what memory,
   accelerators and models they have, how busy they are and what they lend,
   and measure round trips to each other. How busy is the load average per

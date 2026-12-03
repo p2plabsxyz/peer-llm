@@ -77,7 +77,8 @@ offices and hotels), connect through a third of yours. The code is in
 - **Direct first.** A device always dials directly. Only after the hole
   punch fails does it dial again through a relay. hyperdht goes on with the
   hole punch while the relayed connection runs, and moves the connection
-  onto the direct path if the punch gets through.
+  onto the direct path if the punch gets through. Once two devices are
+  connected directly again, their next dial goes direct first.
 - **Only your own devices relay.** A relay is a desktop or laptop in a
   private mesh with both devices, that reaches both directly over the
   internet. It runs under a key of its own, which it names in its advert

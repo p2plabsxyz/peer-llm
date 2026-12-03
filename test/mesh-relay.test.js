@@ -469,6 +469,45 @@ test('two devices that cannot reach each other stop dialling, as Hyperswarm does
   assert.equal(final.route.executor, b.id)
 })
 
+test('once two devices reach each other directly again, their next dial goes direct, not through the relay', async (t) => {
+  const walls = new Set()
+  const r = await device(t, { name: 'Relay', relay: true, engine: new FakeEngine() })
+  const a = await device(t, { name: 'Phone' }, walls)
+  const b = await device(t, { name: 'Laptop', engine: new FakeEngine() }, walls)
+  const code = await create(r, 'home')
+  await join(a, code)
+  await join(b, code)
+  await waitFor(() => seen(a, b)?.via && seen(b, a)?.via, { timeout: RELAYED, what: 'the two devices to meet through the relay' })
+  // The one with the larger key dialled through the relay once its direct
+  // dial failed, and would go on doing so.
+  const [hi, lo] = b4a.compare(swarmKey(a), swarmKey(b)) > 0 ? [a, b] : [b, a]
+  const info = () => hi.private.swarm.peers.get(b4a.toString(swarmKey(lo), 'hex'))
+  assert.equal(info().forceRelaying, true)
+
+  // The walls come down, as when one of them moves to another network, and
+  // the relayed connection drops: they connect directly.
+  walls.clear()
+  hi.private.manager.peers.get(lo.id).connection.socket.destroy()
+  const direct = () => seen(a, b)?.via === null && seen(b, a)?.via === null
+  await waitFor(direct, { timeout: RELAYED, what: 'a direct connection' })
+  await waitFor(() => info() && !info().forceRelaying, { what: 'the swarm to dial directly first again' })
+
+  // Dropped again, they connect again, and no dial asks for a relay.
+  const throughRelay = []
+  for (const m of [a, b]) {
+    const dht = m.private.swarm.dht
+    const ondial = dht.ondial
+    dht.ondial = (key, socket, relayed) => {
+      if (relayed) throughRelay.push(m.name)
+      return ondial(key, socket, relayed)
+    }
+  }
+  const before = hi.private.manager.peers.get(lo.id).connection
+  before.socket.destroy()
+  await waitFor(() => direct() && hi.private.manager.peers.get(lo.id).connection !== before, { timeout: RELAYED, what: 'the devices to connect again' })
+  assert.deepEqual(throughRelay, [])
+})
+
 test('a relay\'s proof holds only for the swarm key it signed', () => {
   const relayPair = createKeyPair()
   const swarm = createKeyPair().publicKey

@@ -71,9 +71,10 @@ gets through.
   would go out under the dialling node's swarm key and read as that node
   dialling again.
 - A node that dials another asks for a relay only after the direct dial
-  failed, and of the two only the node whose swarm key is larger (compared
-  byte by byte) asks: two relayed dials at once can leave neither
-  connection up. It picks a node of a mesh the other was found in, that it
+  failed, and dials directly first again once a connection between the two
+  is direct, from either side or moved off the relay. Of the two, only the
+  node whose swarm key is larger (compared byte by byte) asks: two relayed
+  dials at once can leave neither connection up. It picks a node of a mesh the other was found in, that it
   reaches directly and whose advert lists the start of the key it dials,
   the one with the lowest round trip. A relay the other side names in its
   handshake is used only when it is the relay of a node of its own meshes
