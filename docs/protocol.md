@@ -61,9 +61,15 @@ gets through.
   private swarm's DHT node, under a key pair of its own made up when it
   starts. It names that key in its private advert (`relay`, see
   [Capability advertisement](#capability-advertisement)) to the nodes it
-  reaches directly over the internet. Phones never run one, and a
-  receiver drops `relay` from a phone's advert (`platform` `ios-*` or
-  `android-*`).
+  reaches directly over the internet, with the key's signature over its
+  swarm key. Phones never run one, and a receiver drops `relay` from a
+  phone's advert (`platform` `ios-*` or `android-*`).
+- A node uses a relay only when its signature checks out against the swarm
+  key of its direct connection to the node that names it, and never one
+  that is a swarm key it knows, its own included. So no node can name
+  another's swarm key, or a stranger's key, as its relay: a socket there
+  would go out under the dialling node's swarm key and read as that node
+  dialling again.
 - A node that dials another asks for a relay only after the direct dial
   failed. It picks a node of a mesh the other was found in, that it reaches
   directly and whose advert lists the start of the key it dials, the one
@@ -304,14 +310,16 @@ scheduling.
   that this node heads. Each peer gets only those to itself and to the
   peers that share a mesh with it. A peer reached only through a relay is
   left out: no split runs over that connection.
-- `relay: { key, reach }`, in private adverts only, says the node relays
-  for its own meshes' nodes ([Connections through a
+- `relay: { key, proof, reach }`, in private adverts only, says the node
+  relays for its own meshes' nodes ([Connections through a
   relay](#connections-through-a-relay)): `key` is its relay's public key
-  (64 hex characters) and `reach` the first 16 hex characters of the swarm
-  keys of the nodes it reaches directly that share a mesh with this peer,
-  at most 64. A node sends it only to the peers it reaches directly over the
-  internet. Receivers drop it from a phone's advert, and older nodes ignore
-  it.
+  (64 hex characters), `proof` that key's Ed25519 signature over
+  `ai-mesh/v1/relay` and the node's 32-byte swarm key (128 hex
+  characters), and `reach` the first 16 hex characters of the swarm keys
+  of the nodes it reaches directly that share a mesh with this peer, at
+  most 64. A node sends it only to the peers it reaches directly over the
+  internet. Receivers drop it without a `proof` and from a phone's advert,
+  and older nodes ignore it.
 - Public adverts carry no name, no links, no `relay`, no `storage.free`
   and no `storage.read`, and `roles.stage` is always false for them.
 

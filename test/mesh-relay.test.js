@@ -13,7 +13,7 @@ import { Mesh } from '../lib/mesh.js'
 import { PeerManager, Connection, Peer } from '../lib/peer-manager.js'
 import { MeshDHT, RelayServer, RELAY_LIMITS } from '../lib/relay.js'
 import { validateAdvert, isPhonePlatform } from '../lib/capabilities.js'
-import { createKeyPair } from '../lib/secret.js'
+import { createKeyPair, signRelay, verifyRelay } from '../lib/secret.js'
 import { MemoryStorage } from '../lib/storage.js'
 import { TYPES } from '../lib/protocol.js'
 import { newId } from '../lib/router.js'
@@ -70,11 +70,20 @@ class Liar extends Mesh {
         if (b4a.isBuffer(key)) reach.push(b4a.toString(key, 'hex').slice(0, 16))
       }
     }
-    return { ...advert, relay: { key: advert.relay.key, reach } }
+    return { ...advert, relay: { ...advert.relay, reach } }
   }
 
   _relayPairs () {
     return true
+  }
+}
+
+// A device of the mesh whose advert names another key as its relay's: what
+// a hostile member could do. Its DHT node is firewalled, as a walled one's.
+class Impostor extends Walled {
+  _relayFor (peer, advert) {
+    const out = super._relayFor(peer, advert)
+    return out?.relay && this.claim ? { ...out, relay: { ...out.relay, ...this.claim } } : out
   }
 }
 
@@ -86,7 +95,7 @@ class PhoneEngine extends FakeEngine {
 
 async function device (t, opts = {}, walls = null, Kind = Mesh) {
   const options = { storage: new MemoryStorage(), bootstrap: net.bootstrap, ...opts }
-  const mesh = walls ? new Walled(options, walls) : new Kind(options)
+  const mesh = walls ? new (Kind === Mesh ? Walled : Kind)(options, walls) : new Kind(options)
   t.after(() => mesh.close())
   if (opts.engine) t.after(() => opts.engine.close())
   await mesh.ready()
@@ -281,6 +290,104 @@ test('a stranger\'s device is never a relay, even one that says it reaches the o
   assert.ok(asked.every((x) => x.chosen === null || b4a.toString(x.chosen, 'hex') === relayKey(r)))
   const { final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
   assert.equal(final.route.executor, b.id)
+})
+
+test('a device of the mesh cannot name another device\'s key as its relay, nor a stranger\'s', async (t) => {
+  const model = fakeModel()
+  const v = await device(t, { name: 'Desk' })
+  const b = await device(t, { name: 'Laptop', engine: new FakeEngine({ models: [model] }) })
+  const m = await device(t, { name: 'Member', relay: true, engine: new FakeEngine() }, new Set(), Impostor)
+  const code = await create(v, 'home')
+  await join(b, code)
+  await join(m, code)
+  const hex = (key) => b4a.toString(key, 'hex')
+  const named = (key) => () => v.private.manager.peers.get(m.id)?.advert?.relay?.key === hex(key)
+  // Every relay this device was asked to open a socket to, and its answer.
+  const asked = []
+  const allow = v.private.swarm.dht.allowRelay
+  v.private.swarm.dht.allowRelay = (key) => {
+    const ok = allow(key)
+    asked.push({ key: hex(key), ok })
+    return ok
+  }
+  // A dial to this device from a node that cannot be reached directly and
+  // names `key` as the relay in its handshake: this device opens a socket
+  // to that relay if it lets it through. A relay socket goes out under this
+  // device's swarm key, so at another device's swarm key it reads as this
+  // device dialling again, and its connection there is dropped.
+  const dialer = new MeshDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair(), ...WALLED })
+  t.after(() => dialer.destroy())
+  const dial = (key) => new Promise((resolve) => {
+    const socket = dialer.connect(swarmKey(v), { ...NO_PATH, relayThrough: key })
+    socket.on('error', () => {})
+    socket.once('open', () => socket.destroy())
+    socket.once('close', resolve)
+  })
+
+  // The member names the laptop's swarm key as its relay.
+  m.claim = { key: hex(swarmKey(b)) }
+  m._broadcast()
+  await waitFor(() => seen(v, b) && named(swarmKey(b))(), { timeout: RELAYED, what: 'the member to name the laptop\'s key' })
+  const vb = v.private.manager.peers.get(b.id).connection
+  for (let i = 0; i < 3; i++) await dial(swarmKey(b))
+  await sleep(500)
+  // This device was asked each time, and said no...
+  assert.ok(asked.some((x) => x.key === hex(swarmKey(b))))
+  assert.deepEqual(asked.filter((x) => x.ok), [])
+  // ...so its connection to the laptop is the one it had, and works.
+  assert.equal(vb.closed, false)
+  assert.equal(v.private.manager.peers.get(b.id).connection, vb)
+  const { final } = await collect(v.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
+  assert.equal(final.route.executor, b.id)
+
+  // A stranger's key: this device never dials it.
+  const stranger = new HyperDHT({ bootstrap: net.bootstrap })
+  t.after(() => stranger.destroy())
+  const came = []
+  const server = stranger.createServer((socket) => {
+    socket.on('error', () => {})
+    came.push(hex(socket.remotePublicKey))
+  })
+  await server.listen()
+  m.claim = { key: hex(server.publicKey) }
+  m._broadcast()
+  await waitFor(named(server.publicKey), { what: 'the member to name the stranger\'s key' })
+  for (let i = 0; i < 3; i++) await dial(server.publicKey)
+  await sleep(500)
+  assert.ok(asked.some((x) => x.key === hex(server.publicKey)))
+  assert.deepEqual(asked.filter((x) => x.ok), [])
+  assert.equal(came.includes(hex(swarmKey(v))), false)
+
+  // Its own swarm key, with a proof it can make for that one: still no
+  // relay, since none runs under a swarm key. Nor does this device's own.
+  m.claim = { key: hex(swarmKey(m)), proof: hex(signRelay(m.private.swarm.keyPair, swarmKey(m))) }
+  m._broadcast()
+  await waitFor(named(swarmKey(m)), { what: 'the member to name its own swarm key' })
+  assert.equal(v._ownRelay(swarmKey(m)), false)
+  assert.equal(v._ownRelay(swarmKey(v)), false)
+  assert.equal(v._relayOwner(hex(swarmKey(m))), null)
+  // Its real relay, named with its own proof, is let through.
+  m.claim = null
+  m._broadcast()
+  await waitFor(named(m.private.relay.publicKey), { what: 'the member to name its own relay' })
+  assert.equal(v._ownRelay(m.private.relay.publicKey), true)
+  assert.equal(v._relayOwner(relayKey(m)), v.private.manager.peers.get(m.id))
+})
+
+test('a relay\'s proof holds only for the swarm key it signed', () => {
+  const relayPair = createKeyPair()
+  const swarm = createKeyPair().publicKey
+  const other = createKeyPair().publicKey
+  const proof = signRelay(relayPair, swarm)
+  assert.equal(verifyRelay(relayPair.publicKey, proof, swarm), true)
+  assert.equal(verifyRelay(relayPair.publicKey, proof, other), false)
+  assert.equal(verifyRelay(createKeyPair().publicKey, proof, swarm), false)
+  assert.equal(verifyRelay(relayPair.publicKey, b4a.alloc(64), swarm), false)
+  assert.equal(verifyRelay(relayPair.publicKey, proof.subarray(1), swarm), false)
+  assert.equal(verifyRelay(b4a.alloc(32), proof, swarm), false)
+  assert.equal(verifyRelay(relayPair.publicKey, proof, swarm.subarray(1)), false)
+  assert.equal(verifyRelay(null, proof, swarm), false)
+  assert.throws(() => signRelay(relayPair, b4a.alloc(31)), TypeError)
 })
 
 test('a split never runs through a relay: the device reached through one is no stage and no head', async (t) => {
@@ -556,15 +663,20 @@ test('a connection is relayed until hyperdht moves it onto a direct path, and di
 
 test('adverts carry a relay only from the person\'s own devices, and never from a phone', () => {
   const key = 'ab'.repeat(32)
-  const base = { v: 1, platform: 'darwin-arm64', relay: { key, reach: ['0123456789abcdef', '0123456789abcdef', 'nothex', 'fedcba9876543210', 7] } }
-  assert.deepEqual(validateAdvert(base, { scope: 'private' }).relay, { key, reach: ['0123456789abcdef', 'fedcba9876543210'] })
+  const proof = 'cd'.repeat(64)
+  const base = { v: 1, platform: 'darwin-arm64', relay: { key, proof, reach: ['0123456789abcdef', '0123456789abcdef', 'nothex', 'fedcba9876543210', 7] } }
+  assert.deepEqual(validateAdvert(base, { scope: 'private' }).relay, { key, proof, reach: ['0123456789abcdef', 'fedcba9876543210'] })
   assert.equal(validateAdvert(base, { scope: 'public' }).relay, undefined)
   assert.equal(validateAdvert({ ...base, platform: 'ios-arm64' }, { scope: 'private' }).relay, undefined)
   assert.equal(validateAdvert({ ...base, platform: 'android-arm64' }, { scope: 'private' }).relay, undefined)
-  assert.equal(validateAdvert({ ...base, relay: { key: 'xyz' } }, { scope: 'private' }).relay, undefined)
-  assert.deepEqual(validateAdvert({ ...base, relay: { key } }, { scope: 'private' }).relay, { key, reach: [] })
+  assert.equal(validateAdvert({ ...base, relay: { key: 'xyz', proof } }, { scope: 'private' }).relay, undefined)
+  assert.deepEqual(validateAdvert({ ...base, relay: { key, proof } }, { scope: 'private' }).relay, { key, proof, reach: [] })
+  // No proof that the relay is the device's own, no relay.
+  for (const bad of [undefined, '', 'cd'.repeat(63), 'CD'.repeat(64), 'zz'.repeat(64), 7]) {
+    assert.equal(validateAdvert({ ...base, relay: { key, proof: bad } }, { scope: 'private' }).relay, undefined)
+  }
   const many = Array.from({ length: 100 }, (_, i) => i.toString(16).padStart(16, '0'))
-  assert.equal(validateAdvert({ ...base, relay: { key, reach: many } }, { scope: 'private' }).relay.reach.length, 64)
+  assert.equal(validateAdvert({ ...base, relay: { key, proof, reach: many } }, { scope: 'private' }).relay.reach.length, 64)
   assert.equal(isPhonePlatform('ios-arm64'), true)
   assert.equal(isPhonePlatform('android'), true)
   assert.equal(isPhonePlatform('darwin-arm64'), false)

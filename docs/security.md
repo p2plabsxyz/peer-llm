@@ -81,10 +81,16 @@ offices and hotels), connect through a third of yours. The code is in
 - **Only your own devices relay.** A relay is a desktop or laptop in a
   private mesh with both devices, that reaches both directly over the
   internet. It runs under a key of its own, which it names in its advert
-  only to the devices it reaches that way. A device opens a socket to a
-  relay only when that relay is named by a device of its own meshes that it
-  reaches directly; any other relay, one a stranger names in its advert or
-  in its handshake included, is closed before anything is sent to it.
+  only to the devices it reaches that way, with that key's signature over
+  its own swarm key. A device opens a socket to a relay only when that
+  relay is named by a device of its own meshes that it reaches directly,
+  and the signature checks out against the swarm key that device's
+  connection proved. So a device cannot pass another key off as its
+  relay: not another device's swarm key, which would open a second
+  connection to that device and drop the first, and not a stranger's. A
+  swarm key it knows is never taken as a relay. Any other relay, one a
+  stranger names in its advert or in its handshake included, is closed
+  before anything is sent to it.
   Phones never relay: a phone offers no relay, and its devices drop one
   from its advert. Nothing is relayed on the public mesh, for strangers or
   through them, and there is no relay server of ours.

@@ -221,9 +221,10 @@ The first version.
   or `--no-relay`). The direct dial always goes first, and the connection
   moves onto a direct path if the hole punch gets through while it is
   relayed. The relay runs blind-relay under
-  a key of its own, takes only its own meshes' devices, pairs only two that
-  share a mesh, holds them to limits, and passes along bytes encrypted end
-  to end between them. Phones never relay, nothing is relayed for strangers
+  a key of its own, which signs its device's swarm key so no device can
+  name another's key as its relay, takes only its own meshes' devices,
+  pairs only two that share a mesh, holds them to limits, and passes along
+  bytes encrypted end to end between them. Phones never relay, nothing is relayed for strangers
   or on the public mesh, and a device reached only through a relay runs
   whole models and is never part of a split. `peers()` says which device
   relays a connection (`via`), `status().relay` what this one relays, and
