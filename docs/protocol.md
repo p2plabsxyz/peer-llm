@@ -89,10 +89,12 @@ gets through.
   and node.
 - The relay takes a socket only from the swarm key of a node it reaches
   directly over the internet, one that proved a mesh in common with it, and
-  joins two nodes' streams only when they share a mesh. It passes their
-  packets along unchanged: the Noise handshake, the channel, the hello and
-  every frame are the same as on a direct connection, encrypted end to end
-  between the two nodes.
+  joins two nodes' streams only when they share a mesh, both checked again
+  while it relays. It lets go of a socket that relays nothing for 20
+  seconds, and of one that asks for more than 4 pairings (hyperdht makes
+  one for each socket). It passes their packets along unchanged: the Noise
+  handshake, the channel, the hello and every frame are the same as on a
+  direct connection, encrypted end to end between the two nodes.
 - A connection through a relay carries no pipeline: a stage refuses a
   STAGE_PREPARE that comes over one, tunnels over one are ended, and the
   stage chain sends and takes nothing over one (see

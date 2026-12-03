@@ -99,8 +99,9 @@ offices and hotels), connect through a third of yours. The code is in
   mesh.** It turns away in the handshake every key that is not the swarm
   key of a device of its meshes it reaches directly, and joins two
   devices' streams only when they share a mesh. It checks again every 5
-  seconds and lets go of a device that left or that it no longer reaches.
-  Each pairing is checked on its own.
+  seconds and lets go of a device that left or that it no longer reaches,
+  and of two that no longer share a mesh. Each pairing is checked on its
+  own.
 - **A relay cannot read what it passes along.** The connection is
   Noise-encrypted end to end between the two devices, as a direct one is,
   and its membership proofs are bound to that connection's handshake. The
@@ -109,9 +110,12 @@ offices and hotels), connect through a third of yours. The code is in
   fail to decrypt. The tests check that what crosses a relay never holds
   the prompt or the answer.
 - **Limits.** A relay takes at most 32 relay sockets at once, 8 from one
-  device, relays at most 32 connections, lets a socket wait on at most 4
-  pairings, and lets each device send at most 64 MiB a minute through one
-  connection. Past a limit it turns the device away or closes its socket.
+  device, relays at most 32 connections at once, 8 for one device, lets a
+  socket wait on at most 4 pairings and make 4 in all, and lets each device
+  send at most 64 MiB a minute through one connection. It lets go of a
+  socket that relays nothing for 20 seconds (hyperdht pairs within 15), and
+  forgets a pairing once its streams close. Past a limit it turns the
+  device away or closes its socket.
 - **A split never runs through a relay.** A device reached only through a
   relay runs whole-model requests: it is never a stage or the head of a
   split, a stage turns away a head that asks through a relay, and pipeline

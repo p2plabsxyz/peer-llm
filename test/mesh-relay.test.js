@@ -184,6 +184,37 @@ function tap (conn) {
   return bytes
 }
 
+// Two swarm keys (hex) in one order.
+function together (a, b) {
+  return [a, b].sort().join(':')
+}
+
+// A relay socket from a DHT node, with its blind-relay client, or null when
+// the relay turns it away.
+async function relaySocket (dht, server) {
+  const socket = dht.connect(server.publicKey)
+  socket.on('error', () => {})
+  const open = await new Promise((resolve) => {
+    socket.once('open', () => resolve(true))
+    socket.once('close', () => resolve(false))
+    setTimeout(() => resolve(false), 3000)
+  })
+  if (!open) {
+    socket.destroy()
+    return null
+  }
+  return { dht, socket, client: relay.Client.from(socket, { id: socket.publicKey }) }
+}
+
+// Asks the relay to pair two relay sockets, as hyperdht does for a relayed
+// connection. Returns the token.
+function pairUp (one, two, token = relay.token()) {
+  for (const [end, isInitiator] of [[one, true], [two, false]]) {
+    end.client.pair(isInitiator, token, end.dht.createRawStream()).on('error', () => {}).on('data', () => {})
+  }
+  return token
+}
+
 test('two devices that cannot connect directly chat through a third of theirs, which never sees the words', async (t) => {
   const walls = new Set()
   const prompt = 'PROMPT-' + randomBytes(8).toString('hex')
@@ -655,7 +686,9 @@ test('a relay pairs only devices that share a mesh, and holds them to its limits
   t.after(() => Promise.all([host, one, two].map((d) => d.destroy())))
   let pairs = false
   let admit = true
-  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => admit, pairs: () => pairs, limits: { bytesPerMinute: 64 * 1024, sweep: 50 } })
+  // Idle sockets are let go long after these waits end, so only the limit
+  // each part checks can close one.
+  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => admit, pairs: () => pairs, limits: { bytesPerMinute: 64 * 1024, sweep: 50, idle: 60_000 } })
   t.after(() => server.close())
   await server.listen()
   const echo = two.createServer({ holepunch: () => false, shareLocalAddress: false }, (socket) => {
@@ -725,7 +758,6 @@ test('a relay checks each pairing on its own, one with a token used before too',
   const keys = nodes.map((d) => b4a.toString(d.defaultKeyPair.publicKey, 'hex'))
   // The first two share a mesh. The last two share none, with each other
   // or the first two.
-  const together = (a, b) => [a, b].sort().join(':')
   const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: (a, b) => together(a, b) === together(keys[0], keys[1]) })
   t.after(() => server.close())
   await server.listen()
@@ -752,6 +784,121 @@ test('a relay checks each pairing on its own, one with a token used before too',
   await waitFor(() => server.sessions.size === 0, { what: 'the relay to close every socket that used the token' })
   clearInterval(check)
   assert.equal(linked, false)
+  assert.deepEqual(server.pairsNow(), [])
+})
+
+test('a relay holds each device to its share of sockets and connections, so a few devices cannot take them all', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const nodes = [0, 1, 2, 3, 4].map(() => new HyperDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair() }))
+  t.after(() => Promise.all([host, ...nodes].map((d) => d.destroy())))
+  const keys = nodes.map((d) => b4a.toString(d.defaultKeyPair.publicKey, 'hex'))
+  const relayWith = async (limits) => {
+    const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: () => true, limits: { sweep: 50, ...limits } })
+    t.after(() => server.close())
+    await server.listen()
+    return server
+  }
+
+  // Relay sockets: two from one device at once, and three in all.
+  let server = await relayWith({ sessions: 3, perDevice: 2 })
+  const first = [await relaySocket(nodes[0], server), await relaySocket(nodes[0], server)]
+  assert.ok(first[0] && first[1])
+  await waitFor(() => server.sessions.size === 2, { what: 'the relay to take two sockets' })
+  assert.equal(await relaySocket(nodes[0], server), null)
+  assert.ok(await relaySocket(nodes[1], server))
+  await waitFor(() => server.sessions.size === 3, { what: 'the relay to take a third device\'s socket' })
+  assert.equal(await relaySocket(nodes[2], server), null)
+  assert.equal(server.sessions.size, 3)
+  // One closes, and another device gets in.
+  first[0].socket.destroy()
+  await waitFor(() => server.sessions.size === 2, { what: 'the relay to let the socket go' })
+  assert.ok(await relaySocket(nodes[2], server))
+  await server.close()
+
+  // Connections: two for one device at once. Two devices of a member that
+  // pair with each other again and again cannot take every one.
+  server = await relayWith({ links: 3, linksPerDevice: 2 })
+  const ones = []
+  const twos = []
+  for (let i = 0; i < 3; i++) {
+    ones.push(await relaySocket(nodes[0], server))
+    twos.push(await relaySocket(nodes[1], server))
+  }
+  await waitFor(() => server.sessions.size === 6, { what: 'the relay to take six sockets' })
+  pairUp(ones[0], twos[0])
+  pairUp(ones[1], twos[1])
+  await waitFor(() => server.pairsNow().length === 2, { what: 'two connections' })
+  pairUp(ones[2], twos[2])
+  await waitFor(() => server.sessions.size === 4, { what: 'the relay to turn away a third connection of the same two devices' })
+  assert.equal(server.pairsNow().length, 2)
+  // Two other devices of the person's still get theirs.
+  const three = await relaySocket(nodes[2], server)
+  const four = await relaySocket(nodes[3], server)
+  await waitFor(() => server.sessions.size === 6, { what: 'the relay to take the other two devices\' sockets' })
+  pairUp(three, four)
+  await waitFor(() => server.pairsNow().some((pair) => together(...pair) === together(keys[2], keys[3])), { what: 'the other two devices\' connection' })
+  assert.equal(server.links, 3)
+  // Past the connections in all, the next one is turned away.
+  const five = await relaySocket(nodes[4], server)
+  const six = await relaySocket(nodes[3], server)
+  await waitFor(() => server.sessions.size === 8, { what: 'the relay to take two more sockets' })
+  pairUp(five, six)
+  await waitFor(() => server.sessions.size === 6, { what: 'the relay to turn away a connection past all it relays' })
+  assert.equal(server.links, 3)
+})
+
+test('a relay lets go of sockets that relay nothing or pair more than hyperdht does, and forgets pairings that ended', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const nodes = [0, 1, 2, 3].map(() => new HyperDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair() }))
+  t.after(() => Promise.all([host, ...nodes].map((d) => d.destroy())))
+  const keys = nodes.map((d) => b4a.toString(d.defaultKeyPair.publicKey, 'hex'))
+  let share = true
+  const relayWith = async (limits) => {
+    const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: () => share, limits: { sweep: 50, ...limits } })
+    t.after(() => server.close())
+    await server.listen()
+    return server
+  }
+
+  // A socket that relays nothing is let go after a while, and so is one
+  // that waits on a pairing no other side comes for. One that relays stays.
+  let server = await relayWith({ idle: 1500 })
+  pairUp(await relaySocket(nodes[2], server), await relaySocket(nodes[3], server))
+  await waitFor(() => server.pairsNow().length === 1, { what: 'a connection' })
+  assert.ok(await relaySocket(nodes[0], server))
+  const waiting = await relaySocket(nodes[1], server)
+  waiting.client.pair(true, relay.token(), nodes[1].createRawStream()).on('error', () => {})
+  await waitFor(() => server.sessions.size === 4, { what: 'the relay to take the sockets that relay nothing' })
+  await waitFor(() => server.sessions.size === 2, { what: 'the relay to let go of the sockets that relay nothing' })
+  await sleep(2000)
+  assert.deepEqual([...server.sessions].map((entry) => entry.key).sort(), [keys[2], keys[3]].sort())
+  assert.equal(server.pairsNow().length, 1)
+  await server.close()
+
+  // A pairing that ended is forgotten, its token too. A socket that pairs
+  // more often than hyperdht ever does is let go.
+  server = await relayWith({ pairings: 2 })
+  const a = await relaySocket(nodes[0], server)
+  const b = await relaySocket(nodes[1], server)
+  await waitFor(() => server.sessions.size === 2, { what: 'the relay to take two sockets' })
+  for (let i = 0; i < 2; i++) {
+    const token = pairUp(a, b)
+    await waitFor(() => server.pairsNow().length === 1, { what: 'the pairing' })
+    a.client.unpair(token)
+    await waitFor(() => server.pairings.size === 0, { what: 'the relay to forget a pairing that ended' })
+    assert.deepEqual(server.pairsNow(), [])
+    assert.deepEqual([...server.sessions].map((entry) => entry.tokens.size), [0, 0])
+  }
+  pairUp(a, b)
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to let go of sockets past their pairings' })
+  await server.close()
+
+  // Two devices that no longer share a mesh are let go at the next check.
+  server = await relayWith({})
+  pairUp(await relaySocket(nodes[0], server), await relaySocket(nodes[1], server))
+  await waitFor(() => server.pairsNow().length === 1, { what: 'the pairing' })
+  share = false
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to let go of two devices that no longer share a mesh' })
   assert.deepEqual(server.pairsNow(), [])
 })
 
