@@ -552,6 +552,31 @@ test('strict: a question its words leave open goes to the model, which must say 
   assert.deepEqual(out.queries, ['What is the capital of France?', 'France capital city'])
 })
 
+// With web search off, a small model wrote queries for "how does
+// photosynthesis work?", and the web went on by itself.
+test('strict with a small model: a question its words leave open is neither asked about nor searched', async () => {
+  const { calls, fetchText } = network()
+  let asked = 0
+  const chat = async () => { asked++; return 'photosynthesis tides tomato' }
+  for (const q of ['how does photosynthesis work?', 'Is a tomato a fruit', 'explain how tides work']) {
+    const out = await webSearch({ messages: [{ role: 'user', content: q }], chat, fetchText, strict: true, small: true })
+    assert.equal(out.searched, false, q)
+    assert.equal(out.stale, undefined, q)
+  }
+  // A question for facts says its answer may be out of date, as when a
+  // model says none would help.
+  const facts = await webSearch({ messages: [{ role: 'user', content: 'What is the Whitlock conjecture?' }], chat, fetchText, strict: true, small: true })
+  assert.equal(facts.searched, false)
+  assert.equal(facts.stale, true)
+  assert.equal(asked, 0)
+  assert.equal(calls.length, 0)
+  // Words that clearly need the web still search, and a big model decides.
+  const weather = await webSearch({ messages: [{ role: 'user', content: 'What is the weather in Paris tomorrow?' }], chat: async () => 'Paris weather tomorrow', fetchText, strict: true, small: true, date: new Date(2026, 10, 18, 12) })
+  assert.equal(weather.searched, true)
+  const big = await webSearch({ messages: [{ role: 'user', content: 'how does photosynthesis work?' }], chat: async () => 'how photosynthesis works', fetchText, strict: true, small: false })
+  assert.equal(big.searched, true)
+})
+
 // With web search off, "Name a good word for a rainy day" went to the model
 // to decide, the model answered in a word, and the word was searched.
 test('strict: what the model wrote searches only when it is about the question or the turns before it', async () => {

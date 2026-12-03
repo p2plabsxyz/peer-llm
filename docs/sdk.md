@@ -1548,7 +1548,8 @@ needs the web. `webNeed(question, { date })` reads its words first:
   reply that reads as an answer counts as NONE, and so does one that shares
   no word with the question or the turns before it (`sharesWords`): a small
   model sometimes answers in a word instead of deciding, and that word is
-  never searched.
+  never searched. With `small: true` the model is not asked, and the
+  question is not searched: a small model writes queries for anything.
 
 `searched` in the result says what was decided. An app can turn web search
 on when it is true.
