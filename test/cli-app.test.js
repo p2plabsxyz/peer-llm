@@ -302,6 +302,34 @@ test('Esc stops an answer', async (t) => {
   assert.equal(s.app.messages.at(-1).content, 'Once upon a time')
 })
 
+// With no model anywhere, a question went to DuckDuckGo and four pages were
+// read before the chat said there was no model to answer it.
+test('with no model in reach, a question goes nowhere: not to the web, a link or other devices', async (t) => {
+  const fetched = []
+  const s = await start(t, { cfg: { web: true }, fetchText: async (url) => { fetched.push(url); return { status: 200, url, type: 'text/html', text: '<p>A page</p>' } } })
+  s.store.entries = []
+  s.mesh.modelList = []
+  s.mesh.plan = () => ({ ok: false, reason: 'no-model' })
+  s.mesh.reply = async function * () {
+    throw Object.assign(new Error('No model to run: download one or connect a device that has one'), { code: 'ERR_NO_ROUTE', plan: { ok: false, reason: 'no-model' } })
+  }
+  await s.type('What is a good name for a pet turtle?\r')
+  await s.waitFor(/✗ No model to run: download one or connect a device that has one\. \/models suggests models for this device\./, { flat: true })
+  await s.type('/clear\r')
+  await s.type('What does https://example.com/ say?\r')
+  await s.waitFor(/✗ No model to run/)
+  assert.deepEqual(fetched, [])
+  assert.deepEqual(s.mesh.requests, [])
+  assert.doesNotMatch(s.vt.text(), /Search|Read:/)
+  // A model in reach again: the question is searched and answered.
+  s.mesh.plan = () => ({ ok: true })
+  s.mesh.reply = s.mesh.plain
+  await s.type('/clear\r')
+  await s.type('What is a good name for a pet turtle?\r')
+  await s.waitFor(/Hi there\./)
+  assert.ok(fetched.length > 0)
+})
+
 test('with no model in reach, the error says where to get one; a busy mesh may be short of memory', async (t) => {
   const s = await start(t)
   s.store.entries = []

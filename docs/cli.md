@@ -182,7 +182,9 @@ Writing, translation ("say hello in French"), math ("what is 12 times
 a lemonade stand") are not searched, unless they ask for something that
 changes or name a site, the same rule as the SDK's web search: "Write a
 haiku about snow" is not searched, "Write a summary of today's news" is.
-Only the searches and the page requests leave this device.
+Only the searches and the page requests leave this device. With no model in
+reach to answer, nothing does: no search, no link read and no other device
+asked, and the chat says where to get a model.
 
 A question for facts a model may have wrong or out of date, such as who
 someone is, what something is or how it stands now, is searched even when
