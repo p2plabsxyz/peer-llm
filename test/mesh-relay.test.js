@@ -666,24 +666,34 @@ test('a dial lets no relay through that is not the person\'s own, even one the o
     const keyPair = createKeyPair()
     const dht = new MeshDHT({ bootstrap: net.bootstrap, keyPair, ...WALLED }, { allow })
     t.after(() => dht.destroy())
+    // The lookups this device starts for the relay.
+    const target = HyperDHT.hash(strangers.publicKey)
+    const findPeer = dht.findPeer
+    let lookups = 0
+    dht.findPeer = function (key, opts) {
+      if (b4a.equals(key, target)) lookups++
+      return findPeer.call(this, key, opts)
+    }
     const socket = dht.connect(listener.publicKey, { ...NO_PATH })
     socket.on('error', () => {})
     const key = b4a.toString(keyPair.publicKey, 'hex')
     return await new Promise((resolve) => {
-      socket.once('open', () => resolve({ open: true, relayed: !!dht.relayOf(socket), socket, key }))
-      socket.once('close', () => resolve({ open: false, key }))
+      socket.once('open', () => resolve({ open: true, relayed: !!dht.relayOf(socket), socket, key, lookups }))
+      socket.once('close', () => resolve({ open: false, key, lookups }))
     })
   }
-  // Not the person's own: closed before anything goes through it, and the
-  // relay never heard from this device.
+  // Not the person's own: closed before anything goes through it, never
+  // even looked up, and the relay never heard from this device.
   const refused = await dial(() => false)
   assert.equal(refused.open, false)
+  assert.equal(refused.lookups, 0)
   assert.equal(came.has(refused.key), false)
-  // The same relay, let through: the dial works through it. So it was the
-  // refusal that stopped the first.
+  // The same relay, let through: the dial looks it up and works through
+  // it. So it was the refusal that stopped the first.
   const allowed = await dial(() => true)
   assert.equal(allowed.open, true)
   assert.equal(allowed.relayed, true)
+  assert.ok(allowed.lookups > 0)
   assert.equal(came.has(allowed.key), true)
   allowed.socket.destroy()
 })

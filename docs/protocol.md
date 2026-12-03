@@ -79,8 +79,8 @@ gets through.
   reaches directly and whose advert lists the start of the key it dials,
   the one with the lowest round trip. A relay the other side names in its
   handshake is used only when it is the relay of a node of its own meshes
-  that it reaches directly. Any other relay socket is closed before
-  anything is sent on it.
+  that it reaches directly. Any other relay socket is closed before the
+  relay is looked up or anything is sent on it.
 - Hyperswarm's backoff holds as without relays. A node sets `relayThrough`
   only while a node of its own meshes names a relay, and a failed dial
   counts toward the backoff unless it was direct and a relay of its own

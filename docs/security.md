@@ -91,7 +91,7 @@ offices and hotels), connect through a third of yours. The code is in
   connection to that device and drop the first, and not a stranger's. A
   swarm key it knows is never taken as a relay. Any other relay, one a
   stranger names in its advert or in its handshake included, is closed
-  before anything is sent to it.
+  before it is looked up or anything is sent to it.
   Phones never relay: a phone offers no relay, nor does a device before it
   knows what it is, and the other devices drop a relay from an advert that
   names a phone or no platform. Nothing is relayed on the public mesh, for
