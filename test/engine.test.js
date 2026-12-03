@@ -2113,7 +2113,7 @@ async function moeModels (dir, behaviour = {}) {
   ]
 }
 
-test('memory as it is now lists a graphics card again, but not Metal, whose share does not move', async (t) => {
+test('memory as it is now lists a graphics card again, but not Metal, whose share does not move', { skip: fakeSkip }, async (t) => {
   const card = (free) => `Available devices:\n  CUDA0: NVIDIA GeForce RTX 4070 (12282 MiB, ${free} MiB free)\n`
   const { engine } = await withEnv('FAKE_DEVICES', card(11000), () => setup(t))
   await engine.ready()

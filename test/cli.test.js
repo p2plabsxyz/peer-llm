@@ -28,6 +28,8 @@ const LLAMA = process.env.PEER_LLM_LLAMA_DIR
 const MODEL = process.env.PEER_LLM_TEST_MODEL
 const TESTNET_PORT = 29300
 const CODE = /\baimesh1[ybndrfg8ejkmcpqxot1uwisza345h769]{50,}\b/
+// The fake llama.cpp programs are shell scripts, which Windows does not run.
+const fakeSkip = process.platform === 'win32' ? 'the fake llama.cpp programs are shell scripts' : false
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -197,11 +199,14 @@ test('create, meshes, invite, join and leave', async (t) => {
   const id = /mesh ([0-9a-f]{12}) created/.exec(created.stdout)?.[1]
   assert.ok(id)
 
-  // The keys and the mesh secret are readable by this user only.
+  // The keys and the mesh secret are readable by this user only (where
+  // files have POSIX modes).
   const state = path.join(home, 'state')
-  assert.equal((await fs.stat(state)).mode & 0o777, 0o700)
-  for (const file of await fs.readdir(state)) {
-    assert.equal((await fs.stat(path.join(state, file))).mode & 0o077, 0, `${file} is private`)
+  if (process.platform !== 'win32') {
+    assert.equal((await fs.stat(state)).mode & 0o777, 0o700)
+    for (const file of await fs.readdir(state)) {
+      assert.equal((await fs.stat(path.join(state, file))).mode & 0o077, 0, `${file} is private`)
+    }
   }
 
   const listed = await run(['meshes', ...at(home)])
@@ -418,7 +423,7 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   assert.equal(notGGUF.code, 1)
 })
 
-test('serve answers the local API on its port and stops on SIGINT or SIGHUP', { timeout: 120_000 }, async (t) => {
+test('serve answers the local API on its port and stops on SIGINT or SIGHUP', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
@@ -457,7 +462,7 @@ test('serve answers the local API on its port and stops on SIGINT or SIGHUP', { 
   assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'state', 'name.json'), 'utf8')), 'Studio Mac')
 })
 
-test('with no command and no terminal it serves, as before', { timeout: 60_000 }, async (t) => {
+test('with no command and no terminal it serves, as before', { timeout: 60_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   const node = start(t, ['--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
@@ -532,7 +537,7 @@ test('in a terminal with no command: the chat, and the terminal back as it was',
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('serve refuses a port that is taken', { timeout: 60_000 }, async (t) => {
+test('serve refuses a port that is taken', { timeout: 60_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   const first = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama])
@@ -542,7 +547,7 @@ test('serve refuses a port that is taken', { timeout: 60_000 }, async (t) => {
   assert.match(second.stderr, new RegExp(`Port ${port} is in use`))
 })
 
-test('serve says so plainly when the system keeps its port', { timeout: 60_000 }, async (t) => {
+test('serve says so plainly when the system keeps its port', { timeout: 60_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   // As Windows refuses a port in a range it keeps for itself.
@@ -554,7 +559,7 @@ test('serve says so plainly when the system keeps its port', { timeout: 60_000 }
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('serve uses the llama.cpp build in its data folder', { timeout: 60_000 }, async (t) => {
+test('serve uses the llama.cpp build in its data folder', { timeout: 60_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   // Where serve keeps the pinned build once it has fetched it.
   await fakeLlama(path.join(dir, 'cache', 'llama', `b${LLAMA_BUILD}`))
@@ -566,7 +571,7 @@ test('serve uses the llama.cpp build in its data folder', { timeout: 60_000 }, a
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('two devices in one mesh find each other', { timeout: 120_000 }, async (t) => {
+test('two devices in one mesh find each other', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const llama = await llamaDir(t)
   const studio = await tmpdir(t)
   const laptop = await tmpdir(t)
@@ -654,7 +659,7 @@ test('recall asks only with mesh memory on, prints what the devices in the pool 
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('chat says so when no model can answer, named or auto', { timeout: 120_000 }, async (t) => {
+test('chat says so when no model can answer, named or auto', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   const common = ['--dir', dir, '--port', '0', '--no-lan', '--llama', llama, ...bootstrap()]
@@ -667,7 +672,7 @@ test('chat says so when no model can answer, named or auto', { timeout: 120_000 
   assert.deepEqual(await leftovers(dir), [])
 })
 
-test('chat asks models to answer straight away unless --think', { timeout: 120_000 }, async (t) => {
+test('chat asks models to answer straight away unless --think', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const model = fakeModel()
   const engine = new FakeEngine({ models: [model], tokens: ['Hi.'] })
   const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine })
@@ -698,7 +703,7 @@ test('chat asks models to answer straight away unless --think', { timeout: 120_0
   assert.equal(engine.calls.length, 3)
 })
 
-test('chat prints what another device answers without its escape sequences', { timeout: 120_000 }, async (t) => {
+test('chat prints what another device answers without its escape sequences', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const model = fakeModel()
   // A device of the mesh whose "model" answers with OSC 52 (write the
   // clipboard), OSC 0 (the window title), a C1 CSI and a screen clear.
@@ -723,7 +728,7 @@ test('chat prints what another device answers without its escape sequences', { t
 // PeerSky holds the same LAN port on the same computer, and another peer-llm
 // may: the LAN cannot open, and the command goes on without it. Once it has
 // printed what it came for, it ends, as every one-shot command does.
-test('chat and recall end once they are done, with their LAN port in use', { timeout: 120_000 }, async (t) => {
+test('chat and recall end once they are done, with their LAN port in use', { timeout: 120_000, skip: fakeSkip }, async (t) => {
   const model = fakeModel()
   const engine = new FakeEngine({ models: [model], tokens: ['Hi.'] })
   const studio = new Mesh({ storage: new MemoryStorage(), bootstrap: testnet.bootstrap, lan: false, name: 'Studio', engine, meshMemory: { share: true, search: () => [{ text: 'Planned the trip', role: 'user', app: 'p2pmd', at: new Date(2026, 10, 26, 12).getTime() }] } })

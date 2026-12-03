@@ -13,7 +13,7 @@
 
 * Make sure your PR comes with its own tests.
 * Always be descriptive in your PR -> add screenshots or terminal output, explain in detail what improvements you did, or bugs you solved.
-* Run `npm run lint` and `npm test` before you open it. If you touch llama.cpp handling, also run `npm run test:e2e` with `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL` set (see the README).
+* Run `npm run lint` and `npm test` before you open it. CI runs both on Linux, Windows and macOS with Node 24, and on Linux with Node 20 as well. If you touch llama.cpp handling, also run `npm run test:e2e` with `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL` set (see the README).
 * A change to what devices send each other goes in [docs/protocol.md](../docs/protocol.md), and a change to what is protected in [docs/security.md](../docs/security.md).
 
 ## Commits

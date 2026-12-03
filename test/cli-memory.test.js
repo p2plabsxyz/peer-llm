@@ -46,8 +46,10 @@ test('kept for this user only, a question and its answer at one time, only while
   assert.equal(await memory.keep({ session: 'not-a-session', question: 'Hi', answer: 'Nice.' }), false)
   assert.equal(await memory.keep({ session, question: 'My cat is Pixel', answer: 'Nice.' }), true)
   const file = path.join(dir, 'state', 'chat-memory.json')
-  assert.equal((await fs.stat(file)).mode & 0o777, 0o600)
-  assert.equal((await fs.stat(path.dirname(file))).mode & 0o777, 0o700)
+  if (process.platform !== 'win32') {
+    assert.equal((await fs.stat(file)).mode & 0o777, 0o600)
+    assert.equal((await fs.stat(path.dirname(file))).mode & 0o777, 0o700)
+  }
   const ts = new Date(Date.UTC(2026, 11, 1, 9)).toISOString()
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), {
     version: 1,

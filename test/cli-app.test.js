@@ -1221,7 +1221,7 @@ test('with mesh memory on, a question reads what the pool remembers, quoted in i
   const [kept] = await memory.exchanges('')
   assert.deepEqual(kept.entries, [{ role: 'user', content: 'what is my dog\'s name?' }, { role: 'assistant', content: 'Hi there.' }])
   const file = path.join(dir, 'state', 'chat-memory.json')
-  assert.equal((await fs.stat(file)).mode & 0o777, 0o600)
+  if (process.platform !== 'win32') assert.equal((await fs.stat(file)).mode & 0o777, 0o600)
   assert.doesNotMatch(await fs.readFile(file, 'utf8'), /Biscuit/)
   // The conversation goes on without it: the next question has its own.
   s.mesh.memory = { items: [], devices: [] }

@@ -17,6 +17,7 @@ import { heldBy, placeDevices } from '../bench/sim/meshes.js'
 import { rate, intact, gap } from '../bench/sim/scenarios.js'
 import { memoryNeed } from '../lib/layers.js'
 import { TYPES as FRAMES } from '../lib/protocol.js'
+import { slowdown } from './helpers/timing.js'
 
 const posix = process.platform !== 'win32'
 
@@ -301,10 +302,10 @@ test('an emulated split runs at the speed the home network measured', { skip: po
     const r = await cluster.chat('M5', { model: q.id, mode: 'pipeline', body: body(48) })
     assert.equal(r.error, null)
     assert.ok(intact(r.text, 48))
-    // 31.8 tokens/s measured over the home Wi-Fi; a busy machine runs the
-    // emulation a little slower, never faster.
+    // 31.8 tokens/s measured over the home Wi-Fi; a slower or busier
+    // computer (a CI runner) runs the emulation slower, never faster.
     const tps = rate(r.times)
-    assert.ok(tps > 31.8 * 0.75 && tps < 31.8 * 1.1, `${tps} tokens/s`)
+    assert.ok(tps > 31.8 * 0.75 / slowdown() && tps < 31.8 * 1.1, `${tps} tokens/s`)
   } finally {
     await cluster.close()
     await fs.rm(root, { recursive: true, force: true })

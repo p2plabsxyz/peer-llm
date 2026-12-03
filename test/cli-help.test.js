@@ -82,9 +82,17 @@ test('help.md and docs/cli.md name only the commands and options there are, and 
   for (const m of help.matchAll(/`peer-llm ([a-z]+)/g)) assert.match(bin, new RegExp(`case '${m[1]}'`), `help.md names peer-llm ${m[1]}`)
 })
 
+// npm, as `npm test` ran it (it says where its script is), else the one on
+// the PATH. On Windows that one is a batch file, which only a shell runs.
+function npm (args, options) {
+  const cli = process.env.npm_execpath
+  if (cli && /\.[cm]?js$/.test(cli)) return execFileSync(process.execPath, [cli, ...args], options)
+  return execFileSync('npm', args, { ...options, shell: process.platform === 'win32' })
+}
+
 // The help is read from the installed package: it must be in it.
 test('every doc the help reads ships in the npm package', () => {
-  const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  const out = npm(['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   const files = new Set(JSON.parse(out)[0].files.map((f) => f.path))
   for (const source of HELP_SOURCES) assert.ok(files.has(source.file), `${source.file} is not in the package`)
 })
