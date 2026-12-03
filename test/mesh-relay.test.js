@@ -796,6 +796,29 @@ test('a connection is relayed until hyperdht moves it onto a direct path, and di
   assert.equal(broken.relayAt(socket(via)), null)
 })
 
+test('a relayed connection is never closed for want of an answer, even through a relay on the local network', async (t) => {
+  const manager = new PeerManager({ scope: 'private', keyPair: createKeyPair(), relayOf: (socket) => socket.relayed, answerTimeout: 30 })
+  t.after(() => manager.close())
+  const via = { key: 'ab'.repeat(32), host: '192.168.1.4', port: 4000 }
+  const unanswered = []
+  manager.on('unanswered', (conn) => unanswered.push(conn))
+  const dialled = (relayed) => {
+    const socket = { rawStream: { remoteHost: '192.168.1.4', remotePort: 4000, packetsReceived: 0 }, relayed, isInitiator: true, on () {}, once () {}, off () {}, destroy () {} }
+    const conn = new Connection(manager, socket, { closeSocket: true })
+    clearTimeout(conn.helloTimer)
+    conn.watchAnswer()
+    return conn
+  }
+  const relayed = dialled(via)
+  const direct = dialled(null)
+  assert.equal(relayed.answerTimer, null)
+  assert.notEqual(direct.answerTimer, null)
+  await waitFor(() => direct.closed, { what: 'the direct one to close' })
+  assert.deepEqual(unanswered, [direct])
+  assert.equal(relayed.closed, false)
+  relayed.destroy()
+})
+
 test('adverts carry a relay only from the person\'s own devices, and never from a phone', () => {
   const key = 'ab'.repeat(32)
   const proof = 'cd'.repeat(64)

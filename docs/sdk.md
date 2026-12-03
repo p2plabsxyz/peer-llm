@@ -167,7 +167,7 @@ else there uses it; the CLI uses 49801.
 | `pingInterval` | 5000 ms (15 000 public) | Time between pings |
 | `timeout` | 20 000 ms (60 000 public) | Silence before a connection is closed |
 | `helloTimeout` | 10 000 ms | Time a connection has to open and say hello |
-| `answerTimeout` | 1000 ms | Time a connection this device dialled on the local network has to hear anything back. One that hears nothing was dropped on the other side, and is closed and dialled again. 0 leaves it to `helloTimeout` |
+| `answerTimeout` | 1000 ms | Time a connection this device dialled on the local network has to hear anything back. One that hears nothing was dropped on the other side, and is closed and dialled again. Not one through a relay, which may be on the local network too. 0 leaves it to `helloTimeout` |
 | `maxPeers` | 64 (32 public) | Devices connected at once |
 | `maxConnectionsPerPeer` | 4 | Connections one device may hold, such as internet and LAN |
 | `frameRate`, `frameBurst` | 400 a second, 800 | Frames a connection may send |
