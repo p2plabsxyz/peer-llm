@@ -238,6 +238,26 @@ test('settings: only known keys of the right kind, saved privately', async (t) =
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir, 'cli.json'), 'utf8')), { web: true, model: 'qwen3.5-0.8b:q4_0', think: false })
 })
 
+test('settings: on Windows, a save another program holds the file for still lands', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-settings-'))
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const real = fs.rename
+  let tries = 0
+  t.mock.method(fs, 'rename', async (from, to) => {
+    if (++tries <= 2) throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' })
+    return real(from, to)
+  })
+  const s = new Settings(dir)
+  await s.load()
+  await s.save({ web: false })
+  assert.equal(tries, 3)
+  assert.equal((await new Settings(dir).load()).web, false)
+  assert.deepEqual(await fs.readdir(dir), ['cli.json'])
+})
+
 test('settings: thinking is off unless it was turned on, also in a file from before', async (t) => {
   assert.equal(DEFAULTS.think, false)
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-settings-'))

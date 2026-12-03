@@ -665,6 +665,33 @@ test('a file without a published checksum gets its id once downloaded', async (t
   assert.ok(fake.log.slice(before).every((r) => !r.path.includes('/resolve/')))
 })
 
+test('on Windows, a download a virus scanner holds for a moment still moves into place', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  const { store, dir } = await setup(t)
+  // Each rename fails twice first: the finished part file, its folder (the
+  // file had no published checksum, so its id is known only now), and the
+  // index.
+  const real = fs.rename
+  const tries = new Map()
+  t.mock.method(fs, 'rename', async (from, to) => {
+    const n = (tries.get(from) || 0) + 1
+    tries.set(from, n)
+    if (n <= 2) throw Object.assign(new Error(`EPERM: operation not permitted, rename '${from}'`), { code: 'EPERM' })
+    return real(from, to)
+  })
+  const entry = await store.add({ repo: 'test-org/Small-GGUF', quant: 'Q4_0' })
+  assert.equal(entry.id, sha256(small))
+  assert.ok((await fs.readFile(store.path(entry.id))).equals(small))
+  assert.deepEqual((await fs.readdir(dir)).sort(), [entry.id, 'index.json'])
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir, 'index.json'), 'utf8')).models.map((m) => m.id), [entry.id])
+  const moved = [...tries.keys()]
+  assert.ok(moved.some((from) => from.endsWith('.part')))
+  assert.ok(moved.some((from) => path.basename(from).startsWith('.staging-')))
+  assert.ok(moved.some((from) => path.basename(from).startsWith('index.json.')))
+})
+
 test('a file outside LFS is checked against its git blob id', async (t) => {
   const { fake, store, dir } = await setup(t)
   // The listing names its blob id.

@@ -557,6 +557,26 @@ test('the llama.cpp download is unpacked beside its folder, not in the system te
   assert.deepEqual((await fs.readdir(dir)).sort(), ['.download-going'])
 })
 
+test('with the build in place, what a cut-off download left still goes', async (t) => {
+  const tmp = await tempDir('download-found')
+  t.after(tmp.cleanup)
+  const dir = path.join(tmp.dir, 'cache', 'llama')
+  const build = path.join(dir, `b${LLAMA_BUILD}`)
+  await fs.mkdir(build, { recursive: true })
+  for (const name of ['llama-server', 'ggml-rpc-server']) await fs.writeFile(path.join(build, name), '')
+  // As a download whose temporary folder could not be deleted at the time
+  // leaves it (Windows, with a virus scanner reading the archive).
+  const old = path.join(dir, '.download-old')
+  const going = path.join(dir, '.download-going')
+  await fs.mkdir(old)
+  await fs.mkdir(going)
+  const hours = new Date(Date.now() - 2 * 3600_000)
+  await fs.utimes(old, hours, hours)
+  const found = await ensureLlama({ dir, platform: 'darwin', arch: 'arm64' })
+  assert.equal(found.dir, build)
+  assert.deepEqual((await fs.readdir(dir)).sort(), ['.download-going', `b${LLAMA_BUILD}`])
+})
+
 test('a llama.cpp download longer than the build is known to be stops there', async (t) => {
   const tmp = await tempDir('download-long')
   t.after(tmp.cleanup)

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { FileStorage } from '../lib/node/storage.js'
 import { MemoryStorage } from '../lib/storage.js'
+import { rename, removeAll } from '../lib/node/files.js'
 import { tempDir } from './helpers/engine-fixture.js'
 
 const posix = process.platform !== 'win32'
@@ -129,4 +130,63 @@ test('a write that fails is reported and leaves nothing behind', { skip: modeSki
   await fs.rm(blocked)
   await bad.put('identity', { v: 4 })
   assert.deepEqual(await bad.get('identity'), { v: 4 })
+})
+
+// Another program holding a file for a moment, as a virus scanner does on
+// Windows: the first `times` renames from each path fail with `code`.
+function holdRenames (t, { code = 'EPERM', times = 2 } = {}) {
+  const real = fs.rename
+  const tries = new Map()
+  t.mock.method(fs, 'rename', async (from, to) => {
+    const n = (tries.get(from) || 0) + 1
+    tries.set(from, n)
+    if (n <= times) throw Object.assign(new Error(`${code}: operation not permitted, rename '${from}'`), { code })
+    return real(from, to)
+  })
+  return tries
+}
+
+test('on Windows, a rename another program holds up for a moment is tried again', async (t) => {
+  const { dir } = await storage(t)
+  const from = path.join(dir, 'a.json')
+  const to = path.join(dir, 'b.json')
+  await fs.writeFile(from, '1')
+  for (const code of ['EPERM', 'EACCES', 'EBUSY']) {
+    const tries = holdRenames(t, { code })
+    await rename(from, to, { platform: 'win32' })
+    assert.equal(tries.get(from), 3, code)
+    assert.equal(await fs.readFile(to, 'utf8'), '1')
+    t.mock.restoreAll()
+    await fs.rename(to, from)
+  }
+  // Elsewhere such an error is final, and so is any other error on Windows.
+  let tries = holdRenames(t)
+  await assert.rejects(rename(from, to, { platform: 'linux' }), { code: 'EPERM' })
+  assert.equal(tries.get(from), 1)
+  t.mock.restoreAll()
+  tries = holdRenames(t, { code: 'ENOENT' })
+  await assert.rejects(rename(from, to, { platform: 'win32' }), { code: 'ENOENT' })
+  assert.equal(tries.get(from), 1)
+})
+
+test('on Windows, deleting a folder tries again while it is held', async (t) => {
+  const calls = []
+  t.mock.method(fs, 'rm', async (target, options) => { calls.push(options) })
+  await removeAll('x', { platform: 'win32' })
+  await removeAll('x', { platform: 'darwin' })
+  assert.ok(calls[0].maxRetries > 0 && calls[0].retryDelay > 0)
+  assert.deepEqual(calls[1], { recursive: true, force: true })
+})
+
+test('on Windows, a put another program holds the file for still lands', async (t) => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  t.after(() => Object.defineProperty(process, 'platform', platform))
+  const { store, folder } = await storage(t)
+  await store.put('identity', { v: 1 })
+  holdRenames(t)
+  await store.put('identity', { v: 2 })
+  t.mock.restoreAll()
+  assert.deepEqual(await store.get('identity'), { v: 2 })
+  assert.deepEqual(await fs.readdir(folder), ['identity.json'])
 })
