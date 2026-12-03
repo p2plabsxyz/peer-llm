@@ -621,6 +621,58 @@ test('a relay checks each pairing on its own, one with a token used before too',
   assert.deepEqual(server.pairsNow(), [])
 })
 
+test('a connection to the relay\'s own device is direct, even one made while a relay socket to it is open', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const two = new HyperDHT({ bootstrap: net.bootstrap, ...WALLED })
+  const one = new MeshDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair(), ...WALLED }, { allow: () => true })
+  t.after(() => Promise.all([host, two, one].map((d) => d.destroy())))
+  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: () => true })
+  t.after(() => server.close())
+  await server.listen()
+  const echo = (socket) => {
+    socket.on('error', () => {})
+    socket.on('data', (data) => socket.write(data))
+  }
+  // The relay's device takes connections of its own on the same DHT node,
+  // as its swarm does.
+  const own = host.createServer(echo)
+  await own.listen()
+  const far = two.createServer({ holepunch: () => false, shareLocalAddress: false }, echo)
+  await far.listen()
+  const open = (key, opts) => {
+    const socket = one.connect(key, opts)
+    socket.on('error', () => {})
+    return new Promise((resolve) => {
+      socket.once('open', () => resolve(socket))
+      socket.once('close', () => resolve(null))
+    })
+  }
+  const rkey = b4a.toString(server.publicKey, 'hex')
+  const relayed = await open(far.publicKey, { ...NO_PATH, relayThrough: server.publicKey })
+  assert.ok(relayed)
+  assert.equal(one.relaySockets.size, 1)
+  assert.equal(one.relayOf(relayed)?.key, rkey)
+  // While the relay socket is open, a direct connection to the relay's own
+  // device: from the same UDX socket, to the same address.
+  const direct = await open(host.defaultKeyPair.publicKey, {})
+  assert.ok(direct)
+  const [r] = one.relaySockets
+  assert.equal(direct.rawStream.socket, r.rawStream.socket)
+  assert.deepEqual([direct.rawStream.remoteHost, direct.rawStream.remotePort], [r.rawStream.remoteHost, r.rawStream.remotePort])
+  assert.equal(one.relayOf(direct), null)
+  // So the device reads as reached directly, whatever its advert says.
+  const manager = new PeerManager({ scope: 'private', keyPair: createKeyPair(), relayOf: (socket) => one.relayOf(socket) })
+  t.after(() => manager.close())
+  const conns = [direct, relayed].map((socket) => {
+    const conn = new Connection(manager, socket)
+    clearTimeout(conn.helloTimer)
+    return conn
+  })
+  assert.equal(conns[0].relay, null)
+  assert.equal(conns[1].relay, rkey)
+  for (const socket of [direct, relayed]) socket.destroy()
+})
+
 test('a connection is relayed until hyperdht moves it onto a direct path, and direct ones come first', (t) => {
   const manager = new PeerManager({ scope: 'private', keyPair: createKeyPair(), relayOf: (socket) => socket.relayed })
   t.after(() => manager.close())
@@ -634,11 +686,6 @@ test('a connection is relayed until hyperdht moves it onto a direct path, and di
     return conn
   }
   const conn = connection(via, 5)
-  assert.equal(conn.relay, via.key)
-  // The relay's own device is at the same address, and reached directly.
-  conn.peer = { advert: { relay: { key: via.key } } }
-  assert.equal(conn.relay, null)
-  conn.peer = null
   assert.equal(conn.relay, via.key)
   // Moved onto a direct path: direct from then on.
   conn.socket.rawStream.remoteHost = '192.168.1.7'
