@@ -421,12 +421,13 @@ only, for a mesh it is in or one it left.
 
 ### serve
 
-Starts the node and runs until Ctrl-C (or SIGTERM). The first start
-downloads the pinned llama.cpp build for this platform (12 to 38 MB) into
-`cache/llama` in the data folder, with its progress on stderr, and checks
-its SHA-256, unless `--llama` names a build. When the download fails, it
-stops and says so; `--llama` can then name a build you already have.
-`chat` gets llama.cpp the same way.
+Starts the node and runs until Ctrl-C, SIGTERM, its terminal closing
+(SIGHUP) or, on Windows, Ctrl+Break. The first start downloads the pinned
+llama.cpp build for this platform (12 to 38 MB) into `cache/llama` in the
+data folder, with its progress on stderr, and checks its SHA-256, unless
+`--llama` names a build. When the download fails, it stops and says so;
+`--llama` can then name a build you already have. `chat` gets llama.cpp
+the same way.
 
 It says `starting peer-llm…` at once, since the start can take a while (a
 first one fetches llama.cpp, and asking the graphics card takes a few

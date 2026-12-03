@@ -418,7 +418,7 @@ test('models: list, search, files, pull, import and rm', async (t) => {
   assert.equal(notGGUF.code, 1)
 })
 
-test('serve answers the local API on its port and stops on SIGINT', { timeout: 120_000 }, async (t) => {
+test('serve answers the local API on its port and stops on SIGINT or SIGHUP', { timeout: 120_000 }, async (t) => {
   const dir = await tmpdir(t)
   const llama = await llamaDir(t)
   const node = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio'])
@@ -447,7 +447,9 @@ test('serve answers the local API on its port and stops on SIGINT', { timeout: 1
   const again = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama])
   await again.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
   assert.match(again.stdout(), /peer-llm node [0-9a-f]{12} "Studio"/)
-  assert.equal((await again.stop('SIGINT')).code, 0)
+  // Its terminal closing stops it as cleanly as Ctrl+C.
+  assert.equal((await again.stop('SIGHUP')).code, 0)
+  assert.match(again.stdout(), /stopping/)
   const renamed = start(t, ['serve', '--dir', dir, '--port', '0', '--no-lan', '--llama', llama, '--name', 'Studio\u0007 Mac'])
   await renamed.waitFor(/local API: http:\/\/127\.0\.0\.1:\d+\/v1 /)
   assert.match(renamed.stdout(), /peer-llm node [0-9a-f]{12} "Studio Mac"/)

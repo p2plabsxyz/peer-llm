@@ -359,6 +359,8 @@ async function interactive () {
   process.on('SIGTERM', stop)
   process.on('SIGHUP', stop)
   process.on('SIGINT', stop)
+  // Ctrl+Break in a Windows console.
+  process.on('SIGBREAK', stop)
   try {
     await app.run()
   } catch (err) {
@@ -417,6 +419,10 @@ async function serve () {
   }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
+  // Its terminal closed (on Windows, its console window: then Windows ends
+  // the process 10 seconds later whatever it does), and Ctrl+Break there.
+  process.on('SIGHUP', stop)
+  process.on('SIGBREAK', stop)
   // The mesh's timers do not keep the process up; this does, until a signal.
   setInterval(() => {}, 1 << 30)
 
