@@ -304,6 +304,11 @@ The first version.
   so far as llama.cpp's assistant prefill, at most twice per answer. The
   caller gets a `{ delta: {}, recovered }` event, the final route lists the
   moves, and usage counts the answer as one. `recover: false` turns it off.
+  The run mode is how the mesh plans an answer while its devices hold: once
+  one fails, before the first token or after it, the answer goes on in any
+  mode, so a split that lost its only other device goes on on one device
+  that holds the whole model. A part refused or lost before a split began
+  uses none of the request's tries.
   An answer that goes quiet for `limits.stallTimeout` (60 seconds) after its
   first token counts as a failure too, and ERROR frames say which pipeline
   stage failed and whether the answer stalled.

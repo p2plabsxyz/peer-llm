@@ -593,11 +593,14 @@ Errors are `MeshError`s with a `code`:
 | `ERR_CLOSED` | The mesh was closed |
 
 A device that fails before the first token is left out and the request is
-planned again, 3 tries in all. A request that fails for its own reasons
-(`ERR_BAD_REQUEST`, `ERR_TOO_LARGE`, `ERR_CONTEXT`) is not tried again. Once
-tokens have gone out, a device that fails hands the answer to another one
-([When a device fails](#when-a-device-fails)), and any other error ends the
-request.
+planned again, 3 tries in all, in any run mode when the request's leaves no
+device to run it: a split whose other devices failed or refused their parts
+runs on one that holds the whole model, and a part refused or lost before
+the split began uses none of the tries. A request that fails for its own
+reasons (`ERR_BAD_REQUEST`, `ERR_TOO_LARGE`, `ERR_CONTEXT`) is not tried
+again. Once tokens have gone out, a device that fails hands the answer to
+another one ([When a device fails](#when-a-device-fails)), and any other
+error ends the request.
 
 A device that failed, running a request or as a stage of a pipeline this
 device heads, also sits out of later plans: for 60 seconds, twice as long
@@ -634,10 +637,14 @@ for await (const event of mesh.chat({ messages })) {
 
 This device plans the request again for the same model without the device
 that failed, by the same rules as its first plan, and asks the new device
-to carry on. With model `'auto'` the mesh picked the model, so when no
-device can run that model now it picks again, as it would for a new
-request, and the answer goes on with that model; `recovered.model` names
-it. A model asked by name goes on with that model only.
+to carry on. When the run mode (`scheduler.mode`, or the request's `mode`)
+leaves no device to do it, the answer goes on in any mode: a split that
+lost its only other device goes on on one device that holds the whole
+model, and an answer from one device may go on split. With model `'auto'`
+the mesh picked the model, so when no device can run that model now it
+picks again, as it would for a new request, and the answer goes on with
+that model; `recovered.model` names it. A model asked by name goes on with
+that model only.
 
 - **A chat** goes with the answer so far as the last assistant message,
   which llama.cpp continues instead of starting a new one (its assistant

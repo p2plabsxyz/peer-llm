@@ -583,6 +583,71 @@ test('a pipeline that loses a stage part way builds another, and the answer goes
   assert.ok(h.cooldowns.has(lost.id))
 })
 
+test('a split that loses its only other device goes on on one device that holds the model, whatever the run mode', async (t) => {
+  // Run mode "split" set on Studio, which holds the whole model, and one
+  // device that lends memory for the split.
+  const model = fakeModel()
+  const h = await createMesh(t, net.bootstrap, { name: 'Studio', transport: tcpTransport, scheduler: { ...LOOSE, mode: 'pipeline' }, engine: new FakeEngine({ models: [model], tokens: COUNT, prefill: true, pauseAfter: 3 }) })
+  const s = await createMesh(t, net.bootstrap, { name: 'Home server', transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB, stageKey: 0x11 }) })
+  t.after(() => Promise.all([h, s].map((m) => m.engine.close())))
+  await link([h, s])
+  const paused = once(h.engine, 'paused')
+  const run = collect(h.chat({ model: model.id, messages: MESSAGES }))
+  await paused
+  h.engine.pauseAfter = null
+  assert.deepEqual(h.sessions.get(model.id).peers, [s.id])
+  await s.close()
+  const { events, final } = await run
+  assert.deepEqual(moves(events), [{ from: s.id, fromName: 'Home server', to: h.id, toName: 'Studio', afterTokens: 3, code: 'ERR_PEER_GONE' }])
+  assert.equal(text(events), ALL)
+  // Studio carried it on alone, from where it was.
+  const second = h.engine.calls[1]
+  assert.equal(second.layout, null)
+  assert.deepEqual(second.body.messages.at(-1), { role: 'assistant', content: '1, 2, 3,' })
+  assert.equal(final.route.mode, 'delegate')
+  assert.equal(final.route.executor, h.id)
+  // The next answer is split again, as the mode says, once a device lends.
+  assert.equal(h.plan({ model: model.id }).ok, false)
+})
+
+test('a split whose only other device fails before the first words runs on one device that holds the model', async (t) => {
+  const model = fakeModel()
+  const h = await createMesh(t, net.bootstrap, { name: 'Studio', transport: tcpTransport, scheduler: { ...LOOSE, mode: 'pipeline' }, engine: new FakeEngine({ models: [model], tokens: COUNT }) })
+  const s = await createMesh(t, net.bootstrap, { name: 'Home server', transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB, stageKey: 0x11, stageError: 'out of memory' }) })
+  t.after(() => Promise.all([h, s].map((m) => m.engine.close())))
+  await link([h, s])
+  assert.equal(h.plan({ model: model.id }).mode, 'pipeline')
+  const reroutes = []
+  h.on('reroute', (info) => reroutes.push(info))
+  const { events, final } = await collect(h.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(reroutes.length, 1)
+  assert.equal(reroutes[0].from, s.id)
+  assert.equal(text(events), ALL)
+  assert.deepEqual(moves(events), [])
+  assert.equal(final.route.mode, 'delegate')
+  assert.equal(final.route.executor, h.id)
+})
+
+test('a split whose other devices all refuse before the first words runs on one device too, past its tries', async (t) => {
+  const model = fakeModel()
+  const h = await createMesh(t, net.bootstrap, { name: 'Studio', transport: tcpTransport, scheduler: { ...LOOSE, mode: 'pipeline' }, engine: new FakeEngine({ models: [model], tokens: COUNT }) })
+  const lenders = []
+  for (const [name, key] of [['Home server', 0x11], ['Office', 0x22], ['Laptop', 0x33]]) {
+    lenders.push(await createMesh(t, net.bootstrap, { name, transport: tcpTransport, engine: new FakeEngine({ memory: 600 * MiB, stageKey: key, stageError: 'out of memory' }) }))
+  }
+  t.after(() => Promise.all([h, ...lenders].map((m) => m.engine.close())))
+  await link([h, ...lenders])
+  await waitFor(() => lenders.every((s) => h.plan({ model: model.id }, { exclude: lenders.filter((o) => o !== s).map((o) => o.id) }).ok), { what: 'a split with each' })
+  const reroutes = []
+  h.on('reroute', (info) => reroutes.push(info))
+  const { events, final } = await collect(h.chat({ model: model.id, messages: MESSAGES }))
+  // Each refused once, more than the request's tries, and none used them up.
+  assert.deepEqual(reroutes.map((r) => r.from).sort(), lenders.map((s) => s.id).sort())
+  assert.equal(text(events), ALL)
+  assert.equal(final.route.mode, 'delegate')
+  assert.equal(final.route.executor, h.id)
+})
+
 test('a head running another device\'s answer names the stage it lost, and the answer goes on there', async (t) => {
   const { model, h, stages } = await cluster(t, { pauseAfter: 3 })
   const phone = await createMesh(t, net.bootstrap, { name: 'Phone', scheduler: LOOSE })
