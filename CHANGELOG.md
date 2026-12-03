@@ -220,7 +220,8 @@ The first version.
   (`relay: true`, on in `createNodeMesh` and the CLI unless `relay: false`
   or `--no-relay`). The direct dial always goes first, and the connection
   moves onto a direct path if the hole punch gets through while it is
-  relayed. The relay runs blind-relay under
+  relayed. Two devices with no relay that reaches both stop dialling after
+  a few tries, as without relays. The relay runs blind-relay under
   a key of its own, which signs its device's swarm key so no device can
   name another's key as its relay, takes only its own meshes' devices,
   pairs only two that share a mesh, holds them to limits, and passes along

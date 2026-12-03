@@ -77,6 +77,12 @@ gets through.
   handshake is used only when it is the relay of a node of its own meshes
   that it reaches directly. Any other relay socket is closed before
   anything is sent on it.
+- Hyperswarm's backoff holds as without relays. A node sets `relayThrough`
+  only while a node of its own meshes names a relay, and a failed dial
+  that no relay can follow counts toward the backoff: two nodes that
+  cannot reach each other stop dialling after a few tries. A node looks
+  its meshes up again when a relay of its own names a node it does not
+  reach, once for each relay and node.
 - The relay takes a socket only from the swarm key of a node it reaches
   directly over the internet, one that proved a mesh in common with it, and
   joins two nodes' streams only when they share a mesh. It passes their

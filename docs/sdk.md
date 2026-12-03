@@ -265,6 +265,10 @@ through a relay runs whole-model requests and is never part of a split. See
   `mesh: relaying between Laptop and Phone`.
 - `graph()` marks a device reached only through a relay `relayed: true`,
   with no stage role and never a head.
+- Two devices that cannot reach each other, with no relay of theirs that
+  reaches both, stop dialling after a few tries, as Hyperswarm does
+  without relays, so a phone does not spend its battery on it. They try
+  again when a relay of theirs comes that reaches the other.
 - A device of an older version runs no relay and never asks for one. A
   newer device may still reach it through a relay, and turns away its
   splits over that connection.
