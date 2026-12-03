@@ -135,6 +135,28 @@ test('prefer: an own device a little slower is picked first, a much slower one i
   assert.equal(ran.final.route.executor, slow.id)
 })
 
+test('prefer: a preferred device that loaded the model for an answer gets the next one too', async (t) => {
+  const model = fakeModel()
+  const tokens = Array.from({ length: 12 }, (_, i) => ` ${i + 1}`)
+  const a = await createMesh(t, net.bootstrap, { name: 'Laptop', scheduler: NEAR, engine: new FakeEngine({ models: [model], tokens }) })
+  const b = await createMesh(t, net.bootstrap, { name: 'Home server', engine: new FakeEngine({ models: [model], tokens, delay: 1, loadDelay: 1500 }) })
+  await link([a, b])
+  await waitFor(() => a.models()[0]?.peers.length === 1, { what: 'the advert' })
+  // This device ran it first: its own speed is measured.
+  await a.markDevice(b.id, 'never')
+  assert.equal((await collect(a.chat({ model: model.id, messages: MESSAGES }))).final.route.executor, a.id)
+  await a.markDevice(b.id, 'prefer')
+  await waitFor(() => a.models()[0]?.peers.length === 1, { what: 'its models again' })
+  const first = await collect(a.chat({ model: model.id, messages: MESSAGES }))
+  assert.equal(first.final.route.executor, b.id)
+  // Its speed counts from its first token, as this device's own does: the
+  // time its model took to load is not its speed.
+  const seen = a.observed.get(b.id + ':' + model.id)
+  assert.ok(seen > 0 && seen < 100, String(seen))
+  assert.equal(a.plan({ model: model.id }).executor, b.id)
+  assert.equal((await collect(a.chat({ model: model.id, messages: MESSAGES }))).final.route.executor, b.id)
+})
+
 test('a split lets go of a device set to never use, and plans without it', async (t) => {
   const model = fakeModel()
   const h = await createMesh(t, net.bootstrap, { name: 'Head', transport: tcpTransport, scheduler: NEAR, engine: new FakeEngine({ models: [model], memory: 700 * MiB }) })

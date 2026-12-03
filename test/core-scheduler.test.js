@@ -156,6 +156,23 @@ test('a device the person prefers wins at about the same cost, never against a m
   assert.deepEqual(stages(true).sort(), ['p2', 'self'])
 })
 
+test('a preferred device a quarter slower per token wins for a small model too, whatever its reliability', () => {
+  // A small model's token takes a few milliseconds here, as much as the
+  // reliability and trust rewards in the cost: those do not narrow Prefer.
+  const slower = (by, o = {}) => node('b', { gib: 16, models: ['m'], rtt: 1, compute: 100 / by, prefer: true, ...o })
+  for (const reliability of [1, 0.5, 0]) {
+    const plan = schedule(request('delegate'), graph(self(), slower(1.2, { reliability })), SMALL)
+    assert.equal(plan.executor, 'b', String(reliability))
+    assert.ok(plan.estimate.msPerToken < 10, 'a small model: ' + plan.estimate.msPerToken)
+    assert.equal(schedule(request('delegate'), graph(self(), slower(1.3, { reliability })), SMALL).executor, 'self', String(reliability))
+  }
+  // Against a loaded model too, and the same with a big one.
+  const loaded = { ...self(), running: ['m'] }
+  assert.equal(schedule(request('delegate'), graph(loaded, slower(1.2, { reliability: 0.5 })), SMALL).executor, 'b')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 64 }), slower(1.2, { gib: 64, reliability: 0.5 })), BIG).executor, 'b')
+  assert.equal(schedule(request('delegate'), graph(self({ gib: 64 }), slower(1.3, { gib: 64 })), BIG).executor, 'self')
+})
+
 test('auto hands the request to a peer that can run it alone', () => {
   const result = schedule(request(), graph(self({ gib: 8 }), node('b', { gib: 64, models: ['m'], rtt: 12 })), BIG)
   assert.equal(result.mode, 'delegate')
@@ -188,6 +205,23 @@ test('this device\'s measured speed scales the estimates of devices not measured
   // A device without the model calibrates nothing.
   const none = schedule(request('delegate'), graph(self({ msPerToken: 2 * estimate, models: [] }), node('b', { models: ['m'], rtt: 2 })), SMALL)
   assert.ok(Math.abs(none.estimate.msPerToken - (estimate + 2 / EXPECTED_TOKENS)) < 1e-9)
+})
+
+test('before this device has measured a model, a device measured with it scales the estimates', () => {
+  const estimate = schedule(request('delegate'), graph(self()), SMALL).estimate.msPerToken
+  // Measured at three times its estimate, as this device would be: just as
+  // fast, and preferred, it gets the request, while this device's estimate
+  // is scaled the same.
+  const measured = (o = {}) => node('b', { models: ['m'], rtt: 2, msPerToken: 3 * estimate, ...o })
+  assert.equal(schedule(request('delegate'), graph(self(), measured({ prefer: true })), SMALL).executor, 'b')
+  assert.equal(schedule(request('delegate'), graph(self(), measured()), SMALL).executor, 'self')
+  const here = schedule(request('delegate'), graph(self(), measured({ roles: { delegate: false, stage: true } })), SMALL)
+  assert.ok(Math.abs(here.estimate.msPerToken - 3 * estimate) < 1e-9, String(here.estimate.msPerToken))
+  // The lower median of several, and this device's own once it has one.
+  const three = graph(self(), measured({ roles: { delegate: false, stage: true } }), node('c', { models: ['m'], roles: { delegate: false, stage: true }, msPerToken: 2 * estimate }), node('d', { models: ['m'], roles: { delegate: false, stage: true }, msPerToken: 8 * estimate }))
+  assert.ok(Math.abs(schedule(request('delegate'), three, SMALL).estimate.msPerToken - 3 * estimate) < 1e-9)
+  const mine = schedule(request('delegate'), graph(self({ msPerToken: estimate }), measured({ roles: { delegate: false, stage: true } })), SMALL)
+  assert.ok(Math.abs(mine.estimate.msPerToken - estimate) < 1e-9)
 })
 
 test('auto builds a pipeline when no device can hold the model alone', () => {

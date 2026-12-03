@@ -354,7 +354,10 @@ The first version.
 - **Measured speed calibrates estimates.** When a device has measured its
   own speed for a model, the ratio to its own bandwidth estimate scales the
   estimates of devices not measured yet, so a request does not leave it for
-  a speed another device would not reach.
+  a speed another device would not reach. Before it has, the devices
+  measured with the model do, so its own estimate does not win over them
+  on such a speed either. Another device's speed, as this one sees it,
+  counts from its first token, without the wait for its model to load.
 - **The public mesh**, off by default, with an identity of its own and
   smaller limits for strangers' requests. Strangers together take one
   request fewer than a device runs for others, so its owner's devices always
@@ -368,9 +371,10 @@ The first version.
   clears it as `null` does. Never: nothing
   is planned on it (chat, splits, pictures, agents, model `auto`), and a
   stranger so marked gets nothing run here. Prefer: picked first when it
-  can run a request at about the same cost, a bounded bonus (`PREFER`, a
-  fifth of its time per token), never past memory or a much quicker device,
-  and asked first for pictures; a stranger stays a stranger. Marks stay on the device (`marks`, at most
+  takes at most a quarter longer per token than the device that would run
+  the request otherwise (`PREFER`, a fifth off its time per token), loaded
+  there or not, whatever its reliability; never past memory or a much
+  quicker device, and asked first for pictures; a stranger stays a stranger. Marks stay on the device (`marks`, at most
   512) and are never sent. With only marked devices left for a model, plans
   say so: `cause: 'never-used'`.
 - **Devices met before.** `offline()` lists the person's devices that cannot

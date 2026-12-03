@@ -802,12 +802,15 @@ connection does not look far away.
 
 The compute part of a cost is the time per token a device was measured at
 for the model, when it was: the speed it advertises for the models it ran
-alone, or the time this device saw it take. Otherwise it is estimated from
-the device's memory bandwidth, and estimates run fast, since no device reaches
-all of its bandwidth. When this device has measured its own speed for the
-model, the ratio of that to its own estimate scales every estimate (between an
-eighth and eight times), so a device not measured yet does not win a request
-on a speed it would not reach.
+alone, or the time this device saw its tokens take, from the first one on
+(not the wait for its turn, its model to load or the prompt). Otherwise it
+is estimated from the device's memory bandwidth, and estimates run fast,
+since no device reaches all of its bandwidth. When this device has measured
+its own speed for the model, the ratio of that to its own estimate scales
+every estimate (between an eighth and eight times), so a device not measured
+yet does not win a request on a speed it would not reach. Before it has, the
+devices measured with the model do (the lower median of their ratios), so
+this device's own estimate does not win over them on such a speed either.
 
 The scheduler and its pieces are exported too (`schedule`, `assignLayers`,
 `memoryNeed`, `placeExperts`, `hasExperts`), and are pure functions.
@@ -824,13 +827,15 @@ public mesh, with `markDevice(id, mark)`:
   request). A stranger marked `'never'` also gets nothing run here: it hears
   what it would with `public.serve` off. One of the person's own devices
   marked `'never'` can still use this one.
-- `'prefer'`: picked first whenever it can run the request at about the same
-  cost. Its time per token counts `PREFER` (a fifth) less, so it wins over a
-  device up to a fifth quicker per token and never over a much quicker one,
-  and it ranks that much higher as a stage. Memory, round trips and every
-  bound hold as for any device. A model loaded already on a device that is
-  not preferred does not win over it by that alone (it does between two
-  devices the person does not prefer): the cost decides. Of the person's
+- `'prefer'`: picked first whenever it can run the request about as fast.
+  Its time per token counts `PREFER` (a fifth) less, so it runs a request
+  when it takes at most a quarter longer per token, round trips in, than
+  the device that would run it otherwise, and never when it takes much
+  longer, and it ranks that much higher as a stage. Memory and every bound
+  hold as for any device, and its reliability and trust do not narrow that
+  quarter. A model loaded already on a device that is not preferred does
+  not win over it by that alone (it does between two devices the person
+  does not prefer). Of the person's
   other devices that make pictures, a preferred one is asked first. A
   stranger marked `'prefer'` is also at the top of the
   public range of trust (0.95), and is still a stranger: it is used only
