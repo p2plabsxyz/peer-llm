@@ -64,12 +64,12 @@ const BLOCKED = '<html><body><div class="anomaly-modal__title">Unfortunately, bo
 test('an agent gets the tools its switches turn on, and only those the app can do', () => {
   const app = { web: { fetchText: table() }, notes: notebook(), drives: { read: async () => null }, files: { read: async () => null }, tabs: { open: async () => {} } }
   const names = (agent, parts = app) => agentTools({ agent, ...parts }).map((t) => t.name)
-  assert.deepEqual(names(agentWith()), ['web_search', 'read_page', 'list_notes', 'read_note', 'write_note', 'append_note', 'open_tab'])
+  assert.deepEqual(names(agentWith()), ['web_search', 'read_page', 'list_notes', 'read_note', 'write_note', 'append_note', 'insert_note', 'open_tab'])
   assert.deepEqual(names({ name: 'Quiet' }), [])
   assert.deepEqual(names(agentWith({ tools: { webSearch: true } })), ['web_search'])
   assert.deepEqual(names(agentWith({ tools: { readPages: true } })), ['read_page'])
   assert.deepEqual(names(agentWith({ tools: { readNotes: true } })), ['list_notes', 'read_note'])
-  assert.deepEqual(names(agentWith({ tools: { writeNotes: true } })), ['write_note', 'append_note'])
+  assert.deepEqual(names(agentWith({ tools: { writeNotes: true } })), ['write_note', 'append_note', 'insert_note'])
   assert.deepEqual(names(agentWith({ tools: { openTabs: true } })), ['open_tab'])
   // A drive or a dropped file the agent knows turns on the one tool that
   // reads them.
@@ -82,16 +82,26 @@ test('an agent gets the tools its switches turn on, and only those the app can d
   assert.deepEqual(names(agentWith(), {}), [])
   assert.deepEqual(names(agentWith(), { notes: { list: app.notes.list, read: app.notes.read } }), ['list_notes', 'read_note'])
   assert.deepEqual(names(agentWith(), { notes: { write: app.notes.write, append: app.notes.append } }), [])
+  // insert_note writes the whole note: an app that only adds at the end
+  // has no insert_note.
+  assert.deepEqual(names(agentWith(), { notes: { read: app.notes.read, append: app.notes.append } }), ['read_note', 'append_note'])
   assert.deepEqual(names(agentWith({ tools: { webSearch: 'yes', readPages: 1, writeNotes: 'true' } })), [])
   assert.throws(() => agentTools({ agent: null }), (err) => err.code === 'ERR_BAD_AGENT')
 
   // Every tool passes the loop's own check. Only three write, and nothing
   // sends a message, deletes or changes a setting.
   const all = agentTools({ agent: agentWith({ knows: [{ kind: 'drive', drive: 'a'.repeat(52), name: 'Docs' }] }), ...app })
-  assert.equal(checkTools(all).length, 8)
+  assert.equal(checkTools(all).length, 9)
   assert.deepEqual(all.map((t) => t.name).sort(), [...TOOL_NAMES].sort())
-  assert.deepEqual(all.filter((t) => t.writes).map((t) => t.name), ['write_note', 'append_note', 'open_tab'])
+  assert.deepEqual(all.filter((t) => t.writes).map((t) => t.name), ['write_note', 'append_note', 'insert_note', 'open_tab'])
   assert.deepEqual(all.filter((t) => t.cites).map((t) => t.name), ['web_search', 'read_page'])
+  // append_note says its lines go at the end, and insert_note puts them in
+  // a list: a small model added "olive oil" for a list after the note's
+  // last line.
+  assert.equal(byName(all, 'append_note').description, 'Add lines at the end of a note, after all of its text. Makes the note when there is none. The person is asked first.')
+  assert.equal(byName(all, 'insert_note').description, 'Put lines in a note after one of its lines, as in a list or under a heading. The person is asked first.')
+  assert.deepEqual(byName(all, 'insert_note').parameters.required, ['name', 'after_line', 'text'])
+  assert.match(byName(all, 'write_note').description, /To add lines to a note, use append_note or insert_note instead\.$/)
 })
 
 test('web_search gives the results as a list, with their addresses', async () => {
@@ -461,9 +471,52 @@ test('write_note and append_note ask with the note as it is now, and write what 
   assert.deepEqual(notes.calls, [['append', 'Reading', 'third\nfourth'], ['write', 'Ideas', 'a new note']])
   assert.deepEqual([...notes.notes], [['Reading', 'first\nsecond\nthird\nfourth'], ['Ideas', 'a new note']])
   assert.deepEqual(toolTurns(mesh.requests.at(-1)).map((m) => lastLine(m.content)), [
-    'Added 2 lines to the note "Reading".', DENIED, 'Saved the note "Ideas" (1 lines).',
+    'Added 2 lines at the end of the note "Reading".', DENIED, 'Saved the note "Ideas" (1 line).',
     'Not run: There is no text to add.', 'Not run: "text" is too long: at most 20000 characters.', 'Not run: "name" is too long: at most 120 characters.'
   ])
+})
+
+test('insert_note puts lines after the line it names, as items of that list, and asks with that line', async () => {
+  const notes = notebook([
+    ['Groceries', '# Groceries\n\n- milk\n- rice\n\nCall mom on Sunday.'],
+    ['Todo', '1. call\n2) pay\n\n  - [x] done'],
+    ['Inline', 'milk, eggs, rice\n\nCall mom.'],
+    ['Twice', '- milk\n- milk']
+  ])
+  const tool = byName(agentTools({ agent: agentWith(), notes }), 'insert_note')
+  const place = (args, name = 'Groceries') => tool.describe({ name, ...args }, context)
+  // After the line as the note has it, or the same but for case and its
+  // mark: a small model writes "rice" for "- rice".
+  assert.deepEqual(await place({ after_line: '- rice', text: '- olive oil' }), { kind: 'note', mode: 'append', name: 'Groceries', exists: true, lines: 1, before: 6, after: 7, afterLine: '- rice', text: '- olive oil' })
+  assert.deepEqual(await place({ after_line: ' RICE ', text: 'olive oil\n- salt\npepper' }, 'groceries'), { kind: 'note', mode: 'append', name: 'Groceries', exists: true, lines: 3, before: 6, after: 9, afterLine: '- rice', text: '- olive oil\n- salt\n- pepper' })
+  assert.equal((await place({ after_line: 'groceries', text: 'From the market:' })).afterLine, '# Groceries')
+  // An item of a list gets its indent and mark: the next number, an empty
+  // box. Under a heading or a plain line, a line stays as it is.
+  assert.equal((await place({ after_line: '2) pay', text: 'post\nmail' }, 'Todo')).text, '3) post\n4) mail')
+  assert.equal((await place({ after_line: 'done', text: 'sweep' }, 'Todo')).text, '  - [ ] sweep')
+  assert.equal((await place({ after_line: '# Groceries', text: 'From the market:' })).text, 'From the market:')
+  // A line it does not have, or has twice, is no place: the model is told,
+  // with no words of the note in what it is told, and nobody is asked.
+  const told = async (args, name) => (await problem(place(args, name))).message
+  assert.equal(await told({ after_line: 'bread', text: 'x' }), 'There is no line "bread" in the note "Groceries". Read the note and give one of its lines as it is')
+  assert.equal(await told({ after_line: 'eggs', text: 'x' }, 'Inline'), 'There is no line "eggs" in the note "Inline", but 1 line has it. Give the whole line as the note has it, or use write_note to change a line')
+  assert.equal(await told({ after_line: 'milk', text: 'x' }, 'Twice'), 'The note "Twice" has the line "milk" more than once. Give a line it has once')
+  assert.equal((await problem(place({ after_line: 'rice', text: 'x' }, 'Nope'))).code, 'ERR_NO_NOTE')
+  assert.equal(await told({ after_line: ' \n ', text: 'x' }), 'Give the line of the note to put them after')
+  assert.equal(await told({ after_line: 'rice', text: ' ' }), 'There is no text to add')
+
+  // Through the loop: asked with that line, and then written there, with
+  // the rest of the note as it was.
+  const asks = []
+  const mesh = scripted([calls(['insert_note', { name: 'groceries', after_line: 'rice', text: 'olive oil' }, 'a'], ['insert_note', { name: 'Groceries', text: 'x' }, 'b']), says('Added.')])
+  const { final } = await drain(runAgent(mesh, { messages: [{ role: 'user', content: 'Add olive oil to the list in my Groceries note.' }], tools: [tool], confirm: async (ask) => { asks.push(ask.preview); return true } }))
+  assert.deepEqual(asks, [{ kind: 'note', mode: 'append', name: 'Groceries', exists: true, lines: 1, before: 6, after: 7, afterLine: '- rice', text: '- olive oil' }])
+  assert.equal(notes.notes.get('Groceries'), '# Groceries\n\n- milk\n- rice\n- olive oil\n\nCall mom on Sunday.')
+  assert.deepEqual(notes.calls, [['write', 'Groceries', '# Groceries\n\n- milk\n- rice\n- olive oil\n\nCall mom on Sunday.']])
+  assert.deepEqual(toolTurns(mesh.requests.at(-1)).map((m) => lastLine(m.content)), ['Added 1 line to the note "Groceries", after the line "- rice".', 'Not run: "after_line" is missing.'])
+  assert.deepEqual(final.steps.map((s) => [s.id, s.status]), [['a', 'done'], ['b', 'refused']])
+  // Its step is an add, as append_note's.
+  assert.deepEqual(stepText(final.steps[0]), { kind: 'append', status: 'done', name: 'Groceries', lines: 1 })
 })
 
 test('open_tab asks with the whole address, and opens only that', async () => {
@@ -593,6 +646,9 @@ test('"Don\'t ask" covers adding to a note the agent made, and nothing else', as
   const asking = ownNotesRule({ ...agent, ask: { writeNotes: 'ask' } })
   assert.equal(asking('append_note', { name: 'Reading', text: 'x' }, { kind: 'note', mode: 'append', name: 'Reading' }), false)
   assert.equal(rule('append_note', { name: 'Reading', text: 'x' }, { kind: 'note', mode: 'append', name: 'Reading' }), true)
+  // Lines put in the middle of its own note are an add too.
+  assert.equal(rule('insert_note', { name: 'Reading', after_line: 'one', text: 'x' }, { kind: 'note', mode: 'append', name: 'Reading', afterLine: 'one' }), true)
+  assert.equal(asking('insert_note', { name: 'Reading', after_line: 'one', text: 'x' }, { kind: 'note', mode: 'append', name: 'Reading', afterLine: 'one' }), false)
   for (const [tool, preview] of [['write_note', { kind: 'note', mode: 'append', name: 'Reading' }], ['append_note', { kind: 'note', mode: 'create', name: 'Reading' }], ['append_note', { kind: 'note', mode: 'append', name: 'Other' }], ['open_tab', { kind: 'tab', url: 'https://example.com/' }], ['append_note', null], ['append_note', undefined]]) {
     assert.equal(rule(tool, {}, preview), false)
   }

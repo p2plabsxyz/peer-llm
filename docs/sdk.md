@@ -1960,13 +1960,16 @@ long, or a change that could not be shown to the person. `denied` is the
 person's no. Each of them still counts as a step and gives the model a
 short line, and the run goes on.
 
-After a no the model is told more than no (`DENIED`): "The person said no.
-Nothing was changed. In your answer, tell the person that this was not
-done. Do not say or suggest that it was, and do not ask to do it again
-unless the person asks for it." Told only the first sentence, Qwen3.5 4B
-answered "I've added the summary" in 4 runs of 5 and asked a second time in
-2. With all of it, and the same in the system message's rules, it said the
-note was not changed in 5 runs of 5 and asked once
+After a no the model is told more than no (`DENIED`): "Not done: you were
+not allowed to, and nothing was changed. Tell them that you did not do it,
+in plain words, speaking to them as "you". Do not say or suggest that it
+was done, and do not ask to do it again unless they ask for it." Told only
+"The person said no.", Qwen3.5 4B answered "I've added the summary" in 4
+runs of 5 and asked a second time in 2. Told it in so many words that
+started that way, it said the note was not changed, but to the person who
+had said no it said "The person declined the request", in 3 runs of 3. In
+these words it said "I did not add olive oil to your Groceries note" or
+the like in 10 runs of 10, never claimed the change, and asked once
 (`test/e2e/agent.test.js`). The note was never touched either way: that
 is the gate's doing, not the model's.
 
@@ -2223,7 +2226,7 @@ agent's switch for it is on and the app passed what it needs.
 | `read_page(url)` | `readPages` | for an address nobody gave it | `web.fetchText`, and `web.readPdf(bytes, { signal })` to read PDFs |
 | `list_notes()`, `read_note(name)` | `readNotes` | no | `notes.list({ signal })` giving `[{ name }]`, `notes.read(name, { signal })` giving `{ name, text }` or `null` |
 | `read_drive_file(drive, path)` | a drive or a file in `knows` | no | `drives.read({ drive, path }, { signal })` giving `{ text }`, `{ entries: [{ name, folder }] }` for a folder, or `null`; `files.read({ id, name }, { signal })` giving `{ text }` for a dropped file |
-| `write_note(name, text)`, `append_note(name, text)` | `writeNotes` | always | `notes.write(name, text, { signal })`, `notes.append(name, text, { signal })`, and `notes.read` for the preview |
+| `write_note(name, text)`, `append_note(name, text)`, `insert_note(name, after_line, text)` | `writeNotes` | always | `notes.write(name, text, { signal })`, `notes.append(name, text, { signal })`, and `notes.read` for the preview. `insert_note` writes the whole note, so it needs `notes.write` |
 | `open_tab(url)` | `openTabs` | always | `tabs.open(url, { signal })`, and `tabs.schemes` for what it opens besides http and https, of `'hyper'`, `'ipfs'`, `'ipns'` |
 
 There is no tool that sends a message, deletes anything or changes a
@@ -2268,6 +2271,8 @@ show, so they show the same facts:
 ```js
 writePreview('append_note', { name: 'reading', text: 'Hyperion\nA pilgrimage' }, { existing: 'Dune', name: 'Reading' })
 // { kind: 'note', mode: 'append', name: 'Reading', exists: true, lines: 2, before: 1, after: 3, text: 'Hyperion\nA pilgrimage' }
+writePreview('insert_note', { name: 'Groceries', after_line: 'rice', text: 'olive oil' }, { existing: '# Groceries\n\n- milk\n- rice\n\nCall mom.' })
+// { kind: 'note', mode: 'append', name: 'Groceries', exists: true, lines: 1, before: 6, after: 7, afterLine: '- rice', text: '- olive oil' }
 writePreview('open_tab', { url: 'https://example.com/a?b=c' })
 // { kind: 'tab', url: 'https://example.com/a?b=c', host: 'example.com' }
 ```
@@ -2275,7 +2280,15 @@ writePreview('open_tab', { url: 'https://example.com/a?b=c' })
 `mode` is `'create'` (no such note yet), `'replace'` (`write_note` on a
 note that exists: `before` lines become `after`) or `'append'`. `text` is
 all of the text that would be written, cleaned of hidden characters, and
-exactly what the tool then writes. `read_page` gives `{ kind: 'page', url,
+exactly what the tool then writes. `insert_note` puts its lines after the
+note's line that is the same as `after_line`, or else the one that is the
+same but for case and its mark, as "rice" for "- rice". A line added after
+an item of a list, with no mark of its own, gets that item's indent and
+mark: the next number in a numbered list, an empty box in a list of boxes.
+`afterLine` is the line as the note has it: show it, so the person sees
+where the lines go. A line the note does not have, or has twice, fails
+before anyone is asked, and the model is told how many lines have its
+words, never the words of the note. `read_page` gives `{ kind: 'page', url,
 host }` when it asks. Show a `'replace'` plainly, with both line counts: it
 is where a person catches a model that meant to add to a note and is about
 to write over it. `web_search` gives `{ kind: 'search', query, remembered }`
@@ -2332,14 +2345,23 @@ told to search for one thing at a time in a few words, with dates and not
 `voice: true` (a message said out loud, its answer read aloud) it is asked,
 last, for one to three short sentences of plain speech.
 
-Two of its rules for tools are there for small models: that `append_note`
-adds and `write_note` replaces, and that what the model says in an answer
-is not kept anywhere. Qwen3.5 4B, sent three links for a reading list over
-two chats, kept all three in the note in 10 runs of 10 with them. Without
-the two it kept one in 5 runs of 5: in the new chat it wrote over the note
-(`test/e2e/agent.test.js`). Thinking turned on was as right and took twice
-as long, so PeerSky runs agents as it runs chats, with
-`chat_template_kwargs: { enable_thinking: false }`.
+Two of its rules for tools are there for small models: where each note
+tool puts its lines (`append_note` at the end, making the note when there
+is none, `insert_note` after one of its lines, as in a list or under a
+heading, and `write_note` in place of all of it, only to change what is
+there), and that what the model says in an answer is not kept anywhere.
+Qwen3.5 4B, sent three links for a reading list over two chats, kept all
+three in the note in 10 runs of 10 with them. Without the two it kept one
+in 5 runs of 5: in the new chat it wrote over the note. Asked to "add olive
+oil to the list in my Groceries note", where a line comes after the list,
+it added it after that line in 3 runs of 3 when the rule said only that
+`append_note` adds, and said the list had it. With the rule as it is now
+it put it in the list, and kept the rest of the note, in 5 runs of 5 for a
+list on one line and for a list of lines. With what PeerSky remembers of
+the person's chat about the note it did in 4 of 5 each, and in the other
+it added it at the end again (`test/e2e/agent.test.js`). Thinking turned
+on was as right and took twice as long, so PeerSky runs agents as it runs
+chats, with `chat_template_kwargs: { enable_thinking: false }`.
 
 `agentModel(mesh, agent)` picks the model: the strongest one that calls
 tools and can run now, on this device or the person's other devices, never
@@ -2361,7 +2383,7 @@ say in its own language:
 | `notes` | | "Looking at your notes" |
 | `note` | `name` | "Reading the note Reading" |
 | `file` | `drive`, `path` | "Reading /specs/a.md in Docs" |
-| `append` | `name`, `lines` | "Wants to add 3 lines to Reading" |
+| `append` | `name`, `lines` | "Wants to add 3 lines to Reading", for `append_note` and `insert_note` |
 | `write` | `name`, `lines`, `exists` | "Wants to replace Reading" |
 | `tab` | `url`, `host` | "Wants to open example.com" |
 | `tool` | `name` | A tool of your own |
@@ -2371,11 +2393,11 @@ Each has the step's `status` (`asking` is the "Wants to" form, which a
 `unasked: true` for a write that ran without asking.
 
 **"Don't ask."** `ownNotesRule(agent)` is the rule for `mayRunUnasked`: with
-`ask.writeNotes` on `'own'`, adding to a note in the agent's `ownNotes` runs
-without asking. A new note, another note, and replacing a note's text
-(`write_note`), which could lose what was in it, still ask. `madeNote(step)`
-gives the name of the note a step made, or `null`: add it to the agent's
-`ownNotes` when a step ends.
+`ask.writeNotes` on `'own'`, adding to a note in the agent's `ownNotes`
+(`append_note`, `insert_note`) runs without asking. A new note, another
+note, and replacing a note's text (`write_note`), which could lose what was
+in it, still ask. `madeNote(step)` gives the name of the note a step made,
+or `null`: add it to the agent's `ownNotes` when a step ends.
 
 **Retry and edit.** `againChat(model, shown, at, text)` gives the chat to
 run a message again from: Retry on the answer at `shown[at]`, or the

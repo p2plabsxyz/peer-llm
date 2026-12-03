@@ -634,14 +634,16 @@ test('a writing tool asks first: the person sees the exact change, and only a ye
   assert.equal('unasked' in step, false)
 })
 
-test('a no gives the model "The person said no." and it carries on', async () => {
+test('a no tells the model it was not done and to say so to the person, and it carries on', async () => {
   const store = new Map([['Reading', 'kept']])
   const save = writer(store)
   const mesh = scripted([calls(['save', { name: 'Reading', text: 'gone' }, 'w1']), says('I left it as it was.')])
   const { final } = await drain(runAgent(mesh, { messages: ASK, tools: [save], confirm: async () => false }))
-  // The model is told no, that nothing changed, and to say so.
-  assert.ok(DENIED.startsWith('The person said no. Nothing was changed. '))
-  assert.match(DENIED, /tell the person that this was not done\. Do not say or suggest that it was, and do not ask to do it again/)
+  // The model is told it was not done, that nothing changed, and to say so
+  // to the person as "you". Never of "the person": a model said that on.
+  assert.ok(DENIED.startsWith('Not done: you were not allowed to, and nothing was changed. '))
+  assert.match(DENIED, /Tell them that you did not do it, in plain words, speaking to them as "you"\. Do not say or suggest that it was done, and do not ask to do it again/)
+  assert.doesNotMatch(DENIED, /\bperson\b/i)
   assert.deepEqual(toolTurns(mesh.requests[1]).map((m) => m.content), [DENIED])
   assert.equal(final.content, 'I left it as it was.')
   assert.equal(final.steps[0].status, 'denied')

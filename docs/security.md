@@ -445,12 +445,13 @@ depends on what the model does.
 - **A write needs the person's yes.** A tool that changes anything runs
   only after the app's `confirm` returned `true` for that very call. The
   person is shown the tool's own preview of the change: the note, whether
-  it is new, how many lines are added or replaced, and all of the text; for
-  a tab, the whole address. The tool then runs with the arguments that
+  it is new, how many lines are added or replaced, the line added lines go
+  after when it is not the end, and all of the text; for a tab, the whole
+  address. The tool then runs with the arguments that
   were shown, which nothing can change in between. No `confirm`, an answer
   that is not `true`, a `confirm` that fails, or a change that cannot be
-  shown all mean no. The model is then told that the person said no, that
-  nothing was changed, and to say so in its answer.
+  shown all mean no. The model is then told that it was not allowed, that
+  nothing was changed, and to tell the person so.
 - **There is one gate.** Every tool call goes through one function, from a
   model's turn, from several calls in one turn, or from a saved state. A
   state can hold calls that have no result yet. They are checked and asked
