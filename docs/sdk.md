@@ -1617,6 +1617,10 @@ such as a title or names. Reading, describing, summarizing, explaining,
 translating or checking what is in them is NONE. `webNeed`'s `'no'` still
 reaches no model and no network, the question's own words are never
 searched, and NONE, or a reply that reads as an answer, searches nothing.
+With `small: true` the model is not asked: a 0.8B searched a shopping
+list's own lines for "what is on this list?". Only a question whose words
+need the web (`webNeed` `'yes'`, such as "find the prices of these
+online") is searched then, still with the model's queries from the files.
 Send a picture only to a model that reads pictures.
 
 ```js

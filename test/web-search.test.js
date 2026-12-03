@@ -691,6 +691,30 @@ test('files: writing, math and translation never reach the model or the network'
   assert.equal(calls.length, 0)
 })
 
+// A small model searched a shopping list's own lines for "What is on this
+// list?". With one, only a question whose words need the web is searched.
+test('files: with a small model, only words that need the web search, with queries from the files', async () => {
+  const list = (question) => [{ role: 'user', content: `${question}\n\n[File: Shopping list.txt]\nShopping list for Saturday\n\n- rice, 2 kg\n- birthday candles for Maya` }]
+  for (const question of ['What is on this list?', 'Summarize this file', 'What is this?']) {
+    const { calls, fetchText } = network()
+    let asked = 0
+    const out = await webSearch({ messages: list(question), chat: async () => { asked++; return 'Shopping list for Saturday\nrice, 2 kg' }, fetchText, files: true, small: true })
+    assert.equal(out.searched, false, question)
+    assert.equal(asked, 0, question)
+    assert.equal(calls.length, 0, question)
+  }
+  const { calls, fetchText } = network()
+  const out = await webSearch({ messages: list('Find the prices of the things on this list online'), chat: async () => 'rice 2 kg price', fetchText, files: true, small: true })
+  assert.equal(out.searched, true)
+  assert.deepEqual(out.queries, ['rice 2 kg price'])
+  assert.equal(calls.filter((c) => c.url === DUCKDUCKGO_URL).length, 1)
+  // A model that is not small still decides, having seen them.
+  const big = network()
+  const decided = await webSearch({ messages: list('What is on this list?'), chat: async () => 'NONE', fetchText: big.fetchText, files: true })
+  assert.equal(decided.searched, false)
+  assert.equal(big.calls.length, 0)
+})
+
 test('files: at most a few pictures go to the query step, and a question with no pictures goes as text', () => {
   const many = [{ role: 'user', content: [{ type: 'text', text: 'Find these online' }, ...Array.from({ length: 9 }, () => PAPER)] }]
   const [, user] = queryMessages(many, { files: true })

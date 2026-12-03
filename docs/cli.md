@@ -207,7 +207,9 @@ and the chat says `/web on` reads them.
 What your devices remember (mesh memory, `/recall`) never goes to the web,
 and neither does a question with files: the model sees them and searches only for
 something on the web about them, with words from what they show, never the
-question's own text with the file in it.
+question's own text with the file in it. A small model is not asked: with
+one, only a question whose words need the web ("find the prices of these
+online") is searched.
 
 Under an answer from the web, its sources are listed, and they stay with the
 answer for the next questions ("what does the second one say?").
