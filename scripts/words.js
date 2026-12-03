@@ -71,6 +71,8 @@ export const GROUPS = {
     mathNouns: { langs: EN },
     numbers: { langs: EN },
     codeWords: { langs: EN },
+    makeVerbs: { langs: EN },
+    madeThings: { langs: EN },
     live: { langs: EN },
     currencies: { langs: EN },
     now: { langs: EN },

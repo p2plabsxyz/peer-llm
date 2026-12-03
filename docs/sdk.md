@@ -1541,8 +1541,10 @@ needs the web. `webNeed(question, { date })` reads its words first:
   with a memory answers from there), what they tell about themselves and
   ask nothing with ("I am allergic to peanuts"), writing, translation (also "say hello in French" and
   "how do you say thanks in Japanese?"), math (also a sum in words or with
-  more to say, "what is 12 times 12, in one line?") or code. No model, no
-  network.
+  more to say, "what is 12 times 12, in one line?"), code, or something to
+  make in code ("make a one-page website for a lemonade stand", "build me
+  a todo app"). A follow-up may start with "now" or "ok" ("ok, now make it
+  shorter"). No model, no network.
 - `'maybe'`: the model decides, asked to reply NONE unless the question
   needs live or current information, a specific website, or a search. A
   reply that reads as an answer counts as NONE, and so does one that shares
@@ -1560,11 +1562,12 @@ answers some questions from its own help (PeerSky answers questions about
 itself from its own) still searches one that asks for it.
 
 Without `strict`, the question was sent as a search and the model writes its
-queries. Its words still keep writing, translation, maths, code and plans
-off the web (`needsNoWeb(question, { date })`), unless they ask for
-something that changes or name a site: "Write a haiku about snow" is not
-searched, "Write a summary of today's news" is. Small models write queries
-for anything, and then answer from the results instead of doing what was
+queries. Its words still keep writing, translation, maths, code, plans
+and a website or an app to make off the web
+(`needsNoWeb(question, { date })`), unless they ask for something that
+changes or name a site: "Write a haiku about snow" is not searched,
+"Write a summary of today's news" is. Small models write queries for
+anything, and then answer from the results instead of doing what was
 asked.
 
 The model's NONE is not taken, and the question itself is searched, for:

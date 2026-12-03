@@ -178,7 +178,8 @@ do?", in any of the SDK's languages) is never searched, and neither is a
 question about yourself ("what do you know about me?"), which no page can
 answer, nor what you tell about yourself ("I am allergic to peanuts").
 Writing, translation ("say hello in French"), math ("what is 12 times
-12?") and code are not searched, unless they ask for something that
+12?"), code and a website or an app to make ("make a one-page website for
+a lemonade stand") are not searched, unless they ask for something that
 changes or name a site, the same rule as the SDK's web search: "Write a
 haiku about snow" is not searched, "Write a summary of today's news" is.
 Only the searches and the page requests leave this device.

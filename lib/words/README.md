@@ -48,10 +48,11 @@ message made only of these is never searched. Leave out a plain yes and a
 please, which may answer an offer to search. The rest are English:
 `greetings`, `personal`, `writingVerbs`, `writingForms`, `languages`,
 `mathVerbs`, `mathWords`, `mathNouns`, `numbers` (a number in words, "two
-plus two"), `codeWords`, `live` (news, prices, scores), `currencies`,
-`now` (today, latest), `outing` (trips, dinner), `state` (how something
-stands now: still, solved), `travel` and `booked` (what is booked or
-bought: flights, hotels, tables).
+plus two"), `codeWords`, `makeVerbs` and `madeThings` (make a website,
+build an app), `live` (news, prices, scores), `currencies`, `now` (today,
+latest), `outing` (trips, dinner), `state` (how something stands now:
+still, solved), `travel` and `booked` (what is booked or bought: flights,
+hotels, tables).
 
 `make` (lib/intent.js): `draw`, `make`, `sing`, `image` and `audio` in each
 language it reads; in English also `textWork` (code and text art, never a

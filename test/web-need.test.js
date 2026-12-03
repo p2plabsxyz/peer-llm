@@ -170,6 +170,29 @@ test('sent as a search, writing, maths and code are left alone, unless their wor
   ]) assert.equal(needsNoWeb(q, { date }), false, q)
 })
 
+// Sent as a search, "Make a simple one-page website for a lemonade stand"
+// brought site builders for sources, and "Now give only the code of the
+// best way, in a code block." after an answer was searched too.
+test('something to make in code, and a follow-up that starts with "now" or "ok", are not searched', () => {
+  for (const q of [
+    'Make a simple one-page website for a lemonade stand, with a button that counts cups sold.',
+    'Build me a landing page for my bakery', 'make a todo app in html', 'Create a small game where a frog jumps over logs',
+    'can you code me a calculator?', 'whip up a quick html page with my name on it',
+    'Now give only the code of the best way, in a code block.', 'ok, now make it shorter', 'And then translate it to German'
+  ]) {
+    assert.equal(webNeed(q, { date }), 'no', q)
+    assert.equal(needsNoWeb(q, { date }), true, q)
+  }
+  // Not an ask to make one, or one that needs the web all the same.
+  for (const [q, need] of [
+    ['which website has the best recipes?', 'maybe'], ['how do I build a website?', 'maybe'],
+    ['build a gaming pc for 1000 dollars', 'maybe'], ['build a page for the app', 'maybe'],
+    ['make sure the site example.com is up', 'yes'], ['ok what is the weather in Paris?', 'yes'],
+    ['make an appointment with a dentist near me', 'yes']
+  ]) assert.equal(webNeed(q, { date }), need, q)
+  assert.equal(needsNoWeb('build an app that shows the weather in Pune', { date }), false)
+})
+
 test('a message that asks in so many words to search the web, and one that does not', () => {
   for (const q of [
     'search the web for how to make a group in PeerChat', 'Search for PeerChat groups', 'can you look it up online?',
