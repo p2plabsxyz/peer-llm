@@ -10,7 +10,8 @@ import path from 'node:path'
 import { App, waitingText, estimateTokens } from '../lib/cli/app.js'
 import { Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { VT } from './helpers/vt.js'
-import { pngBytes } from './helpers/pictures.js'
+import { pngBytes, jpegBytes, gifBytes, dataUrl } from './helpers/pictures.js'
+import { PICTURE_TOKENS } from '../lib/layers.js'
 import { to256 } from '../lib/cli/style.js'
 import { memoryWhen, MEMORY_HEADER, MEMORY_ABOUT_ME } from '../lib/cli/recall.js'
 import { ChatMemory } from '../lib/cli/memory.js'
@@ -1319,6 +1320,22 @@ test('a message longer than the context is not sent', async (t) => {
   await s.waitFor(/Not sent: that is about \d+ tokens, more than the context of 2048 holds/, { flat: true })
   assert.equal(s.mesh.requests.length, 0)
   assert.ok(estimateTokens([{ role: 'user', content: 'x'.repeat(300) }]) >= 100)
+})
+
+test('a picture counts by its size, at most what llama.cpp gives one', () => {
+  const ask = (...urls) => estimateTokens([{ role: 'user', content: [{ type: 'text', text: '' }, ...urls.map((url) => ({ type: 'image_url', image_url: { url } }))] }])
+  const none = ask()
+  // A Mac screenshot at its size: the most, where a thousand let it overrun
+  // the context in a long chat.
+  assert.equal(ask(dataUrl(pngBytes(2940, 1912, { whole: false }))) - none, PICTURE_TOKENS)
+  assert.equal(ask(dataUrl(jpegBytes(1600, 1200), 'jpeg')) - none, PICTURE_TOKENS)
+  // A smaller one by its size, and at least what some models read any as.
+  assert.equal(ask(dataUrl(pngBytes(1000, 800, { whole: false }))) - none, 36 * 29)
+  assert.equal(ask(dataUrl(gifBytes(300, 200), 'gif')) - none, 576)
+  // One whose size it cannot read counts as the most.
+  assert.equal(ask('data:image/png;base64,AAAA') - none, PICTURE_TOKENS)
+  assert.equal(ask('https://example.com/a.png') - none, PICTURE_TOKENS)
+  assert.equal(ask(dataUrl(pngBytes(1000, 800, { whole: false })), dataUrl(gifBytes(300, 200), 'gif')) - none, 36 * 29 + 576)
 })
 
 test('PageUp scrolls back through the conversation; new lines wait for PageDown', async (t) => {

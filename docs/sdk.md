@@ -866,6 +866,10 @@ console.log(plan.model.alias, plan.choice)
   reads them, `'auto'` refuses a request with images: `ERR_NO_ROUTE` with
   `err.plan.cause` `'vision'`. A model named in the request that does not
   read them is refused the same way, with `'no-vision'`, before it loads.
+  A device draws a big picture smaller as it reads it, to at most 2,048
+  tokens (`PICTURE_TOKENS`, llama.cpp's `--image-max-tokens`), so one sent
+  at its size still fits beside a chat: a Mac screenshot at its full size
+  took Qwen3.5 4,058 tokens, half of an 8,192 context.
 - **Whose devices.** The person's own devices come first across all
   models: a stranger's model runs a request only when none of theirs can,
   not even a smaller one. A device that failed a moment ago sits out while

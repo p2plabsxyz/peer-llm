@@ -12,7 +12,7 @@ import {
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
-import { placeExperts, projectorNeed } from '../lib/layers.js'
+import { placeExperts, projectorNeed, PICTURE_TOKENS } from '../lib/layers.js'
 import { MAX_DELTA_TEXT } from '../lib/think.js'
 import { hidePaths } from '../lib/protocol.js'
 import { LLAMA_BUILD, LLAMA_RPC, ASSETS, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
@@ -66,6 +66,11 @@ test('serverArgs: a vision projector loads with the model, and stays on a pipeli
   assert.deepEqual(cpuHead.slice(cpuHead.indexOf('--mmproj'), cpuHead.indexOf('--mmproj') + 3), ['--mmproj', '/p.gguf', '--no-mmproj-offload'])
   // A model without one reads text only.
   assert.ok(!serverArgs({ ...base, mmproj: null }).includes('--mmproj'))
+  // A big picture is drawn smaller to fit, alone or on a pipeline head: a
+  // Mac screenshot at its size took half of an 8,192 context.
+  for (const args of [alone, gpuHead, cpuHead]) assert.equal(args[args.indexOf('--image-max-tokens') + 1], String(PICTURE_TOKENS))
+  assert.equal(PICTURE_TOKENS, 2048)
+  assert.ok(!serverArgs({ ...base, mmproj: null }).includes('--image-max-tokens'))
 })
 
 test('serverArgs: a model alone names its devices only when it is given them', () => {
@@ -1111,7 +1116,7 @@ test('a request reserves its prompt and its answer of the shared context', () =>
   assert.equal(reservation('chat', { messages: [{ role: 'user', content: 'hi' }] }, 8192), 8192)
   // Pictures, tools and earlier turns count; never more than the context.
   const picture = { role: 'user', content: [{ type: 'text', text: 'abc' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }
-  assert.equal(reservation('chat', { messages: [picture], max_tokens: 10 }, 8192), 1 + 1024 + 10)
+  assert.equal(reservation('chat', { messages: [picture], max_tokens: 10 }, 8192), 1 + PICTURE_TOKENS + 10)
   // 60 characters of turns and 21 of tools: 27 tokens, and one to write.
   assert.equal(reservation('chat', { messages: [{ role: 'assistant', content: 'a'.repeat(30), reasoning_content: 'b'.repeat(30) }], tools: [{ type: 'function' }], max_tokens: 1 }, 8192), 28)
   assert.equal(reservation('completion', { prompt: 'x'.repeat(30), max_tokens: 5 }, 8192), 15)

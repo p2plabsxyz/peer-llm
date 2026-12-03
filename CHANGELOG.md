@@ -242,8 +242,11 @@ The first version.
   not read, is refused as the request comes. So is a file that is no PNG,
   JPEG or GIF by its bytes, and a picture of more than 64 megapixels (256
   megapixels for all of a request): llama.cpp decodes a picture whole, and
-  a small file can say it is huge. The local API lists `vision`
-  among a model's capabilities.
+  a small file can say it is huge. A big picture is drawn smaller as it is
+  read, to at most 2,048 tokens (`PICTURE_TOKENS`, `--image-max-tokens`):
+  a Mac screenshot at its size took Qwen3.5 4,058, half of an 8,192
+  context. The CLI counts each picture by its size, up to that. The local
+  API lists `vision` among a model's capabilities.
 - **The scheduler.** A request runs on one
   device when one can hold the model (delegate), or is split by layers
   across devices (pipeline), with layers assigned by bytes.

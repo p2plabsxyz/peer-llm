@@ -148,7 +148,11 @@ files at once work too, up to 8.
   block under its name.
 - PNG, JPEG and GIF pictures up to 9 MB and 64 megapixels go to a model
   that reads pictures. With one that does not, the message is not sent, and
-  the chat says which models do.
+  the chat says which models do. A picture goes at its size, and llama.cpp
+  draws a big one smaller, to at most 2,048 tokens (`PICTURE_TOKENS`,
+  `--image-max-tokens`): a Mac screenshot at its full size took Qwen3.5
+  4,058, half of an 8,192 context. The chat counts each picture by its size,
+  up to that, when it leaves out the oldest turns to fit.
 - PDF, Word and other documents, WebP and HEIC pictures, audio, video and
   archives are not read, and the chat says what to do instead.
 
