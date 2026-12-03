@@ -33,11 +33,12 @@ flowchart LR
     many --> answer
 ```
 
-- **Finds your devices anywhere.** Devices meet over
-  [Hyperswarm](https://github.com/holepunchto/hyperswarm), which punches
-  through home routers for a direct connection, and over the local network
-  with [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) when the
-  internet is down.
+- **Finds your devices anywhere.** Over the internet, devices anywhere in the
+  world meet over [Hyperswarm](https://github.com/holepunchto/hyperswarm),
+  which punches through home routers for a direct connection. On the same
+  Wi-Fi they need no internet at all: they meet over
+  [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and run the
+  models already on them. Web search needs the internet.
 - **Runs real models.** Models run on
   [llama.cpp](https://github.com/ggml-org/llama.cpp), from Hugging Face. Models
   that read pictures get their picture file too.
