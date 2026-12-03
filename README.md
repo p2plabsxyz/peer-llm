@@ -7,7 +7,7 @@
 <p align="center">Run local LLMs from any device by sharing memory and compute, peer to peer.</p>
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this computer in the mesh Home, and a question answered by Qwen3.5 0.8B">
+    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this MacBook in the mesh Home with 11 devices online, and a question answered by Qwen3.5 4B">
 </p>
 
 Your laptop, desktop and phone each have some memory. peer-llm joins them
