@@ -10,7 +10,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { KeyParser } from '../lib/cli/keys.js'
 import { pngBytes } from './helpers/pictures.js'
 import { Editor } from '../lib/cli/editor.js'
-import { parsePaths, allFiles, readAttachment, userMessage, kindOf, MAX_TEXT_FILE } from '../lib/cli/attach.js'
+import { parsePaths, looksDropped, allFiles, readAttachment, userMessage, kindOf, MAX_TEXT_FILE } from '../lib/cli/attach.js'
 import { cleanSettings, Settings, DEFAULTS } from '../lib/cli/settings.js'
 import { pipedText, MAX_PIPED } from '../lib/cli/text.js'
 import { Readable } from 'node:stream'
@@ -128,17 +128,58 @@ test('editor: lays itself out for a width, with the cursor', () => {
 })
 
 test('dropped paths: escaped, quoted, several, file:// and ~', () => {
+  // As macOS and Linux terminals type them, wherever the tests run.
   const home = '/Users/me'
-  assert.deepEqual(parsePaths('/Users/me/My\\ Photo.png ', { home }), ['/Users/me/My Photo.png'])
-  assert.deepEqual(parsePaths("'/Users/me/My Photo.png' '/tmp/a b.txt'", { home }), ['/Users/me/My Photo.png', '/tmp/a b.txt'])
-  assert.deepEqual(parsePaths('"/tmp/say \\"hi\\".md"', { home }), ['/tmp/say "hi".md'])
-  assert.deepEqual(parsePaths('file:///tmp/a%20b.txt', { home }), ['/tmp/a b.txt'])
-  assert.deepEqual(parsePaths('~/notes.md', { home }), ['/Users/me/notes.md'])
+  const paths = (text) => parsePaths(text, { home, platform: 'darwin' })
+  assert.deepEqual(paths('/Users/me/My\\ Photo.png '), ['/Users/me/My Photo.png'])
+  assert.deepEqual(paths("'/Users/me/My Photo.png' '/tmp/a b.txt'"), ['/Users/me/My Photo.png', '/tmp/a b.txt'])
+  // GNOME Terminal and its kin: single quotes, a ' in the name as '\''.
+  assert.deepEqual(paths("'/home/me/it'\\''s.md' "), ["/home/me/it's.md"])
+  assert.deepEqual(paths('"/tmp/say \\"hi\\".md"'), ['/tmp/say "hi".md'])
+  assert.deepEqual(paths('file:///tmp/a%20b.txt'), ['/tmp/a b.txt'])
+  assert.deepEqual(paths('~/notes.md'), ['/Users/me/notes.md'])
   // Not paths: text, relative names, several lines.
-  assert.equal(parsePaths('hello world', { home }), null)
-  assert.equal(parsePaths('notes.md', { home }), null)
-  assert.equal(parsePaths('/a\n/b', { home }), null)
-  assert.equal(parsePaths("'/unclosed", { home }), null)
+  assert.equal(paths('hello world'), null)
+  assert.equal(paths('notes.md'), null)
+  assert.equal(paths('/a\n/b'), null)
+  assert.equal(paths("'/unclosed"), null)
+})
+
+test('dropped paths on Windows: drives and shares, "quoted" when they have a space', () => {
+  const win = { home: 'C:\\Users\\me', platform: 'win32' }
+  assert.deepEqual(parsePaths('C:\\Users\\me\\notes.md', win), ['C:\\Users\\me\\notes.md'])
+  // Windows Terminal and the console quote a path that has a space.
+  assert.deepEqual(parsePaths('"C:\\Users\\me\\My Photo.png" "D:\\work\\a b.txt"', win), ['C:\\Users\\me\\My Photo.png', 'D:\\work\\a b.txt'])
+  // A backslash escapes nothing there, and a ' is part of a name.
+  assert.deepEqual(parsePaths('"C:\\$Recycle.Bin\\x y.txt"', win), ['C:\\$Recycle.Bin\\x y.txt'])
+  assert.deepEqual(parsePaths("C:\\Users\\O'Brien\\notes.md", win), ["C:\\Users\\O'Brien\\notes.md"])
+  assert.deepEqual(parsePaths('\\\\server\\share\\plan.md', win), ['\\\\server\\share\\plan.md'])
+  assert.deepEqual(parsePaths('file:///C:/Users/me/a%20b.txt', win), ['C:\\Users\\me\\a b.txt'])
+  assert.deepEqual(parsePaths('~\\notes.md', win), ['C:\\Users\\me\\notes.md'])
+  // Not paths: relative ones, one on a drive's current folder, text.
+  assert.equal(parsePaths('notes.md', win), null)
+  assert.equal(parsePaths('C:notes.md', win), null)
+  assert.equal(parsePaths('hello world', win), null)
+  assert.equal(parsePaths('"C:\\unclosed', win), null)
+})
+
+test('text typed in one piece that reads as a path is taken as a drop', () => {
+  const win = { platform: 'win32' }
+  // What a console that types a drop in as keys gives, on Windows.
+  assert.equal(looksDropped('"C:\\Users\\me\\My Photo.png"', win), true)
+  assert.equal(looksDropped('C:\\Users\\me\\notes.md', win), true)
+  assert.equal(looksDropped('d:/work/notes.md', win), true)
+  assert.equal(looksDropped('\\\\server\\share\\plan.md', win), true)
+  assert.equal(looksDropped('file:///C:/a.md', win), true)
+  assert.equal(looksDropped('C: is full', win), false)
+  assert.equal(looksDropped('hello', win), false)
+  // Elsewhere.
+  for (const platform of ['darwin', 'linux']) {
+    assert.equal(looksDropped("'/Users/me/My Photo.png'", { platform }), true)
+    assert.equal(looksDropped('~/notes.md', { platform }), true)
+    assert.equal(looksDropped('C:\\Users\\me\\notes.md', { platform }), false)
+    assert.equal(looksDropped('/help', { platform }), false)
+  }
 })
 
 test('attachments: text and pictures read, the rest refused with a reason', async (t) => {

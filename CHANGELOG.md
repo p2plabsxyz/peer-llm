@@ -31,8 +31,8 @@ The first version.
   files never go to the web as a search. A question about what was said
   before, or about the person, with no memory to go with it, points to
   `/mesh-memory on` or says nothing bears on it, and one about a device's
-  memory to `/memory` and `/lend` (`memoryAsk`, in fifteen languages). Files dropped on the window are attached: text inline,
-  pictures for a model that reads them. Whatever other devices, models and
+  memory to `/memory` and `/lend` (`memoryAsk`, in fifteen languages). Files dropped on the window are attached, from
+  Windows terminals too: text inline, pictures for a model that reads them. Whatever other devices, models and
   pages send is printed without escape sequences, here and in the other
   commands, and a Hub file name with a control or bidi character is not
   used. Without a terminal, `peer-llm` serves as before. Models that

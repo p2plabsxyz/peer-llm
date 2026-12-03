@@ -624,6 +624,14 @@ test('/search, /files and /pull, and Esc stops a download', async (t) => {
   await s.waitFor(/No GGUF models found\./)
 })
 
+// A file dropped on the window, as the terminal types its path: escaped
+// on macOS and Linux (in 'quotes' with quote, as GNOME Terminal does), in
+// "quotes" on Windows.
+function dropped (file, { quote = false } = {}) {
+  if (process.platform === 'win32') return `"${file}"`
+  return quote ? `'${file}'` : file.replace(/ /g, '\\ ')
+}
+
 test('a picture to a model that does not read them is refused; a text file goes inline', async (t) => {
   const s = await start(t, { cfg: { model: 'tiny:q4_0' } })
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-drop-'))
@@ -634,7 +642,7 @@ test('a picture to a model that does not read them is refused; a text file goes 
   await fs.writeFile(notes, 'The launch is on Friday.\n')
 
   // Dropped on the window: a bracketed paste of its escaped path.
-  await s.type(`\x1b[200~${picture.replace(/ /g, '\\ ')} \x1b[201~`)
+  await s.type(`\x1b[200~${dropped(picture)} \x1b[201~`)
   await s.waitFor(/▣ my cat\.png/)
   await s.waitFor(/my cat\.png is attached, but tiny:q4_0 does not read pictures/, { flat: true })
   await s.type('What is this?\r')
@@ -646,7 +654,7 @@ test('a picture to a model that does not read them is refused; a text file goes 
   await s.type('\x15\x7f')
   assert.doesNotMatch(s.vt.text(), /▣ my cat\.png/)
 
-  await s.type(`\x1b[200~'${notes}'\x1b[201~`)
+  await s.type(`\x1b[200~${dropped(notes, { quote: true })}\x1b[201~`)
   await s.waitFor(/≡ notes\.md/)
   await s.type('When is the launch?\r')
   await s.waitFor(/Hi there\./)
@@ -657,7 +665,8 @@ test('a picture to a model that does not read them is refused; a text file goes 
   s.mesh.modelList = [TINY, SEER]
   await s.type('/model seer\r')
   await s.waitFor(/Chatting with seer:q4_0, on another device\. It reads pictures\./)
-  await s.type(`\x1b[200~${picture.replace(/ /g, '\\ ')}\x1b[201~`)
+  // A console without bracketed paste types the path in as keys.
+  await s.type(dropped(picture))
   await s.type('And this?\r')
   await s.waitFor(/› And this\?/)
   await sleep(50)
