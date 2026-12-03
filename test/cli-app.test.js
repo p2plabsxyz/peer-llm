@@ -461,6 +461,26 @@ test('a message that got no answer does not go again with the next one', async (
   assert.deepEqual(s.app.messages.map((m) => m.role), ['user', 'assistant'])
 })
 
+// The spinner's timer woke the chat eight times a second, idle too.
+test('the spinner turns while an answer is on its way, and no timer runs when idle', async (t) => {
+  const s = await start(t)
+  assert.equal(s.app._ticker, null)
+  s.mesh.reply = async function * (req, signal) {
+    yield { delta: { reasoning_content: 'Hmm' } }
+    await new Promise((resolve) => signal.addEventListener('abort', resolve))
+    throw Object.assign(new Error('Stopped'), { code: 'ERR_ABORTED' })
+  }
+  await s.type('Write a poem.\r')
+  await s.waitFor(/Thinking…/)
+  const frame = () => /([⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]) Thinking…/.exec(s.vt.text())?.[1]
+  const first = frame()
+  await s.waitFor(new RegExp(`[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏](?<!${first}) Thinking…`))
+  await s.type('\x1b')
+  await s.waitFor(/^ ○ ready/m)
+  await sleep(300)
+  assert.equal(s.app._ticker, null)
+})
+
 test('Ctrl+C stops an answer, and twice when idle quits', async (t) => {
   const s = await start(t)
   s.mesh.reply = async function * (req, signal) {
