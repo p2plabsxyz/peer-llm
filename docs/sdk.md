@@ -63,8 +63,9 @@ also serves the [local API](local-api.md) on port 11435 while it runs; pass
 Every other option goes to the [`Mesh`](#new-meshoptions): `name`, `app`,
 `network`, `lan`, `bootstrap`, `share`, `public`, `scheduler`, `trust`,
 `limits` and the rest. LAN discovery is off unless you pass `lan`. A node
-relays for the person's other devices unless you pass `relay: false`
-([Relays](#relays)): Node runs on desktops and laptops.
+relays for the person's other devices when `relay` is left out or `true`,
+not with `relay: false` or any other value ([Relays](#relays)): Node runs
+on desktops and laptops.
 
 It resolves once llama.cpp is ready (downloaded on the first run) and the
 mesh has started, to `{ mesh, engine, store, hf, server, close }`:
@@ -143,7 +144,7 @@ await mesh.ready()
 | `bootstrap` | Hyperswarm's | DHT bootstrap nodes, `[{ host, port }]`, for a network of your own |
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
 | `swarm` | `null` | A Hyperswarm to use for private meshes instead of one of its own. The mesh only joins and leaves its topics on it, and leaves its sockets open for other protocols unless the swarm has `closeSockets: true`. The mesh neither relays nor asks for a relay on it ([Relays](#relays)). |
-| `relay` | `false` | `true` relays for the person's other devices that cannot reach each other directly ([Relays](#relays)). Only a desktop or laptop does, with a swarm of its own, once its engine says what the device is: a phone never does, whatever this says. Using another device's relay needs no setting. `createNodeMesh` turns it on. |
+| `relay` | `false` | `true` relays for the person's other devices that cannot reach each other directly ([Relays](#relays)). Only a desktop or laptop does, with a swarm of its own, once its engine says what the device is: a phone never does, whatever this says. Using another device's relay needs no setting. `createNodeMesh` turns it on when you leave it out. |
 | `log` | `null` | `log(line)`: a line when one of the person's devices is reached another way, directly, on the LAN or relayed via another device, and when this device relays between two of them. Devices go by their names, never their keys. |
 | `lookAgain` | `[3000, 15000]` | When to look a mesh's topic up again after joining it, in ms. Hyperswarm itself looks again only every 10 minutes, and two devices that join at the same moment can each look before the other has announced. |
 | `share` | `DEFAULT_SHARE` | What this device lends private peers: `{ enabled: true, stage: true, memoryLimit: 0 }`. `enabled` runs their requests, `stage` lends memory to their pipelines, `memoryLimit` caps the bytes lent, up to what the device can hold (0: what the device can spare, which on a machine whose models share the RAM with its apps leaves 6 GiB of the RAM to them). The cap holds for every request another device sends, as a delegate or a pipeline's head; this device's own requests use all the memory it has. With `enabled: false`, `why` says why to the person's other devices: one of `LEND_WHY`, `'off'` when left out ([Settings](#settings)). |

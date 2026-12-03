@@ -126,8 +126,9 @@ offices and hotels), connect through a third of yours. The code is in
 - **What a relay sees.** That two of your devices talk through it, when
   and how much, and their addresses, which it sees as a member anyway. It
   can end their relayed connection at any time. A device made with
-  `createNodeMesh` (the CLI too) relays unless `relay: false` (the CLI's
-  `--no-relay`); a `Mesh` made directly relays only with `relay: true`.
+  `createNodeMesh` (the CLI too) relays when `relay` is left out or `true`,
+  and not with `relay: false` or any other value (the CLI's `--no-relay`);
+  a `Mesh` made directly relays only with `relay: true`.
   Using another device's relay needs no setting.
 
 ## The public mesh

@@ -6,6 +6,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
+import path from 'node:path'
 import b4a from 'b4a'
 import HyperDHT from 'hyperdht'
 import relay from 'blind-relay'
@@ -19,6 +20,8 @@ import { TYPES } from '../lib/protocol.js'
 import { newId } from '../lib/router.js'
 import { FakeEngine, fakeModel, MiB } from './helpers/fake-engine.js'
 import { testnet, waitFor, collect, text, sleep, tcpTransport } from './helpers/net.js'
+import { fakeLlama, tempDir } from './helpers/engine-fixture.js'
+import { createNodeMesh } from '../lib/node/index.js'
 
 let net
 before(async () => { net = await testnet(28911) })
@@ -1052,6 +1055,33 @@ test('a device relays only once it knows it is a desktop or laptop, and stops if
   assert.equal(!!r.private.relay, false)
   assert.equal(r._advert('private').relay, undefined)
   assert.equal(r.status().relay.serving, false)
+})
+
+test('a Node mesh relays when relay is left out or true, and only then', async (t) => {
+  const { dir, cleanup } = await tempDir('relay-option')
+  t.after(cleanup)
+  const binDir = await fakeLlama(path.join(dir, 'bin'))
+  const relays = async (options) => {
+    const node = await createNodeMesh({
+      dir: path.join(dir, randomBytes(4).toString('hex')),
+      llama: { binDir },
+      http: false,
+      hf: { fetch: async () => { throw new Error('No network in this test') } },
+      network: false,
+      lan: false,
+      bootstrap: net.bootstrap,
+      ...options
+    })
+    try {
+      return node.mesh.status().relay.on
+    } finally {
+      await node.close()
+    }
+  }
+  assert.equal(await relays({}), true)
+  assert.equal(await relays({ relay: undefined }), true)
+  assert.equal(await relays({ relay: true }), true)
+  for (const relay of [false, null, 0, '', 'true', 1]) assert.equal(await relays({ relay }), false, String(relay))
 })
 
 test('adverts carry a relay only from the person\'s own devices, and never from a phone', () => {

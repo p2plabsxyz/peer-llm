@@ -217,11 +217,11 @@ The first version.
   cannot reach each other directly, both behind NATs that change their
   ports for every destination, connect through a third of theirs: a
   desktop or laptop in a mesh with both that reaches both directly
-  (`relay: true`, on in `createNodeMesh` and the CLI unless `relay: false`
-  or `--no-relay`). The direct dial always goes first, and the connection
-  moves onto a direct path if the hole punch gets through while it is
-  relayed. Once two devices are connected directly again, their next dial
-  goes direct first. Two devices with no relay that reaches both stop
+  (`relay: true`, on in `createNodeMesh` when `relay` is left out, and in
+  the CLI unless `--no-relay`). The direct dial always goes first, and the
+  connection moves onto a direct path if the hole punch gets through while
+  it is relayed. Once two devices are connected directly again, their next
+  dial goes direct first. Two devices with no relay that reaches both stop
   dialling after a few tries, as without relays. The relay runs
   blind-relay under a key of its own, which signs its device's swarm key
   so no device can name another's key as its relay, takes only its own
