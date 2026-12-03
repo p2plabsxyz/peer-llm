@@ -45,6 +45,10 @@ flowchart LR
 - **Runs real models.** Models run on
   [llama.cpp](https://github.com/ggml-org/llama.cpp), from Hugging Face. Models
   that read pictures get their picture file too.
+- **Text and pictures, both ways.** Models that read pictures get them from
+  any of your devices, and a device with a picture model, such as PeerSky
+  on a desktop, makes pictures for your others. Voice is in PeerSky's apps,
+  not in peer-llm, and video isn't supported.
 - **Works with your apps.** Each device serves an OpenAI and Ollama compatible
   API on `http://127.0.0.1:11435`, for any app that talks to Ollama, for
   example VS Code, Continue or Open WebUI.
@@ -170,6 +174,7 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
 | [docs/protocol.md](docs/protocol.md) | What devices say to each other |
 | [docs/security.md](docs/security.md) | What is protected and what is not |
 | [docs/benchmarks.md](docs/benchmarks.md) | What the benchmarks measure |
+| [docs/compare.md](docs/compare.md) | How it compares with QVAC, exo, Mesh LLM and others, with speed measured on one Mac |
 | [CHANGELOG.md](CHANGELOG.md) | Releases |
 
 ## Security
@@ -225,6 +230,49 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
   within one level 99% of the time.
 - A mixture of experts read from disk runs at the disk's speed.
 - Embeddings are not served yet.
+
+## How it compares
+
+Checked on 2026-12-03 against each project's latest release.
+
+| | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Your devices only, by default | ✓ | ✓ | ✗ | ~ | ✗ | ✓ | ✓ | ✓ |
+| Across the internet | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ |
+| Relay when two devices can't connect | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ |
+| One Wi-Fi, no internet | ✓ | ✓ | ✓ | ? | ~ | ✓ | ✓ | ✓ |
+| Encrypted between devices | ✓ | ✗ | ~ | ✓ | ~ | ✗ | ~ | ✗ |
+| Devices prove they belong | ✓ | ✗ | ✗ | ~ | ✗ | ✗ | ✓ | ✗ |
+| Hands a request to another device | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ |
+| Splits a model across devices | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Carries on when a device drops mid-answer | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
+| Phones take part | ✓ | ✓ | ✗ | ~ | ✗ | ✗ | ~ | ? |
+| OpenAI and Ollama API | ✓ | ~ | ✓ | ~ | ✗ | ~ | ✓ | ~ |
+| Reads pictures | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ |
+| Makes pictures | ✓ | ✓ | ~ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| Voice | ~ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Video | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+
+✓ yes, ✗ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
+apps, not in peer-llm. The versions, sources and what each ~ means are in
+[docs/compare.md](docs/compare.md).
+
+Where others lead:
+
+- **Speed on one device.** On one Mac (Apple M5, 32 GB), QVAC decodes the
+  same model file 13 to 14% faster and holds less memory, as peer-llm keeps
+  room for up to 8 requests at once. exo decodes a small model fastest, with
+  a first token two to three times slower. Handing a request to another
+  device through peer-llm's encrypted mesh cost nothing measurable.
+- **Splits.** exo also splits by tensors, over Thunderbolt 5 with RDMA;
+  peer-llm splits by layers only. On one Mac, peer-llm's encrypted split
+  cost 20% of decode, against 11% for QVAC's and 31% for exo's, which cross
+  in the clear.
+- **More on one device.** QVAC and LocalAI do speech and video too, and
+  QVAC's phones can hold part of a split.
+- **Reach.** Mesh LLM, LocalAI and Petals relay through servers or peers
+  that aren't yours, so any two devices connect. peer-llm relays only
+  through a computer of yours that reaches both.
 
 ## Tests and benchmarks
 
