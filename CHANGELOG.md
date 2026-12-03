@@ -374,6 +374,12 @@ The first version.
   `@p2plabs/peer-llm/model-name`) names a model the same in every app and
   on every device: an app's own name for the file, else the file's name
   without its quantization (`Qwen3.5 4B`, not `Qwen3.5-4B-Q6_K`).
+- **Memory without web citations.** `withoutCitations` (also
+  `@p2plabs/peer-llm/citations`) takes a web answer's source numbers
+  (`[4]`, `(Source: [4])`) and its list of sources out of its text. Mesh
+  memory, the chat's memory and an agent's memory lines keep and read
+  answers without them, those kept before included, so a new chat is never
+  pointed at sources it never had.
 - **Benchmarks** in `bench/`: the scheduler,
   capacity (with the SSD tier for mixtures of experts), routing, messages,
   and throughput, latency, failure and recovery on real llama.cpp, and

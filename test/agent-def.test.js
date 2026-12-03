@@ -301,6 +301,16 @@ test('what PeerSky remembers about the person goes in only with aboutMe on, as n
   assert.ok(memoryText(copied).includes('Pune'))
 })
 
+// Qwen3.5 0.8B copied an older web answer's "(Source: [4])" into a new chat.
+test('what an agent is told it remembers has no web citations, kept before they were left out or from an app that keeps them', () => {
+  const date = new Date(2026, 11, 3, 12)
+  const memory = ['2026-12-01: the person asked "trams in Lisbon". You answered "Tram 28 goes up the hills (Source: [4]) [1]."']
+  const remembered = ['[ai-chat 2026-12-01T09:00] assistant: Lisbon has six hills [2, 3]. Sources: [1]', '[ai-chat 2026-12-01T09:00] user: My flight is on the 5th']
+  const system = agentSystem({ name: 'Trips', memory: true }, { memory, remembered, date })
+  assert.equal(memoryText(system), '- 2026-12-01: the person asked "trams in Lisbon". You answered "Tram 28 goes up the hills."\n- [ai-chat 2026-12-01T09:00] assistant: Lisbon has six hills.\n- [ai-chat 2026-12-01T09:00] user: My flight is on the 5th')
+  assert.doesNotMatch(system, /Source|\[\d/)
+})
+
 test('PeerSky comes with a Researcher and a Notes helper, made of the same fields as any agent', () => {
   assert.deepEqual(DEFAULT_AGENTS.map((a) => [a.id, a.name]), [['researcher', 'Researcher'], ['notes-helper', 'Notes helper']])
   const [researcher, notes] = DEFAULT_AGENTS

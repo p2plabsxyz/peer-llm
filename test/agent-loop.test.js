@@ -1307,7 +1307,7 @@ test('the agent files are plain JavaScript: they run where there is no Node, as 
   const files = (await fs.readdir(dir)).filter((name) => /^agent.*\.js$/.test(name)).sort()
   assert.deepEqual(files, ['agent-def.js', 'agent-invite.js', 'agent-schema.js', 'agent-text.js', 'agent-tools.js', 'agent.js'])
   // Their own files, and parts of the core that are plain too.
-  const plain = new Set([...files.map((name) => './' + name), './routing.js', './think.js', './web/url.js', './web/links.js', './web/duckduckgo.js', './web/prompts.js'])
+  const plain = new Set([...files.map((name) => './' + name), './routing.js', './think.js', './citations.js', './web/url.js', './web/links.js', './web/duckduckgo.js', './web/prompts.js'])
   for (const name of files) {
     const source = await fs.readFile(new URL(name, dir), 'utf8')
     const imports = [...source.matchAll(/^(?:import|export)\b[^'\n]*\bfrom '([^']+)'/gm)].map((m) => m[1])

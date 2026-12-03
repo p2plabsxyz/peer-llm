@@ -259,8 +259,9 @@ kept in `cli.json`. With it on:
   computer or phone gets the exchanges that bear on it, whole, at most 16
   items of 1200 characters. The newest 500 prompts and answers are kept,
   each cut to 8000 characters. What other devices sent, files and pages are
-  never kept: only what you typed and the answer. Nothing another device
-  sends can write to it.
+  never kept: only what you typed and the answer, without its web citations
+  (`[4]` and the sources listed after it), which would point another chat
+  at sources it never had. Nothing another device sends can write to it.
 - **Where it is kept.** In `state/chat-memory.json` in the data folder,
   beside the mesh codes and this device's keys, and kept as they are:
   readable by your user account only (0600, in a 0700 folder), written whole

@@ -1108,7 +1108,8 @@ with its line breaks; `role` `'user'` (what the person asked), `'assistant'`
 (what the AI wrote) or `'note'`; `app` a short id such as `'p2pmd'`; `at`
 ms since 1970; `title` up to 120 characters. Only `text` is needed. Both
 sides clean each item (`cleanMemoryItem`): control and direction characters
-go, and anything else is left out.
+go, an answer (`'assistant'`) loses its web citations (`withoutCitations`
+below), and anything else is left out.
 
 To ask:
 
@@ -1456,6 +1457,20 @@ to a name two of them share (`Qwen3.5 4B Q4_K_M`, `Qwen3.5 4B Q8_0`).
 `nameOfModelFile(path)` gives `{ name, quant }` of a file's name. They are
 also at `@p2plabs/peer-llm/model-name`, plain JavaScript with nothing to
 import, for an app's pages or a phone app.
+
+### Memory without web citations
+
+A web answer cites its sources by number (`[4]`, `(Source: [4])`) and an
+app may list them after it. Kept in memory and read back in another chat,
+they point at sources that chat never had, and a small model copies them
+into its own answer. `withoutCitations(text)` gives the text without them:
+the numbers in brackets outside code, and a list of sources at the end
+(after a "Sources" or "References" heading, or lines of `[n]` and a link).
+A link's text (`[1](url)`), a note's mark (`[1]: url`), `[0]` and `[2024]`
+stay, and so does a numbered list with no such heading. Mesh memory, the
+chat's memory and an agent's memory lines use it on what an answer said;
+what the person wrote stays as it is. Also at
+`@p2plabs/peer-llm/citations`.
 
 ## Web search
 

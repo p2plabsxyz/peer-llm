@@ -14,6 +14,7 @@ export { assignLayers, memoryNeed, placeExperts, hasExperts, projectorNeed, PICT
 export { modelPlan, readGGUF, parseGGUF } from './lib/gguf.js'
 export { modelAlias } from './lib/capabilities.js'
 export { modelName, modelNames, nameOfModelFile } from './lib/model-name.js'
+export { withoutCitations } from './lib/citations.js'
 export { assessRequest } from './lib/complexity.js'
 export { splitThinking, withoutThinking, opensThinking, ThinkingStream, deltaPieces, THINK_TAGS } from './lib/think.js'
 export { modelTier, AUTO } from './lib/routing.js'

@@ -173,6 +173,30 @@ test('what devices sent is picked like this device\'s own, marked with the devic
   assert.equal(memoryText([{ text: 'x'.repeat(500), role: 'user', at }], { room: 100 }), '')
 })
 
+test('an answer is kept without its web citations, and one kept with them is read without', async (t) => {
+  const cited = 'Lisbon has trams (Source: [4]) and hills [1][2].\n\nSources:\n1. Trams (https://example.com/trams)\n2. Hills (https://example.com/hills)'
+  const memory = await memoryWith(t, [['Tell me about Lisbon trams', cited]])
+  const kept = JSON.parse(await fs.readFile(path.join(memory.storage.dir, 'chat-memory.json'), 'utf8'))
+  assert.deepEqual(kept.entries.map((e) => e.content), ['Tell me about Lisbon trams', 'Lisbon has trams and hills.'])
+  // Only sources: nothing to keep.
+  assert.equal(await memory.keep({ session: newSession(), question: 'Lisbon?', answer: 'Sources:\n1. A (https://example.com)' }), false)
+  // Kept before: read without them, for the model and for another device.
+  const old = { ts: new Date(Date.UTC(2026, 10, 1)).toISOString(), sessionId: 'b'.repeat(16) }
+  kept.entries.push({ ...old, role: 'user', content: 'Porto bridges [1]?' }, { ...old, role: 'assistant', content: 'Porto has six bridges [3].\n\nSources:\n1. Bridges (https://example.com/b)' })
+  await fs.writeFile(path.join(memory.storage.dir, 'chat-memory.json'), JSON.stringify(kept))
+  memory.data = null
+  memory.built = null
+  const [ex] = await memory.exchanges('porto bridges')
+  assert.deepEqual(ex.entries.map((e) => e.content), ['Porto bridges [1]?', 'Porto has six bridges.'])
+  assert.deepEqual((await memory.items('porto bridges')).map((i) => i.text), ['Porto bridges [1]?', 'Porto has six bridges.'])
+  // What another device sent with them.
+  const at = Date.UTC(2026, 11, 1, 10)
+  const device = { id: 'd'.repeat(64), name: 'Desk A' }
+  const theirs = deviceExchanges([{ text: 'Lisbon trams?', role: 'user', at, device }, { text: 'Tram 28 [2] (Source: [1]).', role: 'assistant', at, device }])
+  assert.doesNotMatch(memoryText(theirs[0].entries.map((e) => ({ text: e.content, role: e.role, at, device }))), /\[\d\]|Source/)
+  assert.equal(theirs[0].entries[1].content, 'Tram 28.')
+})
+
 let net
 before(async () => { net = await testnet(27780) })
 after(() => net.destroy())

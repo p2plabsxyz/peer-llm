@@ -74,6 +74,14 @@ test('the limits on questions and items', () => {
   // A time far in the future is no time.
   assert.equal(cleanMemoryItem({ text: 'later', at: Date.now() + 10 * 24 * 3600_000 }).at, undefined)
   assert.equal(cleanMemoryItem({ text: 'kept', role: 'user', app: 'ai-chat', at: 1 }).app, 'ai-chat')
+  // An answer goes without its web citations, both from a device and to
+  // one: an older device still sends them. What the person wrote stays.
+  const cited = 'Paris is the capital (Source: [4]). It has parks [1][2].\n\nSources:\n1. [Paris](https://example.com/paris)'
+  assert.equal(cleanMemoryItem({ text: cited, role: 'assistant' }).text, 'Paris is the capital. It has parks.')
+  assert.equal(cleanMemoryItem({ text: 'What is [4] in the answer?', role: 'user' }).text, 'What is [4] in the answer?')
+  assert.equal(cleanMemoryItem({ text: 'Footnote [1] stays', role: 'note' }).text, 'Footnote [1] stays')
+  assert.equal(cleanMemoryItem({ text: 'Sources:\n1. [A](https://example.com)', role: 'assistant' }), null)
+  assert.deepEqual(cleanMemoryItems([{ text: 'Rome [2].', role: 'assistant', app: 'ai-chat', at: 1 }]), [{ text: 'Rome.', role: 'assistant', app: 'ai-chat', at: 1 }])
   // So many items, and so many bytes, whatever a device sends.
   const many = Array.from({ length: 100 }, (_, i) => ({ text: `note ${i}` }))
   assert.equal(cleanMemoryItems(many).length, MESH_MEMORY_LIMITS.resultsMax)
