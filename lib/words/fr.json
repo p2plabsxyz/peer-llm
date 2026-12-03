@@ -60,7 +60,19 @@
       "bienvenue",
       "bonne chance",
       "félicitations",
-      "mdr"
+      "mdr",
+      "que peux tu faire",
+      "que sais tu faire",
+      "qu'est ce que tu peux faire",
+      "qu'est ce que tu sais faire",
+      "tu peux faire quoi",
+      "tu sais faire quoi",
+      "que pouvez vous faire",
+      "qu'est ce que vous pouvez faire",
+      "comment peux tu m'aider",
+      "comment pouvez vous m'aider",
+      "tu peux m'aider",
+      "pouvez vous m'aider"
     ]
   },
   "make": {

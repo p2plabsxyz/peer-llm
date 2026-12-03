@@ -1585,8 +1585,9 @@ code are never searched for this, nor is a statement such as "I feel sad
 today".
 
 `isSmallTalk(question)` is true for a message that is small talk and nothing
-else: a greeting, a thanks, a goodbye, "how are you", "ok", "got it", alone
-or a few in a row ("hola, buenos días", "ok thanks, bye"), in every language
+else: a greeting, a thanks, a goodbye, "how are you", "what can you do",
+"ok", "got it", alone or a few in a row ("hola, buenos días", "ok thanks,
+bye", "hi! what can you do?"), in every language
 `lib/words` has a file for, and for a message with no letter or digit in it
 (a thumbs up, "?"). `webSearch` never searches such a message and never asks
 a model about it, with any model and with or without `strict`. A yes or a

@@ -1,5 +1,6 @@
 // Small talk is never searched, in any language lib/words has: a greeting,
-// a thanks, a goodbye, "how are you", "ok". Questions for facts still are.
+// a thanks, a goodbye, "how are you", "what can you do", "ok". Questions
+// for facts still are.
 // A table of both, each asked every way an app asks: sent as a search (the
 // globe on), with web search off (strict), and with a small model.
 
@@ -31,31 +32,31 @@ function network () {
 
 // What people say that asks for nothing, by language.
 const SMALL_TALK = {
-  en: ['hi', 'Hello!', 'Hey there', 'good morning', 'Good evening!', 'thanks', 'Thank you so much!', 'thanks a lot :)', 'bye', 'Goodbye!', 'see you later', 'good night', 'how are you?', "what's up", 'ok', 'Okay, got it', 'cool', 'great, thanks!', 'no problem', 'sorry', 'lol', 'nice to meet you', 'hi, how are you?', 'ok thanks, bye'],
-  es: ['hola', 'Hola!', '¡Hola!', 'hola, buenos días', 'buenas tardes', 'buenas noches', 'gracias', '¡Muchas gracias!', 'adiós', 'hasta luego', '¿cómo estás?', '¿Qué tal?', 'vale', 'de acuerdo', 'de nada', 'perfecto, gracias', 'hola, ¿cómo estás?'],
-  pt: ['olá', 'oi', 'bom dia', 'boa noite', 'obrigado', 'muito obrigada!', 'tchau', 'até logo', 'tudo bem?', 'como vai?', 'beleza', 'de nada', 'valeu'],
-  fr: ['bonjour', 'Salut !', 'bonsoir', 'bonne nuit', 'merci', 'Merci beaucoup !', 'au revoir', 'à bientôt', 'ça va ?', 'comment allez-vous ?', "d'accord", 'de rien', 'super, merci'],
-  de: ['hallo', 'Guten Morgen', 'guten Abend', 'gute Nacht', 'danke', 'Vielen Dank!', 'tschüss', 'auf Wiedersehen', "wie geht's?", 'wie geht es dir?', 'alles klar', 'in Ordnung', 'gern geschehen', 'moin'],
-  it: ['ciao', 'buongiorno', 'buonasera', 'buonanotte', 'grazie', 'Grazie mille!', 'arrivederci', 'a presto', 'come stai?', 'come va?', 'va bene', 'prego', 'perfetto'],
-  nl: ['hallo', 'hoi', 'goedemorgen', 'goedenavond', 'bedankt', 'dank je wel!', 'doei', 'tot ziens', 'hoe gaat het?', 'oké', 'prima', 'graag gedaan'],
-  sv: ['hej', 'hejsan', 'god morgon', 'god natt', 'tack', 'tack så mycket!', 'hej då', 'vi ses', 'hur mår du?', 'okej', 'bra'],
-  pl: ['cześć', 'dzień dobry', 'dobry wieczór', 'dobranoc', 'dziękuję', 'dzięki!', 'do widzenia', 'na razie', 'jak się masz?', 'co słychać?', 'dobrze', 'nie ma za co'],
-  ru: ['привет', 'Здравствуйте!', 'доброе утро', 'добрый вечер', 'спокойной ночи', 'спасибо', 'Большое спасибо!', 'пока', 'до свидания', 'как дела?', 'хорошо', 'ладно', 'не за что', 'понятно'],
-  uk: ['привіт', 'добрий день', 'добрий вечір', 'на добраніч', 'дякую', 'Дуже дякую!', 'бувай', 'до побачення', 'як справи?', 'добре', 'гаразд', 'нема за що'],
-  tr: ['merhaba', 'selam', 'günaydın', 'İyi akşamlar', 'iyi geceler', 'teşekkürler', 'Teşekkür ederim!', 'hoşça kal', 'görüşürüz', 'nasılsın?', 'tamam', 'rica ederim'],
-  id: ['halo', 'hai', 'selamat pagi', 'selamat malam', 'terima kasih', 'Makasih!', 'sampai jumpa', 'selamat tinggal', 'apa kabar?', 'oke', 'baik', 'sama-sama'],
-  vi: ['xin chào', 'chào bạn', 'chào buổi sáng', 'chúc ngủ ngon', 'cảm ơn', 'Cảm ơn nhiều!', 'tạm biệt', 'hẹn gặp lại', 'bạn khỏe không?', 'được rồi', 'không có gì'],
-  ar: ['مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'تصبح على خير', 'شكرا', 'شكراً جزيلاً', 'مع السلامة', 'إلى اللقاء', 'كيف حالك؟', 'تمام', 'حسنا', 'عفوا'],
-  fa: ['سلام', 'درود', 'صبح بخیر', 'شب بخیر', 'ممنون', 'خیلی ممنون!', 'خداحافظ', 'به امید دیدار', 'چطوری؟', 'باشه', 'خواهش می‌کنم'],
-  ur: ['السلام علیکم', 'آداب', 'صبح بخیر', 'شب بخیر', 'شکریہ', 'بہت شکریہ!', 'خدا حافظ', 'پھر ملیں گے', 'کیا حال ہے؟', 'ٹھیک ہے'],
-  hi: ['नमस्ते', 'नमस्कार', 'सुप्रभात', 'शुभ रात्रि', 'धन्यवाद', 'बहुत धन्यवाद!', 'शुक्रिया', 'अलविदा', 'फिर मिलेंगे', 'कैसे हो?', 'आप कैसे हैं?', 'ठीक है', 'namaste', 'shukriya'],
-  mr: ['नमस्कार', 'सुप्रभात', 'शुभ रात्री', 'धन्यवाद', 'खूप धन्यवाद!', 'पुन्हा भेटू', 'कसे आहात?', 'ठीक आहे', 'छान'],
-  bn: ['নমস্কার', 'হ্যালো', 'শুভ সকাল', 'শুভ রাত্রি', 'ধন্যবাদ', 'অনেক ধন্যবাদ!', 'বিদায়', 'কেমন আছো?', 'ঠিক আছে'],
-  sa: ['नमो नमः', 'नमस्ते', 'सुप्रभातम्', 'धन्यवादः', 'पुनर्मिलामः', 'कथमस्ति भवान्?', 'अस्तु'],
-  zh: ['你好', '您好！', '早上好', '晚安', '谢谢', '谢谢你！', '非常感谢', '再见', '拜拜', '你好吗？', '好的', '没问题', '不客气', '你好，谢谢'],
-  ja: ['こんにちは', 'おはようございます', 'こんばんは', 'おやすみなさい', 'ありがとう', 'ありがとうございます！', 'さようなら', 'またね', 'お元気ですか？', 'わかりました', 'どういたしまして'],
-  ko: ['안녕', '안녕하세요', '좋은 아침', '안녕히 주무세요', '감사합니다', '고마워요!', '안녕히 가세요', '또 봐요', '잘 지내세요?', '알겠습니다', '좋아요'],
-  th: ['สวัสดี', 'สวัสดีครับ', 'สวัสดีค่ะ', 'ราตรีสวัสดิ์', 'ขอบคุณ', 'ขอบคุณมากค่ะ', 'ลาก่อน', 'แล้วเจอกัน', 'สบายดีไหม', 'โอเค', 'ไม่เป็นไร']
+  en: ['hi', 'Hello!', 'Hey there', 'good morning', 'Good evening!', 'thanks', 'Thank you so much!', 'thanks a lot :)', 'bye', 'Goodbye!', 'see you later', 'good night', 'how are you?', "what's up", 'ok', 'Okay, got it', 'cool', 'great, thanks!', 'no problem', 'sorry', 'lol', 'nice to meet you', 'hi, how are you?', 'ok thanks, bye', 'Hi! What can you do?', 'what can you help me with?', 'Can you help me?'],
+  es: ['hola', 'Hola!', '¡Hola!', 'hola, buenos días', 'buenas tardes', 'buenas noches', 'gracias', '¡Muchas gracias!', 'adiós', 'hasta luego', '¿cómo estás?', '¿Qué tal?', 'vale', 'de acuerdo', 'de nada', 'perfecto, gracias', 'hola, ¿cómo estás?', '¿Qué puedes hacer?', 'hola, ¿en qué me puedes ayudar?'],
+  pt: ['olá', 'oi', 'bom dia', 'boa noite', 'obrigado', 'muito obrigada!', 'tchau', 'até logo', 'tudo bem?', 'como vai?', 'beleza', 'de nada', 'valeu', 'O que você pode fazer?'],
+  fr: ['bonjour', 'Salut !', 'bonsoir', 'bonne nuit', 'merci', 'Merci beaucoup !', 'au revoir', 'à bientôt', 'ça va ?', 'comment allez-vous ?', "d'accord", 'de rien', 'super, merci', "Qu'est-ce que tu peux faire ?"],
+  de: ['hallo', 'Guten Morgen', 'guten Abend', 'gute Nacht', 'danke', 'Vielen Dank!', 'tschüss', 'auf Wiedersehen', "wie geht's?", 'wie geht es dir?', 'alles klar', 'in Ordnung', 'gern geschehen', 'moin', 'Was kannst du?'],
+  it: ['ciao', 'buongiorno', 'buonasera', 'buonanotte', 'grazie', 'Grazie mille!', 'arrivederci', 'a presto', 'come stai?', 'come va?', 'va bene', 'prego', 'perfetto', 'Cosa puoi fare?'],
+  nl: ['hallo', 'hoi', 'goedemorgen', 'goedenavond', 'bedankt', 'dank je wel!', 'doei', 'tot ziens', 'hoe gaat het?', 'oké', 'prima', 'graag gedaan', 'Wat kun je doen?'],
+  sv: ['hej', 'hejsan', 'god morgon', 'god natt', 'tack', 'tack så mycket!', 'hej då', 'vi ses', 'hur mår du?', 'okej', 'bra', 'Vad kan du göra?'],
+  pl: ['cześć', 'dzień dobry', 'dobry wieczór', 'dobranoc', 'dziękuję', 'dzięki!', 'do widzenia', 'na razie', 'jak się masz?', 'co słychać?', 'dobrze', 'nie ma za co', 'Co potrafisz?'],
+  ru: ['привет', 'Здравствуйте!', 'доброе утро', 'добрый вечер', 'спокойной ночи', 'спасибо', 'Большое спасибо!', 'пока', 'до свидания', 'как дела?', 'хорошо', 'ладно', 'не за что', 'понятно', 'Что ты умеешь?'],
+  uk: ['привіт', 'добрий день', 'добрий вечір', 'на добраніч', 'дякую', 'Дуже дякую!', 'бувай', 'до побачення', 'як справи?', 'добре', 'гаразд', 'нема за що', 'Що ти вмієш?'],
+  tr: ['merhaba', 'selam', 'günaydın', 'İyi akşamlar', 'iyi geceler', 'teşekkürler', 'Teşekkür ederim!', 'hoşça kal', 'görüşürüz', 'nasılsın?', 'tamam', 'rica ederim', 'Neler yapabilirsin?'],
+  id: ['halo', 'hai', 'selamat pagi', 'selamat malam', 'terima kasih', 'Makasih!', 'sampai jumpa', 'selamat tinggal', 'apa kabar?', 'oke', 'baik', 'sama-sama', 'Apa yang bisa kamu lakukan?'],
+  vi: ['xin chào', 'chào bạn', 'chào buổi sáng', 'chúc ngủ ngon', 'cảm ơn', 'Cảm ơn nhiều!', 'tạm biệt', 'hẹn gặp lại', 'bạn khỏe không?', 'được rồi', 'không có gì', 'Bạn có thể làm gì?'],
+  ar: ['مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'تصبح على خير', 'شكرا', 'شكراً جزيلاً', 'مع السلامة', 'إلى اللقاء', 'كيف حالك؟', 'تمام', 'حسنا', 'عفوا', 'ماذا يمكنك أن تفعل؟'],
+  fa: ['سلام', 'درود', 'صبح بخیر', 'شب بخیر', 'ممنون', 'خیلی ممنون!', 'خداحافظ', 'به امید دیدار', 'چطوری؟', 'باشه', 'خواهش می‌کنم', 'چه کاری از دستت برمیاد؟'],
+  ur: ['السلام علیکم', 'آداب', 'صبح بخیر', 'شب بخیر', 'شکریہ', 'بہت شکریہ!', 'خدا حافظ', 'پھر ملیں گے', 'کیا حال ہے؟', 'ٹھیک ہے', 'آپ کیا کر سکتے ہیں؟'],
+  hi: ['नमस्ते', 'नमस्कार', 'सुप्रभात', 'शुभ रात्रि', 'धन्यवाद', 'बहुत धन्यवाद!', 'शुक्रिया', 'अलविदा', 'फिर मिलेंगे', 'कैसे हो?', 'आप कैसे हैं?', 'ठीक है', 'namaste', 'shukriya', 'आप क्या कर सकते हैं?', 'tum kya kar sakte ho?'],
+  mr: ['नमस्कार', 'सुप्रभात', 'शुभ रात्री', 'धन्यवाद', 'खूप धन्यवाद!', 'पुन्हा भेटू', 'कसे आहात?', 'ठीक आहे', 'छान', 'तुम्ही काय करू शकता?'],
+  bn: ['নমস্কার', 'হ্যালো', 'শুভ সকাল', 'শুভ রাত্রি', 'ধন্যবাদ', 'অনেক ধন্যবাদ!', 'বিদায়', 'কেমন আছো?', 'ঠিক আছে', 'আপনি কী করতে পারেন?'],
+  sa: ['नमो नमः', 'नमस्ते', 'सुप्रभातम्', 'धन्यवादः', 'पुनर्मिलामः', 'कथमस्ति भवान्?', 'अस्तु', 'त्वं किं कर्तुं शक्नोषि?'],
+  zh: ['你好', '您好！', '早上好', '晚安', '谢谢', '谢谢你！', '非常感谢', '再见', '拜拜', '你好吗？', '好的', '没问题', '不客气', '你好，谢谢', '你能做什么？', '你好，你能做什么？'],
+  ja: ['こんにちは', 'おはようございます', 'こんばんは', 'おやすみなさい', 'ありがとう', 'ありがとうございます！', 'さようなら', 'またね', 'お元気ですか？', 'わかりました', 'どういたしまして', 'あなたは何ができますか？'],
+  ko: ['안녕', '안녕하세요', '좋은 아침', '안녕히 주무세요', '감사합니다', '고마워요!', '안녕히 가세요', '또 봐요', '잘 지내세요?', '알겠습니다', '좋아요', '너는 뭘 할 수 있어?'],
+  th: ['สวัสดี', 'สวัสดีครับ', 'สวัสดีค่ะ', 'ราตรีสวัสดิ์', 'ขอบคุณ', 'ขอบคุณมากค่ะ', 'ลาก่อน', 'แล้วเจอกัน', 'สบายดีไหม', 'โอเค', 'ไม่เป็นไร', 'คุณทำอะไรได้บ้าง']
 }
 
 // Questions for facts, by language, each with the query a model writes.
@@ -181,7 +182,7 @@ test('a question for facts is still searched, in any language', async () => {
 })
 
 test('words that only start like small talk, or name something, are not small talk', () => {
-  for (const text of ['hola magazine', 'hi, how fast is a cheetah?', 'Hello world in Rust', 'thanks to whom do we owe the telephone?', 'okapi facts', 'ciao bella lyrics', 'bonjour tristesse author', 'gracias a la vida song', '你好，今天天气怎么样', 'weather', 'bitcoin', 'nice weather today', '2+2', 'yes', 'please', 'sí', '']) {
+  for (const text of ['hola magazine', 'hi, how fast is a cheetah?', 'Hello world in Rust', 'thanks to whom do we owe the telephone?', 'okapi facts', 'ciao bella lyrics', 'bonjour tristesse author', 'gracias a la vida song', '你好，今天天气怎么样', 'weather', 'bitcoin', 'nice weather today', '2+2', 'yes', 'please', 'sí', '', 'what can you do with leftover rice?', 'what can it do?', 'can you help me find flights to Paris', '¿Qué puede hacer?', '你会什么语言']) {
     assert.equal(isSmallTalk(text), false, text)
   }
 })
