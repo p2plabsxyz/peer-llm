@@ -31,10 +31,16 @@ function moves (events) {
 }
 
 // The phone forgets what the last answer taught it, which device failed and
-// which one is fast, so the fast one runs the next answer first again.
-function forget (a, model, first) {
-  a.cooldowns.clear()
-  a.observed.clear()
+// which one is fast, so the fast one runs the next answer first again. The
+// answer the fast device was moved off can still end a moment later and mark
+// it again, later still on a busy machine, so forget until it stays forgotten.
+async function forget (a, model, first) {
+  for (let i = 0; i < 100; i++) {
+    a.cooldowns.clear()
+    a.observed.clear()
+    if (a.plan({ model: model.id }).executor === first.id) break
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
   assert.equal(a.plan({ model: model.id }).executor, first.id)
 }
 
@@ -147,7 +153,7 @@ test('an answer that goes on from its text is passed on as it comes, even when i
 test('an answer the caller began goes on in the caller\'s own message, as text or as parts', async (t) => {
   const { model, a, f, s } = await devices(t, { fast: { failAfter: 3 } })
   for (const start of ['Counting: ', [{ type: 'text', text: 'Counting: ' }]]) {
-    forget(a, model, f)
+    await forget(a, model, f)
     const { events } = await collect(a.chat({ model: model.id, messages: [...MESSAGES, { role: 'assistant', content: start }] }))
     assert.equal(text(events), ALL)
     // llama.cpp refuses two assistant messages at the end, and a template
@@ -168,7 +174,7 @@ test('an answer under a grammar goes on only while it has no text', async (t) =>
   assert.equal(s.engine.calls.length, 0)
 
   // Only thinking had gone out: the request starts over.
-  forget(a, model, f)
+  await forget(a, model, f)
   f.engine.tokens = thinking
   const { events } = await collect(a.chat({ model: model.id, body }))
   assert.equal(moves(events).length, 1)
@@ -251,7 +257,7 @@ test('a device that sees its own answer stall says so, and the answer goes on', 
   // stall limit and then by its router's idle limit.
   const { model, a, f } = await devices(t, { fast: { pauseAfter: 3 } })
   for (const limits of [{ stallTimeout: 200 }, { stallTimeout: 0, idleTimeout: 300 }]) {
-    forget(a, model, f)
+    await forget(a, model, f)
     await f.configure({ limits })
     const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
     const [moved] = moves(events)
@@ -293,7 +299,7 @@ test('no recovery after a tool call, for the request\'s own errors, out of time,
     { what: 'out of time', failAfter: null, delay: 100, request: { timeout: 250 }, code: 'ERR_TIMEOUT' }
   ]
   for (const c of cases) {
-    forget(a, model, f)
+    await forget(a, model, f)
     Object.assign(f.engine, { tokens: c.tokens || COUNT, failCode: c.failCode || 'ERR_ENGINE', failAfter: c.failAfter === undefined ? 2 : c.failAfter, delay: c.delay || 0 })
     const { error, events } = await failure(a.chat({ model: model.id, messages: MESSAGES, ...c.request }))
     assert.equal(error?.code, c.code, c.what)
@@ -310,7 +316,7 @@ test('no recovery from an answer longer than was asked for, or from the caller\'
   assert.equal(long.error.code, 'ERR_TOO_LONG')
   assert.equal(moves(long.events).length, 0)
 
-  forget(a, model, f)
+  await forget(a, model, f)
   Object.assign(f.engine, { tokens: COUNT, pauseAfter: 2 })
   const controller = new AbortController()
   const paused = once(f.engine, 'paused')
@@ -419,7 +425,7 @@ test('any failure of a device part way moves the answer, as one before it begins
   // device that stopped lending or turned busy, bad output, and failures
   // with codes of their own.
   for (const code of ['ERR_ENGINE', 'ERR_NOT_FOUND', 'ERR_NO_MODEL', 'ERR_NO_ENGINE', 'ERR_NOT_SERVING', 'ERR_BUSY', 'ERR_BAD_OUTPUT', 'ERR_MESH', 'ERR_SOMETHING_NEW']) {
-    forget(a, model, f)
+    await forget(a, model, f)
     f.engine.failCode = code
     const calls = s.engine.calls.length
     const { events } = await collect(a.chat({ model: model.id, messages: MESSAGES }))
@@ -507,7 +513,7 @@ test('a device that stalls after its first token is left behind after stallTimeo
 
   // With no token yet the model may still be loading: the idle timeout
   // applies, and the request starts over.
-  forget(a, model, f)
+  await forget(a, model, f)
   f.engine.pauseAfter = 0
   const t0 = Date.now()
   const slow = await collect(a.chat({ model: model.id, messages: MESSAGES }))
@@ -536,11 +542,11 @@ test('a device that goes quiet mid-answer is said to be silent, until the answer
   assert.equal(events.filter((e) => e.waiting?.reason === 'silent').length, 1)
 
   // A steady answer says nothing of the kind, and 0 turns it off.
-  forget(a, model, f)
+  await forget(a, model, f)
   f.engine.pauseAfter = null
   const steady = await collect(a.chat({ model: model.id, messages: MESSAGES }))
   assert.equal(steady.events.some((e) => e.waiting?.reason === 'silent'), false)
-  forget(a, model, f)
+  await forget(a, model, f)
   f.engine.pauseAfter = 3
   await a.configure({ limits: { stallTimeout: 300, idleTimeout: 3000, silentAfter: 0 } })
   const off = await collect(a.chat({ model: model.id, messages: MESSAGES }))
@@ -549,7 +555,7 @@ test('a device that goes quiet mid-answer is said to be silent, until the answer
 
   // A device that is gone at once (its connection closed) is named when
   // another one takes the answer on, sooner than silentAfter.
-  forget(a, model, f)
+  await forget(a, model, f)
   f.engine.pauseAfter = 3
   await a.configure({ limits: { stallTimeout: 3000, idleTimeout: 3000, silentAfter: 2000 } })
   const paused = once(f.engine, 'paused')
