@@ -100,7 +100,10 @@ test('a LAN whose port is in use leaves nothing running once the mesh closes', {
   child.stderr.setEncoding('utf8').on('data', (d) => { err += d })
   const exited = new Promise((resolve) => child.on('close', (code) => resolve(code)))
   try {
-    await waitFor(() => out.includes('"closed"') || child.exitCode !== null, { what: 'the mesh to close', timeout: 20_000 })
+    await waitFor(() => out.includes('"closed"') || child.exitCode !== null, { what: 'the mesh to close', timeout: 20_000 }).catch((e) => {
+      e.message += `\nstdout: ${out}\nstderr: ${err}`
+      throw e
+    })
     const lines = out.trim().split('\n').map((l) => JSON.parse(l))
     assert.match(lines[0]?.message || '', /LAN DHT port 27570 is already in use/, out + err)
     assert.equal(lines.at(-1)?.event, 'closed', out + err)

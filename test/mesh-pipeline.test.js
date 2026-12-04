@@ -106,6 +106,11 @@ test('small messages back and forth are acknowledged together, not one ack for e
   // Every ack either end sends, and the bytes it names.
   const acks = { count: 0, bytes: 0 }
   for (const mesh of [h, s1]) {
+    // A round trip here takes longer than the 20 ms on a slow computer, and
+    // on Windows, whose timers tick in steps of about 15 ms: then each ack
+    // goes before the next message comes, as it should. The test asks that
+    // acks wait for more, not how fast this computer is.
+    mesh.pipelines.opts.ackDelay = 250
     const send = mesh.pipelines.send
     mesh.pipelines.send = (peerId, type, json, raw, conn) => {
       if (type === TYPES.TUNNEL_ACK) { acks.count++; acks.bytes += json.bytes }

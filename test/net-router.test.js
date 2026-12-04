@@ -8,8 +8,11 @@ import { PeerManager } from '../lib/peer-manager.js'
 import { Router, MeshError, MAX_REPLY_TEXT } from '../lib/router.js'
 import { createKeyPair, createSecret, deriveMesh } from '../lib/secret.js'
 import { TYPES, PAD_BLOCK } from '../lib/protocol.js'
-import { pair, waitFor, collect, failure, sleep } from './helpers/net.js'
+import { pair, waitFor, collect, failure, sleep, holdEachTest } from './helpers/net.js'
 import { pngBytes, dataUrl } from './helpers/pictures.js'
+
+// A chain's timeout is a timer that holds nothing: see holdEachTest.
+holdEachTest()
 
 const MODEL = 'ab'.repeat(32)
 const MESSAGES = [{ role: 'user', content: 'hi' }]

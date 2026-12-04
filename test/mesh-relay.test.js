@@ -1204,7 +1204,7 @@ test('a device relays only once it knows it is a desktop or laptop, and stops if
   assert.equal(r.status().relay.serving, false)
 })
 
-test('a Node mesh relays when relay is left out or true, and only then', async (t) => {
+test('a Node mesh relays when relay is left out or true, and only then', { skip: process.platform === 'win32' && 'the fake llama.cpp programs are shell scripts' }, async (t) => {
   const { dir, cleanup } = await tempDir('relay-option')
   t.after(cleanup)
   const binDir = await fakeLlama(path.join(dir, 'bin'))

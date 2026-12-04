@@ -1,6 +1,7 @@
 // Test networks: a local DHT, meshes on it, direct encrypted connections
 // between peer managers, and small helpers to wait and to read streams.
 
+import { beforeEach, afterEach } from 'node:test'
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -74,6 +75,26 @@ export async function waitFor (fn, { timeout = 10_000, interval = 10, what = 'co
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`)
     await sleep(interval)
   }
+}
+
+// Node 24's test runner keeps the process up while a test waits. Node 22's
+// lets it end once nothing else holds it, and cancels the test, and a peer
+// manager's timers hold nothing, nor do connections made in memory. A file of
+// such tests calls this once: each test then holds the process itself, for
+// at most `ms` after it starts.
+export function holdEachTest (ms = 60_000) {
+  let running = 0
+  let timer = null
+  beforeEach(() => {
+    running++
+    clearTimeout(timer)
+    timer = setTimeout(() => {}, ms)
+  })
+  afterEach(() => {
+    if (--running > 0) return
+    clearTimeout(timer)
+    timer = null
+  })
 }
 
 export function sleep (ms) {

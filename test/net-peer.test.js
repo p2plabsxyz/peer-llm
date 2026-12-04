@@ -7,9 +7,12 @@ import { createRequire } from 'node:module'
 import { PeerManager, MEMBERS } from '../lib/peer-manager.js'
 import { createKeyPair, createSecret, deriveMesh, randomBytes } from '../lib/secret.js'
 import { TYPES, PROTOCOL, encodeFrame } from '../lib/protocol.js'
-import { pair, waitFor, sleep } from './helpers/net.js'
+import { pair, waitFor, sleep, holdEachTest } from './helpers/net.js'
 
 const require = createRequire(import.meta.url)
+
+// Leaving a mesh waits on a timer that holds nothing: see holdEachTest.
+holdEachTest()
 const NoiseSecretStream = require('@hyperswarm/secret-stream')
 const Protomux = require('protomux')
 const c = require('compact-encoding')

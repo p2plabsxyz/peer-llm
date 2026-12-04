@@ -1368,6 +1368,10 @@ test('a server that ignores Range and keeps breaking off is given up on', async 
 
 test('a part file that cannot be made lets go of the connection', { skip: (process.platform === 'win32' || process.getuid?.() === 0) && 'needs a folder this user cannot write in' }, async (t) => {
   const { fake, dir, store } = await setup(t)
+  // The server sends part of the file and holds the rest, as a large one is
+  // still coming in. A small file sent whole could reach the client first,
+  // and its connection then waits for the next request, as it should.
+  fake.stallOnce(REPO, 'Tiny-Q4_0.gguf', 64 * 1024)
   const folder = path.join(dir, sha256(q4))
   await fs.mkdir(folder)
   await fs.chmod(folder, 0o555)

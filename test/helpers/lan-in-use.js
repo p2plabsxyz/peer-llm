@@ -23,6 +23,8 @@ const mesh = new Mesh({
   bootstrap: [],
   lan: { host: '127.0.0.1', port, allowLoopback: true, adapter: new MemoryAdapter(new Set()) }
 })
+// Every warning goes to stderr too, so a test that waits in vain says why.
+mesh.on('warning', (err) => process.stderr.write(`warning: ${err?.code || ''} ${err?.message}\n`))
 const refused = new Promise((resolve) => mesh.on('warning', (err) => { if (/in use/.test(err?.message)) resolve(err) }))
 await mesh.ready()
 await mesh.create('home')
