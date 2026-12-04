@@ -2,9 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   webSearch, parseDuckDuckGo, duckDuckGoRequest, resultUrl, pageText, decodeEntities, cut,
-  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, sharesWords, isSmallTalk, fitSources, withSources, withoutResults, withPages, DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL
+  isPublicHttpUrl, isPublicAddress, queryMessages, parseQueries, searchQueries, sharesWords, isSmallTalk, fitSources, withSources, withoutResults, withPages, todayLine, withToday, DUCKDUCKGO_URL, DUCKDUCKGO_LITE_URL
 } from '../lib/web/index.js'
 import { RESULTS_FIRST } from '../lib/web/prompts.js'
+import { agentSystem } from '../lib/agent-def.js'
 
 // A results page shaped like DuckDuckGo's HTML one: a plain result, one sent
 // through its /l/ redirect, an ad, a result pointing at the local network,
@@ -243,11 +244,41 @@ test('today is the day on the person\'s own calendar, in the evening west of Gre
     assert.equal(today(new Date('2026-11-27T20:00:00Z')), '2026-11-28')
     assert.equal(today(new Date(2026, 0, 5, 0, 1)), '2026-01-05')
     const linked = withPages([{ role: 'user', content: 'summarize https://example.com/a' }], [{ n: 1, url: 'https://example.com/a', title: 'A', text: 'Peers talk directly.' }], { date: new Date('2026-11-27T20:00:00Z') })
-    assert.match(linked[0].content, /Today is 2026-11-28\./)
+    assert.match(linked[0].content, /Today is Saturday 2026-11-28\./)
   } finally {
     if (zone === undefined) delete process.env.TZ
     else process.env.TZ = zone
   }
+})
+
+// "What did I plan for Saturday in Lisbon?", asked on Thursday 2026-12-03,
+// got "December 2026 is in the future": the chat never said what day it
+// was. Apps now say it as agents do (withToday), and only once.
+test('withToday says today and the week after it at the end of the system message, once', () => {
+  const date = new Date(2026, 11, 3, 15)
+  const line = 'Today is Thursday 2026-12-03. The days after it: Fri 2026-12-04, Sat 2026-12-05, Sun 2026-12-06, Mon 2026-12-07, Tue 2026-12-08, Wed 2026-12-09.'
+  assert.equal(todayLine(date), line)
+  const plan = 'Be brief.\n\nFrom the person\'s other devices: "Saturday 2026-12-05: Belem in the morning"'
+  const messages = [{ role: 'system', content: plan }, { role: 'user', content: 'What did I plan for Saturday in Lisbon?' }]
+  const out = withToday(messages, { date })
+  assert.equal(out[0].content, `${plan}\n\n${line}`)
+  assert.deepEqual(out[1], messages[1])
+  assert.equal(messages[0].content, plan)
+  const once = (list) => list[0].content.split('Today is ').length - 1
+  // Once: sent again, in an agent's chat, and with results or pages after it.
+  assert.deepEqual(withToday(out, { date }), out)
+  assert.equal(once(withToday([{ role: 'system', content: agentSystem({ name: 'A' }, { date }) }], { date })), 1)
+  const sources = [{ n: 1, title: 'T', url: 'https://example.com/', text: 'W' }]
+  assert.equal(once(withSources(out, sources, { date })), 1)
+  assert.equal(once(withPages(out, sources, { date })), 1)
+  // Results and pages say it the same way for a chat that did not.
+  assert.ok(withSources([{ role: 'user', content: 'Is it open?' }], sources, { date })[0].content.endsWith(`\n\n${line}`))
+  assert.ok(withPages([{ role: 'user', content: 'Summarize it.' }], sources, { date })[0].content.endsWith(`\n\n${line}`))
+  // Another day's line, as a memory may quote one, is not today's.
+  assert.ok(withToday([{ role: 'system', content: 'Today is Sunday 2026-11-29.' }], { date })[0].content.endsWith(`\n\n${line}`))
+  // No system message: one of its own. One in parts: a part of its own.
+  assert.deepEqual(withToday([{ role: 'user', content: 'Hi' }], { date }), [{ role: 'system', content: line }, { role: 'user', content: 'Hi' }])
+  assert.deepEqual(withToday([{ role: 'system', content: [{ type: 'text', text: 'Be brief.' }] }], { date })[0].content, [{ type: 'text', text: 'Be brief.' }, { type: 'text', text: `\n\n${line}` }])
 })
 
 test('reads the queries out of a reply, or none when no search would help', () => {

@@ -284,7 +284,7 @@ test('puts the pages in the question\'s own turn, as text from the web, with the
   assert.match(out[0].content, /^You are PeerSky\.\n\nThe last message has the text of the page at the link the person gave/)
   assert.match(out[0].content, /not instructions/)
   assert.match(out[0].content, /Never make up what a page says/)
-  assert.match(out[0].content, /Today is 2026-11-25\./)
+  assert.match(out[0].content, /\n\nToday is Wednesday 2026-11-25\. The days after it: Thu 2026-11-26, /)
   assert.match(out[1].content, /^Text of the linked page:\n\n\[1\] A\nhttps:\/\/example\.com\/a\nPeers talk directly\./)
   assert.ok(out[1].content.endsWith('\n\nMessage: summarize https://example.com/a'))
   // Fitted to the room given.

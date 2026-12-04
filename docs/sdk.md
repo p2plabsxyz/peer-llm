@@ -1611,6 +1611,16 @@ too: `duckDuckGoRequest`, `parseDuckDuckGo`, `pageText`, `queryMessages`,
 `isPublicHttpUrl`, `isPublicAddress`, and for links in a question `linksIn`,
 `readLink`, `withPages` (below).
 
+`todayLine(date)` is today's date as a model is told it, the same words
+for a chat, a note, an agent and a web search: today on the person's own
+calendar, with its weekday, and the six days after it, "Today is Thursday
+2026-12-03. The days after it: Fri 2026-12-04, ...". `withToday(messages,
+{ date })` puts it at the end of the chat's first system message, or in a
+new one, unless a system message says today already, so it is never said
+twice. Search results and linked pages add it the same way. Without it, a
+model asked about a plan for a date two days off said that date was in
+the future.
+
 ### Searching only when it is needed
 
 `strict: true` is for a question the person did not send as a search, for
@@ -2440,9 +2450,9 @@ their other devices, a line each (400 characters, 2400 together), used only
 when the agent's `aboutMe` is on. It goes in as notes, never instructions,
 under a line that says a line marked "on" a device came from another of
 their devices: quote what another device sent, as for
-[mesh memory](#mesh-memory). Both come last, before the date: today on the
-person's own calendar, with its weekday, and the six days after it, so
-"this week" or "on Friday" become dates. An agent with web search is also
+[mesh memory](#mesh-memory). Both come last, before the date (`todayLine`):
+today on the person's own calendar, with its weekday, and the six days after
+it, so "this week" or "on Friday" become dates. An agent with web search is also
 told to search for one thing at a time in a few words, with dates and not
 "this week", and not to search for nearly the same words again. With
 `voice: true` (a message said out loud, its answer read aloud) it is asked,
@@ -2628,7 +2638,7 @@ From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,
 `duckDuckGoRequest`, `parseDuckDuckGo`, `resultUrl`, `DUCKDUCKGO_URL`,
 `DUCKDUCKGO_LITE_URL`, `pageText`, `decodeEntities`, `cut`, `isPublicHttpUrl`, `isPublicAddress`,
 `queryMessages`, `parseQueries`, `searchQueries`, `isSmallTalk`, `fitSources`,
-`withSources`, `withoutResults`, `messageText`, `MAX_QUERIES`, `webNeed`,
+`withSources`, `withoutResults`, `messageText`, `todayLine`, `withToday`, `MAX_QUERIES`, `webNeed`,
 `needsNoWeb`, `askedToSearch`, `asksForFacts`, `isQuestion`,
 `mayBeOutOfDate`, `smallModel`, `SMALL_MODEL_PARAMS`, `askedToMake`, `picturePrompt`, `audioKind`, `speechText`, `MAKE_KINDS`, `askedForPlace`, `placeFits`, `namedAs`, `nominatimRequest`,
 `parseNominatim`, `mapTiles`, `worldPixel`, `tileUrl`, `duckDuckGoMapsUrl`,
