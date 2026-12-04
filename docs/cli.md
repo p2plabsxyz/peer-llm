@@ -424,7 +424,7 @@ shows the mesh's code, and a QR code for a phone to scan. `peer-llm join`
 takes that code as it is.
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/peersky-add-device.jpg" width="420" alt="Add a device in PeerSky's settings: a QR code, the mesh's code under it, Copy code, and a note to share the code only with your own devices">
+    <img src="images/peersky-add-device.jpg" width="420" alt="Add a device in PeerSky's settings: a QR code, the mesh's code under it, Copy code, and a note to share the code only with your own devices">
 </p>
 
 The name after `create` or `join`, one word or several, is what this device
@@ -494,7 +494,7 @@ PeerSky lists the same devices under AI mesh in its Settings > AI / LLMs,
 with a peer-llm node marked `peer-llm`:
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/peersky-devices.jpg" width="820" alt="The mesh Home in PeerSky's settings: 2 devices, 35 GB together. The MacBook Air PeerSky runs on lends 23 GB and has Qwen3.5 4B, and Studio, a peer-llm node on the local network, lends 12 GB and is set to Prefer">
+    <img src="images/peersky-devices.jpg" width="820" alt="The mesh Home in PeerSky's settings: 2 devices, 35 GB together. The MacBook Air PeerSky runs on lends 23 GB and has Qwen3.5 4B, and Studio, a peer-llm node on the local network, lends 12 GB and is set to Prefer">
 </p>
 
 Round trips and free memory move a little with every advert, so the list

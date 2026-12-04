@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/logo.svg" width="120" height="120" alt="">
+    <img src="docs/images/logo.svg" width="120" height="120" alt="">
 </p>
 
 <h1 align="center">peer-llm</h1>
@@ -7,7 +7,7 @@
 <p align="center">Run local LLMs from any device by sharing memory and compute, peer to peer.</p>
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this MacBook in the mesh Home with 11 devices online, and a question answered by Qwen3.5 4B">
+    <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this MacBook in the mesh Home with 11 devices online, and a question answered by Qwen3.5 4B">
 </p>
 
 Your laptop, desktop and phone each have some memory. peer-llm joins them
@@ -64,7 +64,7 @@ peer-llm is built into
 with Node.js 22 or later on macOS, Linux and Windows, x64 or arm64.
 
 <p align="center">
-    <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/peersky.jpg" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat answering a question about a photo. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
+    <img src="docs/images/peersky.jpg" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat answering a question about a photo. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
 </p>
 
 ## Quick start
@@ -237,23 +237,23 @@ Checked on 2026-12-03 against each project's latest release.
 
 | | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Your devices only, by default | ✓ | ✓ | ✗ | ~ | ✗ | ✓ | ✓ | ✓ |
-| Across the internet | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ |
-| Relay when two devices can't connect | ✓ | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ |
-| One Wi-Fi, no internet | ✓ | ✓ | ✓ | ? | ~ | ✓ | ✓ | ✓ |
-| Encrypted between devices | ✓ | ✗ | ~ | ✓ | ~ | ✗ | ~ | ✗ |
-| Devices prove they belong | ✓ | ✗ | ✗ | ~ | ✗ | ✗ | ✓ | ✗ |
-| Hands a request to another device | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ |
-| Splits a model across devices | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Carries on when a device drops mid-answer | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
-| Phones take part | ✓ | ✓ | ✗ | ~ | ✗ | ✗ | ~ | ? |
-| OpenAI and Ollama API | ✓ | ~ | ✓ | ~ | ✗ | ~ | ✓ | ~ |
-| Reads pictures | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ |
-| Makes pictures | ✓ | ✓ | ~ | ✗ | ✗ | ✗ | ✓ | ✗ |
-| Voice | ~ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
-| Video | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Your devices only, by default | ✅ | ✅ | ❌ | ~ | ❌ | ✅ | ✅ | ✅ |
+| Across the internet | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| Relay when two devices can't connect | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| One Wi-Fi, no internet | ✅ | ✅ | ✅ | ? | ~ | ✅ | ✅ | ✅ |
+| Encrypted between devices | ✅ | ❌ | ~ | ✅ | ~ | ❌ | ~ | ❌ |
+| Devices prove they belong | ✅ | ❌ | ❌ | ~ | ❌ | ❌ | ✅ | ❌ |
+| Hands a request to another device | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| Splits a model across devices | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Carries on when a device drops mid-answer | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Phones take part | ✅ | ✅ | ❌ | ~ | ❌ | ❌ | ~ | ? |
+| OpenAI and Ollama API | ✅ | ~ | ✅ | ~ | ❌ | ~ | ✅ | ~ |
+| Reads pictures | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Makes pictures | ✅ | ✅ | ~ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| Voice | ~ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
-✓ yes, ✗ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
+✅ yes, ❌ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
 apps, not in peer-llm. The versions, sources and what each ~ means are in
 [docs/compare.md](docs/compare.md).
 

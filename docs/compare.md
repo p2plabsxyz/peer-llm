@@ -5,36 +5,36 @@ cell is true for that version. Cells marked "tested" were run on one Mac
 (Apple M5, 32 GB) for this page; the others come from each project's own
 docs and code, given in the [notes](#notes).
 
-✓ yes · ✗ no · ~ partly (the note says how) · – not offered · ? the sources
+✅ yes · ❌ no · ~ partly (the note says how) · – not offered · ? the sources
 do not say
 
 ## Across devices
 
 | System (version) | Own devices only, by default | Across the internet | Relay | One Wi-Fi, no internet | Encrypted end to end | Devices prove they belong | Hands a request to another device | Splits a model | Carries on mid-answer | Phones take part | Local API (OpenAI / Ollama) | Public sharing, opt-in | Prefer or never use a device | License |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **peer-llm** 1.0.0 | ✓ [P1] | ✓ [P2] | ✓ [P3] | ✓ [P2] | ✓ tested [P4] | ✓ tested [P5] | ✓ tested | ✓ tested [P6] | ✓ tested [P7] | ✓ [P8] | ✓ / ✓ | ✓ [P9] | ✓ [P10] | ✓ Apache-2.0 |
-| **QVAC SDK** 0.25.2 | ✓ [Q1] | ✗ [Q2] | ✗ | ✓ [Q2] | ✗ tested [Q3] | ✗ tested [Q3] | ✗ [Q4] | ✓ tested [Q5] | ✗ tested [Q6] | ✓ [Q7] | ~ / ✗ [Q8] | – | ~ [Q9] | ✓ Apache-2.0 |
-| **exo** 1.0.71 | ✗ [E1] | ✗ [E2] | ✗ | ✓ [E2] | ~ tested [E3] | ✗ tested [E4] | ✓ tested [E5] | ✓ tested [E6] | ✗ tested [E7] | ✗ [E8] | ✓ / ✓ [E9] | – | ~ [E10] | ✓ Apache-2.0 |
-| **Mesh LLM** 0.80.0 | ~ [M1] | ✓ [M2] | ✓ [M2] | ? [M3] | ✓ [M2] | ~ [M4] | ✓ [M5] | ✓ [M5] | ✗ [M6] | ~ [M7] | ✓ / ✗ [M8] | ✓ [M1] | ~ [M9] | ✓ Apache-2.0 |
-| **Petals** 2.2.0 | ✗ [T1] | ✓ [T2] | ✓ [T2] | ~ [T3] | ~ [T4] | ✗ [T5] | ✗ [T6] | ✓ [T6] | ✓ [T7] | ✗ | ✗ / ✗ [T8] | ✗ [T1] | ✗ | ✓ MIT |
-| **Distributed Llama** 0.17.1 | ✓ [D1] | ✗ [D1] | ✗ | ✓ [D1] | ✗ [D2] | ✗ [D2] | ✗ | ✓ [D3] | ✗ [D4] | ✗ [D5] | ✓ / ✗ [D6] | – | ~ [D1] | ✓ MIT |
-| **LocalAI** 5.1.1 (P2P) | ✓ [L1] | ✓ [L2] | ✓ [L2] | ✓ [L3] | ~ [L4] | ✓ [L1] | ✓ [L5] | ✓ [L6] | ✗ [L7] | ~ [L8] | ✓ / ✓ [L9] | – [L10] | ~ [L11] | ✓ MIT |
-| **llama.cpp RPC** b12966 | ✓ [R1] | ✗ [R1] | ✗ | ✓ [R1] | ✗ [R2] | ✗ [R2] | ✗ | ✓ [R3] | ✗ [R4] | ? | ✓ / ✗ [R5] | – | ~ [R3] | ✓ MIT |
-| **Cake** (main be522af) | ✓ [C1] | ✗ [C1] | ✗ | ✓ [C1] | ✗ [C2] | ~ [C2] | ? | ✓ [C3] | ✗ [C4] | ~ [C5] | ✓ / ✗ [C6] | – | ~ [C1] | ✗ FAIR [C7] |
+| **peer-llm** 1.0.0 | ✅ [P1] | ✅ [P2] | ✅ [P3] | ✅ [P2] | ✅ tested [P4] | ✅ tested [P5] | ✅ tested | ✅ tested [P6] | ✅ tested [P7] | ✅ [P8] | ✅ / ✅ | ✅ [P9] | ✅ [P10] | ✅ Apache-2.0 |
+| **QVAC SDK** 0.25.2 | ✅ [Q1] | ❌ [Q2] | ❌ | ✅ [Q2] | ❌ tested [Q3] | ❌ tested [Q3] | ❌ [Q4] | ✅ tested [Q5] | ❌ tested [Q6] | ✅ [Q7] | ~ / ❌ [Q8] | – | ~ [Q9] | ✅ Apache-2.0 |
+| **exo** 1.0.71 | ❌ [E1] | ❌ [E2] | ❌ | ✅ [E2] | ~ tested [E3] | ❌ tested [E4] | ✅ tested [E5] | ✅ tested [E6] | ❌ tested [E7] | ❌ [E8] | ✅ / ✅ [E9] | – | ~ [E10] | ✅ Apache-2.0 |
+| **Mesh LLM** 0.80.0 | ~ [M1] | ✅ [M2] | ✅ [M2] | ? [M3] | ✅ [M2] | ~ [M4] | ✅ [M5] | ✅ [M5] | ❌ [M6] | ~ [M7] | ✅ / ❌ [M8] | ✅ [M1] | ~ [M9] | ✅ Apache-2.0 |
+| **Petals** 2.2.0 | ❌ [T1] | ✅ [T2] | ✅ [T2] | ~ [T3] | ~ [T4] | ❌ [T5] | ❌ [T6] | ✅ [T6] | ✅ [T7] | ❌ | ❌ / ❌ [T8] | ❌ [T1] | ❌ | ✅ MIT |
+| **Distributed Llama** 0.17.1 | ✅ [D1] | ❌ [D1] | ❌ | ✅ [D1] | ❌ [D2] | ❌ [D2] | ❌ | ✅ [D3] | ❌ [D4] | ❌ [D5] | ✅ / ❌ [D6] | – | ~ [D1] | ✅ MIT |
+| **LocalAI** 5.1.1 (P2P) | ✅ [L1] | ✅ [L2] | ✅ [L2] | ✅ [L3] | ~ [L4] | ✅ [L1] | ✅ [L5] | ✅ [L6] | ❌ [L7] | ~ [L8] | ✅ / ✅ [L9] | – [L10] | ~ [L11] | ✅ MIT |
+| **llama.cpp RPC** b12966 | ✅ [R1] | ❌ [R1] | ❌ | ✅ [R1] | ❌ [R2] | ❌ [R2] | ❌ | ✅ [R3] | ❌ [R4] | ? | ✅ / ❌ [R5] | – | ~ [R3] | ✅ MIT |
+| **Cake** (main be522af) | ✅ [C1] | ❌ [C1] | ❌ | ✅ [C1] | ❌ [C2] | ~ [C2] | ? | ✅ [C3] | ❌ [C4] | ~ [C5] | ✅ / ❌ [C6] | – | ~ [C1] | ❌ FAIR [C7] |
 
 ## What it does
 
 | System (version) | Text | Reads pictures | Makes pictures | Speech to text | Text to speech | Video |
 | --- | --- | --- | --- | --- | --- | --- |
-| **peer-llm** 1.0.0 | ✓ | ✓ [P11] | ✓ [P12] | ~ [P13] | ~ [P13] | ✗ [P14] |
-| **QVAC SDK** 0.25.2 | ✓ | ✓ [Q10] | ✓ [Q10] | ✓ [Q10] | ✓ [Q10] | ✓ makes [Q10] |
-| **exo** 1.0.71 | ✓ | ✓ [E11] | ~ [E11] | ✗ | ✗ | ✗ |
-| **Mesh LLM** 0.80.0 | ✓ | ✓ [M10] | ✗ [M10] | ? [M10] | ✗ [M10] | ✗ |
-| **Petals** 2.2.0 | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| **Distributed Llama** 0.17.1 | ✓ | ✗ [D6] | ✗ | ✗ | ✗ | ✗ |
-| **LocalAI** 5.1.1 | ✓ | ✓ [L12] | ✓ [L12] | ✓ [L12] | ✓ [L12] | ✓ makes [L12] |
-| **llama.cpp** b12966 (llama-server) | ✓ | ✓ [R6] | ✗ | ✓ [R6] | ✓ [R6] | ✓ reads [R6] |
-| **Cake** (main be522af) | ✓ | ? | ✓ [C8] | ✗ [C8] | ✓ [C8] | ✗ |
+| **peer-llm** 1.0.0 | ✅ | ✅ [P11] | ✅ [P12] | ~ [P13] | ~ [P13] | ❌ [P14] |
+| **QVAC SDK** 0.25.2 | ✅ | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ makes [Q10] |
+| **exo** 1.0.71 | ✅ | ✅ [E11] | ~ [E11] | ❌ | ❌ | ❌ |
+| **Mesh LLM** 0.80.0 | ✅ | ✅ [M10] | ❌ [M10] | ? [M10] | ❌ [M10] | ❌ |
+| **Petals** 2.2.0 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Distributed Llama** 0.17.1 | ✅ | ❌ [D6] | ❌ | ❌ | ❌ | ❌ |
+| **LocalAI** 5.1.1 | ✅ | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ makes [L12] |
+| **llama.cpp** b12966 (llama-server) | ✅ | ✅ [R6] | ❌ | ✅ [R6] | ✅ [R6] | ✅ reads [R6] |
+| **Cake** (main be522af) | ✅ | ? | ✅ [C8] | ❌ [C8] | ✅ [C8] | ❌ |
 
 ## Speed on one Mac, measured
 

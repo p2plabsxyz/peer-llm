@@ -5,6 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { COMMANDS } from '../lib/cli/commands.js'
@@ -97,15 +98,24 @@ test('every doc the help reads ships in the npm package', () => {
   for (const source of HELP_SOURCES) assert.ok(files.has(source.file), `${source.file} is not in the package`)
 })
 
-// npmjs.com shows the README away from the repository's files, so a picture
-// there needs its full address. One from this repository must be in it.
-test('the README\'s pictures have full addresses, so they show on npmjs.com', () => {
-  const readme = read('README.md')
-  const sources = [...readme.matchAll(/<img\s[^>]*\bsrc="([^"]*)"/g), ...readme.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1])
-  assert.ok(sources.length >= 2)
-  for (const src of sources) {
-    assert.match(src, /^https:\/\//, `${src} is not a full address`)
-    const own = /^https:\/\/raw\.githubusercontent\.com\/p2plabsxyz\/peer-llm\/HEAD\/(.+)$/.exec(src)
-    if (own) assert.ok(fs.existsSync(ROOT + own[1]), `${own[1]} is not in the repository`)
+// A picture is named by its path in the repository. GitHub shows it on every
+// branch, private or public, and npmjs.com reads the same path from the
+// repository package.json names. A full raw.githubusercontent.com address
+// shows nothing while the repository is private, nor on a branch before the
+// pictures reach the default one.
+test('the README\'s and the docs\' pictures are files of the repository, named by their path', () => {
+  assert.equal(JSON.parse(read('package.json')).repository.url, 'git+https://github.com/p2plabsxyz/peer-llm.git')
+  const files = ['README.md', ...fs.readdirSync(ROOT + 'docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)]
+  let count = 0
+  for (const file of files) {
+    const text = read(file)
+    const sources = [...text.matchAll(/<img\s[^>]*\bsrc="([^"]*)"/g), ...text.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)].map((m) => m[1])
+    for (const src of sources) {
+      count++
+      assert.doesNotMatch(src, /^([a-z][a-z0-9+.-]*:|\/)/i, `${file}: ${src} is not a path in the repository`)
+      const target = path.posix.join(path.posix.dirname(file), src)
+      assert.ok(fs.existsSync(ROOT + target), `${file}: ${target} is not in the repository`)
+    }
   }
+  assert.ok(count >= 5, `${count} pictures`)
 })
