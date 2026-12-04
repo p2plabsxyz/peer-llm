@@ -1049,6 +1049,28 @@ test('a relay lets go of sockets that relay nothing or pair more than hyperdht d
   assert.deepEqual(server.pairsNow(), [])
 })
 
+test('a relay with no sockets sets no timer, so it never wakes the device for nothing', async (t) => {
+  const host = new HyperDHT({ bootstrap: net.bootstrap })
+  const one = new HyperDHT({ bootstrap: net.bootstrap, keyPair: createKeyPair() })
+  t.after(() => Promise.all([host, one].map((d) => d.destroy())))
+  const server = new RelayServer(host, { keyPair: createKeyPair(), admit: () => true, pairs: () => true, limits: { sweep: 50, idle: 60_000 } })
+  t.after(() => server.close())
+  await server.listen()
+  assert.equal(server.listening, true)
+  assert.equal(server.timer, null)
+  // A socket comes: the relay looks over it on the sweep, as before.
+  const end = await relaySocket(one, server)
+  assert.ok(end)
+  await waitFor(() => server.sessions.size === 1, { what: 'the relay to take the socket' })
+  assert.notEqual(server.timer, null)
+  // It goes: the sweep stops with it.
+  end.socket.destroy()
+  await waitFor(() => server.sessions.size === 0, { what: 'the relay to let the socket go' })
+  assert.equal(server.timer, null)
+  await server.close()
+  assert.equal(server.timer, null)
+})
+
 test('a connection to the relay\'s own device is direct, even one made while a relay socket to it is open', async (t) => {
   const host = new HyperDHT({ bootstrap: net.bootstrap })
   const two = new HyperDHT({ bootstrap: net.bootstrap, ...WALLED })
