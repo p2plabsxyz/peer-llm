@@ -63,6 +63,11 @@ it (`2 notes, /log`) and `/log` shows it. What needs you, such as a port in
 use or a download that failed, shows in the conversation. A terminal smaller
 than 60 by 16 gets one line instead.
 
+The lines beside the bird say what this device is: its name, whether it
+lends, its models and its meshes. They change with it: once `/join` or
+`/create` works they name the mesh, and `/lend off` or `/rm` shows there
+too.
+
 Once the bird that opens the conversation scrolls away, a small one stands
 before the name at the top, in the theme's colors. It goes again when the
 big one is back on screen, after PageUp or a taller window. On a terminal

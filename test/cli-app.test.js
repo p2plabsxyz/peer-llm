@@ -64,6 +64,12 @@ class FakeMesh extends EventEmitter {
     return { ...m, code: 'aimesh1' + 'x'.repeat(52) }
   }
 
+  async join (code, name) {
+    const m = { id: '9'.repeat(64), name, joinedAt: Date.now() }
+    this.meshList.push(m)
+    return { id: m.id, name: m.name }
+  }
+
   async askMemory (query, opts) {
     this.asked = [...(this.asked || []), { query, opts }]
     return this.memory || { items: [], devices: [] }
@@ -918,6 +924,48 @@ test('meshes: create, list, invite and leave, with a question first', async (t) 
   await s.waitFor(/\? Leave Home\?/)
   await s.type('y')
   await s.waitFor(/Left Home\. \/rejoin joins it again without its code/, { flat: true })
+})
+
+test('the welcome says what this device is now: once in a mesh it never says to make or join one', async (t) => {
+  const s = await start(t, { rows: 60 })
+  const welcome = () => s.vt.lines().filter((l) => /[▀▄█]/.test(l)).join('\n')
+  // What PageUp and a resize draw again, too.
+  const kept = () => JSON.stringify(s.app.screen.lines)
+  assert.match(welcome(), /[▀▄█] +not in a mesh yet: \/create or \/join <code>$/m)
+  await s.type('/join aimesh1' + 'x'.repeat(52) + ' Home\r')
+  await s.waitFor(/Joined mesh 999999999999\./)
+  await s.waitFor(/[▀▄█] +in mesh Home$/m)
+  assert.doesNotMatch(s.vt.text(), /not in a mesh yet/)
+  assert.doesNotMatch(kept(), /not in a mesh yet/)
+  // Left, it says so again; made, it names the new one.
+  await s.type('/leave Home\r')
+  await s.waitFor(/\? Leave Home\?/)
+  await s.type('y')
+  await s.waitFor(/Left Home\./)
+  await s.waitFor(/[▀▄█] +not in a mesh yet: \/create or \/join <code>$/m)
+  await s.type('/create Lab\r')
+  await s.waitFor(/share it only with your own devices/)
+  await s.waitFor(/[▀▄█] +in mesh Lab$/m)
+  assert.doesNotMatch(kept(), /not in a mesh yet/)
+  // Lending and the models here follow as well.
+  assert.match(welcome(), /Studio · lends 8\.0 GB · 1 model here$/m)
+  await s.type('/lend off\r')
+  await s.waitFor(/no longer runs requests from your other devices/)
+  await s.waitFor(/[▀▄█] +Studio · not lending · 1 model here$/m)
+  await s.type('/rm tiny:q4_0\r')
+  await s.waitFor(/\? Delete tiny:q4_0/)
+  await s.type('y')
+  await s.waitFor(/[▀▄█] +Studio · not lending · 0 models here$/m)
+  // The bird and the rest of the welcome are as they were, once each.
+  assert.equal((s.vt.text().match(/peer-llm 9\.9\.9/g) || []).length, 1)
+  assert.match(s.vt.text(), /Pool your devices into one AI computer\./)
+  // Cleared, there is no welcome to follow.
+  await s.type('/clear\r')
+  await s.type('/leave Lab\r')
+  await s.waitFor(/\? Leave Lab\?/)
+  await s.type('y')
+  await s.waitFor(/Left Lab\./)
+  assert.doesNotMatch(s.vt.text(), /peer-llm 9\.9\.9|not in a mesh yet/)
 })
 
 test('meshes: a left one is listed, joins again without its code, is renamed and forgotten', async (t) => {
