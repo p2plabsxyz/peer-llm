@@ -225,6 +225,7 @@ export async function startFakeHF ({ repos = {}, token = null, pageSize = 0, sea
   const cuts = new Map() // file key -> byte offset to cut the connection at, once
   const stalls = new Map() // file key -> byte offset after which nothing more is sent
   const corrupt = new Set()
+  const carried = [] // { key, socket } for each file request the CDN answered
   const options = { ignoreRange: false, chunk: 64 * 1024, delay: 0 }
 
   for (const [id, repo] of Object.entries(repos)) {
@@ -296,6 +297,7 @@ export async function startFakeHF ({ repos = {}, token = null, pageSize = 0, sea
     const slash = key.indexOf('/', key.indexOf('/') + 1)
     const f = slash > 0 ? findFile(key.slice(0, slash), key.slice(slash + 1)) : null
     if (!f || url.searchParams.get('sig') !== 'ok') return hubError(res, 403, 'Bad signature')
+    carried.push({ key, socket: req.socket })
     sendFile(req, res, key, f)
   })
 
@@ -402,9 +404,11 @@ export async function startFakeHF ({ repos = {}, token = null, pageSize = 0, sea
     requests (filter = {}) {
       return log.filter((e) => Object.entries(filter).every(([k, v]) => e[k] === v))
     },
-    // Connections to the CDN still open, to check one was let go.
-    connections () {
-      return new Promise((resolve, reject) => cdn.getConnections((err, n) => (err ? reject(err) : resolve(n))))
+    // Connections to the CDN still open that carried a request for `file`,
+    // to check the client let go of one. A spare one the client opened and
+    // never used (undici 6 does, for a few seconds) is not counted.
+    openFor (repo, file) {
+      return new Set(carried.filter((c) => c.key === `${repo}/${file}` && !c.socket.destroyed).map((c) => c.socket)).size
     },
     async close () {
       for (const server of [hub, cdn]) {

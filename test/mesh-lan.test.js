@@ -92,7 +92,7 @@ test('a device reached on the LAN and over the internet is one peer, and the LAN
 // LAN may be left running, or a command that ends after its answer never
 // ends. dht-rpc leaves its network watcher running when its socket could
 // not bind.
-test('a LAN whose port is in use leaves nothing running once the mesh closes', { timeout: 30_000 }, async () => {
+test('a LAN whose port is in use leaves nothing running once the mesh closes', { timeout: 30_000 }, async (t) => {
   const child = spawn(process.execPath, [fileURLToPath(new URL('./helpers/lan-in-use.js', import.meta.url)), '27570'], { stdio: ['ignore', 'pipe', 'pipe'] })
   let out = ''
   let err = ''
@@ -105,7 +105,8 @@ test('a LAN whose port is in use leaves nothing running once the mesh closes', {
       throw e
     })
     const lines = out.trim().split('\n').map((l) => JSON.parse(l))
-    assert.match(lines[0]?.message || '', /LAN DHT port 27570 is already in use/, out + err)
+    if (lines.some((l) => l.event === 'opened')) t.diagnostic('this system let the LAN bind a port another socket holds')
+    else assert.match(lines.find((l) => l.event === 'refused')?.message || '', /LAN DHT port 27570 is already in use/, out + err)
     assert.equal(lines.at(-1)?.event, 'closed', out + err)
     const code = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve('running'), 3000))])
     assert.equal(code, 0, `the process should end on its own once the mesh closed\n${err}`)

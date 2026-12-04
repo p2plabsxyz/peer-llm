@@ -235,6 +235,9 @@ export async function settleRtts (meshes, { samples = 3, timeout = 30_000 } = {}
   const conns = () => meshes.flatMap((mesh) => connections(mesh).filter((c) => c.peer && ids.has(c.peer.id) && !c.closed).map((conn) => ({ mesh, conn })))
   for (const { conn } of conns()) {
     if (Array.isArray(conn.samples)) conn.samples.length = 0
+    // A ping already on its way left before the link changed: its pong
+    // would bring back the old round trip, or half of the new one.
+    conn.pings?.clear()
   }
   await waitFor(() => meshes.every((mesh) => meshes.every((other) => other === mesh || conns().some(({ mesh: m, conn }) => m === mesh && conn.peer.id === other.id && conn.samples?.length >= samples))), { timeout, interval: 100, what: `${samples} round trips between every pair` })
   const out = {}

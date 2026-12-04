@@ -580,7 +580,7 @@ test('model output, peer names and Hugging Face results never reach the terminal
   assert.ok(!/[\x07\x80-\x9f]/.test(s.written())) // eslint-disable-line no-control-regex
 })
 
-test('a paste, a file name and a link never reach the terminal as controls either', async (t) => {
+test('a paste, a file name and a link never reach the terminal as controls either', { skip: process.platform === 'win32' && 'Windows file names cannot hold control characters' }, async (t) => {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-names-'))
   t.after(() => fs.rm(folder, { recursive: true, force: true }))
   // A file someone else named: with a window title and a clipboard write.

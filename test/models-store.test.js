@@ -1381,8 +1381,8 @@ test('a part file that cannot be made lets go of the connection', { skip: (proce
     await fs.chmod(folder, 0o755)
   }
   assert.equal(gets(fake, 'Tiny-Q4_0.gguf').length, 1, 'the server answered')
-  for (let i = 0; i < 100 && await fake.connections() > 0; i++) await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.equal(await fake.connections(), 0)
+  for (let i = 0; i < 100 && fake.openFor(REPO, 'Tiny-Q4_0.gguf') > 0; i++) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(fake.openFor(REPO, 'Tiny-Q4_0.gguf'), 0)
 })
 
 test('a node follows its store: a model added or removed is advertised, and a removed one stops running', async () => {
