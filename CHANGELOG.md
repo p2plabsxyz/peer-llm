@@ -41,7 +41,8 @@ The first version.
 - **Agents.** `runAgent(mesh, options)` lets a model work with tools: it
   sends the chat and the tools, runs the calls on this device, gives the
   results back and goes on until the model answers, 8 tool calls at most
-  unless asked otherwise. A tool that writes runs only after the app's
+  unless asked otherwise, the last kept for a change when the agent has
+  a tool that writes. A tool that writes runs only after the app's
   `confirm` said yes to that very call, shown with the tool's preview of
   the change; arguments are checked against the tool's schema first; and
   what a tool reads reaches the model between marks, as information and

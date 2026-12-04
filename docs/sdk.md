@@ -1995,7 +1995,7 @@ for (;;) {
 | `mayRunUnasked` | none | `(tool, args, preview) => boolean`, a narrow rule of your own that lets a writing call run without asking, such as `ownNotesRule(agent)`. Only `true` does. |
 | `model` | the mesh's | As `chat` takes it. `agentModel()` picks one for an agent. |
 | `local` | `false` | `true` is "Only this device": every turn is asked with `local: true`, and a turn that ran anywhere else ends the run (`ERR_NOT_LOCAL`). |
-| `maxSteps` | 8 | Tool calls one run may make, 1 to 32 |
+| `maxSteps` | 8 | Tool calls one run may make, 1 to 32. With a tool that writes, the last is kept for a change ([What the loop holds to](#what-the-loop-holds-to)). |
 | `retries`, `retryDelay` | 2, 250 ms | How often a turn whose device failed is asked again (0 to 5), and the wait before the first, twice as long each time |
 | `toolTimeout` | 60 000 ms | How long one tool may run (1 s to 10 minutes) |
 | `signal` | | Stops it at any point: while the model answers, while a tool runs, while it waits for the person |
@@ -2019,7 +2019,7 @@ do, so a loop that writes out `delta.content` works as it is:
 | `{ step }` | A tool call, each time it moves on: `asking`, `running`, then `done`, `failed`, `denied` or `refused` |
 | `{ state }` | What to save to go on from here later: after each turn that calls tools, before a write that was allowed starts, and after each result |
 | `{ retry: { turn, attempt, of, code, message } }` | The turn failed and is asked again. Drop what this turn said so far. |
-| `{ limit: { steps } }` | The step limit is reached. The model gets one last turn to answer: without tools (it is not told of them at all), and told to answer now (`ANSWER_NOW`, after the last result). |
+| `{ limit: { steps } }` | The step limit cut the run short: every call was used, or a read was named with the last one, which is kept for a change. The model gets one last turn to answer: without tools (it is not told of them at all), and told to answer now (`ANSWER_NOW`, after the last result). Not when the last call was a change. |
 
 A step:
 
@@ -2042,10 +2042,11 @@ A step:
 ```
 
 `refused` is a call that never reached its tool: bad arguments, no such
-tool, or past the step limit. `failed` is a tool that threw or took too
-long, or a change that could not be shown to the person. `denied` is the
-person's no. Each of them still counts as a step and gives the model a
-short line, and the run goes on.
+tool, past the step limit, or a read that would take the last call, which
+is kept for a change (`ERR_STEP_KEPT`). `failed` is a tool that threw or
+took too long, or a change that could not be shown to the person. `denied`
+is the person's no. Each of them gives the model a short line, and the run
+goes on. Each counts as a step, but the read refused for a change.
 
 After a no the model is told more than no (`DENIED`): "Not done: you were
 not allowed to, and nothing was changed. Tell them that you did not do it,
@@ -2072,7 +2073,7 @@ found, a line each.
 
 The generator returns `{ finish_reason, content, reasoning, steps, messages,
 state, usage, route, turns }`. `finish_reason` is the model's own (`stop`,
-`length`), or `steps` when the limit ended the run. `content` is the answer.
+`length`), or `steps` when the limit cut the run short. `content` is the answer.
 `messages` is the whole chat to go on with, pictures included. `usage` adds
 up every turn. An error it throws has `state`, the last one, so a later run
 can go on from it.
@@ -2172,6 +2173,21 @@ grammar. Such bounds are still checked here.
    the model writes on it (above). So does a model going round: one that
    makes a call again, with the same arguments, after it came to nothing. The signal stops it at any point. A tool that takes
    longer than `toolTimeout` is stopped, and its call fails.
+8. **The last call is kept for a change.** An agent with a tool that writes
+   keeps its last tool call for one: asked to plan a Saturday in Lisbon and
+   save it as a note, Qwen3.5 4B spent all 8 calls on searches and pages,
+   and its answer asked whether to save. Once three calls or fewer are
+   left, the last result says how many, for that turn only. With one left,
+   the model is shown only the tools that write, and told to make the
+   change now or answer: told in words alone, the 4B read on in three runs
+   of four. A read it names all the same is refused (`ERR_STEP_KEPT`)
+   without using the call up, and the model answers next, as at the limit.
+   The change still asks the person first, and so does one they did not ask
+   for: an agent told to write plans may offer to save one at its last
+   call, and a no leaves its answer whole. An agent with no tool that
+   writes, or with one call in all, reads with all of them. Calls used up
+   on a change, whatever the person said, are not a limit: no `limit`
+   event, and `finish_reason` is the model's own.
 
 The marks and the cleaning make it less likely that a model takes a page's
 text for an order. They do not make it impossible, which is why the gate

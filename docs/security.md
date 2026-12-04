@@ -580,8 +580,10 @@ depends on what the model does.
   with every tool result, without its pictures unless the app asks for
   them. It is as private as the chat: PeerSky seals it with the chat.
 - **Limits.** 8 tool calls for one request unless the app says otherwise
-  (32 at most), 8 calls from one turn, 64 KiB of arguments, 60 seconds for
-  a tool, 24 000 characters of one result at most.
+  (32 at most), the last kept for a change when the agent can make one
+  (a change still asks first), 8 calls from one turn, 64 KiB of
+  arguments, 60 seconds for a tool, 24 000 characters of one result at
+  most.
 - **Invites.** An agent's invite carries its name, picture, instructions,
   tool switches, starters and answer style, built from that list: memory,
   notes, files, chats, the model and what the agent knows are never in

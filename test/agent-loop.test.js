@@ -308,6 +308,101 @@ test('it stops calling tools at the step limit, and the model gets one last turn
   assert.deepEqual([AGENT_LIMITS.steps, AGENT_LIMITS.maxSteps], [8, 32])
 })
 
+test('an agent that can change something keeps its last tool call for that, and one that cannot reads with all of them', async () => {
+  const KEPT = 'Not run: your last tool call for this message is only for a change, with save.'
+  const ONE_LEFT = 'You may make 1 more tool call for this message, and only for a change. If they asked you to save or change something, do it now with save. If not, answer them now, in words, with what you have.'
+  const lastLine = (request) => String(request.body.messages.at(-1).content).split('\n').at(-1)
+  const lastSaid = (request) => String(request.body.messages.at(-1).content)
+  const shown = (request) => request.body.tools?.map((t) => t.function.name).join(', ') ?? 'none'
+  const plan = { name: 'Lisbon Saturday Plan', text: 'Tram 28, then Belem.' }
+  const allow = (asks, yes = true) => async (ask) => { asks.push(ask); return yes }
+
+  // As Qwen3.5 4B did, asked to plan a Saturday in Lisbon and save it as a
+  // note: it reads, and goes on reading.
+  const reads = (request, n) => (request.body.tools ? calls(['look_up', { what: 'Lisbon ' + n }]) : says('Here is your plan.'))
+  let look = reader('look_up')
+  let save = writer(new Map())
+  let asks = []
+  let mesh = scripted(reads)
+  let out = await drain(runAgent(mesh, { messages: ASK, tools: [look, save], confirm: allow(asks) }))
+  // Seven reads ran. With one call left it is shown only the tool that
+  // changes something; the read it names all the same is refused, and it
+  // answers next, as at the limit: 8 steps, never more.
+  assert.equal(look.runs.length, 7)
+  assert.deepEqual(out.final.steps.map((s) => [s.status, s.error?.code]), [...Array(7).fill(['done', undefined]), ['refused', 'ERR_STEP_KEPT']])
+  assert.deepEqual(out.final.messages.filter((m) => m.role === 'tool').slice(7).map((m) => m.content), [KEPT])
+  assert.deepEqual(out.events.filter((e) => e.limit), [{ delta: {}, limit: { steps: 8 } }])
+  const kinds = out.events.map(kind)
+  assert.ok(kinds.indexOf('limit') > kinds.lastIndexOf('step:refused') && kinds.indexOf('limit') < kinds.lastIndexOf('turn'))
+  assert.deepEqual([out.final.finish_reason, out.final.content, save.runs.length + asks.length], ['steps', 'Here is your plan.', 0])
+  // With few calls left, the last result says how many, for that turn only.
+  assert.deepEqual(mesh.requests.map(lastLine), [
+    'Capital of France?', ...Array(4).fill(END),
+    'You may make 3 more tool calls for this message. If they asked you to save or change something, keep the last one for that.',
+    'You may make 2 more tool calls for this message. If they asked you to save or change something, keep the last one for that.',
+    ONE_LEFT, ANSWER_NOW
+  ])
+  assert.deepEqual(mesh.requests.map(shown), [...Array(7).fill('look_up, save'), 'save', 'none'])
+  assert.equal(out.final.messages.some((m) => m.content.includes('You may make')), false)
+  // A run that goes on from the state after the refusal answers, as this
+  // one did.
+  const after = out.events.findIndex((e) => e.step?.error?.code === 'ERR_STEP_KEPT')
+  const kept = out.events.slice(after).find((e) => e.state).state
+  const goOn = scripted((request) => (request.body.tools ? calls(['save', plan]) : says('Here is your plan.')))
+  const resumed = await drain(runAgent(goOn, { resume: kept, tools: [look, save], confirm: allow(asks) }))
+  assert.deepEqual([goOn.requests.map(shown), resumed.final.finish_reason, resumed.final.steps.length, save.runs.length], [['none'], 'steps', 8, 0])
+
+  // A model that makes the change once it is told: the call kept for it
+  // asks the person, runs, and the run ends as any other, with no limit.
+  const notes = new Map()
+  look = reader('look_up')
+  save = writer(notes)
+  asks = []
+  mesh = scripted((request, n) => (!request.body.tools ? says('Saved the plan as a note.') : lastSaid(request).includes('only for a change') ? calls(['save', plan]) : calls(['look_up', { what: 'Lisbon ' + n }])))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [look, save], confirm: allow(asks) }))
+  assert.equal(out.error, null)
+  assert.equal(look.runs.length, 7)
+  assert.deepEqual(asks.map((a) => [a.tool, a.args]), [['save', plan]])
+  assert.deepEqual([...notes], [[plan.name, plan.text]])
+  assert.deepEqual(out.final.steps.map((s) => s.status), [...Array(8).fill('done')])
+  assert.equal(out.events.some((e) => e.limit), false)
+  assert.deepEqual([out.final.finish_reason, out.final.content], ['stop', 'Saved the plan as a note.'])
+  // Its calls are used up: the last turn has no tools, and answers.
+  assert.equal('tools' in mesh.requests.at(-1).body, false)
+  // One that answers when told was not cut short: nobody asked for a
+  // change, and it read what it needed.
+  look = reader('look_up')
+  mesh = scripted((request, n) => (lastSaid(request).includes('only for a change') ? says('Here is your answer.') : calls(['look_up', { what: 'q' + n }])))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [look, writer(new Map())] }))
+  assert.deepEqual([look.runs.length, out.final.steps.length, out.final.content, out.final.finish_reason, out.events.some((e) => e.limit)], [7, 7, 'Here is your answer.', 'stop', false])
+  // A no is the person's, not the limit's.
+  mesh = scripted((request, n) => (!request.body.tools ? says('I did not save it.') : lastSaid(request).includes('only for a change') ? calls(['save', plan]) : calls(['look_up', { what: 'q' + n }])))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [reader('look_up'), writer(new Map())], confirm: allow([], false) }))
+  assert.deepEqual([out.final.steps.at(-1).status, out.final.finish_reason, out.events.some((e) => e.limit)], ['denied', 'stop', false])
+  // Reads beside the change in one turn are each refused, and do not use
+  // up the call the change has.
+  look = reader('look_up')
+  save = writer(new Map())
+  mesh = scripted((request, n) => (!request.body.tools ? says('Done.') : lastSaid(request).includes('only for a change') ? calls(['look_up', { what: 'x' }], ['look_up', { what: 'y' }], ['save', plan]) : calls(['look_up', { what: 'q' + n }])))
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [look, save], confirm: async () => true, parallel: true }))
+  assert.deepEqual(out.final.steps.slice(7).map((s) => [s.tool, s.status, s.error?.code]), [['look_up', 'refused', 'ERR_STEP_KEPT'], ['look_up', 'refused', 'ERR_STEP_KEPT'], ['save', 'done', undefined]])
+  assert.deepEqual([look.runs.length, save.runs.length, out.final.finish_reason, out.events.some((e) => e.limit)], [7, 1, 'stop', false])
+
+  // An agent that cannot change anything reads with all its calls, and is
+  // told how many are left all the same.
+  look = reader('look_up')
+  mesh = scripted(reads)
+  out = await drain(runAgent(mesh, { messages: ASK, tools: [look] }))
+  assert.equal(look.runs.length, 8)
+  assert.deepEqual(mesh.requests.slice(5).map(lastLine), ['You may make 3 more tool calls for this message.', 'You may make 2 more tool calls for this message.', 'You may make 1 more tool call for this message.', ANSWER_NOW])
+  assert.deepEqual(mesh.requests.map(shown), [...Array(8).fill('look_up'), 'none'])
+  assert.deepEqual([out.final.finish_reason, out.events.filter((e) => e.limit).length], ['steps', 1])
+  // Nor does one with a single call: that call is any.
+  look = reader('look_up')
+  out = await drain(runAgent(scripted(reads), { messages: ASK, tools: [look, writer(new Map())], maxSteps: 1 }))
+  assert.deepEqual([look.runs.length, out.final.finish_reason], [1, 'steps'])
+})
+
 // What Qwen3.8 27B wrote on the last turn of a run that used its 8 steps,
 // as the person got it for an answer.
 const WRITTEN_READ = '<tool_call>\n<function=read_page>\n<parameter=url>\nhttps://luma.com/Web3_Events\n</parameter>\n</function>\n</tool_call>'
