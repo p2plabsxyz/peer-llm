@@ -680,7 +680,19 @@ test('GPU memory left after whole blocks of experts caches some of the rest, bes
   assert.deepEqual(schedule(request(), graph(small), BIG_EXPERTS).placement, { cpuMoe: 71, loadMode: 'none' })
 })
 
-test('a graph of 100,000 devices that needs the disk is planned in under 100 ms', () => {
+test('a graph of 100,000 devices that needs the disk is planned faster than it is built', () => {
+  // The limit is the time this computer takes to build the same graph, work
+  // as heavy on memory as the plan: a CI runner's slower memory slows both,
+  // while a small fixed piece of work (slowdown()) ran there at full speed and
+  // let a 100 ms limit fail at 183 ms. On an M5 the plan takes about half the
+  // build (about 60 ms against 135 ms); one that grew with the square of the
+  // devices would take minutes.
+  let build = Infinity
+  for (let i = 0; i < 3; i++) {
+    const t0 = performance.now()
+    randomGraph(100_000, 43)
+    build = Math.min(build, performance.now() - t0)
+  }
   const g = randomGraph(100_000, 43)
   for (const n of g.nodes.slice(1)) n.rtt = 1 + (n.capacity % 7)
   for (const n of g.nodes) n.read = 1
@@ -699,7 +711,7 @@ test('a graph of 100,000 devices that needs the disk is planned in under 100 ms'
     }
     assert.equal(result.ok, true)
     assert.equal(result.storage, true)
-    assert.ok(best < 100 * slowdown(), `${mode}: ${best.toFixed(1)} ms`)
+    assert.ok(best < 1.5 * build, `${mode}: ${best.toFixed(1)} ms to plan, ${build.toFixed(1)} ms to build`)
     assert.ok(result.stages.length <= 12)
   }
 })
