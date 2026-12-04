@@ -222,7 +222,8 @@ The first version.
   connection moves onto a direct path if the hole punch gets through while
   it is relayed. Once two devices are connected directly again, their next
   dial goes direct first. Two devices with no relay that reaches both stop
-  dialling after a few tries, as without relays. The relay runs
+  dialling after a few tries, as without relays, and a relay that names
+  devices it does not reach cannot keep them dialling. The relay runs
   blind-relay under a key of its own, which signs its device's swarm key
   so no device can name another's key as its relay, takes only its own
   meshes' devices, pairs only two that share a mesh, holds them to limits,

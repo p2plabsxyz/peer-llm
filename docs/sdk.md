@@ -270,7 +270,9 @@ through a relay runs whole-model requests and is never part of a split. See
 - Two devices that cannot reach each other, with no relay of theirs that
   reaches both, stop dialling after a few tries, as Hyperswarm does
   without relays, so a phone does not spend its battery on it. They try
-  again when a relay of theirs comes that reaches the other.
+  again when a relay of theirs comes that reaches the other, at most once
+  every two minutes for each device that relays: a device that names
+  devices it does not reach cannot keep them dialling.
 - A device of an older version runs no relay, never asks for one, and is
   reached only directly: it would come to a relay under a key that is not
   its swarm key, which the relay turns away.

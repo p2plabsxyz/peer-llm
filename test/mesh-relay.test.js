@@ -81,6 +81,20 @@ class Liar extends Mesh {
   }
 }
 
+// A device of the mesh that relays, but names in its advert the devices
+// `names(peer)` gives instead of the ones it reaches, and pairs no one: what
+// a buggy or hostile device could do.
+class Namer extends Mesh {
+  _relayFor (peer, advert) {
+    const out = super._relayFor(peer, advert)
+    return out?.relay && this.names ? { ...out, relay: { ...out.relay, reach: this.names(peer) } } : out
+  }
+
+  _relayPairs () {
+    return false
+  }
+}
+
 // A device of the mesh whose advert names another key as its relay's: what
 // a hostile member could do. Its DHT node is firewalled, as a walled one's.
 class Impostor extends Walled {
@@ -510,6 +524,66 @@ test('two devices that cannot reach each other stop dialling, as Hyperswarm does
   assert.ok(picks.every(({ from, chosen }) => from === hi || chosen === null))
   const { final } = await collect(a.chat({ model: model.id, body: { messages: [{ role: 'user', content: 'hi' }] } }))
   assert.equal(final.route.executor, b.id)
+})
+
+test('a relay that names devices at random, or one device over and over, does not have the others look up and dial again and again', async (t) => {
+  const walls = new Set()
+  const v = await device(t, { name: 'Desk', lookAgain: [] }, walls, Quick)
+  const w = await device(t, { name: 'Laptop', lookAgain: [] }, walls, Quick)
+  const m = await device(t, { name: 'Member', relay: true, lookAgain: [], engine: new FakeEngine() }, null, Namer)
+  m.names = () => []
+  const code = await create(m, 'home')
+  await join(v, code)
+  await join(w, code)
+  // Each looks the mesh up and finds the other, as it would a moment after
+  // joining.
+  for (const x of [v, w]) for (const session of x.private.topics.values()) await session.refresh()
+  const hex = (x) => b4a.toString(swarmKey(x), 'hex')
+  const known = (x, y) => x.private.swarm.peers.has(hex(y))
+  const both = () => dials(v, w) + dials(w, v)
+  // The lookups each makes because of a relay.
+  const looks = new Map([[v, 0], [w, 0]])
+  for (const x of [v, w]) {
+    for (const session of x.private.topics.values()) {
+      const refresh = session.refresh.bind(session)
+      session.refresh = (...args) => {
+        looks.set(x, looks.get(x) + 1)
+        return refresh(...args)
+      }
+    }
+  }
+  // The two cannot reach each other, and the member's relay names neither:
+  // they dial a few times, then let each other go.
+  await waitFor(() => both() > 0, { what: 'a dial' })
+  await stopped(both)
+  await waitFor(() => !known(v, w) && !known(w, v), { what: 'the swarms to let each other go' })
+  await waitFor(() => [v, w].every((x) => x.private.manager.peers.get(m.id)?.advert?.relay && x.private.swarm.relayThrough), { what: 'the member\'s relay' })
+  // The member's adverts name `names(peer, i)`, the i-th once a second.
+  const told = { stop: false }
+  t.after(() => { told.stop = true })
+  const tell = async (names, n = Infinity) => {
+    for (let i = 0; i < n && !told.stop; i++) {
+      m.names = (peer) => names(peer, i)
+      m._broadcast()
+      await sleep(1000)
+    }
+  }
+
+  // A new key at random in each: no lookup, and no dial.
+  const before = both()
+  await tell(() => [randomBytes(8).toString('hex')], 6)
+  assert.deepEqual([looks.get(v), looks.get(w), both() - before], [0, 0, 0])
+
+  // The other device, then none, again and again. The first time is news:
+  // each looks once, dials the other, and stops, while the member goes on.
+  const other = (peer) => hex(peer.id === v.id ? w : v).slice(0, 16)
+  const telling = tell((peer, i) => i % 2 === 0 ? [other(peer)] : [])
+  await waitFor(() => both() > before, { what: 'a dial' })
+  await stopped(both, { quiet: 3000, timeout: 15_000 })
+  await sleep(3000)
+  assert.deepEqual([looks.get(v), looks.get(w)], [1, 1])
+  told.stop = true
+  await telling
 })
 
 test('once two devices reach each other directly again, their next dial goes direct, not through the relay', async (t) => {
