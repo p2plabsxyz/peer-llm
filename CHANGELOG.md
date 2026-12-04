@@ -399,6 +399,9 @@ The first version.
 - **The `peer-llm` command** for running a node, managing meshes and models,
   and asking the mesh from a terminal.
 - **The core runs in Bare**, so phones can join a mesh and use its models.
+- **udx-native is held at 1.22.2.** 1.22.3 crashes Node 20 as it loads, with
+  no error to catch. A test loads each native addon on the Node running the
+  tests.
 - **A model's name for people.** `modelName` (also
   `@p2plabs/peer-llm/model-name`) names a model the same in every app and
   on every device: an app's own name for the file, else the file's name

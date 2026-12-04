@@ -73,6 +73,7 @@
     "hyperswarm": "^4.17.2",
     "protomux": "^3.13.0",
     "sodium-universal": "^5.0.1",
+    "udx-native": "1.22.2",
     "z32": "^1.1.0"
   },
   "devDependencies": {
