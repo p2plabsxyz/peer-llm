@@ -193,7 +193,8 @@ peer-llm (github.com/p2plabsxyz/peer-llm, package 1.0.0)
   Tested with two devices: route `pipeline`, 2 stages.
 - P7. Tested as above. [sdk.md, When a device fails](sdk.md#when-a-device-fails).
 - P8. PeerSky's phone app joins in Bare and runs whole models through
-  llama.rn; phones never hold part of a split. README, Limits.
+  llama.rn. A phone can get answers from a model split across your
+  computers, but never holds a part of the split itself. README, Limits.
 - P9. `--public`, `--serve-public`, `--use-public`; off by default.
 - P10. `mesh.markDevice(id, 'prefer' | 'never')`. [sdk.md](sdk.md#prefer-and-never-use).
 - P11. Models with a vision projector read pictures.

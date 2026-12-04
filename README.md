@@ -4,8 +4,6 @@
 
 <h1 align="center">peer-llm</h1>
 
-<p align="center">Run local LLMs from any device by sharing memory and compute, encrypted and peer to peer.</p>
-
 <p align="center">
     <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this MacBook in the mesh Home with 11 devices online, and a question answered by Qwen3.5 4B">
 </p>
@@ -64,7 +62,7 @@ peer-llm is built into
 with Node.js 22 or later on macOS, Linux and Windows, x64 or arm64.
 
 <p align="center">
-    <img src="docs/images/peersky.jpg" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat answering a question about a photo. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
+    <img src="docs/images/peersky.png" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat with the watercolor it drew of a lighthouse on a cliff at sunset. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
 </p>
 
 ## Quick start
@@ -219,8 +217,9 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
 - Every device in a split runs the same llama.cpp RPC protocol, so peer-llm
   pins one llama.cpp build (b12063).
 - By default a model is only split across devices within a 25 ms round trip.
-- Phones run whole models only (in PeerSky's phone app, through llama.rn),
-  and never hold part of a split model.
+- A phone can get answers from a model split across your computers, but it
+  never holds a part of the split itself: it runs whole models only (in
+  PeerSky's phone app, through llama.rn).
 - A split model never runs through a relay. A device reached only through
   one runs whole models.
 - An answer carries on after a device fails at most twice. One that sent a
@@ -254,25 +253,8 @@ Checked on 2026-12-03 against each project's latest release.
 | Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ✅ yes, ❌ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
-apps, not in peer-llm. The versions, sources and what each ~ means are in
-[docs/compare.md](docs/compare.md).
-
-Where others lead:
-
-- **Speed on one device.** On one Mac (Apple M5, 32 GB), QVAC decodes the
-  same model file 13 to 14% faster and holds less memory, as peer-llm keeps
-  room for up to 8 requests at once. exo decodes a small model fastest, with
-  a first token two to three times slower. Handing a request to another
-  device through peer-llm's encrypted mesh cost nothing measurable.
-- **Splits.** exo also splits by tensors, over Thunderbolt 5 with RDMA;
-  peer-llm splits by layers only. On one Mac, peer-llm's encrypted split
-  cost 20% of decode, against 11% for QVAC's and 31% for exo's, which cross
-  in the clear.
-- **More on one device.** QVAC and LocalAI do speech and video too, and
-  QVAC's phones can hold part of a split.
-- **Reach.** Mesh LLM, LocalAI and Petals relay through servers or peers
-  that aren't yours, so any two devices connect. peer-llm relays only
-  through a computer of yours that reaches both.
+apps, not in peer-llm. The versions, sources, what each ~ means and where
+the others lead are in [docs/compare.md](docs/compare.md).
 
 ## Tests and benchmarks
 
