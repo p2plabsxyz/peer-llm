@@ -69,3 +69,23 @@ test('a long or odd text is read once, quickly', () => {
     assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 500, text.slice(0, 20))
   }
 })
+
+test('spaces between citations are read once, however they could be split', () => {
+  // Ten [1] with six spaces between each and no ")" after took seconds, and
+  // each space more took longer still. Memory reads its answers at the start
+  // of every chat, and a model's answer can hold any text.
+  const odd = [
+    '(' + Array(10).fill('[1]').join(' '.repeat(6)) + ' '.repeat(20) + 'x',
+    '(see' + ' '.repeat(80_000) + 'x',
+    '[source' + ' '.repeat(80_000) + 'x',
+    'Sources' + ' '.repeat(2400) + 'x\n1. a'
+  ]
+  for (const text of odd) {
+    const start = process.hrtime.bigint()
+    withoutCitations(text)
+    assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 500, text.slice(0, 20))
+  }
+  assert.equal(withoutCitations('It rains (see  [1]  and   [2]) a lot.'), 'It rains a lot.')
+  assert.equal(withoutCitations('It rains (source : [1]) and [Source: 2] a lot.'), 'It rains and a lot.')
+  assert.equal(withoutCitations('Answer.\n\n**Sources :**  \n1. [A](https://example.com)'), 'Answer.')
+})
