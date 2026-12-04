@@ -933,7 +933,7 @@ test('the welcome says what this device is now: once in a mesh it never says to 
   const kept = () => JSON.stringify(s.app.screen.lines)
   assert.match(welcome(), /[▀▄█] +not in a mesh yet: \/create or \/join <code>$/m)
   await s.type('/join aimesh1' + 'x'.repeat(52) + ' Home\r')
-  await s.waitFor(/Joined mesh 999999999999\./)
+  await s.waitFor(/Joined mesh Home\./)
   await s.waitFor(/[▀▄█] +in mesh Home$/m)
   assert.doesNotMatch(s.vt.text(), /not in a mesh yet/)
   assert.doesNotMatch(kept(), /not in a mesh yet/)
@@ -966,6 +966,32 @@ test('the welcome says what this device is now: once in a mesh it never says to 
   await s.type('y')
   await s.waitFor(/Left Lab\./)
   assert.doesNotMatch(s.vt.text(), /peer-llm 9\.9\.9|not in a mesh yet/)
+})
+
+test('the /join and /create lines name the mesh as the welcome does, the join line again once its name comes', async (t) => {
+  const s = await start(t, { rows: 60 })
+  const kept = () => JSON.stringify(s.app.screen.lines)
+  // Joined with the code alone: no name here yet, so the start of its id,
+  // as the welcome says it.
+  await s.type('/join aimesh1' + 'x'.repeat(52) + '\r')
+  await s.waitFor(/Joined mesh 999999999999\./)
+  await s.waitFor(/[▀▄█] +in mesh 999999999999$/m)
+  // The device that made it connects and says its name: both lines say it.
+  s.mesh.meshList[0].name = 'Home'
+  s.mesh.emit('update')
+  await s.waitFor(/Joined mesh Home\. Its devices show at the top once they connect\./)
+  await s.waitFor(/[▀▄█] +in mesh Home$/m)
+  assert.doesNotMatch(s.vt.text(), /999999999999/)
+  assert.doesNotMatch(kept(), /999999999999/)
+  // A name chosen here later is /rename's to say: the join line stays.
+  s.mesh.meshList[0].name = 'Studio and laptop'
+  s.mesh.emit('update')
+  await s.waitFor(/[▀▄█] +in mesh Studio and laptop$/m)
+  assert.match(s.vt.text(), /Joined mesh Home\./)
+  // Made with a name, the line names it, with no id.
+  await s.type('/create Lab\r')
+  await s.waitFor(/Mesh Lab created\. Add a device with this code:/)
+  assert.doesNotMatch(s.vt.text(), /eeeeeeeeeeee/)
 })
 
 test('meshes: a left one is listed, joins again without its code, is renamed and forgotten', async (t) => {

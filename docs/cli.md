@@ -66,7 +66,10 @@ than 60 by 16 gets one line instead.
 The lines beside the bird say what this device is: its name, whether it
 lends, its models and its meshes. They change with it: once `/join` or
 `/create` works they name the mesh, and `/lend off` or `/rm` shows there
-too.
+too. The `/join` and `/create` lines name the mesh the same way: its name,
+or the start of its id while it has none. A mesh joined with a code learns
+its name once the device that made it connects, and the `/join` line says
+it then.
 
 Once the bird that opens the conversation scrolls away, a small one stands
 before the name at the top, in the theme's colors. It goes again when the
