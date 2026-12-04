@@ -405,6 +405,8 @@ The first version.
 - **udx-native is held at 1.22.2.** 1.22.3 crashes Node 20 as it loads, with
   no error to catch. A test loads each native addon on the Node running the
   tests.
+- **Node.js 22 or later.** Node 20 reached its end of life in April 2026.
+  CI runs the oldest Node that `engines` allows (22) and the newest (24).
 - **A model's name for people.** `modelName` (also
   `@p2plabs/peer-llm/model-name`) names a model the same in every app and
   on every device: an app's own name for the file, else the file's name

@@ -62,7 +62,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@p2plabs/hyperdht-mdns": "^2.0.0",

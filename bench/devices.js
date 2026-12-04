@@ -8,7 +8,7 @@
 //
 //   node bench/devices.js code             creates the bench mesh, prints its code
 //
-// On every other computer (Node 20 or later, this repository, npm ci):
+// On every other computer (Node 22 or later, this repository, npm ci):
 //
 //   node bench/devices.js serve --join <code>
 //

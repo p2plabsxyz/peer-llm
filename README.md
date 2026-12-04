@@ -61,7 +61,7 @@ flowchart LR
 
 peer-llm is built into
 [PeerSky](https://github.com/p2plabsxyz/peersky-browser), and runs on its own
-with Node.js 20 or later on macOS, Linux and Windows, x64 or arm64.
+with Node.js 22 or later on macOS, Linux and Windows, x64 or arm64.
 
 <p align="center">
     <img src="https://raw.githubusercontent.com/p2plabsxyz/peer-llm/HEAD/docs/images/peersky.jpg" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat answering a question about a photo. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
