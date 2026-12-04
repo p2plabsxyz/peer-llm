@@ -586,6 +586,57 @@ test('a relay that names devices at random, or one device over and over, does no
   await telling
 })
 
+test('the device that never dials through a relay brings the two back by dialling the other, and only the other dials through it', async (t) => {
+  const walls = new Set()
+  const r = await device(t, { name: 'Relay', relay: true, lookAgain: [], engine: new FakeEngine() })
+  const a = await device(t, { name: 'Phone', lookAgain: [] }, walls, Quick)
+  const b = await device(t, { name: 'Laptop', lookAgain: [], engine: new FakeEngine() }, walls, Quick)
+  const code = await create(r, 'home')
+  await join(a, code)
+  await join(b, code)
+  // Each looks the mesh up and finds the other, as it would a moment after
+  // joining.
+  for (const x of [a, b]) for (const session of x.private.topics.values()) await session.refresh()
+  await waitFor(() => seen(a, b)?.via && seen(b, a)?.via, { timeout: RELAYED, what: 'the two devices to meet through the relay' })
+  const [hi, lo] = b4a.compare(swarmKey(a), swarmKey(b)) > 0 ? [a, b] : [b, a]
+  const hex = (x) => b4a.toString(swarmKey(x), 'hex')
+  const known = (x, y) => x.private.swarm.peers.has(hex(y))
+  const both = () => dials(a, b) + dials(b, a)
+  // No waiting for a turn between lookups: the test above has that.
+  for (const x of [a, b]) x._lookGap = 0
+
+  // The relay stops pairing them and cuts their connection, which each side
+  // drops now instead of once it times out. The one with the larger key
+  // dials again a few times, then both let each other go.
+  r._relayPairs = () => false
+  r.private.relay.sweep()
+  for (const [x, y] of [[a, b], [b, a]]) x.private.manager.peers.get(y.id)?.connection?.socket.destroy()
+  await waitFor(() => !seen(a, b) && !seen(b, a), { what: 'the connection to end' })
+  await stopped(both, { quiet: 7000, timeout: 60_000 })
+  await waitFor(() => !known(hi, lo) && !known(lo, hi), { what: 'the swarms to let each other go' })
+
+  // The relay pairs them again. The one with the smaller key looks the mesh
+  // up and dials the other, directly, since it never dials through a relay,
+  // and in vain. The other dials back, through the relay once its own
+  // direct dial fails.
+  delete r._relayPairs
+  const throughRelay = []
+  for (const x of [a, b]) {
+    const dht = x.private.swarm.dht
+    const ondial = dht.ondial
+    dht.ondial = (key, socket, relayed) => {
+      if (relayed) throughRelay.push(x.name)
+      return ondial(key, socket, relayed)
+    }
+  }
+  const before = dials(lo, hi)
+  for (const session of lo.private.topics.values()) await session.refresh()
+  await waitFor(() => dials(lo, hi) > before, { what: 'the device with the smaller key to dial' })
+  await waitFor(() => seen(a, b)?.via && seen(b, a)?.via, { timeout: RELAYED, what: 'the two devices to meet through the relay again' })
+  assert.ok(throughRelay.length > 0)
+  assert.deepEqual([...new Set(throughRelay)], [hi.name])
+})
+
 test('once two devices reach each other directly again, their next dial goes direct, not through the relay', async (t) => {
   const walls = new Set()
   const r = await device(t, { name: 'Relay', relay: true, engine: new FakeEngine() })

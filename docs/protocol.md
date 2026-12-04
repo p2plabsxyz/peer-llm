@@ -87,9 +87,12 @@ gets through.
   reaches the other node: two nodes that cannot reach each other stop
   dialling after a few tries. A node looks up again the meshes of a node
   that names a relay when that relay newly names a node it dialled before
-  and does not reach, at most once every 2 minutes for each node that
-  names one. A relay that names keys at random, or the same node over and
-  over, does not keep it looking up and dialling.
+  and does not reach, or names a node with a smaller swarm key that
+  dialled it directly and is still not connected 5 seconds later: that
+  node never asks for a relay itself. It does so at most once every 2
+  minutes for each node that names one. A relay that names keys at
+  random, or the same node over and over, does not keep it looking up and
+  dialling.
 - The relay takes a socket only from the swarm key of a node it reaches
   directly over the internet, one that proved a mesh in common with it, and
   joins two nodes' streams only when they share a mesh, both checked again

@@ -223,9 +223,10 @@ The first version.
   it is relayed. Once two devices are connected directly again, their next
   dial goes direct first. Two devices with no relay that reaches both stop
   dialling after a few tries, as without relays, and a relay that names
-  devices it does not reach cannot keep them dialling. The relay runs
-  blind-relay under a key of its own, which signs its device's swarm key
-  so no device can name another's key as its relay, takes only its own
+  devices it does not reach cannot keep them dialling. A dial from either
+  device brings the two back through a relay that reaches both. The relay
+  runs blind-relay under a key of its own, which signs its device's swarm
+  key so no device can name another's key as its relay, takes only its own
   meshes' devices, pairs only two that share a mesh, holds them to limits,
   and passes along bytes encrypted end to end between them. Phones never
   relay, nothing is relayed for strangers or on the public mesh, and a

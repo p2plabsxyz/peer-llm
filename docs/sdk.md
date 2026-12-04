@@ -272,7 +272,10 @@ through a relay runs whole-model requests and is never part of a split. See
   without relays, so a phone does not spend its battery on it. They try
   again when a relay of theirs comes that reaches the other, at most once
   every two minutes for each device that relays: a device that names
-  devices it does not reach cannot keep them dialling.
+  devices it does not reach cannot keep them dialling. A dial from either
+  of the two brings them back through a relay that reaches both: only one
+  of them ever dials through a relay, and it answers a dial from the other
+  by dialling back, within the same limit.
 - A device of an older version runs no relay, never asks for one, and is
   reached only directly: it would come to a relay under a key that is not
   its swarm key, which the relay turns away.
