@@ -1,7 +1,7 @@
 {
   "name": "@p2plabs/peer-llm",
   "version": "1.0.0",
-  "description": "Run local LLMs from any device by sharing memory and compute, peer to peer.",
+  "description": "Run local LLMs from any device by sharing memory and compute, encrypted and peer to peer.",
   "type": "module",
   "main": "index.js",
   "exports": {

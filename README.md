@@ -4,7 +4,7 @@
 
 <h1 align="center">peer-llm</h1>
 
-<p align="center">Run local LLMs from any device by sharing memory and compute, peer to peer.</p>
+<p align="center">Run local LLMs from any device by sharing memory and compute, encrypted and peer to peer.</p>
 
 <p align="center">
     <img src="docs/images/cli.png" width="750" alt="The peer-llm chat in a terminal: the bird, this MacBook in the mesh Home with 11 devices online, and a question answered by Qwen3.5 4B">
