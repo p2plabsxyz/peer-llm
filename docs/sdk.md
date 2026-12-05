@@ -1579,13 +1579,17 @@ an ask such as booking a flight still gets a real link. With results, an ask
 the model cannot do itself (booking, buying, ordering) is answered with the
 sites in the results where it can be done, and their links.
 
-The rules tell the model the results are from today and newer than what it
-learned, so where they differ it goes by them, and to use only the links,
-prices, dates and numbers they give. The question's own turn says it again
-after the results (`RESULTS_FIRST`), where a small model reads last. On
-Qwen3.5 0.8B, with results that said something had changed beside older
-pages that did not, answers that gave the new state went from 8 of 16 to
-14 of 16.
+The rules tell the model that where the results differ from what it
+learned it goes by them, and to use only the links, prices, dates and
+numbers they give. The results may be older than today: a page written in
+the summer still says "upcoming" in December. So what they date before
+today has already happened, and the question's own turn says so after the
+results (`resultsFirst`), where a small model reads last, with today's date
+and the months gone by named, since a small model does not compare dates.
+Asked on 2026-12-05 for upcoming major marathons from the same pages,
+Qwen3.5 4B gave past races as coming in 3 of 3 answers before and 2 of 7
+after; for tech conferences, 6 to 16 past dates an answer before, 1 to 4
+after.
 
 Steps, in order: `queries`, `searching` `{ queries }`, `searched`
 `{ query, count }` for each query, `reading` `{ sources }`, `answering`

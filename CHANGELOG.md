@@ -170,8 +170,11 @@ The first version.
   now: `asksForFacts`) is searched whatever the model says, and with a
   small model (`webSearch({ small })`, `smallModel`) any question is.
   Without the web, `mayBeOutOfDate` and the result's `stale` say the answer
-  may be out of date. The results are said to be newer than what the model
-  learned, and it uses only the links, prices and dates they give.
+  may be out of date. Where the results differ from what the model learned
+  it goes by them, and it uses only the links, prices and dates they give.
+  They may be older than today, so what they date before today is said to
+  have already happened, with the months gone by named: a page from the
+  summer still said "upcoming" in December.
   Small talk is never searched and never reaches a model, whatever its
   size: a greeting, a thanks, a goodbye, "how are you" or "ok", alone or a
   few in a row, in each of the twenty-five languages of `lib/words`
