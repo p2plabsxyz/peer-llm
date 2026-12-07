@@ -5,7 +5,7 @@
 <h1 align="center">peer-llm</h1>
 
 <p align="center">
-    <img src="docs/images/demo.gif" width="100%" alt="Four peer-llm chats in a row, one each on a Mac Studio, a laptop, a desktop and a Raspberry Pi in the mesh Home. The Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
+    <img src="docs/images/demo.gif" width="760" alt="Four peer-llm chats in a grid, one each on a Mac Studio, a laptop, a desktop and a Raspberry Pi in the mesh Home. The Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
 </p>
 
 Your laptop, desktop and phone each have some memory. peer-llm joins them
@@ -15,9 +15,14 @@ questions, the answers and the models stay on your own devices, which talk
 to each other directly over encrypted connections, with no account and no
 server in between.
 
-<p align="center">
-    <img src="docs/images/how-it-runs.svg" width="100%" alt="How a request runs: an app, the CLI or the local API asks; peer-llm picks the fewest devices that hold the model; one device runs it when it fits there, or several devices each run some of its layers when it is too big for one; the answer streams back.">
-</p>
+```mermaid
+flowchart LR
+    ask["An app, the CLI or<br>the local API asks"] --> plan["peer-llm picks the fewest<br>devices that hold the model"]
+    plan -- "it fits on one" --> one["One device runs it"]
+    plan -- "too big for one" --> many["Several devices each<br>run some of its layers"]
+    one --> answer["The answer streams back"]
+    many --> answer
+```
 
 ## Quick start
 
@@ -63,70 +68,53 @@ is in [docs/cli.md](docs/cli.md).
 
 ## How it works
 
-1. **Find.** Devices in a private mesh share a secret. The meeting point and
-   the membership proofs come from it, so only your devices find each other.
-2. **Tell.** Each device says what it has: memory, graphics card, models, how
-   busy it is and how much it lends. Each measures how far the others are.
-3. **Plan.** For each request the scheduler picks the fewest, closest devices
-   that can hold the model. With model `auto` it also picks the smallest
-   model that is up to the question.
-4. **Run.** One device runs the whole model when it can. Otherwise the device
-   with the model file leads, and the others each hold some of its layers
-   over llama.cpp's RPC backend, tunnelled through the encrypted connection.
-   Splitting needs close devices: every word waits on a round trip.
-   A device runs as many requests at once as its memory holds; one that
-   has no room for another holds it until it has, and says it is waiting.
-5. **Guess ahead.** The device that runs the model guesses the next few
-   words, with the model's own prediction layers, a smaller model of the
-   same family or text the answer repeats, and the model checks them all in
-   one pass. Answers read the same, and a split pays its round trips once
-   for several words. `/guesses off` in the chat, or
-   `llama: { speculative: false }` in code, turns it off.
-6. **Answer.** Words stream back. If a device drops out mid-answer, another
-   carries on from where it stopped.
-
-**It is private.** Your questions, the answers and the models stay on your
-own devices. They talk to each other directly, over encrypted connections,
-or through another of your own devices when two cannot reach each other,
-and only devices with your mesh's code can join. There is no account to make
-and no server of ours in between. A question leaves your devices only for
-a web search, which sends its searches to DuckDuckGo and a place name to
-OpenStreetMap for a map (in the chat it is on until `/web off`, as in
-PeerSky's apps), and for the public mesh, off unless you turn it on, which
-sends a request to a stranger's device when yours cannot run it.
-
-- **Finds your devices anywhere.** Over the internet, devices anywhere in the
-  world meet over [Hyperswarm](https://github.com/holepunchto/hyperswarm),
-  which punches through home routers for a direct connection. Two that
-  cannot punch through, as on many mobile networks, connect through a
-  computer of yours that reaches both. On the same
-  Wi-Fi they need no internet at all: they meet over
-  [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and run the
-  models already on them. Web search needs the internet.
-- **Runs real models.** Models run on
-  [llama.cpp](https://github.com/ggml-org/llama.cpp), from Hugging Face. Models
-  that read pictures get their picture file too.
-- **Text and pictures, both ways.** Models that read pictures get them from
-  any of your devices, and a device with a picture model, such as PeerSky
-  on a desktop, makes pictures for your others. Voice is in PeerSky's apps,
-  not in peer-llm, and video isn't supported.
-- **Works with your apps.** Each device serves an OpenAI and Ollama compatible
-  API on `http://127.0.0.1:11435`, for any app that talks to Ollama, for
-  example VS Code, Continue or Open WebUI.
-- **Searches the web privately.** `@p2plabs/peer-llm/web` lets your own model
-  search DuckDuckGo, read the pages and answer with sources.
-- **Shares what a device remembers, if you turn it on.** An app can let one
-  device answer what it remembers of your chats and work to your other
-  devices ("what did I work on in P2PMD on my Mac?"). It is off on every
-  device until you turn it on there, and never reaches the public mesh.
-
-peer-llm is built into
-[PeerSky](https://github.com/p2plabsxyz/peersky-browser), and runs on its own
-with Node.js 22 or later on macOS, Linux and Windows, x64 or arm64.
-
 <p align="center">
     <img src="docs/images/peersky.png" width="800" alt="PeerSky with peer-llm built in. On a Mac: the devices of the mesh Home in Settings, and AI Chat with the watercolor it drew of a lighthouse on a cliff at sunset. On an iPhone: AI Chat with an answer that ran on the MacBook Air, and Settings &gt; Local AI with the same mesh.">
 </p>
+
+1. **Find.** Devices in a private mesh share a secret. The meeting point and
+   the membership proofs come from it, so only your devices find each other.
+   Across the internet they meet over
+   [Hyperswarm](https://github.com/holepunchto/hyperswarm), which punches
+   through home routers for a direct connection, and two that cannot, as on
+   many mobile networks, connect through a computer of yours that reaches
+   both. On the same Wi-Fi they meet over
+   [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and need no
+   internet at all.
+2. **Plan.** Each device says what it has: memory, graphics card, models, how
+   busy it is and how much it lends, and measures how far the others are.
+   For each request the scheduler picks the fewest, closest devices that can
+   hold the model. With model `auto` it also picks the smallest model that is
+   up to the question.
+3. **Run.** Models run on [llama.cpp](https://github.com/ggml-org/llama.cpp),
+   from Hugging Face. One device runs the whole model when it can. Otherwise
+   the device with the model file leads, and the others each hold some of its
+   layers over llama.cpp's RPC backend, tunnelled through the encrypted
+   connection. Splitting needs close devices: every word waits on a round
+   trip, so the device that runs the model guesses the next few words and
+   checks them all in one pass (`/guesses off` turns it off). A device runs
+   as many requests at once as its memory holds, and says it is waiting when
+   it has no room for another.
+4. **Answer.** Words stream back. If a device drops out mid-answer, another
+   carries on from where it stopped. Models that read pictures get them from
+   any of your devices, and a device with a picture model, such as PeerSky
+   on a desktop, makes pictures for your others. Voice is in PeerSky's apps,
+   not in peer-llm, and video isn't supported.
+5. **Stay private.** Only devices with your mesh's code can join. A question
+   leaves your devices only for a web search, which sends its searches to
+   DuckDuckGo and a place name to OpenStreetMap for a map (in the chat it is
+   on until `/web off`, as in PeerSky's apps), and for the public mesh, off
+   unless you turn it on, which sends a request to a stranger's device when
+   yours cannot run it.
+6. **Work with your apps.** Each device serves an OpenAI and Ollama
+   compatible API on `http://127.0.0.1:11435`, for any app that talks to
+   Ollama, for example VS Code, Continue or Open WebUI. An app can also let
+   one device answer what it remembers of your chats and work to your other
+   devices ("what did I work on in P2PMD on my Mac?"), off on every device
+   until you turn it on there and never on the public mesh. peer-llm is
+   built into
+   [PeerSky](https://github.com/p2plabsxyz/peersky-browser), and runs on its
+   own with Node.js 22 or later on macOS, Linux and Windows, x64 or arm64.
 
 ## Use it from code
 
