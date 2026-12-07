@@ -5,11 +5,11 @@
 <h1 align="center">peer-llm</h1>
 
 Your laptop, desktop and phone each have some memory. peer-llm joins them
-into a mesh that runs AI models together: on one device when a model fits
-there, and across several when it is too big for any one of them. Your
-questions, the answers and the models stay on your own devices, which talk
-to each other directly over encrypted connections, with no account and no
-server in between.
+into a mesh that runs local AI models together: on one device when a model
+fits there, and across several when it is too big for any one of them. Your
+questions, the answers and the models stay on your own devices. They connect
+to each other directly, holepunching through home routers when they are
+apart, over encrypted connections, with no account and no server in between.
 
 <p align="center">
     <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
@@ -75,12 +75,12 @@ is in [docs/cli.md](docs/cli.md).
 1. **Find.** Devices in a private mesh share a secret. The meeting point and
    the membership proofs come from it, so only your devices find each other.
    Across the internet they meet over
-   [Hyperswarm](https://github.com/holepunchto/hyperswarm), which punches
-   through home routers for a direct connection, and two that cannot, as on
-   many mobile networks, connect through a computer of yours that reaches
-   both. On the same Wi-Fi they meet over
-   [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and need no
-   internet at all.
+   [Hyperswarm](https://github.com/holepunchto/hyperswarm), which connects
+   them directly by holepunching through home routers. Two that cannot
+   holepunch, as on many mobile networks, connect through a computer of
+   yours that reaches both. On the same Wi-Fi they meet over
+   [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and run the
+   local models already on them with no internet at all.
 2. **Plan.** Each device says what it has: memory, graphics card, models, how
    busy it is and how much it lends, and measures how far the others are.
    For each request the scheduler picks the fewest, closest devices that can
@@ -91,10 +91,11 @@ is in [docs/cli.md](docs/cli.md).
    the device with the model file leads, and the others each hold some of its
    layers over llama.cpp's RPC backend, tunnelled through the encrypted
    connection. Splitting needs close devices: every word waits on a round
-   trip, so the device that runs the model guesses the next few words and
-   checks them all in one pass (`/guesses off` turns it off). A device runs
-   as many requests at once as its memory holds, and says it is waiting when
-   it has no room for another.
+   trip. The device that runs the model also guesses the next few words and
+   has the model check them all in one pass, so a split pays its round trips
+   once for several words (`/guesses off` turns it off). A device runs as
+   many requests at once as its memory holds, and says it is waiting when it
+   has no room for another.
 4. **Answer.** Words stream back. If a device drops out mid-answer, another
    carries on from where it stopped. Models that read pictures get them from
    any of your devices, and a device with a picture model, such as PeerSky
