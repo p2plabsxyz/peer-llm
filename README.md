@@ -4,16 +4,16 @@
 
 <h1 align="center">peer-llm</h1>
 
-<p align="center">
-    <img src="docs/images/demo.gif" width="760" alt="Four peer-llm chats in a grid, one each on a Mac Studio, a laptop, a desktop and a Raspberry Pi in the mesh Home. The Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
-</p>
-
 Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs AI models together: on one device when a model fits
 there, and across several when it is too big for any one of them. Your
 questions, the answers and the models stay on your own devices, which talk
 to each other directly over encrypted connections, with no account and no
 server in between.
+
+<p align="center">
+    <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
+</p>
 
 ```mermaid
 flowchart LR
