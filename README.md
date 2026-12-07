@@ -8,8 +8,9 @@ Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs local AI models together: on one device when a model
 fits there, and across several when it is too big for any one of them. Your
 questions, the answers and the models stay on your own devices. They connect
-to each other directly, holepunching through home routers when they are
-apart, over encrypted connections, with no account and no server in between.
+to each other directly over encrypted connections: anywhere in the world by
+holepunching, and offline on the same local network. There is no account
+and no server in between.
 
 <p align="center">
     <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
@@ -74,13 +75,13 @@ is in [docs/cli.md](docs/cli.md).
 
 1. **Find.** Devices in a private mesh share a secret. The meeting point and
    the membership proofs come from it, so only your devices find each other.
-   Across the internet they meet over
+   Anywhere in the world they meet over
    [Hyperswarm](https://github.com/holepunchto/hyperswarm), which connects
-   them directly by holepunching through home routers. Two that cannot
-   holepunch, as on many mobile networks, connect through a computer of
-   yours that reaches both. On the same Wi-Fi they meet over
-   [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) and run the
-   local models already on them with no internet at all.
+   them directly by holepunching through the routers in between. Two that
+   cannot holepunch, as on many mobile networks, connect through a computer
+   of yours that reaches both. On the same local network, Wi-Fi or wired,
+   they meet over [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns)
+   and run the local models already on them with no internet at all.
 2. **Plan.** Each device says what it has: memory, graphics card, models, how
    busy it is and how much it lends, and measures how far the others are.
    For each request the scheduler picks the fewest, closest devices that can
