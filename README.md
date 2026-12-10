@@ -12,6 +12,8 @@ to each other directly over encrypted connections: anywhere in the world by
 holepunching, and offline on the same local network. There is no account
 and no server in between.
 
+Paper: [A Peer-to-Peer Global AI Computer](https://p2plabs.xyz/papers/peer-llm/paper.pdf)
+
 <p align="center">
     <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
 </p>
