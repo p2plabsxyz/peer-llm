@@ -1,0 +1,301 @@
+{
+  "web": {
+    "smallTalk": [
+      "ciao a tutti",
+      "buon pomeriggio",
+      "buonanotte",
+      "buona notte",
+      "buona giornata",
+      "buona serata",
+      "buon giorno",
+      "buona sera",
+      "come stai",
+      "come sta",
+      "come va",
+      "tutto bene",
+      "che si dice",
+      "grazie mille",
+      "molte grazie",
+      "grazie tante",
+      "grazie di tutto",
+      "ti ringrazio",
+      "prego",
+      "di niente",
+      "di nulla",
+      "arrivederci",
+      "a presto",
+      "a dopo",
+      "a domani",
+      "addio",
+      "ci vediamo",
+      "ok",
+      "va bene",
+      "d'accordo",
+      "no",
+      "bene",
+      "molto bene",
+      "benissimo",
+      "perfetto",
+      "ottimo",
+      "fantastico",
+      "capito",
+      "ho capito",
+      "scusa",
+      "scusi",
+      "mi dispiace",
+      "piacere",
+      "benvenuto",
+      "benvenuta",
+      "buona fortuna",
+      "complimenti",
+      "auguri",
+      "cosa puoi fare",
+      "che cosa puoi fare",
+      "cosa sai fare",
+      "che cosa sai fare",
+      "come puoi aiutarmi",
+      "in cosa puoi aiutarmi",
+      "puoi aiutarmi",
+      "mi puoi aiutare"
+    ]
+  },
+  "make": {
+    "draw": [
+      "disegna",
+      "disegnami",
+      "dipingi",
+      "dipingimi",
+      "disegnare",
+      "dipingere"
+    ],
+    "make": [
+      "genera",
+      "generami",
+      "crea",
+      "creami",
+      "fai",
+      "fammi",
+      "progetta",
+      "produci",
+      "dammi",
+      "generare",
+      "creare",
+      "fare"
+    ],
+    "image": [
+      "un'immagine",
+      "immagine",
+      "immagini",
+      "foto",
+      "disegno",
+      "disegni",
+      "un'illustrazione",
+      "illustrazione",
+      "logo",
+      "un'icona",
+      "icona",
+      "ritratto",
+      "poster",
+      "sfondo"
+    ],
+    "audio": [
+      "canzone",
+      "canzoni",
+      "musica",
+      "melodia",
+      "audio",
+      "voce",
+      "suono",
+      "suoneria",
+      "jingle"
+    ],
+    "sing": [
+      "canta",
+      "cantami",
+      "cantare"
+    ],
+    "gapNot": [
+      "di",
+      "della",
+      "delle",
+      "dei",
+      "per",
+      "su",
+      "elenco",
+      "titolo",
+      "descrizione"
+    ],
+    "music": [
+      "canzone"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "spiega*",
+      "descrivi",
+      "raccontami",
+      "parlami",
+      "perché",
+      "come funziona*",
+      "come posso",
+      "come faccio",
+      "come si fa",
+      "cosa causa",
+      "differenza tra",
+      "differenza fra",
+      "cosa devo fare",
+      "consigli",
+      "idee",
+      "suggerisci",
+      "aiutami",
+      "scrivi*"
+    ],
+    "whatif": [
+      "cosa succede",
+      "che cosa succede"
+    ],
+    "analysis": [
+      "confronta*",
+      "paragona*",
+      "analizza*",
+      "analisi",
+      "vantaggi e svantaggi",
+      "vantaggi e gli svantaggi",
+      "pro e contro",
+      "punti di forza e di debolezza"
+    ],
+    "detail": [
+      "passo dopo passo",
+      "passo passo",
+      "in dettaglio",
+      "dettagliat*",
+      "valuta i",
+      "valutare",
+      "viola*",
+      "conformità"
+    ],
+    "code": [
+      "funzione",
+      "funzioni",
+      "codice",
+      "programma",
+      "algoritmo"
+    ],
+    "fail": [
+      "errore",
+      "errori",
+      "guasto",
+      "guasti",
+      "si guasta",
+      "fallisce",
+      "cade",
+      "crolla"
+    ],
+    "proof": [
+      "dimostra*",
+      "dimostrazione"
+    ],
+    "design": [
+      "progetta*",
+      "architettura"
+    ],
+    "scale": [
+      "scalabile",
+      "distribuit*",
+      "al secondo",
+      "milioni",
+      "alta disponibilità",
+      "replicazione",
+      "tolleranza ai guasti",
+      "coerenza",
+      "concorrenza"
+    ],
+    "rewrite": [
+      "traduci",
+      "tradurre",
+      "traduzione",
+      "riassumi",
+      "riassunto",
+      "riscrivi",
+      "correggi",
+      "riformula",
+      "accorcia"
+    ],
+    "say": [
+      "come si dice"
+    ],
+    "must": [
+      "deve",
+      "devono",
+      "almeno",
+      "al massimo",
+      "senza usare",
+      "casi limite",
+      "test unitari"
+    ],
+    "basic": [
+      "primo",
+      "primi",
+      "irrazionale",
+      "pari",
+      "dispari",
+      "divisibile",
+      "induzione",
+      "triangolo"
+    ],
+    "hard": [
+      "continua",
+      "converge*",
+      "diverge*",
+      "limitata",
+      "successione",
+      "serie",
+      "gruppo",
+      "spazio metrico",
+      "compatt*",
+      "grafo*"
+    ],
+    "math": [
+      "equazione",
+      "equazioni",
+      "derivata",
+      "integrale",
+      "probabilità",
+      "matrice",
+      "polinomio"
+    ],
+    "quantity": [
+      "quanti",
+      "quante",
+      "quanto"
+    ],
+    "greetings": [
+      "ciao",
+      "buongiorno",
+      "buonasera",
+      "salve",
+      "grazie"
+    ]
+  },
+  "memory": {
+    "recall": [
+      "ti ricordi",
+      "ricordi cosa",
+      "cosa ti ho detto",
+      "cosa ho detto",
+      "cosa ti ho chiesto",
+      "di cosa abbiamo parlato",
+      "conversazione precedente"
+    ],
+    "device": [
+      "quanta memoria",
+      "memoria sufficiente",
+      "memoria esaurita",
+      "memoria libera",
+      "prestare memoria",
+      "eseguire il modello",
+      "far girare il modello",
+      "gb di memoria"
+    ]
+  }
+}

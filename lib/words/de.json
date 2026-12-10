@@ -1,0 +1,333 @@
+{
+  "web": {
+    "smallTalk": [
+      "hallo zusammen",
+      "hallo leute",
+      "hi",
+      "hey",
+      "gute nacht",
+      "grüß gott",
+      "gruss gott",
+      "grüß dich",
+      "moin moin",
+      "guten morgen zusammen",
+      "wie geht's",
+      "wie gehts",
+      "wie geht es dir",
+      "wie geht es ihnen",
+      "was geht",
+      "alles klar",
+      "na",
+      "danke schön",
+      "danke schoen",
+      "dankeschön",
+      "vielen dank",
+      "danke sehr",
+      "besten dank",
+      "herzlichen dank",
+      "danke dir",
+      "danke für alles",
+      "bitte schön",
+      "bitteschön",
+      "gern geschehen",
+      "kein problem",
+      "auf wiedersehen",
+      "tschüs",
+      "tschuess",
+      "tschau",
+      "ciao",
+      "bis bald",
+      "bis später",
+      "bis spaeter",
+      "bis morgen",
+      "bis dann",
+      "mach's gut",
+      "schönen tag",
+      "schönen abend",
+      "ok",
+      "okay",
+      "nein",
+      "gut",
+      "sehr gut",
+      "super",
+      "toll",
+      "prima",
+      "perfekt",
+      "klasse",
+      "verstanden",
+      "alles gut",
+      "in ordnung",
+      "entschuldigung",
+      "sorry",
+      "tut mir leid",
+      "willkommen",
+      "viel glück",
+      "glückwunsch",
+      "was kannst du",
+      "was kannst du alles",
+      "was kannst du tun",
+      "was kannst du machen",
+      "wie kannst du mir helfen",
+      "wobei kannst du mir helfen",
+      "kannst du mir helfen"
+    ]
+  },
+  "make": {
+    "draw": [
+      "zeichne",
+      "male"
+    ],
+    "make": [
+      "erstelle",
+      "erstell",
+      "erzeuge",
+      "erzeug",
+      "generiere",
+      "generier",
+      "mach",
+      "mache",
+      "gestalte",
+      "entwirf",
+      "produziere",
+      "gib mir"
+    ],
+    "image": [
+      "bild",
+      "bilder",
+      "foto",
+      "fotos",
+      "zeichnung",
+      "illustration",
+      "logo",
+      "icon",
+      "symbol",
+      "gemälde",
+      "porträt",
+      "poster",
+      "hintergrundbild"
+    ],
+    "audio": [
+      "lied",
+      "lieder",
+      "song",
+      "musik",
+      "melodie",
+      "audio",
+      "stimme",
+      "klingelton",
+      "jingle"
+    ],
+    "sing": [
+      "sing",
+      "singe"
+    ],
+    "gapNot": [
+      "von",
+      "vom",
+      "für",
+      "fur",
+      "über",
+      "uber",
+      "mit",
+      "zu",
+      "zum",
+      "zur",
+      "in",
+      "im",
+      "titel",
+      "beschreibung"
+    ],
+    "music": [
+      "lied",
+      "musik"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "erklär*",
+      "beschreib*",
+      "warum",
+      "wieso",
+      "weshalb",
+      "wie funktioniert",
+      "wie funktionieren",
+      "wie kann ich",
+      "wie mache ich",
+      "was verursacht",
+      "unterschied zwischen",
+      "was soll ich tun",
+      "was kann ich tun",
+      "tipps",
+      "ideen",
+      "empfiehl*",
+      "empfehl*",
+      "hilf mir",
+      "schreib*",
+      "verfass*"
+    ],
+    "whatif": [
+      "was passiert",
+      "was geschieht"
+    ],
+    "analysis": [
+      "vergleich*",
+      "analysier*",
+      "analyse",
+      "vor- und nachteile",
+      "vorteile und nachteile",
+      "stärken und schwächen",
+      "abwägung*"
+    ],
+    "detail": [
+      "schritt für schritt",
+      "ausführlich",
+      "im detail",
+      "detailliert*",
+      "bewerte",
+      "prüfe",
+      "überprüfe",
+      "verstoß*",
+      "verstöß*"
+    ],
+    "code": [
+      "funktion",
+      "funktionen",
+      "programm",
+      "skript",
+      "abfrage",
+      "algorithmus",
+      "datenbank"
+    ],
+    "fail": [
+      "fehler",
+      "ausfall",
+      "ausfällt",
+      "fällt aus",
+      "fehlschlägt",
+      "absturz",
+      "abstürzt",
+      "stürzt ab"
+    ],
+    "proof": [
+      "beweise",
+      "beweisen",
+      "zeige, dass",
+      "zeige dass",
+      "zeigen sie, dass"
+    ],
+    "design": [
+      "entwirf",
+      "entwerfe*",
+      "entwurf",
+      "architektur",
+      "konzipier*"
+    ],
+    "scale": [
+      "skalierbar*",
+      "verteilt*",
+      "pro sekunde",
+      "millionen",
+      "hochverfügbar*",
+      "replikation",
+      "ausfallsicher*",
+      "fehlertoleran*",
+      "konsistenz",
+      "lastverteil*"
+    ],
+    "rewrite": [
+      "übersetz*",
+      "zusammenfass*",
+      "fasse",
+      "umschreib*",
+      "umformulier*",
+      "korrigier*",
+      "kürze*"
+    ],
+    "say": [
+      "wie sagt man"
+    ],
+    "must": [
+      "muss",
+      "müssen",
+      "soll",
+      "sollte",
+      "mindestens",
+      "höchstens",
+      "ohne",
+      "randfälle",
+      "grenzfälle"
+    ],
+    "basic": [
+      "primzahl*",
+      "irrational",
+      "gerade",
+      "ungerade",
+      "teilbar",
+      "induktion",
+      "dreieck"
+    ],
+    "hard": [
+      "stetig*",
+      "konvergier*",
+      "divergier*",
+      "beschränkt*",
+      "folge",
+      "reihe",
+      "reelle zahlen",
+      "reeller zahlen",
+      "reellen zahlen",
+      "gruppe",
+      "körper",
+      "kompakt*",
+      "metrischer raum",
+      "metrischen raum",
+      "graph*"
+    ],
+    "math": [
+      "gleichung*",
+      "ableitung",
+      "wahrscheinlichkeit",
+      "matrix",
+      "polynom",
+      "intervall"
+    ],
+    "quantity": [
+      "wie viele",
+      "wie viel",
+      "wie lange"
+    ],
+    "greetings": [
+      "hallo",
+      "servus",
+      "moin",
+      "guten morgen",
+      "guten tag",
+      "guten abend",
+      "danke",
+      "tschüss"
+    ]
+  },
+  "memory": {
+    "recall": [
+      "erinnerst du dich",
+      "weißt du noch",
+      "was habe ich gesagt",
+      "was habe ich gefragt",
+      "worüber haben wir gesprochen",
+      "vorheriges gespräch",
+      "früheren chats"
+    ],
+    "device": [
+      "arbeitsspeicher",
+      "wie viel speicher",
+      "genug speicher",
+      "zu wenig speicher",
+      "freier speicher",
+      "speicher verleihen",
+      "speicher leihen",
+      "das modell ausführen",
+      "modell laufen",
+      "gb speicher"
+    ]
+  }
+}

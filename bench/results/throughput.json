@@ -1,0 +1,406 @@
+{
+ "names": [
+  "One device",
+  "Split over llama.cpp TCP",
+  "Split over peer-llm tunnels"
+ ],
+ "groups": [
+  {
+   "label": "1 device",
+   "values": [
+    149.1,
+    null,
+    null
+   ]
+  },
+  {
+   "label": "2 devices",
+   "values": [
+    null,
+    120.6,
+    104
+   ]
+  },
+  {
+   "label": "3 devices",
+   "values": [
+    null,
+    105.4,
+    72
+   ]
+  }
+ ],
+ "prompt": {
+  "names": [
+   "One device",
+   "Split over llama.cpp TCP",
+   "Split over peer-llm tunnels"
+  ],
+  "groups": [
+   {
+    "label": "1 device",
+    "values": [
+     4131.7,
+     null,
+     null
+    ]
+   },
+   {
+    "label": "2 devices",
+    "values": [
+     null,
+     3671.3,
+     1773.6
+    ]
+   },
+   {
+    "label": "3 devices",
+    "values": [
+     null,
+     3257.9,
+     1250.7
+    ]
+   }
+  ]
+ },
+ "overhead": [
+  {
+   "devices": 2,
+   "generation": {
+    "tcp": 120.63,
+    "mesh": 103.98,
+    "tokensPerSecond": 16.65,
+    "msPerToken": 1.33,
+    "percent": 13.8
+   },
+   "prompt": {
+    "tcp": 3671.3,
+    "mesh": 1773.6,
+    "tokensPerSecond": 1897.7,
+    "percent": 51.7
+   },
+   "firstTokenMs": {
+    "tcp": 259,
+    "mesh": 538,
+    "added": 279
+   }
+  },
+  {
+   "devices": 3,
+   "generation": {
+    "tcp": 105.43,
+    "mesh": 72.02,
+    "tokensPerSecond": 33.41,
+    "msPerToken": 4.4,
+    "percent": 31.7
+   },
+   "prompt": {
+    "tcp": 3257.9,
+    "mesh": 1250.7,
+    "tokensPerSecond": 2007.2,
+    "percent": 61.6
+   },
+   "firstTokenMs": {
+    "tcp": 293,
+    "mesh": 763,
+    "added": 470
+   }
+  }
+ ],
+ "configs": [
+  {
+   "id": "local",
+   "devices": 1,
+   "transport": "none",
+   "generation": 149.06,
+   "prompt": 4131.7,
+   "client": 149.07,
+   "firstTokenMs": 237.5,
+   "promptTokens": 951,
+   "completionTokens": 256,
+   "runs": [
+    {
+     "firstTokenMs": 222.6,
+     "totalMs": 1909,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 151.21,
+     "prompt": 4466.1,
+     "client": 151.22
+    },
+    {
+     "firstTokenMs": 237.5,
+     "totalMs": 1948.3,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 149.06,
+     "prompt": 4131.7,
+     "client": 149.07
+    },
+    {
+     "firstTokenMs": 248,
+     "totalMs": 1990.6,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 146.34,
+     "prompt": 3967.4,
+     "client": 146.35
+    }
+   ]
+  },
+  {
+   "id": "mesh-2",
+   "devices": 2,
+   "transport": "peer-llm",
+   "split": [
+    12,
+    12
+   ],
+   "route": [
+    {
+     "name": "B",
+     "layers": 12
+    },
+    {
+     "name": "A",
+     "layers": 12
+    }
+   ],
+   "generation": 103.98,
+   "prompt": 1773.6,
+   "client": 103.98,
+   "firstTokenMs": 537.9,
+   "promptTokens": 949,
+   "completionTokens": 256,
+   "runs": [
+    {
+     "firstTokenMs": 532.2,
+     "totalMs": 2998.8,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 103.39,
+     "prompt": 1788.8,
+     "client": 103.39
+    },
+    {
+     "firstTokenMs": 537.9,
+     "totalMs": 2962.5,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 105.18,
+     "prompt": 1773.6,
+     "client": 105.18
+    },
+    {
+     "firstTokenMs": 594.7,
+     "totalMs": 3047.6,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 103.98,
+     "prompt": 1601.8,
+     "client": 103.98
+    }
+   ]
+  },
+  {
+   "id": "tcp-2",
+   "devices": 2,
+   "transport": "llama.cpp",
+   "split": [
+    12,
+    12
+   ],
+   "generation": 120.63,
+   "prompt": 3671.3,
+   "client": 120.63,
+   "firstTokenMs": 259.4,
+   "promptTokens": 950,
+   "completionTokens": 256,
+   "runs": [
+    {
+     "firstTokenMs": 259.4,
+     "totalMs": 2341.1,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 122.5,
+     "prompt": 3671.3,
+     "client": 122.51
+    },
+    {
+     "firstTokenMs": 258.3,
+     "totalMs": 2372.3,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 120.63,
+     "prompt": 3699.4,
+     "client": 120.63
+    },
+    {
+     "firstTokenMs": 262.8,
+     "totalMs": 2389.5,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 119.91,
+     "prompt": 3629.9,
+     "client": 119.92
+    }
+   ]
+  },
+  {
+   "id": "mesh-3",
+   "devices": 3,
+   "transport": "peer-llm",
+   "split": [
+    8,
+    8,
+    8
+   ],
+   "route": [
+    {
+     "name": "C",
+     "layers": 8
+    },
+    {
+     "name": "B",
+     "layers": 8
+    },
+    {
+     "name": "A",
+     "layers": 8
+    }
+   ],
+   "generation": 72.02,
+   "prompt": 1250.7,
+   "client": 72.02,
+   "firstTokenMs": 762.8,
+   "promptTokens": 951,
+   "completionTokens": 256,
+   "runs": [
+    {
+     "firstTokenMs": 809.4,
+     "totalMs": 4472.2,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 69.63,
+     "prompt": 1178.5,
+     "client": 69.63
+    },
+    {
+     "firstTokenMs": 725.6,
+     "totalMs": 4266.8,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 72.02,
+     "prompt": 1315.4,
+     "client": 72.02
+    },
+    {
+     "firstTokenMs": 762.8,
+     "totalMs": 3924.2,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 80.67,
+     "prompt": 1250.7,
+     "client": 80.67
+    }
+   ]
+  },
+  {
+   "id": "tcp-3",
+   "devices": 3,
+   "transport": "llama.cpp",
+   "split": [
+    8,
+    8,
+    8
+   ],
+   "generation": 105.43,
+   "prompt": 3257.9,
+   "client": 105.43,
+   "firstTokenMs": 293.1,
+   "promptTokens": 948,
+   "completionTokens": 256,
+   "runs": [
+    {
+     "firstTokenMs": 285.4,
+     "totalMs": 2704.1,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 105.43,
+     "prompt": 3333.6,
+     "client": 105.43
+    },
+    {
+     "firstTokenMs": 293.1,
+     "totalMs": 2689.6,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 106.41,
+     "prompt": 3257.9,
+     "client": 106.41
+    },
+    {
+     "firstTokenMs": 296.7,
+     "totalMs": 2803.3,
+     "deltas": 256,
+     "completionTokens": 256,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 101.74,
+     "prompt": 3206.5,
+     "client": 101.74
+    }
+   ]
+  }
+ ],
+ "date": "2026-11-04T10:58:32.452Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-0.8B-Q4_0",
+  "file": "Qwen3.5-0.8B-Q4_0.gguf",
+  "bytes": 563036064,
+  "blocks": 24
+ },
+ "contextLength": 4096,
+ "maxTokens": 256,
+ "runs": 3,
+ "note": "The three devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU."
+}

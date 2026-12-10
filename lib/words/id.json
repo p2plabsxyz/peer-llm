@@ -1,0 +1,253 @@
+{
+  "web": {
+    "smallTalk": [
+      "hai semua",
+      "halo semua",
+      "hei",
+      "pagi",
+      "malam",
+      "selamat tidur",
+      "apa kabar",
+      "apa kabarmu",
+      "gimana kabarnya",
+      "bagaimana kabarmu",
+      "makasih",
+      "terima kasih banyak",
+      "makasih banyak",
+      "trims",
+      "sama sama",
+      "selamat tinggal",
+      "sampai jumpa",
+      "sampai nanti",
+      "sampai besok",
+      "dadah",
+      "oke",
+      "ok",
+      "baik",
+      "baiklah",
+      "tidak",
+      "nggak",
+      "bagus",
+      "mantap",
+      "keren",
+      "sip",
+      "paham",
+      "mengerti",
+      "maaf",
+      "permisi",
+      "selamat datang",
+      "semoga berhasil",
+      "selamat",
+      "apa yang bisa kamu lakukan",
+      "apa yang dapat kamu lakukan",
+      "apa yang bisa anda lakukan",
+      "kamu bisa apa",
+      "kamu bisa apa saja",
+      "apa yang bisa kamu bantu",
+      "bisakah kamu membantu saya"
+    ]
+  },
+  "make": {
+    "draw": [
+      "lukis",
+      "lukiskan",
+      "lukislah"
+    ],
+    "make": [
+      "buatkan",
+      "buat",
+      "bikin",
+      "bikinin",
+      "hasilkan",
+      "ciptakan",
+      "rancang",
+      "rancangkan",
+      "desainkan"
+    ],
+    "image": [
+      "gambar",
+      "foto",
+      "logo",
+      "ikon",
+      "lukisan",
+      "ilustrasi",
+      "poster",
+      "wallpaper"
+    ],
+    "audio": [
+      "lagu",
+      "musik",
+      "audio",
+      "melodi",
+      "nada dering",
+      "jingle"
+    ],
+    "sing": [
+      "nyanyikan",
+      "nyanyikanlah",
+      "bernyanyilah"
+    ],
+    "gapNot": [
+      "daftar",
+      "judul",
+      "lirik",
+      "deskripsi"
+    ],
+    "music": [
+      "lagu",
+      "musik"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "jelaskan",
+      "terangkan",
+      "mengapa",
+      "kenapa",
+      "bagaimana cara",
+      "bagaimana proses",
+      "penyebab",
+      "perbedaan",
+      "apa yang harus saya lakukan",
+      "cara",
+      "saran",
+      "sarankan",
+      "rekomendasi",
+      "bantu saya",
+      "tuliskan",
+      "tulis",
+      "buatkan"
+    ],
+    "whatif": [
+      "apa yang terjadi"
+    ],
+    "analysis": [
+      "bandingkan",
+      "perbandingan",
+      "analisis",
+      "analisa",
+      "kelebihan dan kekurangan",
+      "kelebihan dan kelemahan",
+      "untung rugi"
+    ],
+    "detail": [
+      "langkah demi langkah",
+      "langkah-langkah",
+      "secara rinci",
+      "secara detail",
+      "terperinci",
+      "evaluasi",
+      "melanggar"
+    ],
+    "code": [
+      "fungsi",
+      "kode",
+      "skrip",
+      "algoritma",
+      "basis data",
+      "kueri"
+    ],
+    "fail": [
+      "gagal",
+      "gangguan",
+      "galat",
+      "mati"
+    ],
+    "proof": [
+      "buktikan"
+    ],
+    "design": [
+      "rancang",
+      "rancangan",
+      "arsitektur"
+    ],
+    "scale": [
+      "terdistribusi",
+      "skalabel",
+      "per detik",
+      "juta",
+      "ketersediaan tinggi",
+      "replikasi",
+      "toleransi kesalahan",
+      "konsistensi"
+    ],
+    "rewrite": [
+      "terjemahkan",
+      "terjemahan",
+      "ringkas",
+      "ringkasan",
+      "rangkum",
+      "tulis ulang",
+      "perbaiki"
+    ],
+    "say": [
+      "bagaimana mengatakan",
+      "apa bahasa inggrisnya"
+    ],
+    "must": [
+      "harus",
+      "wajib",
+      "maksimal",
+      "tanpa menggunakan",
+      "jangan"
+    ],
+    "basic": [
+      "bilangan prima",
+      "irasional",
+      "genap",
+      "ganjil",
+      "habis dibagi",
+      "induksi",
+      "segitiga"
+    ],
+    "hard": [
+      "kontinu",
+      "konvergen",
+      "divergen",
+      "terbatas",
+      "barisan",
+      "deret",
+      "grup",
+      "kompak",
+      "graf"
+    ],
+    "math": [
+      "persamaan",
+      "turunan",
+      "probabilitas",
+      "matriks",
+      "polinomial"
+    ],
+    "quantity": [
+      "berapa"
+    ],
+    "greetings": [
+      "halo",
+      "hai",
+      "terima kasih",
+      "selamat pagi",
+      "selamat siang",
+      "selamat sore",
+      "selamat malam"
+    ]
+  },
+  "memory": {
+    "recall": [
+      "kamu ingat",
+      "apa kamu ingat",
+      "ingat apa",
+      "apa yang saya katakan",
+      "apa yang saya tanyakan",
+      "percakapan sebelumnya"
+    ],
+    "device": [
+      "berapa memori",
+      "memori cukup",
+      "kehabisan memori",
+      "memori bebas",
+      "meminjamkan memori",
+      "menjalankan model",
+      "gb memori"
+    ]
+  }
+}

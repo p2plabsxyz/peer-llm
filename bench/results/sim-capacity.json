@@ -1,0 +1,1303 @@
+{
+ "date": "2026-11-28T06:38:02.859Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "Plans are what peer-llm's scheduler picks on the device that asks (an iPhone 13 mini), with every other device's advert; runs are answers through the emulated devices. Models marked plan only are mixtures of experts, planned but not run.",
+ "tokens": 32,
+ "meshes": [
+  {
+   "id": "ordinary-50",
+   "mix": "ordinary",
+   "size": 50,
+   "layout": "city",
+   "types": {
+    "iphone-13-mini": 3,
+    "android-high": 3,
+    "android-mid": 6,
+    "mac-mini-m1": 8,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "laptop-rtx-4060": 9,
+    "laptop-cpu": 5,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 49,
+   "lendGiB": 262.8,
+   "mostGiB": 11.04,
+   "plans": {
+    "qwen-0.8b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-3",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 548.109,
+     "considered": 50,
+     "needGiB": 1.62,
+     "oneDevice": true,
+     "only": null
+    },
+    "deepseek-70b-q2": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-2",
+     "devices": [
+      {
+       "name": "rtx4060-4",
+       "layers": 22,
+       "gib": 6.04
+      },
+      {
+       "name": "rtx4060-2",
+       "layers": 23,
+       "gib": 6.3
+      },
+      {
+       "name": "rtx4070-2",
+       "layers": 35,
+       "gib": 9.39
+      }
+     ],
+     "estimate": 5.283,
+     "considered": 50,
+     "needGiB": 21.22,
+     "oneDevice": false,
+     "only": null
+    },
+    "gemma-e4b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-3",
+       "layers": null,
+       "gib": 5.19
+      }
+     ],
+     "estimate": 65.228,
+     "considered": 50,
+     "needGiB": 6.02,
+     "oneDevice": true,
+     "only": null
+    },
+    "qwen-27b": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-2",
+     "devices": [
+      {
+       "name": "rtx4060-4",
+       "layers": 18,
+       "gib": 5.49
+      },
+      {
+       "name": "rtx4060-2",
+       "layers": 18,
+       "gib": 5.49
+      },
+      {
+       "name": "rtx4070-2",
+       "layers": 28,
+       "gib": 8.33
+      }
+     ],
+     "estimate": 5.353,
+     "considered": 50,
+     "needGiB": 19.01,
+     "oneDevice": false,
+     "only": null
+    },
+    "llama-70b-q4": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-5",
+     "devices": [
+      {
+       "name": "rtx4060-9",
+       "layers": 12,
+       "gib": 6.69
+      },
+      {
+       "name": "rtx4060-8",
+       "layers": 12,
+       "gib": 6.69
+      },
+      {
+       "name": "cpulaptop-4",
+       "layers": 18,
+       "gib": 9.85
+      },
+      {
+       "name": "cpulaptop-5",
+       "layers": 18,
+       "gib": 9.85
+      },
+      {
+       "name": "rtx4070-5",
+       "layers": 20,
+       "gib": 10.9
+      }
+     ],
+     "estimate": 1.278,
+     "considered": 50,
+     "needGiB": 42.71,
+     "oneDevice": false,
+     "only": null
+    },
+    "hermes-405b": {
+     "ok": false,
+     "reason": "not-enough-memory: memory",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 50,
+     "needGiB": 230.93,
+     "oneDevice": false,
+     "only": null
+    },
+    "qwen-35b-a3b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-3",
+       "layers": null,
+       "gib": 10.62
+      }
+     ],
+     "estimate": 105.281,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 10.6,
+      "ram": 10.4,
+      "disk": 0
+     },
+     "needGiB": 21.5,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "gpt-oss-120b": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-5",
+     "devices": [
+      {
+       "name": "rtx4060-9",
+       "layers": 4,
+       "gib": 7
+      },
+      {
+       "name": "cpulaptop-4",
+       "layers": 5,
+       "gib": 8.65
+      },
+      {
+       "name": "cpulaptop-5",
+       "layers": 5,
+       "gib": 8.65
+      },
+      {
+       "name": "rtx4070-5",
+       "layers": 22,
+       "gib": 9.94
+      }
+     ],
+     "estimate": 4.861,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 9.9,
+      "ram": 26.9,
+      "disk": 0
+     },
+     "needGiB": 60.34,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "qwen-122b-a10b": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-5",
+     "devices": [
+      {
+       "name": "rtx4060-9",
+       "layers": 4,
+       "gib": 6.33
+      },
+      {
+       "name": "rtx4060-8",
+       "layers": 4,
+       "gib": 6.33
+      },
+      {
+       "name": "cpulaptop-4",
+       "layers": 6,
+       "gib": 9.31
+      },
+      {
+       "name": "cpulaptop-5",
+       "layers": 6,
+       "gib": 9.31
+      },
+      {
+       "name": "cpulaptop-1",
+       "layers": 6,
+       "gib": 9.31
+      },
+      {
+       "name": "rtx4070-5",
+       "layers": 22,
+       "gib": 10.02
+      }
+     ],
+     "estimate": 2.461,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 10,
+      "ram": 23.1,
+      "disk": 0
+     },
+     "needGiB": 72.31,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "qwen-397b-a17b": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-5",
+     "devices": [
+      {
+       "name": "rtx4060-9",
+       "layers": 1,
+       "gib": 4.17
+      },
+      {
+       "name": "cpulaptop-4",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "cpulaptop-5",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "cpulaptop-1",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "rtx4070-5",
+       "layers": 53,
+       "gib": 9.27
+      }
+     ],
+     "estimate": 0.341,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 9.3,
+      "ram": 27.5,
+      "disk": 164.6
+     },
+     "fromDisk": true,
+     "needGiB": 228.4,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "deepseek-v3.1": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 378.71,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "kimi-k3-1bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 435.23,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k3-4bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 1405.95,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k2-1bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 232.75,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k2-4bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 548.94,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "qwen-4b-check": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 4.86,
+     "oneDevice": true,
+     "only": "check"
+    }
+   },
+   "runs": {
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "cpulaptop-4",
+        "layers": 18,
+        "gib": 9.85
+       },
+       {
+        "name": "cpulaptop-5",
+        "layers": 18,
+        "gib": 9.85
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 20,
+        "gib": 10.9
+       }
+      ],
+      "estimate": 1.278,
+      "considered": 50
+     },
+     "warmup": {
+      "firstTokenMs": 34378,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-5",
+       "devices": [
+        {
+         "name": "rtx4060-9",
+         "layers": 13
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 20
+        },
+        {
+         "name": "rtx4060-7",
+         "layers": 12
+        },
+        {
+         "name": "cpulaptop-4",
+         "layers": 18
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 17
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 34378,
+        "ms": 40342,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 1.17,
+     "firstTokenMs": 20576,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-9",
+        "layers": 13
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 20
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 12
+       },
+       {
+        "name": "cpulaptop-4",
+        "layers": 18
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 17
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 1.17,
+       "firstTokenMs": 20574,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-5",
+        "devices": [
+         {
+          "name": "rtx4060-9",
+          "layers": 13
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 20
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 12
+         },
+         {
+          "name": "cpulaptop-4",
+          "layers": 18
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 17
+         }
+        ]
+       },
+       "recovered": 0
+      },
+      {
+       "tokensPerSecond": 1.17,
+       "firstTokenMs": 20578,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-5",
+        "devices": [
+         {
+          "name": "rtx4060-9",
+          "layers": 13
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 20
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 12
+         },
+         {
+          "name": "cpulaptop-4",
+          "layers": 18
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 17
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "modeled": 1.17
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40,
+        "gib": 10.68
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 40,
+        "gib": 10.68
+       }
+      ],
+      "estimate": 9.234,
+      "considered": 50
+     },
+     "warmup": {
+      "firstTokenMs": 13807,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-3",
+       "devices": [
+        {
+         "name": "rtx4070-1",
+         "layers": 43
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 37
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 13807,
+        "ms": 14525,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 9.72,
+     "firstTokenMs": 1111,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 37
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 9.73,
+       "firstTokenMs": 1108,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-3",
+        "devices": [
+         {
+          "name": "rtx4070-1",
+          "layers": 43
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 37
+         }
+        ]
+       },
+       "recovered": 0
+      },
+      {
+       "tokensPerSecond": 9.71,
+       "firstTokenMs": 1113,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-3",
+        "devices": [
+         {
+          "name": "rtx4070-1",
+          "layers": 43
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 37
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "modeled": 9.94
+    }
+   },
+   "largest": {
+    "key": "qwen-397b-a17b",
+    "label": "Qwen3.5 397B-A17B",
+    "needGiB": 228.4,
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-5",
+     "devices": [
+      {
+       "name": "rtx4060-9",
+       "layers": 1,
+       "gib": 4.17
+      },
+      {
+       "name": "cpulaptop-4",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "cpulaptop-5",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "cpulaptop-1",
+       "layers": 2,
+       "gib": 7.96
+      },
+      {
+       "name": "rtx4070-5",
+       "layers": 53,
+       "gib": 9.27
+      }
+     ],
+     "estimate": 0.341,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 9.3,
+      "ram": 27.5,
+      "disk": 164.6
+     },
+     "fromDisk": true,
+     "needGiB": 228.4,
+     "oneDevice": false,
+     "only": "plan"
+    }
+   },
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3013,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 171258,
+    "machine": {
+     "before": {
+      "load": 2.6171875,
+      "cores": 10,
+      "freeGB": 0.32792576
+     },
+     "after": {
+      "load": 3.24609375,
+      "cores": 10,
+      "freeGB": 0.54050816
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.080191,
+     "lagMaxMs": 12.771327,
+     "frameLateMs": 0.011557150935596961,
+     "rssMB": 1133
+    }
+   }
+  },
+  {
+   "id": "mixed-50",
+   "mix": "mixed",
+   "size": 50,
+   "layout": "city",
+   "types": {
+    "iphone-13-mini": 3,
+    "android-high": 3,
+    "android-mid": 6,
+    "macbook-air-m5": 5,
+    "raspberry-pi-5": 4,
+    "laptop-cpu": 5,
+    "iphone-16": 5,
+    "mac-mini-m1": 4,
+    "macbook-pro-m4-pro": 3,
+    "desktop-rtx-4090": 1,
+    "laptop-rtx-4060": 6,
+    "desktop-rtx-4070": 4,
+    "mac-studio-m4-max": 1
+   },
+   "asker": "iphone13mini-1",
+   "seen": 49,
+   "lendGiB": 552.8,
+   "mostGiB": 94,
+   "plans": {
+    "qwen-0.8b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 816.486,
+     "considered": 50,
+     "needGiB": 1.62,
+     "oneDevice": true,
+     "only": null
+    },
+    "deepseek-70b-q2": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 20.99
+      }
+     ],
+     "estimate": 28.533,
+     "considered": 50,
+     "needGiB": 21.22,
+     "oneDevice": true,
+     "only": null
+    },
+    "gemma-e4b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 5.19
+      }
+     ],
+     "estimate": 115.662,
+     "considered": 50,
+     "needGiB": 6.02,
+     "oneDevice": true,
+     "only": null
+    },
+    "qwen-27b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 18.55
+      }
+     ],
+     "estimate": 29.691,
+     "considered": 50,
+     "needGiB": 19.01,
+     "oneDevice": true,
+     "only": null
+    },
+    "llama-70b-q4": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 42.48
+      }
+     ],
+     "estimate": 12.979,
+     "considered": 50,
+     "needGiB": 42.71,
+     "oneDevice": true,
+     "only": null
+    },
+    "hermes-405b": {
+     "ok": false,
+     "reason": "not-enough-memory: stage-latency",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 50,
+     "needGiB": 230.93,
+     "oneDevice": false,
+     "only": null
+    },
+    "qwen-35b-a3b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 21.04
+      }
+     ],
+     "estimate": 197.937,
+     "considered": 50,
+     "needGiB": 21.5,
+     "oneDevice": true,
+     "only": "plan"
+    },
+    "gpt-oss-120b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 59.97
+      }
+     ],
+     "estimate": 145.936,
+     "considered": 50,
+     "needGiB": 60.34,
+     "oneDevice": true,
+     "only": "plan"
+    },
+    "qwen-122b-a10b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": null,
+       "gib": 71.84
+      }
+     ],
+     "estimate": 68.332,
+     "considered": 50,
+     "needGiB": 72.31,
+     "oneDevice": true,
+     "only": "plan"
+    },
+    "qwen-397b-a17b": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "studio-1",
+       "layers": 60,
+       "gib": 93.82
+      }
+     ],
+     "estimate": 1.137,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 93.8,
+      "ram": 28,
+      "disk": 106.1
+     },
+     "fromDisk": true,
+     "needGiB": 228.4,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "deepseek-v3.1": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "rtx4060-6",
+       "layers": 1,
+       "gib": 6.57
+      },
+      {
+       "name": "studio-1",
+       "layers": 60,
+       "gib": 89.56
+      }
+     ],
+     "estimate": 0.237,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 89.6,
+      "ram": 28,
+      "disk": 254.7
+     },
+     "fromDisk": true,
+     "needGiB": 378.71,
+     "oneDevice": false,
+     "only": "plan"
+    },
+    "kimi-k3-1bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 435.23,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k3-4bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 1405.95,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k2-1bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 232.75,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "kimi-k2-4bit": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 548.94,
+     "oneDevice": false,
+     "only": "giant"
+    },
+    "qwen-4b-check": {
+     "ok": false,
+     "reason": "unknown-model",
+     "mode": null,
+     "executor": null,
+     "devices": [],
+     "estimate": null,
+     "considered": 0,
+     "needGiB": 4.86,
+     "oneDevice": true,
+     "only": "check"
+    }
+   },
+   "runs": {
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 42.48
+       }
+      ],
+      "estimate": 12.979,
+      "considered": 50
+     },
+     "warmup": {
+      "firstTokenMs": 55988,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 55988,
+        "ms": 56819,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.41,
+     "firstTokenMs": 743,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.42,
+       "firstTokenMs": 739,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      },
+      {
+       "tokensPerSecond": 8.41,
+       "firstTokenMs": 747,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "modeled": 8.44
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 20.99
+       }
+      ],
+      "estimate": 28.674,
+      "considered": 50
+     },
+     "warmup": {
+      "firstTokenMs": 25463,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 25463,
+        "ms": 25846,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 18.32,
+     "firstTokenMs": 351,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 18.3,
+       "firstTokenMs": 351,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      },
+      {
+       "tokensPerSecond": 18.34,
+       "firstTokenMs": 351,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "modeled": 18.4
+    }
+   },
+   "largest": {
+    "key": "deepseek-v3.1",
+    "label": "DeepSeek V3.1",
+    "needGiB": 378.7,
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "studio-1",
+     "devices": [
+      {
+       "name": "rtx4060-6",
+       "layers": 1,
+       "gib": 6.57
+      },
+      {
+       "name": "studio-1",
+       "layers": 60,
+       "gib": 89.56
+      }
+     ],
+     "estimate": 0.237,
+     "considered": 50,
+     "tiersGiB": {
+      "fast": 89.6,
+      "ram": 28,
+      "disk": 254.7
+     },
+     "fromDisk": true,
+     "needGiB": 378.71,
+     "oneDevice": false,
+     "only": "plan"
+    }
+   },
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3014,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 109564,
+    "machine": {
+     "before": {
+      "load": 3.24609375,
+      "cores": 10,
+      "freeGB": 1.588281344
+     },
+     "after": {
+      "load": 3.1455078125,
+      "cores": 10,
+      "freeGB": 0.325320704
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.069951,
+     "lagMaxMs": 14.434303,
+     "frameLateMs": 0.023068557009019993,
+     "rssMB": 1037
+    }
+   }
+  }
+ ],
+ "minutes": 4.7,
+ "machineAtEnd": {
+  "load": 3.1455078125,
+  "cores": 10,
+  "freeGB": 1.141702656
+ }
+}

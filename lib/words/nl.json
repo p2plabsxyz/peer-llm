@@ -1,0 +1,199 @@
+{
+  "web": {
+    "smallTalk": [
+      "hallo",
+      "hey",
+      "hi",
+      "hallo allemaal",
+      "goedemiddag",
+      "goedenacht",
+      "goeiemorgen",
+      "goedendag",
+      "welterusten",
+      "hoe gaat het",
+      "hoe gaat het met je",
+      "hoe is het",
+      "alles goed",
+      "dank je wel",
+      "dankjewel",
+      "dank u wel",
+      "dankuwel",
+      "heel erg bedankt",
+      "hartelijk dank",
+      "bedankt voor alles",
+      "graag gedaan",
+      "geen probleem",
+      "doei",
+      "doeg",
+      "dag",
+      "tot ziens",
+      "tot later",
+      "tot morgen",
+      "tot straks",
+      "tot snel",
+      "fijne dag",
+      "oké",
+      "oke",
+      "ok",
+      "nee",
+      "goed",
+      "heel goed",
+      "prima",
+      "top",
+      "mooi",
+      "geweldig",
+      "perfect",
+      "begrepen",
+      "duidelijk",
+      "sorry",
+      "het spijt me",
+      "welkom",
+      "succes",
+      "gefeliciteerd",
+      "wat kun je",
+      "wat kun jij",
+      "wat kun je doen",
+      "wat kan je",
+      "wat kan je doen",
+      "wat kunt u",
+      "wat kunt u doen",
+      "hoe kun je me helpen",
+      "waarmee kun je me helpen",
+      "kun je me helpen",
+      "kan je me helpen"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "leg uit",
+      "leg me uit",
+      "beschrijf",
+      "vertel over",
+      "vertel me over",
+      "waarom",
+      "hoe werkt",
+      "hoe werken",
+      "hoe kan ik",
+      "hoe maak ik",
+      "wat veroorzaakt",
+      "verschil tussen",
+      "wat moet ik doen",
+      "ideeën",
+      "help me",
+      "schrijf",
+      "maak een"
+    ],
+    "whatif": [
+      "wat gebeurt",
+      "wat er gebeurt"
+    ],
+    "analysis": [
+      "vergelijk*",
+      "analyseer",
+      "analyse",
+      "voor- en nadelen",
+      "voordelen en nadelen",
+      "sterke en zwakke punten"
+    ],
+    "detail": [
+      "stap voor stap",
+      "in detail",
+      "gedetailleerd*",
+      "uitgebreid",
+      "evalueer",
+      "beoordeel",
+      "in strijd met"
+    ],
+    "code": [
+      "functie",
+      "functies",
+      "programma",
+      "algoritme"
+    ],
+    "fail": [
+      "fout",
+      "fouten",
+      "uitval",
+      "uitvalt",
+      "valt uit",
+      "faalt",
+      "crasht"
+    ],
+    "proof": [
+      "bewijs dat",
+      "bewijs met inductie",
+      "bewijzen dat",
+      "toon aan dat"
+    ],
+    "design": [
+      "ontwerp*",
+      "architectuur"
+    ],
+    "scale": [
+      "schaalbaar*",
+      "gedistribueerd*",
+      "per seconde",
+      "miljoen",
+      "hoge beschikbaarheid",
+      "replicatie",
+      "fouttolerant*",
+      "consistentie"
+    ],
+    "rewrite": [
+      "vertaal",
+      "vertaling",
+      "vat samen",
+      "samenvatting",
+      "herschrijf",
+      "corrigeer",
+      "verbeter"
+    ],
+    "say": [
+      "hoe zeg je"
+    ],
+    "must": [
+      "moet",
+      "moeten",
+      "minstens",
+      "maximaal",
+      "zonder"
+    ],
+    "basic": [
+      "priemgetal*",
+      "irrationaal",
+      "oneven",
+      "deelbaar",
+      "inductie",
+      "driehoek"
+    ],
+    "hard": [
+      "continu",
+      "convergeert",
+      "divergeert",
+      "begrensd*",
+      "rij",
+      "reeks",
+      "groep",
+      "compact*",
+      "graaf"
+    ],
+    "math": [
+      "vergelijking*",
+      "afgeleide",
+      "integraal",
+      "polynoom"
+    ],
+    "quantity": [
+      "hoeveel",
+      "hoe lang"
+    ],
+    "greetings": [
+      "hoi",
+      "goedemorgen",
+      "goedenavond",
+      "bedankt",
+      "dank je",
+      "dank u"
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+{
+ "alone": null,
+ "aloneSkipped": "memory pressure reached level 2 during the split",
+ "caps": {
+  "how": "every device lends 6 GB (5.59 GiB)",
+  "head": 6000000000,
+  "stage": 6000000000,
+  "headGiB": 5.59,
+  "stageGiB": 5.59
+ },
+ "plans": {
+  "AAlone": {
+   "ok": false,
+   "reason": "no-executor",
+   "cause": null,
+   "why": [
+    "A: memory"
+   ]
+  },
+  "BAlone": {
+   "ok": false,
+   "reason": "no-executor",
+   "cause": null,
+   "why": [
+    "A: memory"
+   ]
+  },
+  "CAlone": {
+   "ok": false,
+   "reason": "no-executor",
+   "cause": null,
+   "why": [
+    "A: memory"
+   ]
+  },
+  "DAlone": {
+   "ok": false,
+   "reason": "no-executor",
+   "cause": null,
+   "why": [
+    "A: memory"
+   ]
+  },
+  "auto": {
+   "ok": true,
+   "mode": "pipeline",
+   "devices": [
+    "D",
+    "C",
+    "B",
+    "A"
+   ],
+   "layers": [
+    19,
+    18,
+    18,
+    10
+   ],
+   "estimate": 6.9
+  }
+ },
+ "points": [
+  {
+   "rtt": 0,
+   "seen": {
+    "A": {
+     "B": 1,
+     "C": 1,
+     "D": 1
+    },
+    "B": {
+     "A": 1,
+     "C": 1,
+     "D": 1
+    },
+    "C": {
+     "B": 1,
+     "A": 1,
+     "D": 1
+    },
+    "D": {
+     "B": 0,
+     "C": 0,
+     "A": 0
+    }
+   },
+   "plan": {
+    "ok": true,
+    "mode": "pipeline",
+    "devices": [
+     "C",
+     "D",
+     "B",
+     "A"
+    ],
+    "layers": [
+     19,
+     18,
+     18,
+     10
+    ],
+    "estimate": 6.7
+   },
+   "tokensPerSecond": 4.55,
+   "generation": 4.55,
+   "prompt": 71,
+   "firstTokenMs": 13429,
+   "promptTokens": 949,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 15608.5,
+     "totalMs": 47072.8,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 4.04,
+     "prompt": 60.8,
+     "client": 4.04
+    },
+    {
+     "firstTokenMs": 13186.8,
+     "totalMs": 41100.7,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 4.55,
+     "prompt": 72.2,
+     "client": 4.55
+    },
+    {
+     "firstTokenMs": 13428.6,
+     "totalMs": 41113.5,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 4.59,
+     "prompt": 70.6,
+     "client": 4.59
+    }
+   ],
+   "devices": [
+    "C",
+    "D",
+    "B",
+    "A"
+   ],
+   "split": [
+    19,
+    18,
+    18,
+    10
+   ],
+   "hopMs": null
+  },
+  {
+   "rtt": 10,
+   "seen": {
+    "A": {
+     "B": 11,
+     "C": 12,
+     "D": 12
+    },
+    "B": {
+     "A": 11,
+     "C": 12,
+     "D": 12
+    },
+    "C": {
+     "B": 11,
+     "A": 11,
+     "D": 12
+    },
+    "D": {
+     "B": 11,
+     "C": 11,
+     "A": 11
+    }
+   },
+   "plan": {
+    "ok": true,
+    "mode": "pipeline",
+    "devices": [
+     "B",
+     "C",
+     "D",
+     "A"
+    ],
+    "layers": [
+     19,
+     18,
+     18,
+     10
+    ],
+    "estimate": 4.2
+   },
+   "tokensPerSecond": 4.13,
+   "generation": 4.13,
+   "prompt": 69,
+   "firstTokenMs": 13854,
+   "promptTokens": 948,
+   "completionTokens": 128,
+   "runs": [
+    {
+     "firstTokenMs": 14422,
+     "totalMs": 45178.1,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 4.13,
+     "prompt": 65.8,
+     "client": 4.13
+    },
+    {
+     "firstTokenMs": 13806.6,
+     "totalMs": 44478,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 4.14,
+     "prompt": 68.8,
+     "client": 4.14
+    },
+    {
+     "firstTokenMs": 13854.4,
+     "totalMs": 45682.2,
+     "deltas": 128,
+     "completionTokens": 128,
+     "promptTokens": 948,
+     "finish": "length",
+     "generation": 3.99,
+     "prompt": 68.5,
+     "client": 3.99
+    }
+   ],
+   "devices": [
+    "B",
+    "C",
+    "D",
+    "A"
+   ],
+   "split": [
+    19,
+    18,
+    18,
+    10
+   ],
+   "hopMs": null
+  }
+ ],
+ "date": "2026-11-27T18:45:40.153Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.8-27B-UD-Q4_K_M",
+  "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+  "bytes": 16564259744,
+  "blocks": 65
+ },
+ "contextLength": 4096,
+ "maxTokens": 128,
+ "runs": 3,
+ "load": {
+  "start": [
+   2.64,
+   2.99,
+   2.92
+  ],
+  "end": [
+   3.12,
+   2.98,
+   3.05
+  ]
+ },
+ "pressure": 2,
+ "seconds": 921,
+ "note": "The devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU. Guessing ahead off."
+}

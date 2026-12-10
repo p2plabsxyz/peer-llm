@@ -1,0 +1,721 @@
+{
+ "date": "2026-11-28T08:42:09.468Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "A closed loop: a third of the devices (phones first) each ask one request after the other for the whole window, model auto, prompts drawn from bench/routing.js by label (a few are long documents, which a model of an 8k context refuses: ERR_CONTEXT); an answer turned away busy is asked again 2 s later. Mixed requests 40% level 1, 30% level 2, 20% level 3, 10% level 4 (a 70B-class model); heavy requests a quarter of each. Total is the tokens that arrived in the window over the window.",
+ "tokens": 48,
+ "rows": [
+  {
+   "size": 10,
+   "requests": "mixed",
+   "mix": {
+    "1": 0.4,
+    "2": 0.3,
+    "3": 0.2,
+    "4": 0.1
+   },
+   "types": {
+    "iphone-13-mini": 1,
+    "raspberry-pi-5": 1,
+    "macbook-air-m5": 1,
+    "laptop-rtx-4060": 1,
+    "android-high": 1,
+    "desktop-rtx-4070": 1,
+    "laptop-cpu": 1,
+    "iphone-16": 1,
+    "mac-mini-m1": 1,
+    "android-mid": 1
+   },
+   "askers": 4,
+   "seconds": 120,
+   "answers": 72,
+   "failed": 0,
+   "errors": [],
+   "errorCounts": {},
+   "intact": 72,
+   "totalTokensPerSecond": 27.6,
+   "perRequest": {
+    "n": 72,
+    "median": 194.49,
+    "p10": 5.38,
+    "p90": 355.55,
+    "min": 1.55,
+    "max": 356.03
+   },
+   "firstTokenMs": {
+    "n": 72,
+    "median": 45.77,
+    "p10": 12.38,
+    "p90": 24947.33,
+    "min": 11.68,
+    "max": 92342.87
+   },
+   "byModel": {
+    "Qwen3.5 0.8B": {
+     "answers": 38,
+     "tps": {
+      "n": 38,
+      "median": 355.12,
+      "p10": 228.92,
+      "p90": 355.84,
+      "min": 158.47,
+      "max": 356.03
+     }
+    },
+    "Gemma 4 E4B": {
+     "answers": 20,
+     "tps": {
+      "n": 20,
+      "median": 63.6,
+      "p10": 34.68,
+      "p90": 64.5,
+      "min": 22.25,
+      "max": 64.82
+     }
+    },
+    "DeepSeek R1 Distill Llama 70B": {
+     "answers": 10,
+     "tps": {
+      "n": 10,
+      "median": 5.39,
+      "p10": 4.73,
+      "p90": 6.27,
+      "min": 4.39,
+      "max": 6.27
+     }
+    },
+    "Qwen3.8 27B": {
+     "answers": 4,
+     "tps": {
+      "n": 4,
+      "median": 4.33,
+      "p10": 1.55,
+      "p90": 5.45,
+      "min": 1.55,
+      "max": 5.45
+     }
+    }
+   },
+   "byLevel": {
+    "1": 35,
+    "2": 21,
+    "3": 7,
+    "4": 9
+   },
+   "splits": 9,
+   "setup": {
+    "devices": 10,
+    "workers": 1,
+    "linkMs": 3003,
+    "seen": {
+     "min": 9,
+     "median": 9,
+     "max": 9
+    },
+    "startMs": 199341,
+    "machine": {
+     "before": {
+      "load": 1.96826171875,
+      "cores": 10,
+      "freeGB": 11.134877696
+     },
+     "after": {
+      "load": 1.6318359375,
+      "cores": 10,
+      "freeGB": 9.363013632
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.223551,
+     "lagMaxMs": 13.803519,
+     "frameLateMs": 0.02930621870350286,
+     "rssMB": 273
+    }
+   }
+  },
+  {
+   "size": 25,
+   "requests": "mixed",
+   "mix": {
+    "1": 0.4,
+    "2": 0.3,
+    "3": 0.2,
+    "4": 0.1
+   },
+   "types": {
+    "iphone-13-mini": 2,
+    "laptop-rtx-4060": 3,
+    "desktop-rtx-4070": 2,
+    "mac-mini-m1": 2,
+    "macbook-pro-m4-pro": 1,
+    "macbook-air-m5": 2,
+    "laptop-cpu": 2,
+    "raspberry-pi-5": 2,
+    "iphone-16": 3,
+    "android-mid": 3,
+    "android-high": 2,
+    "desktop-rtx-4090": 1
+   },
+   "askers": 9,
+   "seconds": 120,
+   "answers": 310,
+   "failed": 31,
+   "errors": [
+    "ERR_BUSY"
+   ],
+   "errorCounts": {
+    "ERR_BUSY": 31
+   },
+   "intact": 279,
+   "totalTokensPerSecond": 108.2,
+   "perRequest": {
+    "n": 279,
+    "median": 228.13,
+    "p10": 8.26,
+    "p90": 355.88,
+    "min": 3.93,
+    "max": 495.51
+   },
+   "firstTokenMs": {
+    "n": 279,
+    "median": 54.22,
+    "p10": 25.65,
+    "p90": 6150.23,
+    "min": 20.52,
+    "max": 59016.87
+   },
+   "byModel": {
+    "Qwen3.5 0.8B": {
+     "answers": 142,
+     "tps": {
+      "n": 142,
+      "median": 355.38,
+      "p10": 348.78,
+      "p90": 356.17,
+      "min": 222.64,
+      "max": 495.51
+     }
+    },
+    "Gemma 4 E4B": {
+     "answers": 89,
+     "tps": {
+      "n": 89,
+      "median": 60.62,
+      "p10": 34.73,
+      "p90": 64.51,
+      "min": 32.92,
+      "max": 65.27
+     }
+    },
+    "Qwen3.8 27B": {
+     "answers": 32,
+     "tps": {
+      "n": 32,
+      "median": 5.76,
+      "p10": 5.49,
+      "p90": 34.52,
+      "min": 3.93,
+      "max": 34.58
+     }
+    },
+    "DeepSeek R1 Distill Llama 70B": {
+     "answers": 16,
+     "tps": {
+      "n": 16,
+      "median": 6.9,
+      "p10": 5.24,
+      "p90": 32.61,
+      "min": 5.24,
+      "max": 32.67
+     }
+    }
+   },
+   "byLevel": {
+    "1": 126,
+    "2": 98,
+    "3": 38,
+    "4": 17
+   },
+   "splits": 0,
+   "setup": {
+    "devices": 25,
+    "workers": 3,
+    "linkMs": 3004,
+    "seen": {
+     "min": 24,
+     "median": 24,
+     "max": 24
+    },
+    "startMs": 187237,
+    "machine": {
+     "before": {
+      "load": 1.6318359375,
+      "cores": 10,
+      "freeGB": 11.18838784
+     },
+     "after": {
+      "load": 1.744140625,
+      "cores": 10,
+      "freeGB": 10.58504704
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.076095,
+     "lagMaxMs": 16.416767,
+     "frameLateMs": 0.009943665829538257,
+     "rssMB": 496
+    }
+   }
+  },
+  {
+   "size": 50,
+   "requests": "mixed",
+   "mix": {
+    "1": 0.4,
+    "2": 0.3,
+    "3": 0.2,
+    "4": 0.1
+   },
+   "types": {
+    "iphone-13-mini": 3,
+    "desktop-rtx-4070": 4,
+    "mac-studio-m4-max": 1,
+    "laptop-rtx-4060": 6,
+    "iphone-16": 5,
+    "mac-mini-m1": 4,
+    "android-high": 3,
+    "macbook-air-m5": 5,
+    "laptop-cpu": 5,
+    "android-mid": 6,
+    "macbook-pro-m4-pro": 3,
+    "raspberry-pi-5": 4,
+    "desktop-rtx-4090": 1
+   },
+   "askers": 17,
+   "seconds": 120,
+   "answers": 1102,
+   "failed": 259,
+   "errors": [
+    "ERR_BUSY",
+    "ERR_CONTEXT"
+   ],
+   "errorCounts": {
+    "ERR_BUSY": 258,
+    "ERR_CONTEXT": 1
+   },
+   "intact": 843,
+   "totalTokensPerSecond": 333.3,
+   "perRequest": {
+    "n": 843,
+    "median": 344.9,
+    "p10": 60.71,
+    "p90": 356.17,
+    "min": 1.86,
+    "max": 372.14
+   },
+   "firstTokenMs": {
+    "n": 843,
+    "median": 54.84,
+    "p10": 37.75,
+    "p90": 124.43,
+    "min": 15.18,
+    "max": 74316.16
+   },
+   "byModel": {
+    "Qwen3.5 0.8B": {
+     "answers": 455,
+     "tps": {
+      "n": 455,
+      "median": 355.84,
+      "p10": 345.76,
+      "p90": 356.29,
+      "min": 229.31,
+      "max": 372.14
+     }
+    },
+    "Gemma 4 E4B": {
+     "answers": 328,
+     "tps": {
+      "n": 328,
+      "median": 64.52,
+      "p10": 60.95,
+      "p90": 65.32,
+      "min": 34.88,
+      "max": 66.01
+     }
+    },
+    "Qwen3.8 27B": {
+     "answers": 39,
+     "tps": {
+      "n": 39,
+      "median": 17.04,
+      "p10": 5.91,
+      "p90": 34.53,
+      "min": 1.86,
+      "max": 34.57
+     }
+    },
+    "DeepSeek R1 Distill Llama 70B": {
+     "answers": 20,
+     "tps": {
+      "n": 20,
+      "median": 9.28,
+      "p10": 8.35,
+      "p90": 9.3,
+      "min": 7.29,
+      "max": 33.07
+     }
+    },
+    "Llama 3.3 70B": {
+     "answers": 1,
+     "tps": {
+      "n": 1,
+      "median": 8.41,
+      "p10": 8.41,
+      "p90": 8.41,
+      "min": 8.41,
+      "max": 8.41
+     }
+    }
+   },
+   "byLevel": {
+    "1": 432,
+    "2": 319,
+    "3": 60,
+    "4": 32
+   },
+   "splits": 0,
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3009,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 188525,
+    "machine": {
+     "before": {
+      "load": 1.744140625,
+      "cores": 10,
+      "freeGB": 11.212865536
+     },
+     "after": {
+      "load": 1.6611328125,
+      "cores": 10,
+      "freeGB": 9.293463552
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.205119,
+     "lagMaxMs": 60.620799,
+     "frameLateMs": 0.017816613352755122,
+     "rssMB": 1427
+    }
+   }
+  },
+  {
+   "size": 100,
+   "requests": "mixed",
+   "mix": {
+    "1": 0.4,
+    "2": 0.3,
+    "3": 0.2,
+    "4": 0.1
+   },
+   "types": {
+    "iphone-13-mini": 6,
+    "iphone-16": 10,
+    "macbook-air-m5": 10,
+    "macbook-pro-m4-pro": 5,
+    "laptop-rtx-4060": 12,
+    "raspberry-pi-5": 8,
+    "desktop-rtx-4070": 8,
+    "mac-mini-m1": 8,
+    "android-high": 6,
+    "android-mid": 12,
+    "desktop-rtx-4090": 3,
+    "laptop-cpu": 10,
+    "mac-studio-m4-max": 2
+   },
+   "askers": 34,
+   "seconds": 120,
+   "answers": 2149,
+   "failed": 683,
+   "errors": [
+    "ERR_BUSY",
+    "ERR_CONTEXT"
+   ],
+   "errorCounts": {
+    "ERR_BUSY": 681,
+    "ERR_CONTEXT": 2
+   },
+   "intact": 1466,
+   "totalTokensPerSecond": 578.5,
+   "perRequest": {
+    "n": 1466,
+    "median": 345.98,
+    "p10": 60.8,
+    "p90": 356.22,
+    "min": 1.1,
+    "max": 734.93
+   },
+   "firstTokenMs": {
+    "n": 1466,
+    "median": 68.55,
+    "p10": 37.56,
+    "p90": 212,
+    "min": 11.99,
+    "max": 112580.72
+   },
+   "byModel": {
+    "Qwen3.5 0.8B": {
+     "answers": 778,
+     "tps": {
+      "n": 778,
+      "median": 355.96,
+      "p10": 347.61,
+      "p90": 356.82,
+      "min": 222.63,
+      "max": 734.93
+     }
+    },
+    "Gemma 4 E4B": {
+     "answers": 588,
+     "tps": {
+      "n": 588,
+      "median": 64.98,
+      "p10": 61.01,
+      "p90": 65.58,
+      "min": 32.38,
+      "max": 121.33
+     }
+    },
+    "Qwen3.8 27B": {
+     "answers": 51,
+     "tps": {
+      "n": 51,
+      "median": 8.7,
+      "p10": 5.46,
+      "p90": 34.61,
+      "min": 1.23,
+      "max": 34.63
+     }
+    },
+    "DeepSeek R1 Distill Llama 70B": {
+     "answers": 46,
+     "tps": {
+      "n": 46,
+      "median": 18.35,
+      "p10": 5.55,
+      "p90": 32.9,
+      "min": 1.1,
+      "max": 32.97
+     }
+    },
+    "Llama 3.3 70B": {
+     "answers": 3,
+     "tps": {
+      "n": 3,
+      "median": 8.42,
+      "p10": 7.74,
+      "p90": 8.43,
+      "min": 7.74,
+      "max": 8.43
+     }
+    }
+   },
+   "byLevel": {
+    "1": 743,
+    "2": 567,
+    "3": 110,
+    "4": 46
+   },
+   "splits": 0,
+   "setup": {
+    "devices": 100,
+    "workers": 8,
+    "linkMs": 60112,
+    "seen": {
+     "min": 31,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 246847,
+    "machine": {
+     "before": {
+      "load": 1.6611328125,
+      "cores": 10,
+      "freeGB": 10.993057792
+     },
+     "after": {
+      "load": 2.296875,
+      "cores": 10,
+      "freeGB": 7.2646656
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.166207,
+     "lagMaxMs": 41.353215,
+     "frameLateMs": 0.014126133768598125,
+     "rssMB": 3217
+    }
+   }
+  },
+  {
+   "size": 100,
+   "requests": "heavy",
+   "mix": {
+    "1": 0.25,
+    "2": 0.25,
+    "3": 0.25,
+    "4": 0.25
+   },
+   "types": {
+    "iphone-13-mini": 6,
+    "iphone-16": 10,
+    "macbook-air-m5": 10,
+    "macbook-pro-m4-pro": 5,
+    "laptop-rtx-4060": 12,
+    "raspberry-pi-5": 8,
+    "desktop-rtx-4070": 8,
+    "mac-mini-m1": 8,
+    "android-high": 6,
+    "android-mid": 12,
+    "desktop-rtx-4090": 3,
+    "laptop-cpu": 10,
+    "mac-studio-m4-max": 2
+   },
+   "askers": 34,
+   "seconds": 120,
+   "answers": 1722,
+   "failed": 622,
+   "errors": [
+    "ERR_BUSY",
+    "ERR_CONTEXT"
+   ],
+   "errorCounts": {
+    "ERR_BUSY": 617,
+    "ERR_CONTEXT": 5
+   },
+   "intact": 1100,
+   "totalTokensPerSecond": 432.6,
+   "perRequest": {
+    "n": 1100,
+    "median": 65.56,
+    "p10": 19.09,
+    "p90": 356.08,
+    "min": 1.23,
+    "max": 439.49
+   },
+   "firstTokenMs": {
+    "n": 1100,
+    "median": 66.54,
+    "p10": 22.71,
+    "p90": 686.22,
+    "min": 14,
+    "max": 58573.26
+   },
+   "byModel": {
+    "Qwen3.5 0.8B": {
+     "answers": 492,
+     "tps": {
+      "n": 492,
+      "median": 355.84,
+      "p10": 230.17,
+      "p90": 356.21,
+      "min": 222.37,
+      "max": 439.49
+     }
+    },
+    "Gemma 4 E4B": {
+     "answers": 445,
+     "tps": {
+      "n": 445,
+      "median": 65.02,
+      "p10": 60.83,
+      "p90": 65.62,
+      "min": 29.43,
+      "max": 70.52
+     }
+    },
+    "Qwen3.8 27B": {
+     "answers": 77,
+     "tps": {
+      "n": 77,
+      "median": 9.67,
+      "p10": 5.46,
+      "p90": 34.6,
+      "min": 1.23,
+      "max": 34.65
+     }
+    },
+    "DeepSeek R1 Distill Llama 70B": {
+     "answers": 80,
+     "tps": {
+      "n": 80,
+      "median": 18.36,
+      "p10": 5.42,
+      "p90": 32.95,
+      "min": 4.86,
+      "max": 33.15
+     }
+    },
+    "Llama 3.3 70B": {
+     "answers": 6,
+     "tps": {
+      "n": 6,
+      "median": 8.43,
+      "p10": 7.95,
+      "p90": 8.44,
+      "min": 7.95,
+      "max": 8.44
+     }
+    }
+   },
+   "byLevel": {
+    "1": 463,
+    "2": 409,
+    "3": 115,
+    "4": 113
+   },
+   "splits": 0,
+   "setup": {
+    "devices": 100,
+    "workers": 8,
+    "linkMs": 60098,
+    "seen": {
+     "min": 32,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 252290,
+    "machine": {
+     "before": {
+      "load": 2.296875,
+      "cores": 10,
+      "freeGB": 11.107418112
+     },
+     "after": {
+      "load": 3.75927734375,
+      "cores": 10,
+      "freeGB": 7.149797376
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.182591,
+     "lagMaxMs": 49.807359,
+     "frameLateMs": 0.019406665007944784,
+     "rssMB": 3217
+    }
+   }
+  }
+ ],
+ "minutes": 17.9,
+ "machineAtEnd": {
+  "load": 3.75927734375,
+  "cores": 10,
+  "freeGB": 11.005673472
+ }
+}

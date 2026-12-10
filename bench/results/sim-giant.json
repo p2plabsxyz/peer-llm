@@ -1,0 +1,4317 @@
+{
+ "date": "2026-11-28T00:13:46.696Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "Kimi K2 (1.03 trillion parameters) and Kimi K3 (2.78 trillion), mixtures of experts, planned from their real GGUF headers (all files, read with range requests). The iPhone 13 mini asks; the large models' files are on the computers that keep large files (bench/sim/meshes.js heldBy). Plans read experts from disk only when no plan in memory exists, as the SDK does; a token then reads that part from the head's SSD at the SDK's own first guess of its speed. Runs are emulated through the devices, 16 tokens after a short prompt, after a first answer that builds the pipeline (asked again 20 s apart while the model still loads). Every device waits up to 10 minutes for a first token (the router's idleTimeout, an SDK option); one mesh keeps the default 2 minutes.",
+ "tokens": 16,
+ "rows": [
+  {
+   "id": "ordinary-50-default-timeouts",
+   "size": 50,
+   "layout": "city",
+   "extra": [],
+   "keys": [
+    "kimi-k2-1bit"
+   ],
+   "defaults": true,
+   "idleTimeoutMs": 120000,
+   "devices": 50,
+   "types": {
+    "iphone-13-mini": 3,
+    "android-high": 3,
+    "android-mid": 6,
+    "mac-mini-m1": 8,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "laptop-rtx-4060": 9,
+    "laptop-cpu": 5,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 49,
+   "lendGiB": 262.8,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-5",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "cpulaptop-4",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "cpulaptop-5",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "cpulaptop-3",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "cpulaptop-2",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 48,
+        "gib": 10.09
+       }
+      ],
+      "estimate": 0.304,
+      "considered": 50,
+      "tiersGiB": {
+       "fast": 10.1,
+       "ram": 27.5,
+       "disk": 145.4
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": null,
+      "error": {
+       "code": "ERR_STAGE_REFUSED",
+       "message": "This device already lends its memory to a pipeline"
+      },
+      "route": null,
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": null,
+        "ms": 120536,
+        "error": "ERR_STAGE_REFUSED"
+       }
+      ]
+     },
+     "tokensPerSecond": null,
+     "firstTokenMs": null,
+     "route": null,
+     "runs": [
+      {
+       "tokensPerSecond": null,
+       "firstTokenMs": null,
+       "intact": false,
+       "error": {
+        "code": "ERR_BUSY",
+        "message": "A device that holds part of this model is busy"
+       },
+       "route": null,
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    }
+   },
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 3012,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 133288,
+    "machine": {
+     "before": {
+      "load": 6.73486328125,
+      "cores": 10,
+      "freeGB": 4.50011136
+     },
+     "after": {
+      "load": 3.0634765625,
+      "cores": 10,
+      "freeGB": 0.411828224
+     }
+    },
+    "health": {
+     "lagP99Ms": 2.981887,
+     "lagMaxMs": 13.393919,
+     "frameLateMs": 0.014525771939683022,
+     "rssMB": 1057
+    }
+   }
+  },
+  {
+   "id": "ordinary-100",
+   "size": 100,
+   "layout": "city",
+   "extra": [],
+   "idleTimeoutMs": 600000,
+   "devices": 100,
+   "types": {
+    "iphone-13-mini": 6,
+    "laptop-cpu": 10,
+    "iphone-16": 10,
+    "mac-mini-m1": 15,
+    "android-mid": 13,
+    "android-high": 6,
+    "laptop-rtx-4060": 17,
+    "desktop-rtx-4070": 10,
+    "raspberry-pi-5": 13
+   },
+   "asker": "iphone13mini-1",
+   "seen": 64,
+   "lendGiB": 522.3,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4060-4",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4060-1",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "cpulaptop-3",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 47,
+        "gib": 9.97
+       }
+      ],
+      "estimate": 0.302,
+      "considered": 65,
+      "tiersGiB": {
+       "fast": 10,
+       "ram": 27.5,
+       "disk": 141.7
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 194404,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-4",
+       "devices": [
+        {
+         "name": "rtx4060-10",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-4",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-7",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-3",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-8",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-11",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-6",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-9",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-9",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 44
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 194404,
+        "ms": 217524,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.3,
+     "firstTokenMs": 144251,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4060-10",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-4",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-7",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-8",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-11",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-6",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-9",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 44
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.3,
+       "firstTokenMs": 144251,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-4",
+        "devices": [
+         {
+          "name": "rtx4060-10",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-4",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-7",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-3",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-8",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-11",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-6",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-9",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-9",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 44
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 548.9
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 1405.9
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-2",
+      "devices": [
+       {
+        "name": "rtx4070-1",
+        "layers": 40,
+        "gib": 10.68
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 40,
+        "gib": 10.68
+       }
+      ],
+      "estimate": 8.749,
+      "considered": 65
+     },
+     "warmup": {
+      "firstTokenMs": 15162,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-2",
+       "devices": [
+        {
+         "name": "rtx4070-1",
+         "layers": 43
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 37
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 15162,
+        "ms": 15903,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 6.04,
+     "firstTokenMs": 13572,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 23
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 24
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 33
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 6.04,
+       "firstTokenMs": 13572,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-1",
+        "devices": [
+         {
+          "name": "rtx4060-1",
+          "layers": 23
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 24
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 33
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2,
+     "again": {
+      "date": "2026-11-28T06:29:02.308Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 19,
+        "gib": 10.37
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 18,
+        "gib": 9.85
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 19,
+        "gib": 10.37
+       }
+      ],
+      "estimate": 3.157,
+      "considered": 65
+     },
+     "warmup": {
+      "firstTokenMs": 18032,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-1",
+       "devices": [
+        {
+         "name": "rtx4060-1",
+         "layers": 12
+        },
+        {
+         "name": "rtx4060-7",
+         "layers": 13
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 19
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 19
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 17
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 18032,
+        "ms": 20574,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 2.53,
+     "firstTokenMs": 4977,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-1",
+      "devices": [
+       {
+        "name": "rtx4060-1",
+        "layers": 12
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 13
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 19
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 19
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 17
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 2.53,
+       "firstTokenMs": 4977,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-1",
+        "devices": [
+         {
+          "name": "rtx4060-1",
+          "layers": 12
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 13
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 19
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 19
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 17
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7,
+     "again": {
+      "date": "2026-11-28T06:29:02.311Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    }
+   },
+   "setup": {
+    "devices": 100,
+    "workers": 8,
+    "linkMs": 60115,
+    "seen": {
+     "min": 31,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 526220,
+    "machine": {
+     "before": {
+      "load": 3.0634765625,
+      "cores": 10,
+      "freeGB": 1.690058752
+     },
+     "after": {
+      "load": 2.93310546875,
+      "cores": 10,
+      "freeGB": 2.299035648
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.055615,
+     "lagMaxMs": 155.975679,
+     "frameLateMs": 0.07170468736617179,
+     "rssMB": 3390
+    }
+   }
+  },
+  {
+   "id": "ordinary-200",
+   "size": 200,
+   "layout": "city",
+   "extra": [],
+   "idleTimeoutMs": 600000,
+   "devices": 200,
+   "types": {
+    "iphone-13-mini": 13,
+    "desktop-rtx-4070": 21,
+    "laptop-rtx-4060": 33,
+    "iphone-16": 21,
+    "raspberry-pi-5": 25,
+    "android-mid": 25,
+    "android-high": 12,
+    "mac-mini-m1": 29,
+    "laptop-cpu": 21
+   },
+   "asker": "iphone13mini-1",
+   "seen": 64,
+   "lendGiB": 1056.1,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-9",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-7",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4060-4",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4070-6",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4060-1",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 1,
+        "gib": 4.18
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 44,
+        "gib": 9.59
+       }
+      ],
+      "estimate": 0.315,
+      "considered": 65,
+      "tiersGiB": {
+       "fast": 9.6,
+       "ram": 27.5,
+       "disk": 130.7
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 200562,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-3",
+       "devices": [
+        {
+         "name": "rtx4070-9",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-7",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-4",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-6",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-5",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-11",
+         "layers": 1
+        },
+        {
+         "name": "rtx4060-8",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 46
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 200562,
+        "ms": 224720,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.25,
+     "firstTokenMs": 152104,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-3",
+      "devices": [
+       {
+        "name": "rtx4070-9",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-7",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-4",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-6",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-11",
+        "layers": 1
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 46
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.25,
+       "firstTokenMs": 152104,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-3",
+        "devices": [
+         {
+          "name": "rtx4070-9",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-7",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-4",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-6",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-5",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-11",
+          "layers": 1
+         },
+         {
+          "name": "rtx4060-8",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 46
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 548.9
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": false,
+      "reason": "unknown-model",
+      "mode": null,
+      "executor": null,
+      "devices": [],
+      "estimate": null,
+      "considered": 0
+     },
+     "runs": [],
+     "needGiB": 1405.9
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": 40,
+        "gib": 10.68
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 40,
+        "gib": 10.68
+       }
+      ],
+      "estimate": 11.455,
+      "considered": 65
+     },
+     "warmup": {
+      "firstTokenMs": 13501,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-4",
+       "devices": [
+        {
+         "name": "rtx4070-5",
+         "layers": 43
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 37
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 13501,
+        "ms": 14143,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 10.84,
+     "firstTokenMs": 1093,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-4",
+      "devices": [
+       {
+        "name": "rtx4070-5",
+        "layers": 43
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 37
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 10.84,
+       "firstTokenMs": 1093,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-4",
+        "devices": [
+         {
+          "name": "rtx4070-5",
+          "layers": 43
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 37
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4070-9",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 19,
+        "gib": 10.37
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 12,
+        "gib": 6.69
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 18,
+        "gib": 9.85
+       },
+       {
+        "name": "rtx4070-9",
+        "layers": 19,
+        "gib": 10.37
+       }
+      ],
+      "estimate": 3.218,
+      "considered": 65
+     },
+     "warmup": {
+      "firstTokenMs": 17517,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4070-9",
+       "devices": [
+        {
+         "name": "rtx4060-8",
+         "layers": 12
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 20
+        },
+        {
+         "name": "rtx4060-7",
+         "layers": 12
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 19
+        },
+        {
+         "name": "rtx4070-9",
+         "layers": 17
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 17517,
+        "ms": 19779,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 3.06,
+     "firstTokenMs": 3854,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4070-9",
+      "devices": [
+       {
+        "name": "rtx4060-8",
+        "layers": 12
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 20
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 12
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 19
+       },
+       {
+        "name": "rtx4070-9",
+        "layers": 17
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 3.06,
+       "firstTokenMs": 3854,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4070-9",
+        "devices": [
+         {
+          "name": "rtx4060-8",
+          "layers": 12
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 20
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 12
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 19
+         },
+         {
+          "name": "rtx4070-9",
+          "layers": 17
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7
+    }
+   },
+   "setup": {
+    "devices": 200,
+    "workers": 8,
+    "linkMs": 60139,
+    "seen": {
+     "min": 43,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 589791,
+    "machine": {
+     "before": {
+      "load": 2.93310546875,
+      "cores": 10,
+      "freeGB": 6.444367872
+     },
+     "after": {
+      "load": 14.78759765625,
+      "cores": 10,
+      "freeGB": 3.20888832
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.403775,
+     "lagMaxMs": 499.384319,
+     "frameLateMs": 1.661142314221503,
+     "rssMB": 3992
+    }
+   }
+  },
+  {
+   "id": "ordinary-50+big-home",
+   "size": 50,
+   "layout": "home",
+   "extra": [
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "macbook-pro-m4-pro",
+    "macbook-pro-m4-pro",
+    "desktop-rtx-4090",
+    "desktop-rtx-4090"
+   ],
+   "idleTimeoutMs": 600000,
+   "devices": 56,
+   "types": {
+    "iphone-13-mini": 3,
+    "laptop-cpu": 5,
+    "mac-mini-m1": 8,
+    "laptop-rtx-4060": 9,
+    "desktop-rtx-4090": 2,
+    "macbook-pro-m4-pro": 2,
+    "android-mid": 6,
+    "android-high": 3,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "mac-studio-m4-max": 2,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 55,
+   "lendGiB": 565.1,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 24,
+        "gib": 91.68
+       },
+       {
+        "name": "m4pro-1",
+        "layers": 8,
+        "gib": 30.81
+       },
+       {
+        "name": "studio-1",
+        "layers": 29,
+        "gib": 92.31
+       }
+      ],
+      "estimate": 10.084,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 92.3,
+       "ram": 18.4,
+       "disk": 0
+      }
+     },
+     "warmup": {
+      "firstTokenMs": 171481,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 22
+        },
+        {
+         "name": "rtx4060-3",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-8",
+         "layers": 2
+        },
+        {
+         "name": "rtx4060-7",
+         "layers": 1
+        },
+        {
+         "name": "studio-1",
+         "layers": 33
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 171481,
+        "ms": 172815,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 5.13,
+     "firstTokenMs": 3579,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 22
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-8",
+        "layers": 2
+       },
+       {
+        "name": "rtx4060-7",
+        "layers": 1
+       },
+       {
+        "name": "studio-1",
+        "layers": 33
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 5.13,
+       "firstTokenMs": 3579,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 22
+         },
+         {
+          "name": "rtx4060-3",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-8",
+          "layers": 2
+         },
+         {
+          "name": "rtx4060-7",
+          "layers": 1
+         },
+         {
+          "name": "studio-1",
+          "layers": 33
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "rtx4090-1",
+        "layers": 2,
+        "gib": 18.35
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "m4pro-1",
+        "layers": 3,
+        "gib": 27.34
+       },
+       {
+        "name": "studio-1",
+        "layers": 43,
+        "gib": 85.82
+       }
+      ],
+      "estimate": 0.325,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 85.8,
+       "ram": 28,
+       "disk": 273
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 312112,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 11
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 1
+        },
+        {
+         "name": "rtx4090-1",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 1
+        },
+        {
+         "name": "m4pro-1",
+         "layers": 3
+        },
+        {
+         "name": "studio-1",
+         "layers": 42
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 312112,
+        "ms": 334342,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.31,
+     "firstTokenMs": 145756,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 11
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 1
+       },
+       {
+        "name": "rtx4090-1",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 1
+       },
+       {
+        "name": "m4pro-1",
+        "layers": 3
+       },
+       {
+        "name": "studio-1",
+        "layers": 42
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.31,
+       "firstTokenMs": 145756,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 11
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 1
+         },
+         {
+          "name": "rtx4090-1",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 1
+         },
+         {
+          "name": "m4pro-1",
+          "layers": 3
+         },
+         {
+          "name": "studio-1",
+          "layers": 42
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 548.9
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "rtx4090-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 20,
+        "gib": 93.83
+       },
+       {
+        "name": "studio-1",
+        "layers": 20,
+        "gib": 93.83
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 7,
+        "gib": 33.08
+       },
+       {
+        "name": "m4pro-1",
+        "layers": 7,
+        "gib": 33.08
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 4,
+        "gib": 19.07
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "cpulaptop-3",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4090-1",
+        "layers": 23,
+        "gib": 22.85
+       }
+      ],
+      "estimate": 1.08,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 22.9,
+       "ram": 59.5,
+       "disk": 25.5
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 164471,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "rtx4090-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": 20
+        },
+        {
+         "name": "studio-2",
+         "layers": 19
+        },
+        {
+         "name": "m4pro-2",
+         "layers": 7
+        },
+        {
+         "name": "m4pro-1",
+         "layers": 7
+        },
+        {
+         "name": "rtx4090-2",
+         "layers": 4
+        },
+        {
+         "name": "rtx4070-3",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-2",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 2
+        },
+        {
+         "name": "cpulaptop-3",
+         "layers": 2
+        },
+        {
+         "name": "rtx4090-1",
+         "layers": 24
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 164471,
+        "ms": 173701,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.75,
+     "firstTokenMs": 46946,
+     "route": {
+      "mode": "pipeline",
+      "executor": "rtx4090-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": 20
+       },
+       {
+        "name": "studio-2",
+        "layers": 19
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 7
+       },
+       {
+        "name": "m4pro-1",
+        "layers": 7
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 4
+       },
+       {
+        "name": "rtx4070-3",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-2",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 2
+       },
+       {
+        "name": "cpulaptop-3",
+        "layers": 2
+       },
+       {
+        "name": "rtx4090-1",
+        "layers": 24
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.75,
+       "firstTokenMs": 46946,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "rtx4090-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": 20
+         },
+         {
+          "name": "studio-2",
+          "layers": 19
+         },
+         {
+          "name": "m4pro-2",
+          "layers": 7
+         },
+         {
+          "name": "m4pro-1",
+          "layers": 7
+         },
+         {
+          "name": "rtx4090-2",
+          "layers": 4
+         },
+         {
+          "name": "rtx4070-3",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-2",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 2
+         },
+         {
+          "name": "cpulaptop-3",
+          "layers": 2
+         },
+         {
+          "name": "rtx4090-1",
+          "layers": 24
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 6,
+        "gib": 91.04
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 1,
+        "gib": 15.49
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 2,
+        "gib": 30.6
+       },
+       {
+        "name": "studio-1",
+        "layers": 84,
+        "gib": 81.87
+       }
+      ],
+      "estimate": 0.092,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 81.9,
+       "ram": 28,
+       "disk": 1159.8
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": null,
+      "error": {
+       "code": "ERR_TIMEOUT",
+       "message": "No token in time"
+      },
+      "route": null,
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": null,
+        "ms": 1207036,
+        "error": "ERR_TIMEOUT"
+       }
+      ]
+     },
+     "tokensPerSecond": null,
+     "firstTokenMs": null,
+     "route": null,
+     "runs": [
+      {
+       "tokensPerSecond": null,
+       "firstTokenMs": null,
+       "intact": false,
+       "error": {
+        "code": "ERR_TIMEOUT",
+        "message": "The other device stopped answering"
+       },
+       "route": null,
+       "recovered": 0
+      }
+     ],
+     "needGiB": 1405.9,
+     "again": {
+      "date": "2026-11-28T06:29:02.311Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 20.99
+       }
+      ],
+      "estimate": 28.729,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 25829,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 25829,
+        "ms": 26279,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 18.89,
+     "firstTokenMs": 408,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 18.89,
+       "firstTokenMs": 408,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 42.48
+       }
+      ],
+      "estimate": 13.019,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 56305,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 56305,
+        "ms": 57137,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.42,
+     "firstTokenMs": 730,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.42,
+       "firstTokenMs": 730,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7
+    }
+   },
+   "setup": {
+    "devices": 56,
+    "workers": 5,
+    "linkMs": 9037,
+    "seen": {
+     "min": 55,
+     "median": 55,
+     "max": 55
+    },
+    "startMs": 2895423,
+    "machine": {
+     "before": {
+      "load": 6.28369140625,
+      "cores": 10,
+      "freeGB": 3.163357184
+     },
+     "after": {
+      "load": 16.7900390625,
+      "cores": 10,
+      "freeGB": 1.215053824
+     }
+    },
+    "health": {
+     "lagP99Ms": 5.971967,
+     "lagMaxMs": 1615.855615,
+     "frameLateMs": 1.3305640306960302,
+     "rssMB": 875
+    }
+   }
+  },
+  {
+   "id": "ordinary-50+big-city",
+   "size": 50,
+   "layout": "city",
+   "extra": [
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "macbook-pro-m4-pro",
+    "macbook-pro-m4-pro",
+    "desktop-rtx-4090",
+    "desktop-rtx-4090"
+   ],
+   "idleTimeoutMs": 600000,
+   "devices": 56,
+   "types": {
+    "iphone-13-mini": 3,
+    "laptop-cpu": 5,
+    "mac-mini-m1": 8,
+    "laptop-rtx-4060": 9,
+    "desktop-rtx-4090": 2,
+    "macbook-pro-m4-pro": 2,
+    "android-mid": 6,
+    "android-high": 3,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "mac-studio-m4-max": 2,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 55,
+   "lendGiB": 565.1,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "rtx4070-4",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "studio-1",
+        "layers": 59,
+        "gib": 92.41
+       }
+      ],
+      "estimate": 0.903,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 92.4,
+       "ram": 28,
+       "disk": 104.4
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 167992,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 22
+        },
+        {
+         "name": "rtx4090-2",
+         "layers": 6
+        },
+        {
+         "name": "studio-1",
+         "layers": 33
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 167992,
+        "ms": 168821,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.27,
+     "firstTokenMs": 1699,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 22
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 6
+       },
+       {
+        "name": "studio-1",
+        "layers": 33
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.27,
+       "firstTokenMs": 1699,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 22
+         },
+         {
+          "name": "rtx4090-2",
+          "layers": 6
+         },
+         {
+          "name": "studio-1",
+          "layers": 33
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 2,
+        "gib": 18.35
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 3,
+        "gib": 27.34
+       },
+       {
+        "name": "studio-1",
+        "layers": 43,
+        "gib": 85.82
+       }
+      ],
+      "estimate": 0.309,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 85.8,
+       "ram": 28,
+       "disk": 273
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 312282,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 11
+        },
+        {
+         "name": "rtx4090-2",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 1
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 1
+        },
+        {
+         "name": "m4pro-2",
+         "layers": 3
+        },
+        {
+         "name": "studio-1",
+         "layers": 42
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 312282,
+        "ms": 334986,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.31,
+     "firstTokenMs": 145820,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 11
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 1
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 1
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 3
+       },
+       {
+        "name": "studio-1",
+        "layers": 42
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.31,
+       "firstTokenMs": 145820,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 11
+         },
+         {
+          "name": "rtx4090-2",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 1
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 1
+         },
+         {
+          "name": "m4pro-2",
+          "layers": 3
+         },
+         {
+          "name": "studio-1",
+          "layers": 42
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 548.9
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 20,
+        "gib": 93.83
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 1,
+        "gib": 5.05
+       },
+       {
+        "name": "rtx4060-4",
+        "layers": 1,
+        "gib": 5.05
+       },
+       {
+        "name": "rtx4060-3",
+        "layers": 1,
+        "gib": 5.05
+       },
+       {
+        "name": "rtx4060-9",
+        "layers": 1,
+        "gib": 5.05
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 4,
+        "gib": 19.07
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 7,
+        "gib": 33.08
+       },
+       {
+        "name": "studio-1",
+        "layers": 52,
+        "gib": 93.6
+       }
+      ],
+      "estimate": 0.627,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 93.6,
+       "ram": 28,
+       "disk": 121.8
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 247041,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 20
+        },
+        {
+         "name": "rtx4060-5",
+         "layers": 1
+        },
+        {
+         "name": "rtx4090-2",
+         "layers": 4
+        },
+        {
+         "name": "rtx4070-4",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-5",
+         "layers": 2
+        },
+        {
+         "name": "rtx4070-1",
+         "layers": 2
+        },
+        {
+         "name": "m4pro-2",
+         "layers": 7
+        },
+        {
+         "name": "studio-1",
+         "layers": 55
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 247041,
+        "ms": 259712,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.55,
+     "firstTokenMs": 74825,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 20
+       },
+       {
+        "name": "rtx4060-5",
+        "layers": 1
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 4
+       },
+       {
+        "name": "rtx4070-4",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-5",
+        "layers": 2
+       },
+       {
+        "name": "rtx4070-1",
+        "layers": 2
+       },
+       {
+        "name": "m4pro-2",
+        "layers": 7
+       },
+       {
+        "name": "studio-1",
+        "layers": 55
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.55,
+       "firstTokenMs": 74825,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 20
+         },
+         {
+          "name": "rtx4060-5",
+          "layers": 1
+         },
+         {
+          "name": "rtx4090-2",
+          "layers": 4
+         },
+         {
+          "name": "rtx4070-4",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-5",
+          "layers": 2
+         },
+         {
+          "name": "rtx4070-1",
+          "layers": 2
+         },
+         {
+          "name": "m4pro-2",
+          "layers": 7
+         },
+         {
+          "name": "studio-1",
+          "layers": 55
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 93,
+        "gib": 87.5
+       }
+      ],
+      "estimate": 0.084,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 87.5,
+       "ram": 28,
+       "disk": 1290.1
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": null,
+      "error": {
+       "code": "ERR_TIMEOUT",
+       "message": "The other device stopped answering"
+      },
+      "route": null,
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": null,
+        "ms": 1200870,
+        "error": "ERR_TIMEOUT"
+       }
+      ]
+     },
+     "tokensPerSecond": 0.09,
+     "firstTokenMs": 1187114,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 7
+       },
+       {
+        "name": "rtx4090-1",
+        "layers": 1
+       },
+       {
+        "name": "rtx4090-2",
+        "layers": 1
+       },
+       {
+        "name": "studio-1",
+        "layers": 84
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.09,
+       "firstTokenMs": 1187114,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 7
+         },
+         {
+          "name": "rtx4090-1",
+          "layers": 1
+         },
+         {
+          "name": "rtx4090-2",
+          "layers": 1
+         },
+         {
+          "name": "studio-1",
+          "layers": 84
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 1405.9,
+     "again": {
+      "date": "2026-11-28T06:29:02.311Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": null,
+        "gib": 20.99
+       }
+      ],
+      "estimate": 28.68,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 27011,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-2",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 27011,
+        "ms": 27796,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 19.09,
+     "firstTokenMs": 648,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 19.09,
+       "firstTokenMs": 648,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-2",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": null,
+        "gib": 42.48
+       }
+      ],
+      "estimate": 13.011,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 57364,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-2",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 57364,
+        "ms": 58240,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.4,
+     "firstTokenMs": 846,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.4,
+       "firstTokenMs": 846,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-2",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7
+    }
+   },
+   "setup": {
+    "devices": 56,
+    "workers": 5,
+    "linkMs": 6021,
+    "seen": {
+     "min": 55,
+     "median": 55,
+     "max": 55
+    },
+    "startMs": 3034130,
+    "machine": {
+     "before": {
+      "load": 115.087890625,
+      "cores": 10,
+      "freeGB": 2.994028544
+     },
+     "after": {
+      "load": 91.8173828125,
+      "cores": 10,
+      "freeGB": 0.188022784
+     }
+    },
+    "health": {
+     "lagP99Ms": 9.797631,
+     "lagMaxMs": 3821.010943,
+     "frameLateMs": 22.521024845216516,
+     "rssMB": 874
+    }
+   }
+  },
+  {
+   "id": "ordinary-50+big-world",
+   "size": 50,
+   "layout": "world",
+   "extra": [
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "macbook-pro-m4-pro",
+    "macbook-pro-m4-pro",
+    "desktop-rtx-4090",
+    "desktop-rtx-4090"
+   ],
+   "idleTimeoutMs": 600000,
+   "devices": 56,
+   "types": {
+    "iphone-13-mini": 3,
+    "laptop-cpu": 5,
+    "mac-mini-m1": 8,
+    "laptop-rtx-4060": 9,
+    "desktop-rtx-4090": 2,
+    "macbook-pro-m4-pro": 2,
+    "android-mid": 6,
+    "android-high": 3,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "mac-studio-m4-max": 2,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 55,
+   "lendGiB": 565.1,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "cpulaptop-4",
+        "layers": 2,
+        "gib": 7.98
+       },
+       {
+        "name": "studio-2",
+        "layers": 59,
+        "gib": 92.41
+       }
+      ],
+      "estimate": 0.924,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 92.4,
+       "ram": 28,
+       "disk": 104.4
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 227899,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-2",
+       "devices": [
+        {
+         "name": "cpulaptop-4",
+         "layers": 2
+        },
+        {
+         "name": "cpulaptop-5",
+         "layers": 1
+        },
+        {
+         "name": "studio-2",
+         "layers": 58
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 227899,
+        "ms": 236601,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.74,
+     "firstTokenMs": 56200,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "cpulaptop-4",
+        "layers": 2
+       },
+       {
+        "name": "cpulaptop-5",
+        "layers": 1
+       },
+       {
+        "name": "studio-2",
+        "layers": 58
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.74,
+       "firstTokenMs": 56200,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-2",
+        "devices": [
+         {
+          "name": "cpulaptop-4",
+          "layers": 2
+         },
+         {
+          "name": "cpulaptop-5",
+          "layers": 1
+         },
+         {
+          "name": "studio-2",
+          "layers": 58
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "cpulaptop-5",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "cpulaptop-4",
+        "layers": 1,
+        "gib": 9.36
+       },
+       {
+        "name": "studio-2",
+        "layers": 59,
+        "gib": 87.96
+       }
+      ],
+      "estimate": 0.22,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 88,
+       "ram": 28,
+       "disk": 414.7
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 398359,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-2",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 398359,
+        "ms": 432103,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.21,
+     "firstTokenMs": 230367,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.21,
+       "firstTokenMs": 230367,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-2",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 548.9,
+     "again": {
+      "date": "2026-11-28T06:29:02.311Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "cpulaptop-4",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "cpulaptop-5",
+        "layers": 2,
+        "gib": 9.72
+       },
+       {
+        "name": "studio-2",
+        "layers": 89,
+        "gib": 92.45
+       }
+      ],
+      "estimate": 0.386,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 92.5,
+       "ram": 28,
+       "disk": 295.8
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": 324682,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-2",
+       "devices": [
+        {
+         "name": "m1mini-3",
+         "layers": 1
+        },
+        {
+         "name": "cpulaptop-4",
+         "layers": 2
+        },
+        {
+         "name": "cpulaptop-5",
+         "layers": 2
+        },
+        {
+         "name": "studio-2",
+         "layers": 88
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 324682,
+        "ms": 350423,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 0.29,
+     "firstTokenMs": 160856,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "m1mini-3",
+        "layers": 1
+       },
+       {
+        "name": "cpulaptop-4",
+        "layers": 2
+       },
+       {
+        "name": "cpulaptop-5",
+        "layers": 2
+       },
+       {
+        "name": "studio-2",
+        "layers": 88
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 0.29,
+       "firstTokenMs": 160856,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-2",
+        "devices": [
+         {
+          "name": "m1mini-3",
+          "layers": 1
+         },
+         {
+          "name": "cpulaptop-4",
+          "layers": 2
+         },
+         {
+          "name": "cpulaptop-5",
+          "layers": 2
+         },
+         {
+          "name": "studio-2",
+          "layers": 88
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-2",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 93,
+        "gib": 87.5
+       }
+      ],
+      "estimate": 0.084,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 87.5,
+       "ram": 28,
+       "disk": 1290.1
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": null,
+      "error": {
+       "code": "ERR_TIMEOUT",
+       "message": "The other device stopped answering"
+      },
+      "route": null,
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": null,
+        "ms": 1201094,
+        "error": "ERR_TIMEOUT"
+       }
+      ]
+     },
+     "tokensPerSecond": null,
+     "firstTokenMs": null,
+     "route": null,
+     "runs": [
+      {
+       "tokensPerSecond": null,
+       "firstTokenMs": null,
+       "intact": false,
+       "error": {
+        "code": "ERR_TIMEOUT",
+        "message": "The other device stopped answering"
+       },
+       "route": null,
+       "recovered": 0
+      }
+     ],
+     "needGiB": 1405.9,
+     "again": {
+      "date": "2026-11-28T06:29:02.311Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 20.99
+       }
+      ],
+      "estimate": 28.228,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 26024,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 26024,
+        "ms": 26407,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 18.33,
+     "firstTokenMs": 493,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 18.33,
+       "firstTokenMs": 493,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 42.48
+       }
+      ],
+      "estimate": 12.915,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 56122,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 56122,
+        "ms": 56949,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.41,
+     "firstTokenMs": 890,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.41,
+       "firstTokenMs": 890,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7
+    }
+   },
+   "setup": {
+    "devices": 56,
+    "workers": 5,
+    "linkMs": 15017,
+    "seen": {
+     "min": 55,
+     "median": 55,
+     "max": 55
+    },
+    "startMs": 3532673,
+    "machine": {
+     "before": {
+      "load": 6.5927734375,
+      "cores": 10,
+      "freeGB": 0.563003392
+     },
+     "after": {
+      "load": 8.421875,
+      "cores": 10,
+      "freeGB": 0.309919744
+     }
+    },
+    "health": {
+     "lagP99Ms": 6.696959,
+     "lagMaxMs": 7847.542783,
+     "frameLateMs": 23.43433290939346,
+     "rssMB": 1297
+    }
+   }
+  },
+  {
+   "id": "ordinary-50+studios-city",
+   "size": 50,
+   "layout": "city",
+   "extra": [
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "mac-studio-m4-max",
+    "mac-studio-m4-max"
+   ],
+   "idleTimeoutMs": 600000,
+   "devices": 56,
+   "types": {
+    "iphone-13-mini": 3,
+    "laptop-cpu": 5,
+    "mac-mini-m1": 8,
+    "laptop-rtx-4060": 9,
+    "mac-studio-m4-max": 6,
+    "android-mid": 6,
+    "android-high": 3,
+    "raspberry-pi-5": 6,
+    "iphone-16": 5,
+    "desktop-rtx-4070": 5
+   },
+   "asker": "iphone13mini-1",
+   "seen": 55,
+   "lendGiB": 826.8,
+   "runs": {
+    "kimi-k2-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 20,
+        "gib": 76.46
+       },
+       {
+        "name": "studio-5",
+        "layers": 21,
+        "gib": 80.27
+       },
+       {
+        "name": "studio-3",
+        "layers": 20,
+        "gib": 76.46
+       }
+      ],
+      "estimate": 7.873,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 109691,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-3",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 18
+        },
+        {
+         "name": "studio-5",
+         "layers": 23
+        },
+        {
+         "name": "studio-3",
+         "layers": 20
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 109691,
+        "ms": 110578,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 7.86,
+     "firstTokenMs": 1668,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 18
+       },
+       {
+        "name": "studio-5",
+        "layers": 23
+       },
+       {
+        "name": "studio-3",
+        "layers": 20
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 7.86,
+       "firstTokenMs": 1668,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-3",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 18
+         },
+         {
+          "name": "studio-5",
+          "layers": 23
+         },
+         {
+          "name": "studio-3",
+          "layers": 20
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 232.8
+    },
+    "kimi-k2-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "studio-5",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "studio-1",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "studio-4",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "studio-6",
+        "layers": 10,
+        "gib": 90.25
+       },
+       {
+        "name": "studio-3",
+        "layers": 11,
+        "gib": 90.39
+       }
+      ],
+      "estimate": 3.387,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 90.4,
+       "ram": 8.9,
+       "disk": 0
+      }
+     },
+     "warmup": {
+      "firstTokenMs": 137435,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-3",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 11
+        },
+        {
+         "name": "studio-5",
+         "layers": 10
+        },
+        {
+         "name": "studio-1",
+         "layers": 10
+        },
+        {
+         "name": "studio-4",
+         "layers": 10
+        },
+        {
+         "name": "studio-6",
+         "layers": 10
+        },
+        {
+         "name": "studio-3",
+         "layers": 10
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 137435,
+        "ms": 139361,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 3.44,
+     "firstTokenMs": 3722,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 11
+       },
+       {
+        "name": "studio-5",
+        "layers": 10
+       },
+       {
+        "name": "studio-1",
+        "layers": 10
+       },
+       {
+        "name": "studio-4",
+        "layers": 10
+       },
+       {
+        "name": "studio-6",
+        "layers": 10
+       },
+       {
+        "name": "studio-3",
+        "layers": 10
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 3.44,
+       "firstTokenMs": 3722,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-3",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 11
+         },
+         {
+          "name": "studio-5",
+          "layers": 10
+         },
+         {
+          "name": "studio-1",
+          "layers": 10
+         },
+         {
+          "name": "studio-4",
+          "layers": 10
+         },
+         {
+          "name": "studio-6",
+          "layers": 10
+         },
+         {
+          "name": "studio-3",
+          "layers": 10
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 548.9
+    },
+    "kimi-k3-1bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 19,
+        "gib": 89.15
+       },
+       {
+        "name": "studio-5",
+        "layers": 18,
+        "gib": 84.48
+       },
+       {
+        "name": "studio-1",
+        "layers": 19,
+        "gib": 89.15
+       },
+       {
+        "name": "studio-4",
+        "layers": 18,
+        "gib": 84.48
+       },
+       {
+        "name": "studio-3",
+        "layers": 19,
+        "gib": 89.15
+       }
+      ],
+      "estimate": 3.186,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 126011,
+      "error": null,
+      "route": {
+       "mode": "pipeline",
+       "executor": "studio-3",
+       "devices": [
+        {
+         "name": "studio-2",
+         "layers": 19
+        },
+        {
+         "name": "studio-5",
+         "layers": 19
+        },
+        {
+         "name": "studio-1",
+         "layers": 18
+        },
+        {
+         "name": "studio-4",
+         "layers": 19
+        },
+        {
+         "name": "studio-3",
+         "layers": 18
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 126011,
+        "ms": 129792,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 2.5,
+     "firstTokenMs": 4803,
+     "route": {
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-2",
+        "layers": 19
+       },
+       {
+        "name": "studio-5",
+        "layers": 19
+       },
+       {
+        "name": "studio-1",
+        "layers": 18
+       },
+       {
+        "name": "studio-4",
+        "layers": 19
+       },
+       {
+        "name": "studio-3",
+        "layers": 18
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 2.5,
+       "firstTokenMs": 4803,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "pipeline",
+        "executor": "studio-3",
+        "devices": [
+         {
+          "name": "studio-2",
+          "layers": 19
+         },
+         {
+          "name": "studio-5",
+          "layers": 19
+         },
+         {
+          "name": "studio-1",
+          "layers": 18
+         },
+         {
+          "name": "studio-4",
+          "layers": 19
+         },
+         {
+          "name": "studio-3",
+          "layers": 18
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 435.2
+    },
+    "kimi-k3-4bit": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "pipeline",
+      "executor": "studio-3",
+      "devices": [
+       {
+        "name": "studio-4",
+        "layers": 6,
+        "gib": 91.04
+       },
+       {
+        "name": "studio-2",
+        "layers": 6,
+        "gib": 91.04
+       },
+       {
+        "name": "studio-3",
+        "layers": 81,
+        "gib": 79.99
+       }
+      ],
+      "estimate": 0.096,
+      "considered": 56,
+      "tiersGiB": {
+       "fast": 80,
+       "ram": 28,
+       "disk": 1116.3
+      },
+      "fromDisk": true
+     },
+     "warmup": {
+      "firstTokenMs": null,
+      "error": {
+       "code": "ERR_STAGE_REFUSED",
+       "message": "This device already lends its memory to a pipeline"
+      },
+      "route": null,
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": null,
+        "ms": 600533,
+        "error": "ERR_BUSY"
+       },
+       {
+        "atMs": 620488,
+        "firstTokenMs": null,
+        "ms": 122,
+        "error": "ERR_STAGE_REFUSED"
+       }
+      ]
+     },
+     "tokensPerSecond": null,
+     "firstTokenMs": null,
+     "route": null,
+     "runs": [
+      {
+       "tokensPerSecond": null,
+       "firstTokenMs": null,
+       "intact": false,
+       "error": {
+        "code": "ERR_BUSY",
+        "message": "A device that holds part of this model is busy"
+       },
+       "route": null,
+       "recovered": 0
+      }
+     ],
+     "needGiB": 1405.9,
+     "again": {
+      "date": "2026-11-28T09:20:43.454Z",
+      "why": "run again with the bench's hold on the first answer's devices checked, and the 30 min request time for Kimi K3 4-bit"
+     }
+    },
+    "deepseek-70b-q2": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 20.99
+       }
+      ],
+      "estimate": 28.713,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 26562,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 26562,
+        "ms": 26951,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 18.31,
+     "firstTokenMs": 349,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 18.31,
+       "firstTokenMs": 349,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 21.2
+    },
+    "llama-70b-q4": {
+     "plan": {
+      "ok": true,
+      "reason": null,
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null,
+        "gib": 42.48
+       }
+      ],
+      "estimate": 13.019,
+      "considered": 56
+     },
+     "warmup": {
+      "firstTokenMs": 55988,
+      "error": null,
+      "route": {
+       "mode": "delegate",
+       "executor": "studio-1",
+       "devices": [
+        {
+         "name": "studio-1",
+         "layers": null
+        }
+       ]
+      },
+      "tries": [
+       {
+        "atMs": 0,
+        "firstTokenMs": 55988,
+        "ms": 56818,
+        "error": null
+       }
+      ]
+     },
+     "tokensPerSecond": 8.43,
+     "firstTokenMs": 723,
+     "route": {
+      "mode": "delegate",
+      "executor": "studio-1",
+      "devices": [
+       {
+        "name": "studio-1",
+        "layers": null
+       }
+      ]
+     },
+     "runs": [
+      {
+       "tokensPerSecond": 8.43,
+       "firstTokenMs": 723,
+       "intact": true,
+       "error": null,
+       "route": {
+        "mode": "delegate",
+        "executor": "studio-1",
+        "devices": [
+         {
+          "name": "studio-1",
+          "layers": null
+         }
+        ]
+       },
+       "recovered": 0
+      }
+     ],
+     "needGiB": 42.7
+    }
+   },
+   "setup": {
+    "devices": 56,
+    "workers": 5,
+    "linkMs": 3023,
+    "seen": {
+     "min": 55,
+     "median": 55,
+     "max": 55
+    },
+    "startMs": 1654849,
+    "machine": {
+     "before": {
+      "load": 6.2705078125,
+      "cores": 10,
+      "freeGB": 1.526202368
+     },
+     "after": {
+      "load": 47.5478515625,
+      "cores": 10,
+      "freeGB": 8.965472256
+     }
+    },
+    "health": {
+     "lagP99Ms": 12.419071,
+     "lagMaxMs": 1838.153727,
+     "frameLateMs": 10.889510328381574,
+     "rssMB": 909
+    }
+   }
+  }
+ ],
+ "models": {
+  "kimi-k2-1bit": {
+   "label": "Kimi K2 (1-bit)",
+   "repo": "unsloth/Kimi-K2-Instruct-0905-GGUF",
+   "quant": "UD-TQ1_0",
+   "fileGB": 248.6,
+   "needGiB": 232.8,
+   "parameters": 1026408232448,
+   "activeGB": 12,
+   "experts": {
+    "count": 384,
+    "used": 8
+   },
+   "how": "header"
+  },
+  "kimi-k2-4bit": {
+   "label": "Kimi K2 (4-bit)",
+   "repo": "unsloth/Kimi-K2-Instruct-0905-GGUF",
+   "quant": "UD-Q4_K_XL",
+   "fileGB": 588.1,
+   "needGiB": 548.9,
+   "parameters": 1026408232448,
+   "activeGB": 19.6,
+   "experts": {
+    "count": 384,
+    "used": 8
+   },
+   "how": "header"
+  },
+  "kimi-k3-1bit": {
+   "label": "Kimi K3 (1-bit)",
+   "repo": "unsloth/Kimi-K3-GGUF",
+   "quant": "UD-Q1_0",
+   "fileGB": 466.4,
+   "needGiB": 435.2,
+   "parameters": 2779483135584,
+   "activeGB": 68.2,
+   "experts": {
+    "count": 896,
+    "used": 16
+   },
+   "how": "header"
+  },
+  "kimi-k3-4bit": {
+   "label": "Kimi K3 (4-bit)",
+   "repo": "unsloth/Kimi-K3-GGUF",
+   "quant": "UD-Q4_K_XL",
+   "fileGB": 1508.7,
+   "needGiB": 1405.9,
+   "parameters": 2779483135584,
+   "activeGB": 86.8,
+   "experts": {
+    "count": 896,
+    "used": 16
+   },
+   "how": "header"
+  },
+  "deepseek-70b-q2": {
+   "label": "DeepSeek R1 Distill Llama 70B",
+   "repo": "unsloth/DeepSeek-R1-Distill-Llama-70B-GGUF",
+   "quant": "IQ2_XXS",
+   "fileGB": 19.4,
+   "needGiB": 21.2,
+   "parameters": 70553706560,
+   "activeGB": 19,
+   "experts": null,
+   "how": "header"
+  },
+  "llama-70b-q4": {
+   "label": "Llama 3.3 70B",
+   "repo": "unsloth/Llama-3.3-70B-Instruct-GGUF",
+   "quant": "Q4_K_M",
+   "fileGB": 42.5,
+   "needGiB": 42.7,
+   "parameters": 70553706560,
+   "activeGB": 41.9,
+   "experts": null,
+   "how": "derived"
+  }
+ },
+ "minutes": 227.8,
+ "machineAtEnd": {
+  "load": 44.220703125,
+  "cores": 10,
+  "freeGB": 10.082402304
+ }
+}

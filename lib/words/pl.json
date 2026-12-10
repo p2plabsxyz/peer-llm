@@ -1,0 +1,215 @@
+{
+  "web": {
+    "smallTalk": [
+      "hej",
+      "witam",
+      "witaj",
+      "siema",
+      "cześć wszystkim",
+      "dobry wieczór",
+      "dobranoc",
+      "miłego dnia",
+      "jak się masz",
+      "jak sie masz",
+      "co słychać",
+      "co slychac",
+      "jak leci",
+      "co tam",
+      "dziękuję bardzo",
+      "dziekuje",
+      "dziekuje bardzo",
+      "dzięki wielkie",
+      "wielkie dzięki",
+      "dzieki",
+      "nie ma za co",
+      "pa",
+      "pa pa",
+      "do widzenia",
+      "do zobaczenia",
+      "na razie",
+      "do jutra",
+      "żegnaj",
+      "dobrze",
+      "ok",
+      "okej",
+      "nie",
+      "rozumiem",
+      "zrozumiałem",
+      "super",
+      "świetnie",
+      "swietnie",
+      "doskonale",
+      "przepraszam",
+      "sorry",
+      "sorki",
+      "miło mi",
+      "witamy",
+      "powodzenia",
+      "gratulacje",
+      "co potrafisz",
+      "co umiesz",
+      "co możesz zrobić",
+      "co mozesz zrobic",
+      "w czym możesz mi pomóc",
+      "w czym mozesz mi pomoc",
+      "jak możesz mi pomóc",
+      "jak mozesz mi pomoc",
+      "możesz mi pomóc",
+      "mozesz mi pomoc"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "wyjaśnij",
+      "wytłumacz",
+      "opisz",
+      "opowiedz",
+      "dlaczego",
+      "czemu",
+      "jak działa*",
+      "jak mogę",
+      "jak zrobić",
+      "co powoduje",
+      "różnica między",
+      "różnica pomiędzy",
+      "co powinienem zrobić",
+      "co mam zrobić",
+      "porady",
+      "pomysły",
+      "poleć",
+      "zaproponuj",
+      "pomóż mi",
+      "napisz"
+    ],
+    "whatif": [
+      "co się stanie",
+      "co się dzieje"
+    ],
+    "analysis": [
+      "porównaj",
+      "porównanie",
+      "przeanalizuj",
+      "analiz*",
+      "zalety i wady",
+      "wady i zalety",
+      "plusy i minusy",
+      "mocne i słabe strony"
+    ],
+    "detail": [
+      "krok po kroku",
+      "szczegółowo",
+      "oceń",
+      "narusza*"
+    ],
+    "code": [
+      "funkcj*",
+      "kod",
+      "kodu",
+      "kodzie",
+      "skrypt*",
+      "algorytm*",
+      "bazy danych",
+      "bazę danych"
+    ],
+    "fail": [
+      "błąd",
+      "błędy",
+      "błędu",
+      "awari*",
+      "padnie",
+      "pada"
+    ],
+    "proof": [
+      "udowodnij",
+      "udowodnić",
+      "wykaż"
+    ],
+    "design": [
+      "zaprojektuj",
+      "architektur*"
+    ],
+    "scale": [
+      "skalowaln*",
+      "rozproszon*",
+      "na sekundę",
+      "milion*",
+      "wysoka dostępność",
+      "wysokiej dostępności",
+      "replikacj*",
+      "odporność na awarie",
+      "odporny na awarie",
+      "spójnoś*"
+    ],
+    "rewrite": [
+      "przetłumacz",
+      "tłumaczenie",
+      "streść",
+      "streszczenie",
+      "podsumuj",
+      "przepisz",
+      "popraw"
+    ],
+    "say": [
+      "jak się mówi",
+      "jak powiedzieć"
+    ],
+    "must": [
+      "musi",
+      "muszą",
+      "powinien",
+      "powinna",
+      "co najmniej",
+      "najwyżej",
+      "bez użycia",
+      "testy",
+      "testów",
+      "testami"
+    ],
+    "basic": [
+      "liczb pierwszych",
+      "liczby pierwsze",
+      "liczba pierwsza",
+      "niewymiern*",
+      "parzyst*",
+      "nieparzyst*",
+      "podzieln*",
+      "indukcj*",
+      "trójkąt*"
+    ],
+    "hard": [
+      "ciągła",
+      "ciągłej",
+      "ciągłą",
+      "ciągłe",
+      "zbieżn*",
+      "rozbieżn*",
+      "ograniczon*",
+      "przedział*",
+      "przedzial*",
+      "grupa",
+      "grupy",
+      "zwart*",
+      "graf"
+    ],
+    "math": [
+      "równani*",
+      "pochodn*",
+      "całka",
+      "całki",
+      "całkę",
+      "prawdopodobieństw*",
+      "macierz*",
+      "wielomian*"
+    ],
+    "quantity": [
+      "ile",
+      "jak długo"
+    ],
+    "greetings": [
+      "cześć",
+      "dzień dobry",
+      "dzięki",
+      "dziękuję"
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "name": "@p2plabs/peer-llm",
+  "version": "1.0.0",
+  "description": "Run local LLMs from any device by sharing memory and compute, encrypted and peer to peer.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./node": "./lib/node/index.js",
+    "./web": "./lib/web/index.js",
+    "./agent": "./lib/agent.js",
+    "./intent": "./lib/intent.js",
+    "./think": "./lib/think.js",
+    "./model-name": "./lib/model-name.js",
+    "./citations": "./lib/citations.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "peer-llm": "bin/peer-llm.js"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "bin",
+    "docs/cli.md",
+    "docs/security.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.js",
+    "lint": "standard",
+    "words": "node scripts/words.js",
+    "bench": "node bench/run.js"
+  },
+  "keywords": [
+    "llm",
+    "local-llm",
+    "llama.cpp",
+    "peer-to-peer",
+    "p2p",
+    "hyperswarm",
+    "mesh",
+    "distributed-inference",
+    "private",
+    "local-first",
+    "openai-compatible",
+    "ollama"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p2plabsxyz/peer-llm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/p2plabsxyz/peer-llm/issues"
+  },
+  "homepage": "https://github.com/p2plabsxyz/peer-llm#readme",
+  "author": "P2P Labs <contact@p2plabs.xyz>",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@p2plabs/hyperdht-mdns": "^2.0.0",
+    "b4a": "^1.9.0",
+    "blind-relay": "^1.6.1",
+    "compact-encoding": "^3.5.2",
+    "hyperdht": "^6.35.0",
+    "hyperswarm": "^4.17.2",
+    "protomux": "^3.13.0",
+    "sodium-universal": "^5.0.1",
+    "udx-native": "1.22.2",
+    "z32": "^1.1.0"
+  },
+  "devDependencies": {
+    "standard": "^17.1.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0"
+  }
+}

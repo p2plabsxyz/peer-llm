@@ -1,0 +1,513 @@
+{
+ "date": "2026-11-28T07:36:50.259Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "Every frame any device sends during one answer, at the protomux message, pings, pongs and adverts left out (as bench/messages.js counts them): one 0.8B answer delegated to a device, and one 70B (2-bit) answer split, from the iPhone 13 mini, on meshes of ordinary devices. Tunnel frames carry a split's activations.",
+ "rows": [
+  {
+   "size": 10,
+   "asker": "iphone13mini-1",
+   "seen": 9,
+   "delegate": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4060-1",
+     "devices": [
+      {
+       "name": "rtx4060-1",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 561.329,
+     "considered": 10
+    },
+    "tokens": 64,
+    "devices": 1,
+    "frames": 66,
+    "bytes": 9134,
+    "byType": {
+     "5": 1,
+     "6": 64,
+     "7": 1
+    },
+    "framesPerToken": 1.03,
+    "error": null
+   },
+   "split": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-1",
+     "devices": [
+      {
+       "name": "rtx4060-2",
+       "layers": 22,
+       "gib": 6.04
+      },
+      {
+       "name": "rtx4060-1",
+       "layers": 23,
+       "gib": 6.3
+      },
+      {
+       "name": "rtx4070-1",
+       "layers": 35,
+       "gib": 9.39
+      }
+     ],
+     "estimate": 5.942,
+     "considered": 10
+    },
+    "tokens": 32,
+    "devices": 3,
+    "frames": 549,
+    "bytes": 10918821,
+    "byType": {
+     "5": 1,
+     "6": 33,
+     "7": 1,
+     "14": 257,
+     "17": 257
+    },
+    "framesPerToken": 17.16,
+    "error": null
+   },
+   "setup": {
+    "devices": 10,
+    "workers": 1,
+    "linkMs": 3004,
+    "seen": {
+     "min": 9,
+     "median": 9,
+     "max": 9
+    },
+    "startMs": 32015,
+    "machine": {
+     "before": {
+      "load": 2.4501953125,
+      "cores": 10,
+      "freeGB": 11.012964352
+     },
+     "after": {
+      "load": 2.04443359375,
+      "cores": 10,
+      "freeGB": 10.460577792
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.096575,
+     "lagMaxMs": 8.593407,
+     "frameLateMs": 0.023725041726790994,
+     "rssMB": 154
+    }
+   }
+  },
+  {
+   "size": 25,
+   "asker": "iphone13mini-1",
+   "seen": 24,
+   "delegate": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4070-1",
+     "devices": [
+      {
+       "name": "rtx4070-1",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 563.802,
+     "considered": 25
+    },
+    "tokens": 64,
+    "devices": 1,
+    "frames": 66,
+    "bytes": 9133,
+    "byType": {
+     "5": 1,
+     "6": 64,
+     "7": 1
+    },
+    "framesPerToken": 1.03,
+    "error": null
+   },
+   "split": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-1",
+       "layers": 40,
+       "gib": 10.68
+      },
+      {
+       "name": "rtx4070-3",
+       "layers": 40,
+       "gib": 10.68
+      }
+     ],
+     "estimate": 7.559,
+     "considered": 25
+    },
+    "tokens": 32,
+    "devices": 2,
+    "frames": 291,
+    "bytes": 5461992,
+    "byType": {
+     "5": 1,
+     "6": 33,
+     "7": 1,
+     "14": 128,
+     "17": 128
+    },
+    "framesPerToken": 9.09,
+    "error": null
+   },
+   "setup": {
+    "devices": 25,
+    "workers": 3,
+    "linkMs": 3003,
+    "seen": {
+     "min": 24,
+     "median": 24,
+     "max": 24
+    },
+    "startMs": 31571,
+    "machine": {
+     "before": {
+      "load": 2.04443359375,
+      "cores": 10,
+      "freeGB": 10.735894528
+     },
+     "after": {
+      "load": 2.31494140625,
+      "cores": 10,
+      "freeGB": 10.290724864
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.006463,
+     "lagMaxMs": 8.462335,
+     "frameLateMs": 0.01658643005680721,
+     "rssMB": 442
+    }
+   }
+  },
+  {
+   "size": 50,
+   "asker": "iphone13mini-1",
+   "seen": 49,
+   "delegate": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4060-1",
+     "devices": [
+      {
+       "name": "rtx4060-1",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 563.802,
+     "considered": 50
+    },
+    "tokens": 64,
+    "devices": 1,
+    "frames": 66,
+    "bytes": 9134,
+    "byType": {
+     "5": 1,
+     "6": 64,
+     "7": 1
+    },
+    "framesPerToken": 1.03,
+    "error": null
+   },
+   "split": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-2",
+     "devices": [
+      {
+       "name": "rtx4060-4",
+       "layers": 22,
+       "gib": 6.04
+      },
+      {
+       "name": "rtx4060-3",
+       "layers": 23,
+       "gib": 6.3
+      },
+      {
+       "name": "rtx4070-2",
+       "layers": 35,
+       "gib": 9.39
+      }
+     ],
+     "estimate": 6.162,
+     "considered": 50
+    },
+    "tokens": 32,
+    "devices": 2,
+    "frames": 308,
+    "bytes": 5464848,
+    "byType": {
+     "5": 1,
+     "6": 33,
+     "7": 1,
+     "10": 1,
+     "11": 1,
+     "13": 2,
+     "14": 134,
+     "15": 1,
+     "17": 134
+    },
+    "framesPerToken": 9.63,
+    "error": null
+   },
+   "setup": {
+    "devices": 50,
+    "workers": 5,
+    "linkMs": 15019,
+    "seen": {
+     "min": 49,
+     "median": 49,
+     "max": 49
+    },
+    "startMs": 60576,
+    "machine": {
+     "before": {
+      "load": 2.31494140625,
+      "cores": 10,
+      "freeGB": 10.706993152
+     },
+     "after": {
+      "load": 2.24853515625,
+      "cores": 10,
+      "freeGB": 9.777741824
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.045375,
+     "lagMaxMs": 10.387455,
+     "frameLateMs": 0.013913407920549877,
+     "rssMB": 1032
+    }
+   }
+  },
+  {
+   "size": 100,
+   "asker": "iphone13mini-1",
+   "seen": 64,
+   "delegate": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4060-8",
+     "devices": [
+      {
+       "name": "rtx4060-8",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 555.242,
+     "considered": 65
+    },
+    "tokens": 64,
+    "devices": 1,
+    "frames": 66,
+    "bytes": 9134,
+    "byType": {
+     "5": 1,
+     "6": 64,
+     "7": 1
+    },
+    "framesPerToken": 1.03,
+    "error": null
+   },
+   "split": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-2",
+       "layers": 40,
+       "gib": 10.68
+      },
+      {
+       "name": "rtx4070-3",
+       "layers": 40,
+       "gib": 10.68
+      }
+     ],
+     "estimate": 10.719,
+     "considered": 65
+    },
+    "tokens": 32,
+    "devices": 2,
+    "frames": 291,
+    "bytes": 5462004,
+    "byType": {
+     "5": 1,
+     "6": 33,
+     "7": 1,
+     "14": 128,
+     "17": 128
+    },
+    "framesPerToken": 9.09,
+    "error": null
+   },
+   "setup": {
+    "devices": 100,
+    "workers": 8,
+    "linkMs": 60089,
+    "seen": {
+     "min": 33,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 103122,
+    "machine": {
+     "before": {
+      "load": 2.24853515625,
+      "cores": 10,
+      "freeGB": 10.854170624
+     },
+     "after": {
+      "load": 3.6318359375,
+      "cores": 10,
+      "freeGB": 7.920713728
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.051519,
+     "lagMaxMs": 14.065663,
+     "frameLateMs": 0.014815375269595407,
+     "rssMB": 2973
+    }
+   }
+  },
+  {
+   "size": 200,
+   "asker": "iphone13mini-1",
+   "seen": 64,
+   "delegate": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "delegate",
+     "executor": "rtx4060-1",
+     "devices": [
+      {
+       "name": "rtx4060-1",
+       "layers": null,
+       "gib": 1.07
+      }
+     ],
+     "estimate": 565.046,
+     "considered": 65
+    },
+    "tokens": 64,
+    "devices": 1,
+    "frames": 66,
+    "bytes": 9126,
+    "byType": {
+     "5": 1,
+     "6": 64,
+     "7": 1
+    },
+    "framesPerToken": 1.03,
+    "error": null
+   },
+   "split": {
+    "plan": {
+     "ok": true,
+     "reason": null,
+     "mode": "pipeline",
+     "executor": "rtx4070-3",
+     "devices": [
+      {
+       "name": "rtx4070-2",
+       "layers": 40,
+       "gib": 10.68
+      },
+      {
+       "name": "rtx4070-3",
+       "layers": 40,
+       "gib": 10.68
+      }
+     ],
+     "estimate": 11.455,
+     "considered": 65
+    },
+    "tokens": 32,
+    "devices": 2,
+    "frames": 293,
+    "bytes": 5462111,
+    "byType": {
+     "5": 1,
+     "6": 33,
+     "7": 1,
+     "14": 129,
+     "17": 129
+    },
+    "framesPerToken": 9.16,
+    "error": null
+   },
+   "setup": {
+    "devices": 200,
+    "workers": 8,
+    "linkMs": 60123,
+    "seen": {
+     "min": 49,
+     "median": 64,
+     "max": 64
+    },
+    "startMs": 125428,
+    "machine": {
+     "before": {
+      "load": 3.6318359375,
+      "cores": 10,
+      "freeGB": 10.783735808
+     },
+     "after": {
+      "load": 2.72314453125,
+      "cores": 10,
+      "freeGB": 5.796560896
+     }
+    },
+    "health": {
+     "lagP99Ms": 3.164159,
+     "lagMaxMs": 7.294975,
+     "frameLateMs": 0.007414188002955405,
+     "rssMB": 4884
+    }
+   }
+  }
+ ],
+ "minutes": 5.9,
+ "machineAtEnd": {
+  "load": 2.72314453125,
+  "cores": 10,
+  "freeGB": 10.600660992
+ }
+}

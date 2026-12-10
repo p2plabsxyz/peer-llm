@@ -1,0 +1,106 @@
+[
+ {
+  "peers": 2,
+  "selective": 66,
+  "broadcast": 66,
+  "tokens": 64,
+  "selectiveBytes": 4828,
+  "broadcastBytes": 4827,
+  "selectiveByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "broadcastByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "runs": 3,
+  "stable": true
+ },
+ {
+  "peers": 4,
+  "selective": 66,
+  "broadcast": 70,
+  "tokens": 64,
+  "selectiveBytes": 4828,
+  "broadcastBytes": 5559,
+  "selectiveByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "broadcastByType": {
+   "REQUEST": 3,
+   "ERROR": 2,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "runs": 3,
+  "stable": true
+ },
+ {
+  "peers": 8,
+  "selective": 66,
+  "broadcast": 78,
+  "tokens": 64,
+  "selectiveBytes": 4828,
+  "broadcastBytes": 7023,
+  "selectiveByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "broadcastByType": {
+   "REQUEST": 7,
+   "ERROR": 6,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "runs": 3,
+  "stable": true
+ },
+ {
+  "peers": 16,
+  "selective": 66,
+  "broadcast": 94,
+  "tokens": 64,
+  "selectiveBytes": 4828,
+  "broadcastBytes": 9951,
+  "selectiveByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "broadcastByType": {
+   "REQUEST": 15,
+   "ERROR": 14,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "runs": 3,
+  "stable": true
+ },
+ {
+  "peers": 32,
+  "selective": 66,
+  "broadcast": 126,
+  "tokens": 64,
+  "selectiveBytes": 4828,
+  "broadcastBytes": 15807,
+  "selectiveByType": {
+   "REQUEST": 1,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "broadcastByType": {
+   "REQUEST": 31,
+   "ERROR": 30,
+   "CHUNK": 64,
+   "RESULT": 1
+  },
+  "runs": 3,
+  "stable": true
+ }
+]

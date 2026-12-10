@@ -1,0 +1,983 @@
+{
+ "date": "2026-11-27T21:28:23.860Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "Speeds of every device type: measured where a device of that kind was measured, else modeled from its memory bandwidth at the efficiency of the measured devices of its class. The home run again on emulated devices checks the emulation against the measurements it was fitted on (a consistency check). The one-machine splits of real llama.cpp (real-distances.json, real-split.json) went into no fit: running them again on emulated devices checks the hop model on data it has not seen.",
+ "real": {
+  "files": [
+   "real-distances.json",
+   "real-split.json"
+  ],
+  "rows": [
+   {
+    "rtt": 0,
+    "two": {
+     "measured": 127.84,
+     "measuredFirstMs": 535,
+     "tokensPerSecond": 124.58,
+     "firstTokenMs": 352,
+     "layers": [
+      12,
+      12
+     ],
+     "error": -0.0255,
+     "firstError": -0.3421
+    },
+    "three": {
+     "measured": 110.67,
+     "measuredFirstMs": 739,
+     "tokensPerSecond": 104.88,
+     "firstTokenMs": 449,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": -0.0523,
+     "firstError": -0.3924
+    },
+    "fourB": {
+     "measured": 27.92,
+     "measuredFirstMs": 2098,
+     "tokensPerSecond": 25.39,
+     "firstTokenMs": 1970,
+     "layers": [
+      11,
+      10,
+      11
+     ],
+     "error": -0.0906,
+     "firstError": -0.061
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3003,
+     "startMs": 41150,
+     "machine": {
+      "before": {
+       "load": 2.26611328125,
+       "cores": 10,
+       "freeGB": 0.92839936
+      },
+      "after": {
+       "load": 2.78125,
+       "cores": 10,
+       "freeGB": 0.358875136
+      }
+     },
+     "health": {
+      "lagP99Ms": 2.977791,
+      "lagMaxMs": 18.284543,
+      "frameLateMs": 0.1522245427955318,
+      "rssMB": 243
+     }
+    }
+   },
+   {
+    "rtt": 10,
+    "two": {
+     "measured": 44.54,
+     "measuredFirstMs": 536,
+     "tokensPerSecond": 50.42,
+     "firstTokenMs": 350,
+     "layers": [
+      12,
+      12
+     ],
+     "error": 0.132,
+     "firstError": -0.347
+    },
+    "three": {
+     "measured": 26.19,
+     "measuredFirstMs": 1049,
+     "tokensPerSecond": 29.49,
+     "firstTokenMs": 479,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": 0.126,
+     "firstError": -0.5434
+    },
+    "fourB": {
+     "measured": 14.62,
+     "measuredFirstMs": 2250,
+     "tokensPerSecond": 15.84,
+     "firstTokenMs": 1974,
+     "layers": [
+      11,
+      10,
+      11
+     ],
+     "error": 0.0834,
+     "firstError": -0.1227
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3002,
+     "startMs": 64570,
+     "machine": {
+      "before": {
+       "load": 2.78125,
+       "cores": 10,
+       "freeGB": 1.687896064
+      },
+      "after": {
+       "load": 2.83740234375,
+       "cores": 10,
+       "freeGB": 1.32161536
+      }
+     },
+     "health": {
+      "lagP99Ms": 3.063807,
+      "lagMaxMs": 12.607487,
+      "frameLateMs": 0.15326195811733107,
+      "rssMB": 238
+     }
+    }
+   },
+   {
+    "rtt": 15,
+    "two": {
+     "measured": 34.11,
+     "measuredFirstMs": 768,
+     "tokensPerSecond": 37.72,
+     "firstTokenMs": 385,
+     "layers": [
+      12,
+      12
+     ],
+     "error": 0.1058,
+     "firstError": -0.4987
+    },
+    "three": {
+     "measured": 20.37,
+     "measuredFirstMs": 881,
+     "tokensPerSecond": 21.74,
+     "firstTokenMs": 521,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": 0.0673,
+     "firstError": -0.4086
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3004,
+     "startMs": 37537,
+     "machine": {
+      "before": {
+       "load": 2.83740234375,
+       "cores": 10,
+       "freeGB": 2.538307584
+      },
+      "after": {
+       "load": 2.51025390625,
+       "cores": 10,
+       "freeGB": 2.070183936
+      }
+     },
+     "health": {
+      "lagP99Ms": 3.102719,
+      "lagMaxMs": 8.642559,
+      "frameLateMs": 0.07823821996744688,
+      "rssMB": 206
+     }
+    }
+   },
+   {
+    "rtt": 20,
+    "two": {
+     "measured": 28.39,
+     "measuredFirstMs": 841,
+     "tokensPerSecond": 30.92,
+     "firstTokenMs": 445,
+     "layers": [
+      12,
+      12
+     ],
+     "error": 0.0891,
+     "firstError": -0.4709
+    },
+    "three": {
+     "measured": 16.45,
+     "measuredFirstMs": 920,
+     "tokensPerSecond": 17.14,
+     "firstTokenMs": 631,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": 0.0419,
+     "firstError": -0.3141
+    },
+    "fourB": {
+     "measured": 10.83,
+     "measuredFirstMs": 2289,
+     "tokensPerSecond": 11.28,
+     "firstTokenMs": 2337,
+     "layers": [
+      11,
+      10,
+      11
+     ],
+     "error": 0.0416,
+     "firstError": 0.021
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3002,
+     "startMs": 91857,
+     "machine": {
+      "before": {
+       "load": 2.51025390625,
+       "cores": 10,
+       "freeGB": 2.481782784
+      },
+      "after": {
+       "load": 3.205078125,
+       "cores": 10,
+       "freeGB": 0.928137216
+      }
+     },
+     "health": {
+      "lagP99Ms": 3.141631,
+      "lagMaxMs": 11.730943,
+      "frameLateMs": 0.2276352122390674,
+      "rssMB": 233
+     }
+    }
+   },
+   {
+    "rtt": 80,
+    "two": {
+     "measured": 10.18,
+     "measuredFirstMs": 1533,
+     "tokensPerSecond": 9.65,
+     "firstTokenMs": 501,
+     "layers": [
+      12,
+      12
+     ],
+     "error": -0.0521,
+     "firstError": -0.6732
+    },
+    "three": {
+     "measured": 5.46,
+     "measuredFirstMs": 2442,
+     "tokensPerSecond": 4.97,
+     "firstTokenMs": 779,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": -0.0897,
+     "firstError": -0.681
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3003,
+     "startMs": 130504,
+     "machine": {
+      "before": {
+       "load": 3.205078125,
+       "cores": 10,
+       "freeGB": 1.582645248
+      },
+      "after": {
+       "load": 2.6220703125,
+       "cores": 10,
+       "freeGB": 0.851574784
+      }
+     },
+     "health": {
+      "lagP99Ms": 3.125247,
+      "lagMaxMs": 12.435455,
+      "frameLateMs": 0.06190675025712518,
+      "rssMB": 185
+     }
+    }
+   },
+   {
+    "rtt": 150,
+    "two": {
+     "measured": 5.88,
+     "measuredFirstMs": 943,
+     "tokensPerSecond": 5.35,
+     "firstTokenMs": 656,
+     "layers": [
+      12,
+      12
+     ],
+     "error": -0.0901,
+     "firstError": -0.3043
+    },
+    "three": {
+     "measured": 3.05,
+     "measuredFirstMs": 1496,
+     "tokensPerSecond": 2.73,
+     "firstTokenMs": 1020,
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "error": -0.1049,
+     "firstError": -0.3182
+    },
+    "setup": {
+     "devices": 3,
+     "workers": 1,
+     "linkMs": 3004,
+     "startMs": 229146,
+     "machine": {
+      "before": {
+       "load": 2.6220703125,
+       "cores": 10,
+       "freeGB": 1.30408448
+      },
+      "after": {
+       "load": 3.3203125,
+       "cores": 10,
+       "freeGB": 0.498466816
+      }
+     },
+     "health": {
+      "lagP99Ms": 3.006463,
+      "lagMaxMs": 37.322751,
+      "frameLateMs": 0.06638294171412663,
+      "rssMB": 142
+     }
+    }
+   }
+  ]
+ },
+ "calibration": {
+  "model": "Qwen3.5-0.8B-Q4_K_M",
+  "tokenBytes": 521555200,
+  "real4B": {
+   "tokensPerSecond": 29.09,
+   "prompt": 862,
+   "tokenBytes": 3514994848,
+   "file": "real-split.json",
+   "how": "the M5 alone on Qwen3.5 4B Q6_K, real llama.cpp on this machine"
+  },
+  "t0Ms": 1.268,
+  "t0From": "macbook-air-m5",
+  "devices": {
+   "macbook-air-m5": {
+    "eff": 0.6939012424506024,
+    "class": "gpu",
+    "points": 2
+   },
+   "mac-mini-m1": {
+    "eff": 0.6166086470764712,
+    "class": "gpu",
+    "points": 1
+   },
+   "raspberry-pi-5": {
+    "eff": 0.375462343075994,
+    "class": "cpu",
+    "points": 1
+   }
+  },
+  "classes": {
+   "gpu": {
+    "eff": 0.6552549447635367,
+    "devices": [
+     "macbook-air-m5",
+     "mac-mini-m1"
+    ],
+    "promptRatio": 16.024590163934427
+   },
+   "cpu": {
+    "eff": 0.375462343075994,
+    "devices": [
+     "raspberry-pi-5"
+    ],
+    "promptRatio": 7.520661157024794
+   }
+  },
+  "fit": [
+   {
+    "type": "macbook-air-m5",
+    "label": "MacBook Air M5 (32 GB)",
+    "source": "home",
+    "tokenBytes": 521555200,
+    "measured": 161.8,
+    "model": 154.55,
+    "error": -0.0448,
+    "leaveOneOut": 147.14,
+    "leaveOneOutError": -0.0906
+   },
+   {
+    "type": "macbook-air-m5",
+    "label": "MacBook Air M5 (32 GB)",
+    "source": "real-split",
+    "tokenBytes": 3514994848,
+    "measured": 29.09,
+    "model": 27.53,
+    "error": -0.0538,
+    "leaveOneOut": 25.96,
+    "leaveOneOutError": -0.1077
+   },
+   {
+    "type": "mac-mini-m1",
+    "label": "Mac mini M1 (8 GB)",
+    "source": "home",
+    "tokenBytes": 521555200,
+    "measured": 73.2,
+    "model": 77.34,
+    "error": 0.0565,
+    "leaveOneOut": 81.43,
+    "leaveOneOutError": 0.1124
+   },
+   {
+    "type": "raspberry-pi-5",
+    "label": "Raspberry Pi 5 (8 GB)",
+    "source": "home",
+    "tokenBytes": 521555200,
+    "measured": 12.1,
+    "model": 12.1,
+    "error": 0,
+    "leaveOneOut": null,
+    "leaveOneOutError": null
+   }
+  ],
+  "split": {
+   "hopMs": 23.02,
+   "piHopMs": 20.04,
+   "cpuStageFactor": 2.037,
+   "cpuStagePromptFactor": 8.22,
+   "promptLinkMs": 1648,
+   "how": "fitted on the two measured splits (bench/results/home/devices.json): the hop and the prompt's time on the link on the M1 split, the CPU factors on the Pi split"
+  },
+  "hop": {
+   "fixed": 1.45,
+   "roundTrips": 1.19,
+   "tunnelExtraMs": 2.9,
+   "how": "fixed cost and round trips fitted on real llama.cpp on one machine (throughput.json, latency.json); the tunnel extra fitted so the emulated Wi-Fi split hop matches the measured one"
+  },
+  "links": {
+   "classes": {
+    "wifi": {
+     "label": "same Wi-Fi",
+     "rtt": [
+      7.5,
+      10
+     ],
+     "mbps": 38,
+     "how": "measured"
+    },
+    "city": {
+     "label": "same city",
+     "rtt": [
+      15,
+      25
+     ],
+     "mbps": 38,
+     "how": "modeled"
+    },
+    "far": {
+     "label": "far apart (one continent)",
+     "rtt": [
+      60,
+      100
+     ],
+     "mbps": 38,
+     "how": "modeled"
+    },
+    "world": {
+     "label": "another continent",
+     "rtt": [
+      120,
+      180
+     ],
+     "mbps": 38,
+     "how": "modeled"
+    }
+   },
+   "sources": {
+    "wifi": "measured: pings of 7.5 to 10 ms (medians) between the MacBook, the Mac mini, the Pi and the iPhone on one home Wi-Fi, bench/results/home/devices.json",
+    "city": "FCC, Measuring Broadband America: 17 to 28 ms average peak-period latency from a home to a nearby test server for fiber and cable; two homes in one city are about that apart",
+    "far": "Verizon, IP latency statistics (October 2026): 33 ms average round trip across its North American backbone, plus the access network at both ends",
+    "world": "Verizon, IP latency statistics (October 2026): 70 ms trans-Atlantic and 112 ms trans-Pacific averages across its backbone, plus the access network at both ends",
+    "bandwidth": "fitted: 38 Mbit/s, what the measured split moved between two devices on one Wi-Fi as it read its prompt; used for every class, for activations and for loading a part of a model a device has not had before"
+   }
+  },
+  "load": "models load from disk at 0.76 GB/s (the 19.4 GB DeepSeek 70B file loaded in 25.4 s on the M5), a Pi from microSD at 0.09 GB/s (modeled)"
+ },
+ "table": [
+  {
+   "type": "iphone-13-mini",
+   "label": "iPhone 13 mini (4 GB)",
+   "memoryGiB": 3.59,
+   "gpu": null,
+   "bandwidth": 34.1,
+   "source": "iPhone 13 mini: A15 with 4 GB LPDDR4X-4266 on a 64-bit bus, 34.1 GB/s (memory type from teardowns; Apple gives no figure)",
+   "lendGiB": 1.74,
+   "lendRule": "the phone app's own rule (peersky-mobile backend/ai/engine.mjs): 45% of the RAM on iOS, 50% on Android, compute 30, never a part of a split",
+   "computeScore": 30,
+   "splits": false,
+   "decodeGBps": 22.34,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 339.6,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 1,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 40.63,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "iphone-16",
+   "label": "iPhone 16 (8 GB)",
+   "memoryGiB": 8,
+   "gpu": null,
+   "bandwidth": 60,
+   "source": "iPhone 16: A18 with 8 GB LPDDR5X-7500 on a 64-bit bus, 60 GB/s (memory type from teardowns; Apple gives no figure)",
+   "lendGiB": 3.72,
+   "lendRule": "the phone app's own rule (peersky-mobile backend/ai/engine.mjs): 45% of the RAM on iOS, 50% on Android, compute 30, never a part of a split",
+   "computeScore": 30,
+   "splits": false,
+   "decodeGBps": 39.32,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 575.1,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 1,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 68.8,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "android-mid",
+   "label": "Android, Snapdragon 7 Gen 3 (8 GB)",
+   "memoryGiB": 8,
+   "gpu": null,
+   "bandwidth": 51.2,
+   "source": "Qualcomm, Snapdragon 7 Gen 3 product brief: LPDDR5 at up to 3200 MHz, 51.2 GB/s on a 64-bit bus",
+   "lendGiB": 4.13,
+   "lendRule": "the phone app's own rule (peersky-mobile backend/ai/engine.mjs): 45% of the RAM on iOS, 50% on Android, compute 30, never a part of a split",
+   "computeScore": 30,
+   "splits": false,
+   "decodeGBps": 19.22,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 138.1,
+   "promptHow": "modeled",
+   "stageFactor": 2.04,
+   "stageHow": "fitted on the Pi split",
+   "diskGBps": 1,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 35.21,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "android-high",
+   "label": "Android, Snapdragon 8 Elite (12 GB)",
+   "memoryGiB": 12,
+   "gpu": null,
+   "bandwidth": 84.8,
+   "source": "Qualcomm, Snapdragon 8 Elite product brief: LPDDR5X at up to 5300 MHz, 84.8 GB/s on a 64-bit bus",
+   "lendGiB": 6.13,
+   "lendRule": "the phone app's own rule (peersky-mobile backend/ai/engine.mjs): 45% of the RAM on iOS, 50% on Android, compute 30, never a part of a split",
+   "computeScore": 30,
+   "splits": false,
+   "decodeGBps": 31.84,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 222.2,
+   "promptHow": "modeled",
+   "stageFactor": 2.04,
+   "stageHow": "fitted on the Pi split",
+   "diskGBps": 1,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 56.66,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "macbook-air-m5",
+   "label": "MacBook Air M5 (32 GB)",
+   "memoryGiB": 32,
+   "gpu": "Apple M5, 25559 MiB",
+   "bandwidth": 153,
+   "source": "Apple, M5 announcement (October 2025): 153 GB/s unified memory bandwidth",
+   "lendGiB": 22.96,
+   "lendRule": "the GPU's share of unified memory as llama.cpp lists it (Metal's recommendedMaxWorkingSetSize): measured 25559 MiB on the 32 GB M5; two thirds of 8 GB and three quarters above 36 GB as macOS has given it; peer-llm keeps 6 GiB of a Mac's RAM",
+   "computeScore": 153,
+   "splits": true,
+   "decodeGBps": 106.17,
+   "t0Ms": 1.268,
+   "decodeHow": "measured",
+   "promptGBps": 2320.9,
+   "promptHow": "measured",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 161.8,
+    "deepseek-70b-q2": 5.55,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "mac-mini-m1",
+   "label": "Mac mini M1 (8 GB)",
+   "memoryGiB": 8,
+   "gpu": "Apple M1, 5461 MiB",
+   "bandwidth": 68.25,
+   "source": "Apple M1: LPDDR4X-4266 on a 128-bit bus, 68.25 GB/s",
+   "lendGiB": 2,
+   "lendRule": "the GPU's share of unified memory as llama.cpp lists it (Metal's recommendedMaxWorkingSetSize): measured 25559 MiB on the 32 GB M5; two thirds of 8 GB and three quarters above 36 GB as macOS has given it; peer-llm keeps 6 GiB of a Mac's RAM",
+   "computeScore": 68,
+   "splits": true,
+   "decodeGBps": 42.08,
+   "t0Ms": 1.268,
+   "decodeHow": "measured",
+   "promptGBps": 611.8,
+   "promptHow": "measured",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 73.2,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "macbook-pro-m4-pro",
+   "label": "MacBook Pro M4 Pro (48 GB)",
+   "memoryGiB": 48,
+   "gpu": "Apple M4 Pro, 36864 MiB",
+   "bandwidth": 273,
+   "source": "Apple, MacBook Pro tech specs: M4 Pro, 273 GB/s",
+   "lendGiB": 34,
+   "lendRule": "the GPU's share of unified memory as llama.cpp lists it (Metal's recommendedMaxWorkingSetSize): measured 25559 MiB on the 32 GB M5; two thirds of 8 GB and three quarters above 36 GB as macOS has given it; peer-llm keeps 6 GiB of a Mac's RAM",
+   "computeScore": 273,
+   "splits": true,
+   "decodeGBps": 178.88,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 1997.8,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 239.04,
+    "deepseek-70b-q2": 9.31,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "mac-studio-m4-max",
+   "label": "Mac Studio M4 Max (128 GB)",
+   "memoryGiB": 128,
+   "gpu": "Apple M4 Max, 98304 MiB",
+   "bandwidth": 546,
+   "source": "Apple, Mac Studio tech specs: M4 Max (16-core CPU), 546 GB/s",
+   "lendGiB": 94,
+   "lendRule": "the GPU's share of unified memory as llama.cpp lists it (Metal's recommendedMaxWorkingSetSize): measured 25559 MiB on the 32 GB M5; two thirds of 8 GB and three quarters above 36 GB as macOS has given it; peer-llm keeps 6 GiB of a Mac's RAM",
+   "computeScore": 546,
+   "splits": true,
+   "decodeGBps": 357.77,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 3066.3,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 366.88,
+    "deepseek-70b-q2": 18.4,
+    "llama-70b-q4": 8.44
+   }
+  },
+  {
+   "type": "laptop-rtx-4060",
+   "label": "Windows laptop, RTX 4060 8 GB (16 GB RAM)",
+   "memoryGiB": 16,
+   "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB",
+   "bandwidth": 256,
+   "source": "NVIDIA, GeForce RTX 4060 Laptop GPU specs: 8 GB GDDR6, 128-bit, 256 GB/s",
+   "lendGiB": 7.13,
+   "lendRule": "the GPU's free memory (discrete GPU: all of it is lent)",
+   "computeScore": 300,
+   "splits": true,
+   "decodeGBps": 167.75,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 1909.4,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 228.46,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "desktop-rtx-4070",
+   "label": "Windows desktop, RTX 4070 12 GB (32 GB RAM)",
+   "memoryGiB": 32,
+   "gpu": "NVIDIA GeForce RTX 4070, 12282 MiB",
+   "bandwidth": 504,
+   "source": "NVIDIA, GeForce RTX 4070 specs: 12 GB GDDR6X, 192-bit, 504 GB/s",
+   "lendGiB": 11.04,
+   "lendRule": "the GPU's free memory (discrete GPU: all of it is lent)",
+   "computeScore": 300,
+   "splits": true,
+   "decodeGBps": 330.25,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 2935.5,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 351.23,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "desktop-rtx-4090",
+   "label": "Linux desktop, RTX 4090 24 GB (64 GB RAM)",
+   "memoryGiB": 64,
+   "gpu": "NVIDIA GeForce RTX 4090, 24564 MiB",
+   "bandwidth": 1008,
+   "source": "NVIDIA, GeForce RTX 4090 specs: 24 GB GDDR6X, 384-bit, 1008 GB/s",
+   "lendGiB": 23.14,
+   "lendRule": "the GPU's free memory (discrete GPU: all of it is lent)",
+   "computeScore": 300,
+   "splits": true,
+   "decodeGBps": 660.5,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 4062,
+   "promptHow": "modeled",
+   "stageFactor": 1,
+   "stageHow": "assumed 1",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 486.02,
+    "deepseek-70b-q2": 33.32,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "laptop-cpu",
+   "label": "Linux laptop, CPU only (16 GB)",
+   "memoryGiB": 16,
+   "gpu": null,
+   "bandwidth": 89.6,
+   "source": "JEDEC DDR5-5600, two 64-bit channels: 89.6 GB/s",
+   "lendGiB": 10,
+   "lendRule": "free RAM less a margin, and peer-llm keeps 6 GiB of RAM on a machine without a GPU",
+   "computeScore": 40,
+   "splits": true,
+   "decodeGBps": 33.64,
+   "t0Ms": 1.268,
+   "decodeHow": "modeled",
+   "promptGBps": 233.9,
+   "promptHow": "modeled",
+   "stageFactor": 2.04,
+   "stageHow": "fitted on the Pi split",
+   "diskGBps": 0.76,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 59.63,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  },
+  {
+   "type": "raspberry-pi-5",
+   "label": "Raspberry Pi 5 (8 GB)",
+   "memoryGiB": 7.75,
+   "gpu": null,
+   "bandwidth": 17.07,
+   "source": "Raspberry Pi 5 product brief: LPDDR4X-4267 on a 32-bit bus, 17.07 GB/s",
+   "lendGiB": 1.75,
+   "lendRule": "free RAM less a margin, and peer-llm keeps 6 GiB of RAM on a machine without a GPU",
+   "computeScore": 40,
+   "splits": true,
+   "decodeGBps": 6.41,
+   "t0Ms": 1.268,
+   "decodeHow": "measured",
+   "promptGBps": 47.5,
+   "promptHow": "measured",
+   "stageFactor": 2.04,
+   "stageHow": "fitted on the Pi split",
+   "diskGBps": 0.09,
+   "tokensPerSecondAlone": {
+    "qwen-0.8b": 12.1,
+    "deepseek-70b-q2": null,
+    "llama-70b-q4": null
+   }
+  }
+ ],
+ "home": [
+  {
+   "label": "This device alone",
+   "measured": {
+    "tokensPerSecond": 161.8,
+    "firstTokenMs": 220,
+    "error": null
+   },
+   "emulated": {
+    "tokensPerSecond": 162.5,
+    "firstTokenMs": 216,
+    "layers": [
+     null
+    ],
+    "error": null
+   },
+   "error": 0.0043
+  },
+  {
+   "label": "Delegated to Mac mini M1",
+   "measured": {
+    "tokensPerSecond": 73.2,
+    "firstTokenMs": 849,
+    "error": null
+   },
+   "emulated": {
+    "tokensPerSecond": 73.19,
+    "firstTokenMs": 825,
+    "layers": [
+     null
+    ],
+    "error": null
+   },
+   "error": -0.0002
+  },
+  {
+   "label": "Delegated to Raspberry Pi 5",
+   "measured": {
+    "tokensPerSecond": 12.1,
+    "firstTokenMs": 10571,
+    "error": null
+   },
+   "emulated": {
+    "tokensPerSecond": 12.1,
+    "firstTokenMs": 10472,
+    "layers": [
+     null
+    ],
+    "error": null
+   },
+   "error": -0.0003
+  },
+  {
+   "label": "Delegated to iPhone",
+   "measured": {
+    "tokensPerSecond": null,
+    "firstTokenMs": null,
+    "error": "no-executor: memory"
+   },
+   "emulated": {
+    "tokensPerSecond": 40.61,
+    "firstTokenMs": 1474,
+    "layers": [
+     null
+    ],
+    "error": null
+   },
+   "error": null
+  },
+  {
+   "label": "Split, Mac mini M1 + MacBook Air M5",
+   "measured": {
+    "tokensPerSecond": 31.8,
+    "firstTokenMs": 2041,
+    "error": null
+   },
+   "emulated": {
+    "tokensPerSecond": 32.2,
+    "firstTokenMs": 2078,
+    "layers": [
+     12,
+     12
+    ],
+    "error": null
+   },
+   "error": 0.0124
+  },
+  {
+   "label": "Split, Raspberry Pi 5 + MacBook Air M5",
+   "measured": {
+    "tokensPerSecond": 13.3,
+    "firstTokenMs": 27584,
+    "error": null
+   },
+   "emulated": {
+    "tokensPerSecond": 13.31,
+    "firstTokenMs": 27644,
+    "layers": [
+     12,
+     12
+    ],
+    "error": null
+   },
+   "error": 0.001
+  }
+ ],
+ "setup": {
+  "devices": 4,
+  "workers": 2,
+  "linkMs": 3003,
+  "startMs": 230617,
+  "machine": {
+   "before": {
+    "load": 3.1376953125,
+    "cores": 10,
+    "freeGB": 0.21929984
+   },
+   "after": {
+    "load": 2.26611328125,
+    "cores": 10,
+    "freeGB": 0.624672768
+   }
+  },
+  "health": {
+   "lagP99Ms": 2.758655,
+   "lagMaxMs": 12.197887,
+   "frameLateMs": 0.006447850929297246,
+   "rssMB": 212
+  }
+ },
+ "minutes": 16.3,
+ "machineAtEnd": {
+  "load": 3.3203125,
+  "cores": 10,
+  "freeGB": 0.812711936
+ }
+}

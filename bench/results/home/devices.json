@@ -1,0 +1,312 @@
+{
+ "date": "2026-11-27T00:47:18.874Z",
+ "sdk": "1.0.0",
+ "llama": {
+  "name": "llama.cpp",
+  "build": 12063,
+  "rpc": "8.0.1"
+ },
+ "model": {
+  "id": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "name": "Qwen3.5-0.8B-Q4_K_M",
+  "quant": "Q4_K_M",
+  "bytes": 532517120,
+  "blocks": 24
+ },
+ "settings": {
+  "ctx": 4096,
+  "tokens": 8,
+  "runs": 1,
+  "guesses": false,
+  "loose": false,
+  "shares": "even",
+  "promptTokens": 950
+ },
+ "devices": [
+  {
+   "id": "b2d0ec9bbaeecfdbf05bc9a4ab32202d04cb1d0b98051580d6d45b97d209b354",
+   "self": true,
+   "name": "MacBook Air M5",
+   "app": "peer-llm-bench/1;link=wifi",
+   "chip": "Apple M5",
+   "memory": 34359738368,
+   "platform": "darwin-arm64",
+   "link": "wifi",
+   "lan": null,
+   "rtt": null,
+   "hasModel": true,
+   "delegate": true,
+   "stage": false
+  },
+  {
+   "id": "8e88b99ecb21bdee0d0d46c09d969ef9d8a987d9239bd32820886ff2086b21e8",
+   "self": false,
+   "name": "iPhone",
+   "app": "peersky-mobile/1.1.0",
+   "chip": "Phone",
+   "memory": 3853336576,
+   "platform": "ios-arm64",
+   "link": null,
+   "linkFrom": null,
+   "lan": true,
+   "rtt": {
+    "median": 8.5,
+    "min": 7,
+    "samples": 4,
+    "scheduler": 15.1
+   },
+   "hasModel": true,
+   "delegate": true,
+   "stage": false,
+   "why": null,
+   "engine": {
+    "name": "llama.cpp",
+    "build": 10256,
+    "rpc": null
+   }
+  },
+  {
+   "id": "e86bb4f14e7ff3b40b17bdf3dc3aa6f93ee19a073caf608ade1a0a50d6162a84",
+   "self": false,
+   "name": "Mac mini M1",
+   "app": "peer-llm-bench/1;link=wifi",
+   "chip": "Apple M1",
+   "memory": 8589934592,
+   "platform": "darwin-arm64",
+   "link": "wifi",
+   "linkFrom": "device",
+   "lan": true,
+   "rtt": {
+    "median": 10,
+    "min": 9,
+    "samples": 4,
+    "scheduler": 20.1
+   },
+   "hasModel": true,
+   "delegate": true,
+   "stage": true,
+   "why": null,
+   "engine": {
+    "name": "llama.cpp",
+    "build": 12063,
+    "rpc": "8.0.1"
+   }
+  },
+  {
+   "id": "d2291261b0d1eea224ea4e60e14b57cbc580486badb0f14d37d8acb3ba7aa438",
+   "self": false,
+   "name": "Raspberry Pi 5",
+   "app": "peer-llm-bench/1;link=wifi",
+   "chip": "Cortex-A76",
+   "memory": 8317132800,
+   "platform": "linux-arm64",
+   "link": "wifi",
+   "linkFrom": "device",
+   "lan": true,
+   "rtt": {
+    "median": 7.5,
+    "min": 6,
+    "samples": 4,
+    "scheduler": 15.1
+   },
+   "hasModel": true,
+   "delegate": true,
+   "stage": true,
+   "why": null,
+   "engine": {
+    "name": "llama.cpp",
+    "build": 12063,
+    "rpc": "8.0.1"
+   }
+  }
+ ],
+ "results": [
+  {
+   "id": "local",
+   "label": "This device alone",
+   "mode": "delegate",
+   "devices": [
+    "MacBook Air M5"
+   ],
+   "ran": [
+    "MacBook Air M5"
+   ],
+   "layers": null,
+   "tokensPerSecond": 161.8,
+   "generation": 161.5,
+   "prompt": 4450,
+   "firstTokenMs": 220,
+   "promptTokens": 949,
+   "completionTokens": 8,
+   "runs": [
+    {
+     "firstTokenMs": 219.6,
+     "totalMs": 263,
+     "deltas": 8,
+     "completionTokens": 8,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 161.5,
+     "prompt": 4450,
+     "client": 161.81
+    }
+   ]
+  },
+  {
+   "id": "delegate-8e88b99e",
+   "label": "Delegated to iPhone",
+   "mode": "delegate",
+   "devices": [
+    "iPhone"
+   ],
+   "error": "no-executor: memory"
+  },
+  {
+   "id": "delegate-e86bb4f1",
+   "label": "Delegated to Mac mini M1",
+   "mode": "delegate",
+   "devices": [
+    "Mac mini M1"
+   ],
+   "ran": [
+    "Mac mini M1"
+   ],
+   "layers": null,
+   "tokensPerSecond": 73.2,
+   "generation": 72.6,
+   "prompt": 1173,
+   "firstTokenMs": 849,
+   "promptTokens": 949,
+   "completionTokens": 8,
+   "runs": [
+    {
+     "firstTokenMs": 849.1,
+     "totalMs": 950.4,
+     "deltas": 8,
+     "completionTokens": 8,
+     "promptTokens": 949,
+     "finish": "length",
+     "generation": 72.58,
+     "prompt": 1173.1,
+     "client": 73.19
+    }
+   ]
+  },
+  {
+   "id": "delegate-d2291261",
+   "label": "Delegated to Raspberry Pi 5",
+   "mode": "delegate",
+   "devices": [
+    "Raspberry Pi 5"
+   ],
+   "ran": [
+    "Raspberry Pi 5"
+   ],
+   "layers": null,
+   "tokensPerSecond": 12.1,
+   "generation": 12.2,
+   "prompt": 91,
+   "firstTokenMs": 10571,
+   "promptTokens": 950,
+   "completionTokens": 8,
+   "runs": [
+    {
+     "firstTokenMs": 10570.6,
+     "totalMs": 11149.2,
+     "deltas": 8,
+     "completionTokens": 8,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 12.18,
+     "prompt": 90.7,
+     "client": 12.1
+    }
+   ]
+  },
+  {
+   "id": "split-2-d229",
+   "label": "Split over 2 devices",
+   "mode": "pipeline",
+   "devices": [
+    "MacBook Air M5",
+    "Raspberry Pi 5"
+   ],
+   "ran": [
+    "Raspberry Pi 5",
+    "MacBook Air M5"
+   ],
+   "layers": [
+    12,
+    12
+   ],
+   "tokensPerSecond": 13.3,
+   "generation": 13.3,
+   "prompt": 34,
+   "firstTokenMs": 27584,
+   "promptTokens": 950,
+   "completionTokens": 8,
+   "runs": [
+    {
+     "firstTokenMs": 27583.9,
+     "totalMs": 28110.2,
+     "deltas": 8,
+     "completionTokens": 8,
+     "promptTokens": 950,
+     "finish": "length",
+     "generation": 13.31,
+     "prompt": 34.4,
+     "client": 13.31
+    }
+   ]
+  },
+  {
+   "id": "split-2-e86b",
+   "label": "Split over 2 devices",
+   "mode": "pipeline",
+   "devices": [
+    "MacBook Air M5",
+    "Mac mini M1"
+   ],
+   "ran": [
+    "Mac mini M1",
+    "MacBook Air M5"
+   ],
+   "layers": [
+    12,
+    12
+   ],
+   "tokensPerSecond": 31.8,
+   "generation": 31.7,
+   "prompt": 467,
+   "firstTokenMs": 2041,
+   "promptTokens": 951,
+   "completionTokens": 8,
+   "runs": [
+    {
+     "firstTokenMs": 2041,
+     "totalMs": 2261.8,
+     "deltas": 8,
+     "completionTokens": 8,
+     "promptTokens": 951,
+     "finish": "length",
+     "generation": 31.74,
+     "prompt": 467,
+     "client": 31.75
+    }
+   ]
+  },
+  {
+   "id": "split-3",
+   "label": "Split over 3 devices",
+   "mode": "pipeline",
+   "devices": [
+    "MacBook Air M5",
+    "Raspberry Pi 5",
+    "Mac mini M1"
+   ],
+   "error": "Mac mini M1: This device does not have that much memory to lend now",
+   "code": "ERR_STAGE_REFUSED"
+  }
+ ],
+ "localDate": "2026-11-26"
+}

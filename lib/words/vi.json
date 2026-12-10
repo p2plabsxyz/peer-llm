@@ -1,0 +1,233 @@
+{
+  "web": {
+    "smallTalk": [
+      "xin chào mọi người",
+      "chào bạn",
+      "chào mọi người",
+      "chào buổi sáng",
+      "chào buổi tối",
+      "chúc ngủ ngon",
+      "bạn khỏe không",
+      "bạn có khỏe không",
+      "khỏe không",
+      "dạo này thế nào",
+      "cảm ơn bạn",
+      "cảm ơn nhiều",
+      "cám ơn nhiều",
+      "cảm ơn rất nhiều",
+      "cảm ơn nhé",
+      "không có gì",
+      "tạm biệt",
+      "hẹn gặp lại",
+      "ok",
+      "được",
+      "được rồi",
+      "không",
+      "tốt",
+      "tốt lắm",
+      "rất tốt",
+      "tuyệt vời",
+      "tuyệt",
+      "hiểu rồi",
+      "xin lỗi",
+      "chào mừng",
+      "chúc may mắn",
+      "chúc mừng",
+      "bạn có thể làm gì",
+      "bạn làm được gì",
+      "bạn có thể giúp gì",
+      "bạn giúp được gì",
+      "bạn có thể giúp tôi không"
+    ]
+  },
+  "make": {
+    "draw": [
+      "vẽ"
+    ],
+    "make": [
+      "tạo ra",
+      "tạo",
+      "thiết kế",
+      "sinh"
+    ],
+    "image": [
+      "hình ảnh",
+      "hình",
+      "ảnh",
+      "bức tranh",
+      "tranh",
+      "logo",
+      "biểu tượng",
+      "hình nền",
+      "chân dung"
+    ],
+    "audio": [
+      "bài hát",
+      "bản nhạc",
+      "nhạc",
+      "giọng nói",
+      "giai điệu"
+    ],
+    "sing": [
+      "hát"
+    ],
+    "music": [
+      "bài hát",
+      "nhạc"
+    ]
+  },
+  "complexity": {
+    "open": [
+      "giải thích",
+      "tại sao",
+      "vì sao",
+      "như thế nào",
+      "làm sao",
+      "làm thế nào",
+      "nguyên nhân",
+      "khác nhau",
+      "sự khác biệt",
+      "nên làm gì",
+      "cách để",
+      "cách làm",
+      "gợi ý",
+      "lời khuyên",
+      "mẹo",
+      "giúp tôi",
+      "hãy viết",
+      "viết cho",
+      "viết một",
+      "viết giúp"
+    ],
+    "whatif": [
+      "điều gì xảy ra",
+      "chuyện gì xảy ra",
+      "điều gì sẽ xảy ra"
+    ],
+    "analysis": [
+      "so sánh",
+      "phân tích",
+      "ưu và nhược điểm",
+      "ưu nhược điểm",
+      "ưu điểm và nhược điểm",
+      "điểm mạnh và điểm yếu"
+    ],
+    "detail": [
+      "từng bước",
+      "chi tiết",
+      "hãy đánh giá",
+      "vi phạm"
+    ],
+    "code": [
+      "hàm",
+      "mã nguồn",
+      "đoạn mã",
+      "chương trình",
+      "thuật toán",
+      "cơ sở dữ liệu",
+      "truy vấn"
+    ],
+    "fail": [
+      "sự cố",
+      "lỗi",
+      "thất bại",
+      "bị sập"
+    ],
+    "proof": [
+      "chứng minh"
+    ],
+    "design": [
+      "thiết kế",
+      "kiến trúc"
+    ],
+    "scale": [
+      "mở rộng",
+      "phân tán",
+      "mỗi giây",
+      "triệu",
+      "tính sẵn sàng cao",
+      "nhân bản",
+      "chịu lỗi",
+      "nhất quán"
+    ],
+    "rewrite": [
+      "dịch",
+      "tóm tắt",
+      "viết lại",
+      "sửa lỗi",
+      "sửa câu",
+      "sửa đoạn"
+    ],
+    "say": [
+      "nói thế nào",
+      "nói như thế nào"
+    ],
+    "must": [
+      "phải",
+      "ít nhất",
+      "tối đa",
+      "không được",
+      "kiểm thử"
+    ],
+    "basic": [
+      "số nguyên tố",
+      "vô tỉ",
+      "vô tỷ",
+      "số chẵn",
+      "số lẻ",
+      "chia hết",
+      "quy nạp",
+      "tam giác"
+    ],
+    "hard": [
+      "liên tục",
+      "hội tụ",
+      "phân kỳ",
+      "bị chặn",
+      "dãy số",
+      "chuỗi",
+      "nhóm",
+      "đồ thị"
+    ],
+    "math": [
+      "phương trình",
+      "đạo hàm",
+      "tích phân",
+      "xác suất",
+      "ma trận",
+      "đa thức"
+    ],
+    "quantity": [
+      "bao nhiêu",
+      "bao lâu"
+    ],
+    "not": [
+      "dịch vụ",
+      "dịch bệnh"
+    ],
+    "greetings": [
+      "xin chào",
+      "chào",
+      "cảm ơn",
+      "cám ơn"
+    ]
+  },
+  "memory": {
+    "recall": [
+      "bạn có nhớ",
+      "bạn nhớ",
+      "tôi đã nói gì",
+      "tôi đã hỏi gì",
+      "cuộc trò chuyện trước"
+    ],
+    "device": [
+      "bao nhiêu bộ nhớ",
+      "đủ bộ nhớ",
+      "hết bộ nhớ",
+      "bộ nhớ trống",
+      "cho mượn bộ nhớ",
+      "chạy mô hình",
+      "gb bộ nhớ"
+    ]
+  }
+}

@@ -1,0 +1,328 @@
+{
+ "date": "2026-11-28T06:29:02.468Z",
+ "sdk": "1.0.0",
+ "quick": false,
+ "note": "The home mesh of the measured devices, emulated on models of the three measured devices (their measured speeds on Qwen3.5 0.8B and the M5's on 4B, the fitted split numbers) and the measured round trips; the iPhone asks, and the 70B 2-bit file is on the MacBook only. The Mac mini and the Pi lend what they were set to (--memory 5 and 6); peer-llm caps each at what llama.cpp can use there (an 8 GB Mac's GPU share less its margin, the Pi's free RAM less its margin). The MacBook lends 13 GiB, the memory it had free when quiet with PeerSky open on 27 November (13.78 GiB), so the split takes nothing its apps hold; or 18 GiB.",
+ "key": "deepseek-70b-q2",
+ "rows": [
+  {
+   "lend": 13,
+   "asker": "iPhone",
+   "lending": {
+    "MacBook Air M5": 13,
+    "Raspberry Pi 5": 5.95,
+    "Mac mini M1": 4.33,
+    "iPhone": 1.74
+   },
+   "plan": {
+    "ok": true,
+    "reason": null,
+    "mode": "pipeline",
+    "executor": "MacBook Air M5",
+    "devices": [
+     {
+      "name": "Raspberry Pi 5",
+      "layers": 20,
+      "gib": 5.53
+     },
+     {
+      "name": "Mac mini M1",
+      "layers": 14,
+      "gib": 3.98
+     },
+     {
+      "name": "MacBook Air M5",
+      "layers": 46,
+      "gib": 12.23
+     }
+    ],
+    "estimate": 3.312,
+    "considered": 4
+   },
+   "warmup": {
+    "firstTokenMs": 61035,
+    "error": null,
+    "route": {
+     "mode": "pipeline",
+     "executor": "MacBook Air M5",
+     "devices": [
+      {
+       "name": "Raspberry Pi 5",
+       "layers": 21
+      },
+      {
+       "name": "Mac mini M1",
+       "layers": 15
+      },
+      {
+       "name": "MacBook Air M5",
+       "layers": 44
+      }
+     ]
+    },
+    "tries": [
+     {
+      "atMs": 0,
+      "firstTokenMs": 61035,
+      "ms": 73732,
+      "error": null
+     }
+    ]
+   },
+   "tokensPerSecond": 0.55,
+   "firstTokenMs": 46247,
+   "route": {
+    "mode": "pipeline",
+    "executor": "MacBook Air M5",
+    "devices": [
+     {
+      "name": "Raspberry Pi 5",
+      "layers": 21
+     },
+     {
+      "name": "Mac mini M1",
+      "layers": 15
+     },
+     {
+      "name": "MacBook Air M5",
+      "layers": 44
+     }
+    ]
+   },
+   "runs": [
+    {
+     "tokensPerSecond": 0.55,
+     "firstTokenMs": 46249,
+     "intact": true,
+     "error": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "MacBook Air M5",
+      "devices": [
+       {
+        "name": "Raspberry Pi 5",
+        "layers": 21
+       },
+       {
+        "name": "Mac mini M1",
+        "layers": 15
+       },
+       {
+        "name": "MacBook Air M5",
+        "layers": 44
+       }
+      ]
+     },
+     "recovered": 0
+    },
+    {
+     "tokensPerSecond": 0.55,
+     "firstTokenMs": 46245,
+     "intact": true,
+     "error": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "MacBook Air M5",
+      "devices": [
+       {
+        "name": "Raspberry Pi 5",
+        "layers": 21
+       },
+       {
+        "name": "Mac mini M1",
+        "layers": 15
+       },
+       {
+        "name": "MacBook Air M5",
+        "layers": 44
+       }
+      ]
+     },
+     "recovered": 0
+    }
+   ],
+   "modeled": 0.55,
+   "setup": {
+    "devices": 4,
+    "workers": 2,
+    "linkMs": 3004,
+    "seen": {
+     "min": 3,
+     "median": 3,
+     "max": 3
+    },
+    "startMs": 282740,
+    "machine": {
+     "before": {
+      "load": 6.15380859375,
+      "cores": 10,
+      "freeGB": 3.02030848
+     },
+     "after": {
+      "load": 2.65966796875,
+      "cores": 10,
+      "freeGB": 1.324089344
+     }
+    },
+    "health": {
+     "lagP99Ms": 2.838527,
+     "lagMaxMs": 94.765055,
+     "frameLateMs": 0.031787847567923105,
+     "rssMB": 202
+    }
+   }
+  },
+  {
+   "lend": 18,
+   "asker": "iPhone",
+   "lending": {
+    "MacBook Air M5": 18,
+    "Raspberry Pi 5": 5.95,
+    "Mac mini M1": 4.33,
+    "iPhone": 1.74
+   },
+   "plan": {
+    "ok": true,
+    "reason": null,
+    "mode": "pipeline",
+    "executor": "MacBook Air M5",
+    "devices": [
+     {
+      "name": "Mac mini M1",
+      "layers": 15,
+      "gib": 4.24
+     },
+     {
+      "name": "MacBook Air M5",
+      "layers": 65,
+      "gib": 17.12
+     }
+    ],
+    "estimate": 5.371,
+    "considered": 4
+   },
+   "warmup": {
+    "firstTokenMs": 22177,
+    "error": null,
+    "route": {
+     "mode": "pipeline",
+     "executor": "MacBook Air M5",
+     "devices": [
+      {
+       "name": "Mac mini M1",
+       "layers": 15
+      },
+      {
+       "name": "MacBook Air M5",
+       "layers": 65
+      }
+     ]
+    },
+    "tries": [
+     {
+      "atMs": 0,
+      "firstTokenMs": 22177,
+      "ms": 24052,
+      "error": null
+     }
+    ]
+   },
+   "tokensPerSecond": 3.73,
+   "firstTokenMs": 1403,
+   "route": {
+    "mode": "pipeline",
+    "executor": "MacBook Air M5",
+    "devices": [
+     {
+      "name": "Mac mini M1",
+      "layers": 15
+     },
+     {
+      "name": "MacBook Air M5",
+      "layers": 65
+     }
+    ]
+   },
+   "runs": [
+    {
+     "tokensPerSecond": 3.72,
+     "firstTokenMs": 1404,
+     "intact": true,
+     "error": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "MacBook Air M5",
+      "devices": [
+       {
+        "name": "Mac mini M1",
+        "layers": 15
+       },
+       {
+        "name": "MacBook Air M5",
+        "layers": 65
+       }
+      ]
+     },
+     "recovered": 0
+    },
+    {
+     "tokensPerSecond": 3.73,
+     "firstTokenMs": 1402,
+     "intact": true,
+     "error": null,
+     "route": {
+      "mode": "pipeline",
+      "executor": "MacBook Air M5",
+      "devices": [
+       {
+        "name": "Mac mini M1",
+        "layers": 15
+       },
+       {
+        "name": "MacBook Air M5",
+        "layers": 65
+       }
+      ]
+     },
+     "recovered": 0
+    }
+   ],
+   "modeled": 3.75,
+   "setup": {
+    "devices": 4,
+    "workers": 2,
+    "linkMs": 3003,
+    "seen": {
+     "min": 3,
+     "median": 3,
+     "max": 3
+    },
+    "startMs": 47465,
+    "machine": {
+     "before": {
+      "load": 2.65966796875,
+      "cores": 10,
+      "freeGB": 1.659879424
+     },
+     "after": {
+      "load": 2.6171875,
+      "cores": 10,
+      "freeGB": 0.075907072
+     }
+    },
+    "health": {
+     "lagP99Ms": 2.957311,
+     "lagMaxMs": 7.233535,
+     "frameLateMs": 0.008629599459681808,
+     "rssMB": 222
+    }
+   }
+  }
+ ],
+ "minutes": 9,
+ "machineAtEnd": {
+  "load": 2.6171875,
+  "cores": 10,
+  "freeGB": 0.332611584
+ }
+}

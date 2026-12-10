@@ -1,0 +1,1941 @@
+{
+ "points": [
+  {
+   "rtt": 0,
+   "seen": {
+    "A": {
+     "B": 0,
+     "C": 0
+    },
+    "B": {
+     "A": 1,
+     "C": 0
+    },
+    "C": {
+     "A": 0,
+     "B": 0
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 234.9
+    },
+    "twoHold": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "A"
+     ],
+     "layers": [
+      12,
+      12
+     ],
+     "estimate": 127.1
+    },
+    "noneHolds": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "C",
+      "A"
+     ],
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "estimate": 127.3
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 162.29,
+    "generation": 162.3,
+    "prompt": 4390,
+    "firstTokenMs": 222,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 221.9,
+      "totalMs": 1003,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 162.61,
+      "prompt": 4414.2,
+      "client": 162.61
+     },
+     {
+      "firstTokenMs": 224,
+      "totalMs": 1017.8,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 160,
+      "prompt": 4370.2,
+      "client": 160.01
+     },
+     {
+      "firstTokenMs": 222.4,
+      "totalMs": 1005,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 162.3,
+      "prompt": 4390.2,
+      "client": 162.29
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 127.84,
+    "generation": 127.84,
+    "prompt": 1782,
+    "firstTokenMs": 535,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 535.8,
+      "totalMs": 1551.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 125.03,
+      "prompt": 1782.3,
+      "client": 125.04
+     },
+     {
+      "firstTokenMs": 535.3,
+      "totalMs": 1523.8,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 128.49,
+      "prompt": 1779.5,
+      "client": 128.5
+     },
+     {
+      "firstTokenMs": 528.2,
+      "totalMs": 1521.8,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 127.84,
+      "prompt": 1805.5,
+      "client": 127.84
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 144.59,
+    "generation": 144.57,
+    "prompt": 4609,
+    "firstTokenMs": 207,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 205.5,
+      "totalMs": 1084.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 144.47,
+      "prompt": 4658.6,
+      "client": 144.48
+     },
+     {
+      "firstTokenMs": 207.4,
+      "totalMs": 1084.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 144.89,
+      "prompt": 4608.5,
+      "client": 144.9
+     },
+     {
+      "firstTokenMs": 211.3,
+      "totalMs": 1089.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 144.57,
+      "prompt": 4521,
+      "client": 144.59
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 110.67,
+    "generation": 110.67,
+    "prompt": 1286,
+    "firstTokenMs": 739,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 773.7,
+      "totalMs": 2033.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 100.85,
+      "prompt": 1231,
+      "client": 100.86
+     },
+     {
+      "firstTokenMs": 704.2,
+      "totalMs": 1851.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 110.67,
+      "prompt": 1353.4,
+      "client": 110.67
+     },
+     {
+      "firstTokenMs": 738.9,
+      "totalMs": 1864,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 948,
+      "finish": "length",
+      "generation": 112.92,
+      "prompt": 1285.5,
+      "client": 112.93
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 133.16,
+    "generation": 133.15,
+    "prompt": 4361,
+    "firstTokenMs": 219,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 214.7,
+      "totalMs": 1168.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 133.15,
+      "prompt": 4447.4,
+      "client": 133.16
+     },
+     {
+      "firstTokenMs": 219,
+      "totalMs": 1169.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 133.61,
+      "prompt": 4360.9,
+      "client": 133.63
+     },
+     {
+      "firstTokenMs": 222.6,
+      "totalMs": 1178.5,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 132.87,
+      "prompt": 4293.8,
+      "client": 132.88
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 1.8,
+    "mesh3": 1.5,
+    "tcp2": 0.9,
+    "tcp3": 0.7
+   }
+  },
+  {
+   "rtt": 10,
+   "seen": {
+    "A": {
+     "B": 10,
+     "C": 10
+    },
+    "B": {
+     "A": 10,
+     "C": 10
+    },
+    "C": {
+     "A": 10,
+     "B": 10
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 94.5
+    },
+    "twoHold": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "A"
+     ],
+     "layers": [
+      12,
+      12
+     ],
+     "estimate": 26.1
+    },
+    "noneHolds": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "C",
+      "A"
+     ],
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "estimate": 14.6
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 159.16,
+    "generation": 159.12,
+    "prompt": 4211,
+    "firstTokenMs": 241,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 234.6,
+      "totalMs": 1025.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 947,
+      "finish": "length",
+      "generation": 160.56,
+      "prompt": 4330.2,
+      "client": 160.59
+     },
+     {
+      "firstTokenMs": 241.3,
+      "totalMs": 1039.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 159.12,
+      "prompt": 4210.9,
+      "client": 159.16
+     },
+     {
+      "firstTokenMs": 247.2,
+      "totalMs": 1045.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 159.07,
+      "prompt": 4115.6,
+      "client": 159.12
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 44.54,
+    "generation": 44.53,
+    "prompt": 1779,
+    "firstTokenMs": 536,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 645.2,
+      "totalMs": 3565.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 43.49,
+      "prompt": 1477.8,
+      "client": 43.5
+     },
+     {
+      "firstTokenMs": 536.2,
+      "totalMs": 3382.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 44.63,
+      "prompt": 1778.5,
+      "client": 44.63
+     },
+     {
+      "firstTokenMs": 535,
+      "totalMs": 3387,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 44.53,
+      "prompt": 1781.8,
+      "client": 44.54
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 43.64,
+    "generation": 43.64,
+    "prompt": 3076,
+    "firstTokenMs": 312,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 357.9,
+      "totalMs": 3234,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 44.16,
+      "prompt": 2671.5,
+      "client": 44.16
+     },
+     {
+      "firstTokenMs": 280,
+      "totalMs": 3205.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 43.42,
+      "prompt": 3419.5,
+      "client": 43.42
+     },
+     {
+      "firstTokenMs": 311.7,
+      "totalMs": 3222,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 43.64,
+      "prompt": 3076.4,
+      "client": 43.64
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 26.19,
+    "generation": 26.19,
+    "prompt": 910,
+    "firstTokenMs": 1049,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 814.4,
+      "totalMs": 5663.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 26.19,
+      "prompt": 1172.9,
+      "client": 26.19
+     },
+     {
+      "firstTokenMs": 1048.7,
+      "totalMs": 5907,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 26.14,
+      "prompt": 909.5,
+      "client": 26.14
+     },
+     {
+      "firstTokenMs": 1131.9,
+      "totalMs": 5926.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 26.49,
+      "prompt": 841.5,
+      "client": 26.49
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 26.05,
+    "generation": 26.05,
+    "prompt": 3527,
+    "firstTokenMs": 272,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 505.6,
+      "totalMs": 5382.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 26.05,
+      "prompt": 1888,
+      "client": 26.05
+     },
+     {
+      "firstTokenMs": 271,
+      "totalMs": 5141.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 26.08,
+      "prompt": 3537.5,
+      "client": 26.08
+     },
+     {
+      "firstTokenMs": 271.5,
+      "totalMs": 5176.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 25.89,
+      "prompt": 3527,
+      "client": 25.89
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 16.4,
+    "mesh3": 16.1,
+    "tcp2": 16.9,
+    "tcp3": 16.2
+   }
+  },
+  {
+   "rtt": 15,
+   "seen": {
+    "A": {
+     "B": 15,
+     "C": 15
+    },
+    "B": {
+     "A": 15,
+     "C": 15
+    },
+    "C": {
+     "A": 15,
+     "B": 15
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 95.9
+    },
+    "twoHold": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "A"
+     ],
+     "layers": [
+      12,
+      12
+     ],
+     "estimate": 19
+    },
+    "noneHolds": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "C",
+      "A"
+     ],
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "estimate": 10.2
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 163.7,
+    "generation": 163.71,
+    "prompt": 4397,
+    "firstTokenMs": 237,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 236.8,
+      "totalMs": 1010.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 164.19,
+      "prompt": 4416.2,
+      "client": 164.23
+     },
+     {
+      "firstTokenMs": 237.3,
+      "totalMs": 1015.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 163.21,
+      "prompt": 4397.2,
+      "client": 163.26
+     },
+     {
+      "firstTokenMs": 238.6,
+      "totalMs": 1014.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 163.71,
+      "prompt": 4381.2,
+      "client": 163.7
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 34.11,
+    "generation": 34.12,
+    "prompt": 1240,
+    "firstTokenMs": 768,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 557.4,
+      "totalMs": 4296.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 33.97,
+      "prompt": 1713.8,
+      "client": 33.97
+     },
+     {
+      "firstTokenMs": 767.5,
+      "totalMs": 4486.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 34.15,
+      "prompt": 1240.3,
+      "client": 34.16
+     },
+     {
+      "firstTokenMs": 774,
+      "totalMs": 4497.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 34.12,
+      "prompt": 1232.6,
+      "client": 34.11
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 32.18,
+    "generation": 32.18,
+    "prompt": 3018,
+    "firstTokenMs": 317,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 242.6,
+      "totalMs": 4189.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 32.18,
+      "prompt": 3948.6,
+      "client": 32.18
+     },
+     {
+      "firstTokenMs": 316.9,
+      "totalMs": 4219.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 32.54,
+      "prompt": 3017.5,
+      "client": 32.54
+     },
+     {
+      "firstTokenMs": 483.8,
+      "totalMs": 4445.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 32.06,
+      "prompt": 1974,
+      "client": 32.06
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 20.37,
+    "generation": 20.37,
+    "prompt": 1080,
+    "firstTokenMs": 881,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 1234.6,
+      "totalMs": 7504.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 20.26,
+      "prompt": 771.5,
+      "client": 20.26
+     },
+     {
+      "firstTokenMs": 874,
+      "totalMs": 7051.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 20.56,
+      "prompt": 1090,
+      "client": 20.56
+     },
+     {
+      "firstTokenMs": 881,
+      "totalMs": 7115.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 20.37,
+      "prompt": 1079.6,
+      "client": 20.37
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 19.42,
+    "generation": 19.42,
+    "prompt": 2787,
+    "firstTokenMs": 343,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 681.9,
+      "totalMs": 7281.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 19.25,
+      "prompt": 1396.9,
+      "client": 19.25
+     },
+     {
+      "firstTokenMs": 342.3,
+      "totalMs": 6880.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 19.42,
+      "prompt": 2799.9,
+      "client": 19.42
+     },
+     {
+      "firstTokenMs": 343.4,
+      "totalMs": 6871.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 19.46,
+      "prompt": 2787.4,
+      "client": 19.46
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 23.3,
+    "mesh3": 21.5,
+    "tcp2": 25,
+    "tcp3": 22.7
+   }
+  },
+  {
+   "rtt": 20,
+   "seen": {
+    "A": {
+     "B": 21,
+     "C": 21
+    },
+    "B": {
+     "A": 21,
+     "C": 21
+    },
+    "C": {
+     "A": 21,
+     "B": 20
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 95.2
+    },
+    "twoHold": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "A"
+     ],
+     "layers": [
+      12,
+      12
+     ],
+     "estimate": 14.7
+    },
+    "noneHolds": {
+     "ok": true,
+     "mode": "pipeline",
+     "devices": [
+      "B",
+      "C",
+      "A"
+     ],
+     "layers": [
+      8,
+      8,
+      8
+     ],
+     "estimate": 7.5
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 162.92,
+    "generation": 162.97,
+    "prompt": 4400,
+    "firstTokenMs": 243,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 241.9,
+      "totalMs": 1022.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 162.76,
+      "prompt": 4405,
+      "client": 162.75
+     },
+     {
+      "firstTokenMs": 242.8,
+      "totalMs": 1015.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 164.34,
+      "prompt": 4399.5,
+      "client": 164.33
+     },
+     {
+      "firstTokenMs": 243,
+      "totalMs": 1022.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 948,
+      "finish": "length",
+      "generation": 162.97,
+      "prompt": 4384.8,
+      "client": 162.92
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 28.39,
+    "generation": 28.4,
+    "prompt": 1134,
+    "firstTokenMs": 841,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 760.5,
+      "totalMs": 5256.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 947,
+      "finish": "length",
+      "generation": 28.25,
+      "prompt": 1251.3,
+      "client": 28.25
+     },
+     {
+      "firstTokenMs": 859.7,
+      "totalMs": 5320.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 28.47,
+      "prompt": 1108.1,
+      "client": 28.47
+     },
+     {
+      "firstTokenMs": 840.6,
+      "totalMs": 5313.5,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 28.4,
+      "prompt": 1134.4,
+      "client": 28.39
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 27.08,
+    "generation": 27.08,
+    "prompt": 2888,
+    "firstTokenMs": 330,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 471.6,
+      "totalMs": 5161.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 27.08,
+      "prompt": 2024.5,
+      "client": 27.08
+     },
+     {
+      "firstTokenMs": 330.3,
+      "totalMs": 4985.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 948,
+      "finish": "length",
+      "generation": 27.28,
+      "prompt": 2888.1,
+      "client": 27.28
+     },
+     {
+      "firstTokenMs": 314.4,
+      "totalMs": 5021,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 26.99,
+      "prompt": 3044.6,
+      "client": 26.99
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 16.45,
+    "generation": 16.45,
+    "prompt": 1037,
+    "firstTokenMs": 920,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 891.2,
+      "totalMs": 8567.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 16.55,
+      "prompt": 1072.4,
+      "client": 16.55
+     },
+     {
+      "firstTokenMs": 919.7,
+      "totalMs": 8647.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 16.43,
+      "prompt": 1037.4,
+      "client": 16.43
+     },
+     {
+      "firstTokenMs": 1379.9,
+      "totalMs": 9100.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 16.45,
+      "prompt": 690.1,
+      "client": 16.45
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 16.22,
+    "generation": 16.22,
+    "prompt": 2535,
+    "firstTokenMs": 376,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 804.9,
+      "totalMs": 8634.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 16.22,
+      "prompt": 1186,
+      "client": 16.22
+     },
+     {
+      "firstTokenMs": 312,
+      "totalMs": 8143.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 16.21,
+      "prompt": 3071.7,
+      "client": 16.22
+     },
+     {
+      "firstTokenMs": 376.4,
+      "totalMs": 8193.5,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 16.24,
+      "prompt": 2534.9,
+      "client": 16.25
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 29.2,
+    "mesh3": 27.4,
+    "tcp2": 30.9,
+    "tcp3": 27.8
+   }
+  },
+  {
+   "rtt": 80,
+   "seen": {
+    "A": {
+     "B": 80,
+     "C": 81
+    },
+    "B": {
+     "A": 80,
+     "C": 81
+    },
+    "C": {
+     "A": 81,
+     "B": 80
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 93
+    },
+    "twoHold": {
+     "ok": false,
+     "reason": "not-enough-memory",
+     "cause": "stage-latency",
+     "why": [
+      "A: memory",
+      "B: stage-latency"
+     ]
+    },
+    "noneHolds": {
+     "ok": false,
+     "reason": "not-enough-memory",
+     "cause": "stage-latency",
+     "why": [
+      "A: memory",
+      "B: stage-latency",
+      "C: stage-latency"
+     ]
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 165.2,
+    "generation": 165.1,
+    "prompt": 3045,
+    "firstTokenMs": 401,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 402.4,
+      "totalMs": 1178.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 163.54,
+      "prompt": 3029.9,
+      "client": 163.65
+     },
+     {
+      "firstTokenMs": 304.8,
+      "totalMs": 1073.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 948,
+      "finish": "length",
+      "generation": 165.1,
+      "prompt": 4392.5,
+      "client": 165.2
+     },
+     {
+      "firstTokenMs": 400.9,
+      "totalMs": 1169.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 165.23,
+      "prompt": 3044.5,
+      "client": 165.33
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 10.18,
+    "generation": 10.18,
+    "prompt": 622,
+    "firstTokenMs": 1533,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 1548.2,
+      "totalMs": 13975.8,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 10.22,
+      "prompt": 614.5,
+      "client": 10.22
+     },
+     {
+      "firstTokenMs": 829.8,
+      "totalMs": 13308.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 10.18,
+      "prompt": 1148.8,
+      "client": 10.18
+     },
+     {
+      "firstTokenMs": 1533.1,
+      "totalMs": 14010.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 10.18,
+      "prompt": 621.5,
+      "client": 10.18
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 10.16,
+    "generation": 10.16,
+    "prompt": 881,
+    "firstTokenMs": 1079,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 1149.1,
+      "totalMs": 13651.8,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 10.16,
+      "prompt": 829.4,
+      "client": 10.16
+     },
+     {
+      "firstTokenMs": 1079.4,
+      "totalMs": 13622.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 10.13,
+      "prompt": 880.9,
+      "client": 10.13
+     },
+     {
+      "firstTokenMs": 408.4,
+      "totalMs": 12906.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 10.16,
+      "prompt": 2342.4,
+      "client": 10.16
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 5.46,
+    "generation": 5.46,
+    "prompt": 389,
+    "firstTokenMs": 2442,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 2442.3,
+      "totalMs": 25704.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 5.46,
+      "prompt": 389.2,
+      "client": 5.46
+     },
+     {
+      "firstTokenMs": 1227.2,
+      "totalMs": 24480.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.46,
+      "prompt": 776.8,
+      "client": 5.46
+     },
+     {
+      "firstTokenMs": 2449.4,
+      "totalMs": 25701.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 948,
+      "finish": "length",
+      "generation": 5.46,
+      "prompt": 387.7,
+      "client": 5.46
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 5.45,
+    "generation": 5.45,
+    "prompt": 513,
+    "firstTokenMs": 1854,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 529.7,
+      "totalMs": 23811.1,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 5.46,
+      "prompt": 1799.6,
+      "client": 5.46
+     },
+     {
+      "firstTokenMs": 1854.3,
+      "totalMs": 25155,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 5.45,
+      "prompt": 513.4,
+      "client": 5.45
+     },
+     {
+      "firstTokenMs": 1865,
+      "totalMs": 25151.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 947,
+      "finish": "length",
+      "generation": 5.45,
+      "prompt": 508.4,
+      "client": 5.45
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 92.2,
+    "mesh3": 88.6,
+    "tcp2": 92.4,
+    "tcp3": 88.7
+   }
+  },
+  {
+   "rtt": 150,
+   "seen": {
+    "A": {
+     "B": 150,
+     "C": 150
+    },
+    "B": {
+     "A": 150,
+     "C": 151
+    },
+    "C": {
+     "A": 150,
+     "B": 150
+    }
+   },
+   "defaults": {
+    "oneHolds": {
+     "ok": true,
+     "mode": "delegate",
+     "devices": [
+      "A"
+     ],
+     "layers": null,
+     "estimate": 85.5
+    },
+    "twoHold": {
+     "ok": false,
+     "reason": "not-enough-memory",
+     "cause": "stage-latency",
+     "why": [
+      "A: memory",
+      "B: stage-latency"
+     ]
+    },
+    "noneHolds": {
+     "ok": false,
+     "reason": "not-enough-memory",
+     "cause": "stage-latency",
+     "why": [
+      "A: memory",
+      "B: stage-latency",
+      "C: stage-latency"
+     ]
+    }
+   },
+   "delegate": {
+    "tokensPerSecond": 163.47,
+    "generation": 163.49,
+    "prompt": 3041,
+    "firstTokenMs": 476,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 476,
+      "totalMs": 1251.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 163.81,
+      "prompt": 3030.4,
+      "client": 163.82
+     },
+     {
+      "firstTokenMs": 475.6,
+      "totalMs": 1254.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 163.03,
+      "prompt": 3041.1,
+      "client": 163
+     },
+     {
+      "firstTokenMs": 390.1,
+      "totalMs": 1167,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 163.49,
+      "prompt": 4188.1,
+      "client": 163.47
+     }
+    ]
+   },
+   "mesh2": {
+    "tokensPerSecond": 5.88,
+    "generation": 5.88,
+    "prompt": 1012,
+    "firstTokenMs": 943,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 942.7,
+      "totalMs": 22545.3,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.88,
+      "prompt": 1012.3,
+      "client": 5.88
+     },
+     {
+      "firstTokenMs": 997.4,
+      "totalMs": 22599.7,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.88,
+      "prompt": 956.5,
+      "client": 5.88
+     },
+     {
+      "firstTokenMs": 925.8,
+      "totalMs": 22536.5,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.88,
+      "prompt": 1030.6,
+      "client": 5.88
+     }
+    ],
+    "devices": [
+     "B",
+     "A"
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "tcp2": {
+    "tokensPerSecond": 5.88,
+    "generation": 5.88,
+    "prompt": 1964,
+    "firstTokenMs": 486,
+    "promptTokens": 950,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 482.6,
+      "totalMs": 22089.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 5.88,
+      "prompt": 1975.5,
+      "client": 5.88
+     },
+     {
+      "firstTokenMs": 1767.3,
+      "totalMs": 23462.4,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.85,
+      "prompt": 538.2,
+      "client": 5.85
+     },
+     {
+      "firstTokenMs": 486,
+      "totalMs": 22090.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 950,
+      "finish": "length",
+      "generation": 5.88,
+      "prompt": 1964.1,
+      "client": 5.88
+     }
+    ],
+    "split": [
+     12,
+     12
+    ]
+   },
+   "mesh3": {
+    "tokensPerSecond": 3.05,
+    "generation": 3.05,
+    "prompt": 637,
+    "firstTokenMs": 1496,
+    "promptTokens": 949,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 3868.9,
+      "totalMs": 45541,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 3.05,
+      "prompt": 245.6,
+      "client": 3.05
+     },
+     {
+      "firstTokenMs": 1389.1,
+      "totalMs": 43035.6,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 3.05,
+      "prompt": 685.5,
+      "client": 3.05
+     },
+     {
+      "firstTokenMs": 1495.9,
+      "totalMs": 42844.5,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 3.07,
+      "prompt": 636.5,
+      "client": 3.07
+     }
+    ],
+    "devices": [
+     "B",
+     "C",
+     "A"
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "tcp3": {
+    "tokensPerSecond": 3.06,
+    "generation": 3.06,
+    "prompt": 1135,
+    "firstTokenMs": 840,
+    "promptTokens": 951,
+    "completionTokens": 128,
+    "runs": [
+     {
+      "firstTokenMs": 836,
+      "totalMs": 42395,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 3.06,
+      "prompt": 1142,
+      "client": 3.06
+     },
+     {
+      "firstTokenMs": 3338.1,
+      "totalMs": 44954.9,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 949,
+      "finish": "length",
+      "generation": 3.05,
+      "prompt": 284.5,
+      "client": 3.05
+     },
+     {
+      "firstTokenMs": 840.1,
+      "totalMs": 42335.2,
+      "deltas": 128,
+      "completionTokens": 128,
+      "promptTokens": 951,
+      "finish": "length",
+      "generation": 3.06,
+      "prompt": 1135.3,
+      "client": 3.06
+     }
+    ],
+    "split": [
+     8,
+     8,
+     8
+    ]
+   },
+   "hopMs": {
+    "mesh2": 164,
+    "mesh3": 160.9,
+    "tcp2": 164,
+    "tcp3": 160.4
+   }
+  }
+ ],
+ "mixed": {
+  "near": 10,
+  "far": 80,
+  "far_device": "C",
+  "seen": {
+   "A": {
+    "B": 11,
+    "C": 81
+   },
+   "B": {
+    "A": 11,
+    "C": 81
+   },
+   "C": {
+    "A": 81,
+    "B": 81
+   }
+  },
+  "defaults": {
+   "oneHolds": {
+    "ok": true,
+    "mode": "delegate",
+    "devices": [
+     "A"
+    ],
+    "layers": null,
+    "estimate": 81.9
+   },
+   "twoHold": {
+    "ok": true,
+    "mode": "pipeline",
+    "devices": [
+     "B",
+     "A"
+    ],
+    "layers": [
+     12,
+     12
+    ],
+    "estimate": 26.3
+   },
+   "noneHolds": {
+    "ok": false,
+    "reason": "not-enough-memory",
+    "cause": "stage-latency",
+    "why": [
+     "A: memory",
+     "C: stage-latency"
+    ]
+   }
+  }
+ },
+ "local": {
+  "tokensPerSecond": 165.32,
+  "generation": 165.31,
+  "prompt": 4400,
+  "firstTokenMs": 222,
+  "promptTokens": 950,
+  "completionTokens": 128,
+  "runs": [
+   {
+    "firstTokenMs": 221.3,
+    "totalMs": 989.7,
+    "deltas": 128,
+    "completionTokens": 128,
+    "promptTokens": 951,
+    "finish": "length",
+    "generation": 165.31,
+    "prompt": 4438.9,
+    "client": 165.32
+   },
+   {
+    "firstTokenMs": 221.6,
+    "totalMs": 989.9,
+    "deltas": 128,
+    "completionTokens": 128,
+    "promptTokens": 949,
+    "finish": "length",
+    "generation": 165.31,
+    "prompt": 4399.9,
+    "client": 165.33
+   },
+   {
+    "firstTokenMs": 222,
+    "totalMs": 994.2,
+    "deltas": 128,
+    "completionTokens": 128,
+    "promptTokens": 950,
+    "finish": "length",
+    "generation": 164.48,
+    "prompt": 4394.6,
+    "client": 164.5
+   }
+  ]
+ },
+ "date": "2026-11-27T17:59:21.848Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "name": "llama.cpp",
+   "build": 12063,
+   "rpc": "8.0.1"
+  }
+ },
+ "model": {
+  "name": "Qwen3.5-0.8B-Q4_K_M",
+  "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+  "bytes": 532517120,
+  "blocks": 24
+ },
+ "contextLength": 4096,
+ "maxTokens": 128,
+ "runs": 3,
+ "load": {
+  "start": [
+   1.99,
+   2.6,
+   2.44
+  ],
+  "end": [
+   2.63,
+   2.41,
+   2.25
+  ]
+ },
+ "pressure": 1,
+ "seconds": 1366,
+ "note": "The devices are meshes in one Node process on one machine, and their llama.cpp processes share its GPU. Guessing ahead off."
+}
