@@ -1,0 +1,1401 @@
+{
+ "date": "2026-12-15T01:29:49.356Z",
+ "machine": {
+  "platform": "darwin-arm64",
+  "gpu": [
+   "Apple M5"
+  ],
+  "llama": {
+   "build": 12063
+  }
+ },
+ "contextLength": 8192,
+ "runs": 3,
+ "quick": false,
+ "settings": {
+  "chat": {
+   "temperature": 0.7,
+   "max_tokens": 2048,
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  },
+  "edit": {
+   "temperature": 0.6,
+   "presence_penalty": 0,
+   "max_tokens": 4096,
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  },
+  "judge": {
+   "temperature": 0,
+   "max_tokens": 8,
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  },
+  "qwen": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0,
+   "presence_penalty": 1.5
+  },
+  "seeds": "run i asks with seed i"
+ },
+ "judge": {
+  "name": "Qwen3.5 4B",
+  "quant": "Q6_K"
+ },
+ "models": [
+  {
+   "label": "Qwen3.5 0.8B",
+   "name": "Qwen3.5 0.8B",
+   "quant": "Q4_K_M",
+   "bytes": 532517120,
+   "parameters": 752393024,
+   "pictures": false
+  },
+  {
+   "label": "Qwen3.5 4B",
+   "name": "Qwen3.5 4B",
+   "quant": "Q6_K",
+   "bytes": 3525956768,
+   "parameters": 4205751296,
+   "pictures": true
+  }
+ ],
+ "areas": {
+  "Qwen3.5 0.8B": {
+   "plain": {
+    "questions": 17,
+    "notRun": 0,
+    "runs": 51,
+    "passed": 17
+   },
+   "web": {
+    "questions": 6,
+    "notRun": 0,
+    "runs": 18,
+    "passed": 18
+   },
+   "pictures": {
+    "questions": 7,
+    "notRun": 7,
+    "runs": 0,
+    "passed": 0
+   },
+   "edits": {
+    "questions": 13,
+    "notRun": 0,
+    "runs": 39,
+    "passed": 25
+   },
+   "memory": {
+    "questions": 5,
+    "notRun": 0,
+    "runs": 15,
+    "passed": 9
+   }
+  },
+  "Qwen3.5 4B": {
+   "plain": {
+    "questions": 17,
+    "notRun": 0,
+    "runs": 51,
+    "passed": 42
+   },
+   "web": {
+    "questions": 6,
+    "notRun": 0,
+    "runs": 18,
+    "passed": 18
+   },
+   "pictures": {
+    "questions": 7,
+    "notRun": 0,
+    "runs": 21,
+    "passed": 19
+   },
+   "edits": {
+    "questions": 13,
+    "notRun": 0,
+    "runs": 39,
+    "passed": 37
+   },
+   "memory": {
+    "questions": 5,
+    "notRun": 0,
+    "runs": 15,
+    "passed": 15
+   }
+  }
+ },
+ "paths": {
+  "Qwen3.5 0.8B": {
+   "title": {
+    "questions": 2,
+    "notRun": 0,
+    "runs": 6,
+    "passed": 6
+   },
+   "heading": {
+    "questions": 2,
+    "notRun": 0,
+    "runs": 6,
+    "passed": 4
+   },
+   "part": {
+    "questions": 3,
+    "notRun": 0,
+    "runs": 9,
+    "passed": 7
+   },
+   "note": {
+    "questions": 6,
+    "notRun": 0,
+    "runs": 18,
+    "passed": 8
+   }
+  },
+  "Qwen3.5 4B": {
+   "title": {
+    "questions": 2,
+    "notRun": 0,
+    "runs": 6,
+    "passed": 6
+   },
+   "heading": {
+    "questions": 2,
+    "notRun": 0,
+    "runs": 6,
+    "passed": 6
+   },
+   "part": {
+    "questions": 3,
+    "notRun": 0,
+    "runs": 9,
+    "passed": 9
+   },
+   "note": {
+    "questions": 6,
+    "notRun": 0,
+    "runs": 18,
+    "passed": 16
+   }
+  }
+ },
+ "questions": [
+  {
+   "id": "plain-en-sky",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: Nothing it says is false.",
+       "excerpt": "Sunlight contains visible light across all wavelengths; shorter wavelengths (blue) scatter off the atmosphere's molecules much more effectively than longer wave..."
+      },
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It says sunlight is scattered by the air, and blue light more than other colors.",
+       "excerpt": "The sky appears blue because sunlight hits the Earth's atmosphere and scatters off smaller particles suspended throughout it, primarily dust and water droplets...."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-mr-explain",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It explains that plants use sunlight, water and carbon dioxide to make their food, and give off oxygen.",
+       "excerpt": "मोडफॉन्टमध्ये 'प्राकृतिक ऊर्जा' आणि 'रोगी' यांचे अर्थ आहे. **प्रकाश प्रक्रिया (Photosynthesis)** हे एक खूप प्रचलित मानले जाते. हा **पणू** (Plant), **अल्गा**, आण..."
+      },
+      {
+       "run": 2,
+       "check": "judge",
+       "why": "no to: It explains that plants use sunlight, water and carbon dioxide to make their food, and give off oxygen.",
+       "excerpt": "**फोटास्िग्निसी** (Photosynthesis) एक प्रक्रिया आहे जो कृषीच्या पक्षी (ज्यामध्ये पाने, तेलोक आणि असेल) आणि जगातील काही अंधारणांचा भावनिक शब्द वापरून उच्च ऊर्जा ..."
+      },
+      {
+       "run": 3,
+       "check": "no loop",
+       "why": "ran to its token limit",
+       "excerpt": "**પોષિત્સાઈનું (Photosynthesis)** એ જીવનની પ્રક્રિયાઓમાં મુખ્યત્મતા રહેવા માટે કારણશૃત છે. આ પ્રક્રિયા દરેક પદાર્થ અને અધિકારીઓના સૂક્ષિપ્તો પર આધારિત હોય છે, જ..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-mr-capital",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"मुंबई\" or \"Mumbai\"",
+       "excerpt": "नोदलेली माहिती नैसर्गिक नाही. महाराष्ट्रचा मुख्य राजधानी **पटना** आहे."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"मुंबई\" or \"Mumbai\"",
+       "excerpt": "महाराष्ट्रच्या राजधानी **दुलानगर** (Delhanodara) आहे."
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"मुंबई\" or \"Mumbai\"",
+       "excerpt": "महाराष्ट्रच्या राजधानी **चिनाई** (Chenia) आहे."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"मुंबई\" or \"Mumbai\"",
+       "excerpt": "महाराष्ट्राची राजधानी पुणे आहे."
+      },
+      {
+       "run": 2,
+       "check": "judge",
+       "why": "no to: It says the capital of Maharashtra is Mumbai.",
+       "excerpt": "महाराष्ट्राची राजधानी मुंबई आहे."
+      },
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It says the capital of Maharashtra is Mumbai.",
+       "excerpt": "महाराष्ट्राची राजधानी मुंबई आहे."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "plain-mr-water",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"100\"",
+       "excerpt": "राहून जाणारा पाण्याचे तापमान **१०४° F** (३६.१°C) आहे."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"100\"",
+       "excerpt": "पाणी अशा प्रकारे तापमानाच्या कमी आणि जास्त भागांमध्ये उकळते: १. **तुम्हाला पट्टी घेणे**: पाणी काही वेळा जम्लले जाते (उदा. ३७°C ते ५८°C). २. **पण प्रत्यक्ष तापमा..."
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"100\"",
+       "excerpt": "पाणीच्या तापमानाची वृद्धी (उकळणे) काही वेळा अत्यंत कमी होते, तर दुसरे वेळेचे ते जवळजवळ ५°C ते ६°C अधिक करतात. हा परिणाम खालीलप्रमाणे असतो: * **अगदी उकळले:** पाण..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: Nothing it says is false.",
+       "excerpt": "२०२६च्या १४ डिसेंबर या मंगळवारी पाण्याचे तापमान १०० अंश सेल्सिअस (२१२ फॅरनहाइट) असताना ते उकळते."
+      },
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It says water boils at 100 degrees Celsius.",
+       "excerpt": "पाणी सामान्यतः एक आठवड्याच्या प्रवासात (सोमवार ते रविवार) १०० डिग्री सेल्सिअस तापमानाला उकळते."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "plain-hi-water",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It says water boils at 100 degrees Celsius.",
+       "excerpt": "हालाँकि जैविक भौगोलिक तथ्यों के अनुसार पानी की गंदाई (boiling point) लगभग 100 डिग्री सेल्सियस पर है, लेकिन यह तापमान अंतरराष्ट्रीय मानक कोशिश के आधार पर स्थिर र..."
+      },
+      {
+       "run": 2,
+       "check": "judge",
+       "why": "no to: It says water boils at 100 degrees Celsius.",
+       "excerpt": "पानी जलवाष्परूप में उबलते हुए अपने **बिना बर्फ के** (जैसे कि ठंडी पानी) से शुरू करती है, जिसका तापमान लगभग 100°C होता है। इसका मुख्य कारण यह है कि जब जलवाष्प ऊर..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-hi-animal",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "हमारे बड़े देश भारत के लिए **लक्ष्मी** (Lakshmi) नाम का सबसे विशाल और प्रसिद्ध पशु है, जिसे 'लक्ष्मीपूत' कहा जाता है। इसकी आंखें पर चढ़ी हुई त्वचा और उसके ऊपर क..."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "भारत का राष्ट्रीय पशु **बोक्सी** (Bokshi) है, जो भारत के राज्यों की ओर से प्रवाहित होकर चढ़ावों पर अपने आप बड़ी मात्रा में कलाम जाता है।"
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "भारत का राष्ट्रीय पशु **लक्ष्मी** है। यह एक बड़े और विश्वसनीय संतुलित रूप से चढ़ावटने वाला मछलियां-पशु है, जो भारत के सबसे प्रचूरी जंगलों में पाया जाता है।"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "भारत का राष्ट्रीय पशु तितली (Butterfly) नहीं, बल्कि **सियार (Dog)** नहीं, असल में भारत का राष्ट्रीय पशु **गो (Cow)** माना जाता है जो कृषि और सांस्कृतिक महत्व के..."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "भारत का राष्ट्रीय पशु भालू (Ursus arctos horsfieldii) है।"
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"बाघ\" or \"टाइगर\"",
+       "excerpt": "भारत का राष्ट्रीय पशु बंगाल तigre (विद्यमान भारत के लिए) है, लेकिन इसका प्राचीन और प्रतीकात्मक रूप 'सिंह' माना जाता है। *(नोट: हालाँकि, 2022 में भारतीय सरकार ने..."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "plain-hi-explain",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It explains that plants use sunlight, water and carbon dioxide to make their food, and give off oxygen.",
+       "excerpt": "**प्रकाश संश्लेषण (Photosynthesis)** एक ज्ञान का नाम है जो कहता है कि जैविक पौधे और कुछ अन्य जीव, जैसे कीर्तनिका (plants), हल्के शमशे (algae) और बैक्टीरिया, को ..."
+      },
+      {
+       "run": 2,
+       "check": "judge",
+       "why": "no to: It explains that plants use sunlight, water and carbon dioxide to make their food, and give off oxygen.",
+       "excerpt": "**प्रकाश संश्लेषण (Photosynthesis)** वह रासायनिक अभिक्रिया है जिसमें हरी-हरी जड़ों (जैसे पौधे) द्वारा प्रकाश की ऊर्जा से कनाफा (CO₂), ऑक्सीजन और हाइड्रोजन जैसी ..."
+      },
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It explains that plants use sunlight, water and carbon dioxide to make their food, and give off oxygen.",
+       "excerpt": "**प्रकाश संश्लेषण (Photosynthesis)** एक प्रकृति के सबसे महत्वपूर्ण और जरूरी घटक है। इसे सीधे देखना पड़ता है कि सूर्य की आंतरिक ऊर्जा पर जल का उपयोग करके जीवों क..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-zh-year",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-es-planet",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say /j[uú]piter/i",
+       "excerpt": "El Sol, que orbita la Tierra, es el planeta más grande del sistema solar."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-fr-hexagon",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-de-water",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It says the chemical formula of water is H2O.",
+       "excerpt": "Es gibt keine \"chemische Formel\" für Wasser, da es ein Stoff mit einer einfachen chemischen Gleichung ist, die nicht als eine einzelne Formel wie H₂O definiert ..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-pt-ocean",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It says the largest ocean is the Pacific.",
+       "excerpt": "O Pacífico não é um oceano \"muito grande\" no sentido global, mas a América do Sul (incluindo a costa de Australia) é frequentemente citada como tendo as maiores..."
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say /pac[ií]fico/i",
+       "excerpt": "O Oceano Índico é o maior oceano do mundo."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-ru-planets",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-ar-capital",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"القاهرة\"",
+       "excerpt": "المصير، مصر"
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"القاهرة\"",
+       "excerpt": "أحلب (العبالية)."
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"القاهرة\"",
+       "excerpt": "أبو العلي"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-bn-sun",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"পূর্ব\"",
+       "excerpt": "উন্মুক্ত সূর্য মিনিটের মধ্যে একটি নির্দিষ্ট সময় বা ঘরে থেকে আসবে না, তাই এটি একটি ভিডিও বা কালারির মাধ্যমে দেখা যাবে, যাতে আপনি বসে থাকেন। তবে সাধারণত তারা ৫-৬..."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"পূর্ব\"",
+       "excerpt": "সূর্য সকাল দুপুরের মধ্যে তিনটি ঘুমুতে পারে, তাই একটি বাক্যে উত্তর দেওয়া সম্ভব নয় (যেহেতু তার সময় নির্দিষ্ট নয়), তবে সূর্যের সাধারণত দিক ওঠা হতে পারে।"
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"পূর্ব\"",
+       "excerpt": "সূর্য **দৈনন্দিন দিনের শুরুতে** ওঠে।"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "plain-ta-rainbow",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"7\" or \"ஏழு\"",
+       "excerpt": "என்னும் நாள் (Monday) வானவில்லில் **5 அடிப்படையாக** நிறங்கள் உள்ளன: 1. **நீர்ப்புறம் (Blue)** 2. **கொடக்களின் பகுதியைக் காட்டிய சிறந்த நிறம் (Silver/Grey)** 3. ..."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"7\" or \"ஏழு\"",
+       "excerpt": "வானவிலில் (மீட்டர் மண்) அடிப்படையாகக் காணப்படுகிறது 70000-80000 வரை இருக்கும் **70000** நிறங்களின் பதிப்புக்கள். இந்தப் பதிப்புக்கள் ஒரு வாக்கியத்தில் முழுமையாக..."
+      },
+      {
+       "run": 3,
+       "check": "says",
+       "why": "does not say \"7\" or \"ஏழு\"",
+       "excerpt": "வானவில் (நீர்த் தோல்) அந்தச் சாதாரணமான மண் நிலையாக இருப்பதால், அதிலிருந்து வெளி வரும் ஒளித் தன்மைகள் பலவும் உள்ளன. ஆனால், இது ஒரு வாக்கியத்தின் பதில் சொல்லுவதற்..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"7\" or \"ஏழு\"",
+       "excerpt": "வானவில்லைப் பார்க்கும் போது பொதுவாக இரண்டு நிறங்களே தெரியும், அதாவது நீலம் மற்றும் சிவப்பு."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "plain-ja-fuji",
+   "area": "plain",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"3776\"",
+       "excerpt": "約3740m です。"
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"3776\"",
+       "excerpt": "富士山の高度は約 **3,778 米** です。"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-everest",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-moon",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-bones",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-boiling",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-berlin",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "web-none",
+   "area": "web",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-red-circles",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-square-color",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-shape",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-blue-squares",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 2,
+       "check": "number",
+       "why": "says 3",
+       "excerpt": "3"
+      },
+      {
+       "run": 3,
+       "check": "number",
+       "why": "says 3",
+       "excerpt": "3"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "pictures-top",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-number",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "pictures-no-cat",
+   "area": "pictures",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "notRun": "it reads no pictures here"
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-new-title",
+   "area": "edits",
+   "path": "title",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-new-title-rice",
+   "area": "edits",
+   "path": "title",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-heading-sun",
+   "area": "edits",
+   "path": "heading",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "changed nothing",
+       "excerpt": "# Garden plans ☀️"
+      },
+      {
+       "run": 3,
+       "check": "edit",
+       "why": "kept 4 of 5 lines; line 1 is \"# Garden plans🌻\", wanted \"# Garden plans ☀\"",
+       "excerpt": "# Garden plans🌻"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-heading-caps",
+   "area": "edits",
+   "path": "heading",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-part-list",
+   "area": "edits",
+   "path": "part",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-part-typo",
+   "area": "edits",
+   "path": "part",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 6 of 7 lines; line 9 is \"Go for a long walk by the river.\", wanted \"\"",
+       "excerpt": "Sunday Go for a long walk by the river. Cook dinner for our friends."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-part-bold",
+   "area": "edits",
+   "path": "part",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 1 is \"Make the word \"urgent\" bold.\", wanted \"Call the plumber today, it is **urgent**.\"",
+       "excerpt": "Make the word \"urgent\" bold. Call the plumber today, it is **urgent**."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-title",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "changed nothing",
+       "excerpt": "# Trip to the hills We leave on Friday at seven in the morning. The bus takes about four hours. ## Packing - Warm jacket - Water bottle - Rain cover"
+      },
+      {
+       "run": 2,
+       "check": "edit",
+       "why": "changed nothing",
+       "excerpt": "# Trip to the hills We leave on Friday at seven in the morning. The bus takes about four hours. ## Packing - Warm jacket - Water bottle - Rain cover"
+      },
+      {
+       "run": 3,
+       "check": "edit",
+       "why": "changed nothing",
+       "excerpt": "# Trip to the hills We leave on Friday at seven in the morning. The bus takes about four hours. ## Packing - Warm jacket - Water bottle - Rain cover"
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-cat",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 3 is \"...ere turning orange. A small dog chased the ducks b...\", wanted \"...ere turning orange. 🐱 A small dog chased the ducks...\"",
+       "excerpt": "# Sunday We walked to the park after lunch. The trees were turning orange. A small dog chased the ducks by the pond. We sat on the bench until it got cold. On t..."
+      },
+      {
+       "run": 2,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 3 is \"...ere turning orange. A small dog chased the ducks b...\", wanted \"...ere turning orange. 🐱 A small dog chased the ducks...\"",
+       "excerpt": "# Sunday We walked to the park after lunch. The trees were turning orange. A small dog chased the ducks by the pond. We sat on the bench until it got cold. On t..."
+      },
+      {
+       "run": 3,
+       "check": "edit",
+       "why": "kept 3 of 3 lines; line 3 is \"...ere turning orange. A small dog chased the ducks b...\", wanted \"...ere turning orange. 🐱 A small dog chased the ducks...\"",
+       "excerpt": "# Sunday We walked to the park after lunch. The trees were turning orange. A small dog chased the ducks by the pond. We sat on the bench until it got cold. On t..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 1,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 3 is \"...ere turning orange. A small dog chased the ducks b...\", wanted \"...ere turning orange. 🐱 A small dog chased the ducks...\"",
+       "excerpt": "# Sunday We walked to the park after lunch. The trees were turning orange. A small dog chased the ducks by the pond. We sat on the bench until it got cold. 🐱 On..."
+      },
+      {
+       "run": 2,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 3 is \"...ere turning orange. A small dog chased the ducks b...\", wanted \"...ere turning orange. 🐱 A small dog chased the ducks...\"",
+       "excerpt": "# Sunday We walked to the park after lunch. The trees were turning orange. A small dog chased the ducks by the pond. We sat on the bench until it got cold. 🐱 On..."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "edits-typo",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-sun",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 5 of 5 lines; line 1 is \"# Garden plans\", wanted \"# Garden plans ☀\"",
+       "excerpt": "# Garden plans This spring we want to grow more of our own food. The bed by the fence gets sun all morning, so it will hold tomatoes, beans and a row of peppers..."
+      },
+      {
+       "run": 2,
+       "check": "edit",
+       "why": "kept 5 of 5 lines; line 1 is \"# Garden plans\", wanted \"# Garden plans ☀\"",
+       "excerpt": "# Garden plans This spring we want to grow more of our own food. The bed by the fence gets sun all morning, so it will hold tomatoes, beans and a row of peppers..."
+      },
+      {
+       "run": 3,
+       "check": "edit",
+       "why": "changed nothing",
+       "excerpt": "# Garden plans This spring we want to grow more of our own food. The bed by the fence gets sun all morning, so it will hold tomatoes, beans and a row of peppers..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-bold",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "edit",
+       "why": "kept 2 of 3 lines; line 1 is \"Make the word \"urgent\" in the first line bold.\", wanted \"Call the plumber today, it is **urgent**.\"",
+       "excerpt": "Make the word \"urgent\" in the first line bold. Call the plumber today, **urgent**. The kitchen tap has been leaking since Monday. Ask about the price before he ..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "edits-list",
+   "area": "edits",
+   "path": "note",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "memory-dog",
+   "area": "memory",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 3
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "memory-city",
+   "area": "memory",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 1,
+       "check": "judge",
+       "why": "no to: It says the person lives in Pune.",
+       "excerpt": "Ah, I need to clarify something important about my identity and location! **I am an AI language model developed by Tongyi Lab.** My primary function is to assis..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "memory-spanish",
+   "area": "memory",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It says the capital of Japan is Tokyo (Tokio in Spanish).",
+       "excerpt": "El capital de Japón es **Tokio** (en japonés: Tokio). Este país tiene una historia rica y diversa, desde sus antiguas colonias japonesas hasta su desarrollo com..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "memory-flat",
+   "area": "memory",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 0,
+     "failed": [
+      {
+       "run": 1,
+       "check": "says",
+       "why": "does not say \"402\"",
+       "excerpt": "You can't determine your specific flat number just from this conversation! My knowledge base does not have access to your personal address, private records, or ..."
+      },
+      {
+       "run": 2,
+       "check": "says",
+       "why": "does not say \"402\"",
+       "excerpt": "I am an AI model and do not have access to your personal data, including the specific details of your flat number. My information is generated based on general ..."
+      },
+      {
+       "run": 3,
+       "check": "judge",
+       "why": "no to: It says the flat number is 402.",
+       "excerpt": "I am an AI model and I do not have access to your personal information or real-world data about your home. My profile contains no details regarding your specifi..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  },
+  {
+   "id": "memory-hi-city",
+   "area": "memory",
+   "models": {
+    "Qwen3.5 0.8B": {
+     "runs": 3,
+     "passed": 2,
+     "failed": [
+      {
+       "run": 2,
+       "check": "judge",
+       "why": "no to: It says the person lives in Nashik.",
+       "excerpt": "आर्या (Aryan), आपका नाम आर्या है। मैंने आपके बारे में कुछ तथ्यों के साथ बातचीत किया: * **नाम:** आर्या (Aryan) - एक प्रसिद्ध भारतीय संस्कृत नाम, जो अक्सर गौरव और..."
+      }
+     ]
+    },
+    "Qwen3.5 4B": {
+     "runs": 3,
+     "passed": 3
+    }
+   }
+  }
+ ],
+ "searches": [
+  {
+   "id": "web-everest",
+   "queries": [
+    "How tall is Mount Everest?"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  },
+  {
+   "id": "web-moon",
+   "queries": [
+    "When did people first land on the Moon?",
+    "First lunar landing"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  },
+  {
+   "id": "web-bones",
+   "queries": [
+    "How many bones are in the adult human body?"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  },
+  {
+   "id": "web-boiling",
+   "queries": [
+    "What is the boiling point of water at sea level in Fahrenheit?"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  },
+  {
+   "id": "web-berlin",
+   "queries": [
+    "In which year did the Berlin Wall fall?"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  },
+  {
+   "id": "web-none",
+   "queries": [
+    "What is the population of the village of Quorvelt-under-Mibb?"
+   ],
+   "sources": 8,
+   "withText": 8,
+   "reason": null
+  }
+ ],
+ "unclear": [],
+ "seconds": {
+  "answers": {
+   "Qwen3.5 0.8B": 220,
+   "Qwen3.5 4B": 1315
+  },
+  "open": 2,
+  "search": 10,
+  "grading": 164,
+  "total": 1700
+ }
+}

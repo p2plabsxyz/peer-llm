@@ -11,9 +11,9 @@ node bench/run.js --only scheduler,messages
 ```
 
 `bench/run.js` runs the five benchmarks in turn: `scheduler`, `capacity`,
-`routing`, `messages` and `llama`. `--only` picks some of them, and a sixth,
-`real`, runs only when `--only` names it, since it takes about an hour and
-large models. A quick run
+`routing`, `messages` and `llama`. `--only` picks some of them. Three more
+run only when `--only` names them: `real` and `sim`, which take an hour or
+more, and `quality`, which tests the models it is given. A quick run
 writes to `peer-llm-bench-quick` in the system's temporary folder unless
 `--out <dir>` names another, so it never replaces the results in the repo. A
 benchmark that fails is reported and the others still run; the exit code is
@@ -31,6 +31,7 @@ full run takes about eight and a half minutes, seven and a half of them in
 | `messages` | Frames per request as a mesh grows from 2 to 32 devices | Nothing (a local DHT testnet on UDP port 29100) | `messages.json` |
 | `llama` | Throughput, latency, failure and recovery with real llama.cpp, and guessing tokens ahead | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_TEST_MODEL`; skipped without them. Guessing ahead needs `PEER_LLM_TEST_MTP_MODEL` too, and `PEER_LLM_TEST_DRAFT_MODEL` for a draft | `throughput.json`, `latency.json`, `failure.json`, `speculative.json` |
 | `real` (only with `--only real`) | Real llama.cpp at different distances, a model no single device holds split over several, and answers whose device is killed part way | `PEER_LLM_LLAMA_DIR`, and `PEER_LLM_TEST_MODEL`, `PEER_LLM_SPLIT_MODEL` or `PEER_LLM_LARGE_MODEL` for its sections (a local DHT testnet on UDP port 29600) | `real-distances`, `real-split`, `real-large` and `real-recovery`, each `.json` and `.md` |
+| `quality` (only with `--only quality`) | How well models answer as PeerSky's apps ask them: plain questions in thirteen languages, web search, pictures, edits to a note and memory in a chat, each question 3 times, graded by code checks and a judge model | `PEER_LLM_LLAMA_DIR` and `PEER_LLM_QUALITY_MODELS` (`PEER_LLM_QUALITY_JUDGE` picks the judge), and the internet for the web questions | `quality.json` and `quality.md` |
 | `sim` | Meshes of 10 to 100 emulated devices of thirteen kinds on peer-llm's own code: what they can run, distance, many requests at once, failures, frames per request. Only with `--only sim` | Nothing (a local DHT testnet on UDP port 29650) | `sim-*.json` and `sim-*.md` |
 
 A quick run plans networks of up to 10,000 peers, reads three models (one of
@@ -511,6 +512,101 @@ never run. Devices are taken to
 have held their parts of a model before, so a part loads from the device's
 disk; one it never had would come over the network, which the results
 report and do not wait for. One process hosts about twelve devices.
+
+## quality
+
+`bench/quality` asks models what people ask PeerSky's AI, the way its apps
+ask, and grades the answers: 48 questions, each asked 3 times of each model
+on real llama.cpp. Run before a release, or after a change of model, quant
+or settings, it shows whether the answers got better or worse.
+
+```sh
+PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> \
+PEER_LLM_QUALITY_MODELS=<gguf>:<gguf> [PEER_LLM_QUALITY_JUDGE=<gguf>] \
+  node bench/quality/index.js [--quick] [--runs 3] \
+  [--areas plain,web,pictures,edits,memory] [--out <dir>]
+node bench/run.js --only quality    # the same with its defaults; --quick asks one question of each area once
+```
+
+`PEER_LLM_QUALITY_MODELS` takes one or more GGUF files, separated by `:`
+(`;` on Windows). The questions are in `bench/quality/questions.js` and the
+checks in `bench/quality/checks.js`:
+
+- **Plain questions** (17): facts asked in thirteen languages, Marathi and
+  Hindi among them, and "What is photosynthesis?" followed by "explain in
+  marathi". Code checks the answer's language and script, the fact where a
+  word or number shows it, and that it does not loop; the judge says
+  whether the fact is there and nothing it says is false.
+- **Web search** (6): the SDK's own `webSearch` with its real fetch path,
+  public addresses only, as AI Chat searches with the globe on. Each
+  question is searched once, at least three seconds after the last search,
+  with queries the first model writes, and every run on every model answers
+  from the same pages. Code checks that the answer cites a source, and only
+  sources whose text it got; the judge says whether every fact in it is in
+  those pages. One question has no answer on the web: the judge says
+  whether the answer says so.
+- **Pictures** (7): shapes, colors, counts and a number, drawn as PNGs when
+  the run starts, so the right answer is known and code checks it. Only for
+  a model with a vision projector, which a model gets when its folder holds
+  exactly one `mmproj` file and no other model.
+- **Edits** (13): P2PMD's edits as 1.1.1 sends them
+  (`bench/quality/edits.js`), at temperature 0.6 with no presence penalty,
+  as an edit writes the note's own words again. P2PMD works out which
+  part of the note an ask is about, and the model writes only that part
+  again: a new title for a note with none (2 questions), the title alone
+  (2), a section or the lines of a selection (3), and, when the ask does
+  not say which part, the whole note, the fallback (6, up to 4096 tokens).
+  Each question names the part 1.1.1 picks for its ask and gets the apps'
+  own prompts. Code puts the answer into the note as P2PMD does and
+  compares the note, line by line, with the notes that would be right:
+  only the asked part may change. A new title must be a few words about
+  the note, with no date in it. `quality.md` shows the edits by path too.
+- **Memory in a chat** (5): a fact said early in a chat and asked for two
+  turns later. Code checks the fact; the judge, that the answer gives it.
+
+Every request goes through the SDK's request filter (`cleanChatBody`) with
+the apps' settings: an 8192-token context, thinking off, temperature 0.7
+and up to 2048 tokens for a chat, today's date as both apps add it,
+and for Qwen3.5 the sampling both apps fill in where a request names none
+(top_p 0.8, top_k 20, min_p 0, presence penalty 1.5; an edit names 0).
+Run i asks with seed i. The judge (the largest model given, or
+`PEER_LLM_QUALITY_JUDGE`) gets one yes-or-no question at a time at
+temperature 0. The results record the models' names and quants, the
+llama.cpp build, the date and the settings, never a path.
+
+`bench/results/quality.md` is a run of Qwen3.5 0.8B and 4B with the 4B
+judging. On an Apple M5 it took 28 minutes: 3.7 for the 0.8B's answers,
+21.9 for the 4B's and 2.7 for grading.
+
+How to read it:
+
+- A cell counts the runs that passed out of the runs made. A run passes
+  when every code check passes and the judge says yes to every point.
+- The judge is a small model, and grading its own answers it can be
+  generous. Code checks carry most of the weight: a run that fails one
+  never reaches the judge. A judge reply other than yes or no counts as
+  no, and `quality.md` lists it.
+- Not run is not failed: a model with no projector skips the pictures, and
+  a web question whose search found nothing that day is not run.
+- Web answers depend on that day's search and pages, so they move between
+  runs more than the rest.
+- Three runs a question show whether a model gets an answer right every
+  time, most times or seldom; they are not a precise rate.
+- The edit check is stricter than P2PMD, which also drops chatter around
+  the part, keeps only what was added when the ask was only to add, and
+  keeps the end of a part an answer stopped short of. A `markdown` code
+  fence around an answer comes off, as in P2PMD.
+
+promptfoo can run the same questions, for its table and web view:
+`bench/quality/promptfooconfig.js` hands it the answers and grades from the
+same code. It is not a dependency:
+
+```sh
+PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 \
+PEER_LLM_LLAMA_DIR=<llama.cpp b12063 folder> PEER_LLM_QUALITY_MODELS=<gguf> \
+  npx promptfoo@0.128.0 eval -c bench/quality/promptfooconfig.js \
+  --repeat 3 --max-concurrency 1 --no-cache --no-share [--filter-pattern '^edits-']
+```
 
 ## figures
 
