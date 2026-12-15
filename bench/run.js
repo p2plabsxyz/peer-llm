@@ -4,7 +4,7 @@
 //                                  figures in bench/results/figures
 //   npm run bench -- --quick       small sizes, to see that it all runs;
 //                                  writes to a temporary folder
-//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real,sim]
+//   node bench/run.js [--quick] [--only scheduler,capacity,routing,messages,llama,real,sim,quality]
 //                     [--out <dir>]
 //
 // scheduler  the scheduler on made-up networks of 10 to 100k peers, in memory
@@ -34,6 +34,11 @@
 //            real-recovery.json, each with a .md). Needs PEER_LLM_LLAMA_DIR,
 //            and PEER_LLM_TEST_MODEL, PEER_LLM_SPLIT_MODEL or
 //            PEER_LLM_LARGE_MODEL for its sections; see bench/real.js.
+// quality    only with --only quality: how well models answer as PeerSky
+//            asks them, in five areas, graded by code and a judge model
+//            (quality.json, quality.md). Needs PEER_LLM_LLAMA_DIR and
+//            PEER_LLM_QUALITY_MODELS, and the internet for its web
+//            questions; see bench/quality/index.js.
 //
 // On an Apple M5 the full run took eight and a half minutes (llama seven
 // and a half, capacity under a minute on a home connection). The quick run
@@ -51,12 +56,14 @@ import { run as messages, summarize as messagesLine } from './messages.js'
 import { run as llama, summarize as llamaLines } from './llama.js'
 import { run as real, summarize as realLines, save as saveReal } from './real.js'
 import { run as sim, summarize as simLine } from './sim/index.js'
+import { run as quality, summarize as qualityLine, save as saveQuality, modelFiles } from './quality/index.js'
 import { draw } from './figures.js'
 import { writeResult, outputs, args, isMain } from './common.js'
 
 export const BENCHMARKS = ['scheduler', 'capacity', 'routing', 'messages', 'llama']
-// Run only when --only names them: they take an hour, and large models.
-export const OPTIONAL = ['real', 'sim']
+// Run only when --only names them: they take an hour, large models, or
+// models chosen for them.
+export const OPTIONAL = ['real', 'sim', 'quality']
 
 const QUICK = {
   scheduler: { sizes: [10, 100, 1000, 10000] },
@@ -64,7 +71,8 @@ const QUICK = {
   routing: { repeat: 20 },
   messages: { sizes: [2, 4, 8], repeat: 1 },
   llama: { runs: 1, tokens: 64, latencyTokens: 48, guessTokens: 48, rtts: [0, 5, 20], guessRtts: [0, 20], failures: 1 },
-  real: { runs: 1, tokens: 32, rtts: [0, 20], splitRtts: [0], trials: 1, offTrials: 1 }
+  real: { runs: 1, tokens: 32, rtts: [0, 20], splitRtts: [0], trials: 1, offTrials: 1 },
+  quality: { quick: true }
 }
 
 // Resolves to { failed, summary, results, figures }: the benchmarks that
@@ -154,6 +162,18 @@ export async function bench ({ quick = false, only = BENCHMARKS, out = null, log
       summary.real = 'some sections failed'
       throw new Error(`${errors.map(([name]) => name).join(', ')} did not finish`)
     }
+  })
+
+  await step('quality', async () => {
+    const dir = process.env.PEER_LLM_LLAMA_DIR
+    const models = modelFiles(process.env.PEER_LLM_QUALITY_MODELS)
+    if (!dir || !models.length) {
+      summary.quality = 'skipped: set PEER_LLM_LLAMA_DIR and PEER_LLM_QUALITY_MODELS to run it'
+      return log('  ' + summary.quality)
+    }
+    const data = await quality({ llama: dir, models, judge: process.env.PEER_LLM_QUALITY_JUDGE || null, ...sizes('quality'), log })
+    log(`  wrote ${await saveQuality(data, dirs.results)}`)
+    describe('quality', () => qualityLine(data))
   })
 
   await step('sim', async () => {
