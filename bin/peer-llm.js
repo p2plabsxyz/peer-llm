@@ -70,6 +70,8 @@ Options:
   --no-guesses                Do not guess words ahead (speculative decoding), even
                               when the chat has /guesses on
   --llama <dir>               A llama.cpp build to use (default: the pinned one, fetched once)
+  --verbose                   With serve: print llama.cpp's and the model store's lines
+                              too, not only the mesh's
   -v, --version               Print the version
   -h, --help                  Show this help
 
@@ -114,6 +116,7 @@ try {
       'no-think': { type: 'boolean' },
       'no-guesses': { type: 'boolean' },
       llama: { type: 'string' },
+      verbose: { type: 'boolean' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' }
     }
@@ -416,8 +419,8 @@ async function serve () {
     onstart: () => console.log(ink.out.blue('starting peer-llm…')),
     // The mesh's lines: how each of your devices is reached, directly or
     // relayed via which one, and what this one relays. llama.cpp's and the
-    // model store's stay out of the way, as before.
-    log: (line) => { if (line.startsWith('mesh: ')) console.log(ink.out.dim(oneLine(line, 300))) }
+    // model store's stay out of the way unless --verbose.
+    log: (line) => { if (opts.verbose || line.startsWith('mesh: ')) console.log(ink.out.dim(oneLine(line, 300))) }
   })
   const { mesh, engine } = node
   let stopping = false

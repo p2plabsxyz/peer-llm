@@ -1,0 +1,33 @@
+How computers came to talk to each other
+
+1. Shared machines
+
+The first computers were rooms full of equipment, and many people had to share one. In the early 1960s, researchers built time-sharing systems so that dozens of people could type at terminals at once while the machine switched between them many times a second. Each person felt as if the computer were theirs alone. The terminals were often far from the machine, so they were wired to it over telephone lines. That was the first taste of remote computing: the work happened in one place, and the person sat in another.
+
+2. Packets instead of circuits
+
+A telephone call reserves a line for as long as the call lasts, even when nobody speaks. Computers talk in bursts, so a reserved line wastes most of its time. In the mid 1960s, several researchers proposed a different idea: cut every message into small blocks, label each block with where it is going, and let each block find its own way through a web of links. If one link fails, the blocks go around it. This was called packet switching. It made networks cheaper, because many conversations could share the same wires, and sturdier, because no single path had to survive.
+
+3. The first networks
+
+By the end of the 1960s, a handful of university and research computers were joined by a packet network. Each site had a small computer whose only job was to pass packets along. The first messages were short, and the first attempt to log in to a distant machine famously crashed after two letters. Still, within a few years the network grew to dozens of sites, and people used it for something its builders had not planned: electronic mail. Sending a note to a colleague across the country, and getting an answer the same day, changed how research was done.
+
+4. A network of networks
+
+Other packet networks soon appeared: some over radio, some over satellite, some inside a single building. Each spoke its own language, so a computer on one could not reach a computer on another. The answer, worked out in the 1970s, was a common set of rules that sat above all of them. One rule described how to address a packet and pass it from network to network. Another described how two computers could turn a stream of packets, some lost and some out of order, into a reliable conversation. Gateways between networks only had to understand the first rule. In 1983 the main research network switched to these rules on a single day, and the word internet, a network of networks, became a name.
+
+5. Names, mail and the web
+
+Numbers are hard to remember, so a system of names was added: a distributed directory in which each organization looks after its own part. Universities, companies and governments joined through the 1980s. In 1989 and 1990, a physicist proposed a way to link documents on different computers so that a reader could jump from one to the next. The pages, the links between them and the simple program that showed them became the World Wide Web. Within a few years there were graphical browsers, and the internet moved from laboratories into homes.
+
+6. Clients and servers
+
+As the web grew, most of it settled into one shape. A small number of large computers, the servers, held the pages, the mail and later the videos and the apps. Everyone else ran clients that asked the servers for what they needed. This shape is simple to build and easy to charge for, and it made today's large online services possible. It also means that most of what people do online passes through a few companies, which see it, store it and decide what is allowed.
+
+7. Peer to peer
+
+Another shape never went away. In a peer-to-peer network, each computer is both a client and a server: it asks others for what it needs and serves what it has. File sharing made the idea famous around the year 2000. Later systems used it to keep shared ledgers, to stream video and to sync files between a person's own devices. The hard parts are finding peers, since there is no central list, and reaching them, since most home computers sit behind routers that turn away connections nobody asked for. Distributed hash tables solve the first problem by spreading the list across all the peers. Hole punching solves much of the second: two computers behind routers each send a packet toward the other at the same moment, and each router, seeing traffic go out, lets the answer back in.
+
+8. Where this leaves us
+
+Today, a phone in a pocket has more computing power than the shared machines of the 1960s, and a home holds several such devices that sit idle most of the day. The question that started the story, how to share computing that is in one place with people who are in another, is open again. The answers from packet switching, from the network of networks and from peer-to-peer systems all point the same way: no single machine has to do everything, and no single company has to sit in the middle.

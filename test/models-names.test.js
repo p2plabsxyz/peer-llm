@@ -74,6 +74,9 @@ test('kinds of GGUF files', () => {
   assert.equal(kindOf('mmproj-gemma-4-E2B-it-Q8_0.gguf'), 'mmproj')
   assert.equal(kindOf('Qwen2.5-VL-7B-Instruct-mmproj-f16.gguf'), 'mmproj')
   assert.equal(kindOf('mtp-gemma-4-E2B-it-Q4_0.gguf'), 'mtp')
+  assert.equal(kindOf('dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf'), 'dspark')
+  assert.equal(kindOf('dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf'), 'dspark')
+  assert.equal(kindOf('DeepSeek-V4-Flash-0731-UD-Q4_K_XL-00001-of-00005.gguf'), 'model')
   assert.equal(kindOf('imatrix_unsloth.gguf'), 'imatrix')
   assert.equal(kindOf('gemma-4-E2B-it-Q4_0.gguf'), 'model')
   // "mtp" inside a word is not a head.

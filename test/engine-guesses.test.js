@@ -74,6 +74,11 @@ test('guessArgs: each guesser, n-gram lookup first, every number bounded', () =>
   assert.deepEqual(guessArgs({ kind: 'mtp', ngram: false, tokens: 99 }), ['--spec-type', 'draft-mtp', '--spec-draft-n-max', '16', '--spec-draft-n-min', '0'])
   assert.deepEqual(guessArgs({ kind: 'mtp', tokens: 0 }).slice(2, 4), ['--spec-draft-n-max', '1'])
   assert.deepEqual(guessArgs({ kind: 'ngram' }), ['--spec-type', 'ngram-simple'])
+  // A DSpark guesser drafts its whole block, alone, from its own file, kept
+  // on a pipeline head's GPU.
+  assert.deepEqual(guessArgs({ kind: 'mtp', spec: 'dspark', ngram: true, draft: '/m/dspark.gguf' }), ['--spec-type', 'draft-dspark', '--spec-draft-n-max', '3', '--spec-draft-n-min', '0', '-md', '/m/dspark.gguf'])
+  assert.deepEqual(guessArgs({ kind: 'mtp', spec: 'dspark', draft: '/m/dspark.gguf' }, { pipeline: true, gpu: 'CUDA0' }).slice(-6), ['-md', '/m/dspark.gguf', '-devd', 'CUDA0', '-ngld', 'all'])
+  assert.throws(() => guessArgs({ kind: 'mtp', spec: 'dspark' }), { code: 'ERR_BAD_LAYOUT' })
   // A draft alone uses llama.cpp's devices; a pipeline head keeps it on its
   // GPU, or on its CPU without one, never on a stage.
   assert.deepEqual(guessArgs({ kind: 'draft', draft: '/m/d.gguf' }), ['--spec-type', 'draft-simple', '--spec-draft-n-max', '3', '--spec-draft-n-min', '0', '-md', '/m/d.gguf'])

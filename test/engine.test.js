@@ -8,15 +8,17 @@ import { spawn } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import {
   LlamaEngine, serverArgs, stageArgs, checkLayout, checkPlacement, childEnv, SSEParser, probeRpc, sweepStale, commandPath, freePort,
-  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE, engineError, chooseSlots, SLOTS
+  reservation, collect as collectLines, pruneRpcCache, RPC_CACHE, RECHECK, engineError, chooseSlots, SLOTS
 } from '../lib/node/llama/engine.js'
 import { usableMemory, lendMemory, listDevices, cleanEnv } from '../lib/node/system.js'
 import { estimateCompute } from '../lib/capabilities.js'
-import { placeExperts, projectorNeed, PICTURE_TOKENS } from '../lib/layers.js'
+import { placeExperts, projectorNeed, PICTURE_TOKENS, reserveFor, DEFAULTS as LAYER_DEFAULTS } from '../lib/layers.js'
 import { MAX_DELTA_TEXT } from '../lib/think.js'
 import { hidePaths } from '../lib/protocol.js'
 import { LLAMA_BUILD, LLAMA_RPC, ASSETS, systemTool, ensureLlama } from '../lib/node/llama/binaries.js'
 import { tempDir, fakeLlama, scenario, modelId, fakeStore, readRecords, until, alive, collect, sleep } from './helpers/engine-fixture.js'
+import { HINTS, readyHints } from '../lib/node/llama/hints.js'
+import { buildModel } from './helpers/fake-hf.js'
 
 const MiB = 1024 * 1024
 const GiB = 1024 * MiB
@@ -1942,6 +1944,62 @@ test('a pipeline head checks its stages, then runs with the layout', { skip: fak
   assert.ok(events.some((e) => e.key === 'session-1' && e.state === 'stopped'))
 })
 
+test('a pipeline head whose llama.cpp reads weight hashes gets them, made once in the background', { skip: fakeSkip }, async (t) => {
+  const logs = []
+  const { engine, cacheDir, binDir, dir } = await setup(t, { speculative: false, log: (line) => logs.push(line) })
+  await fs.writeFile(path.join(binDir, 'libggml-rpc.so'), `rpc code that reads ${HINTS.env}`)
+  const weights = path.join(dir, 'weights.gguf')
+  await fs.writeFile(weights, buildModel({ blocks: 2, experts: 4 }))
+  engine.store.files = (id) => (id === modelId('a') ? [weights] : null)
+  const { rpc } = await twoStages(t)
+  const layout = { key: 'session-h1', rpc, split: [8, 8, 8], head: 2 }
+  // None yet: this head hashes as it loads, and they are made meanwhile.
+  await collect(engine.run(modelId('a'), chat('hello'), { layout }))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl'))[0].hashes, null)
+  await until(() => engine.hashing.size === 0)
+  const ready = await readyHints([weights], path.join(cacheDir, 'hashes'))
+  assert.ok(ready)
+  assert.ok(logs.some((l) => /hashed the weights of .* for splits/.test(l)), logs.join('\n'))
+  // The next head reads them, and says so.
+  await engine.release(modelId('a'), 'session-h1')
+  await collect(engine.run(modelId('a'), chat('hello'), { layout: { ...layout, key: 'session-h2' } }))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).at(-1).hashes, ready)
+  assert.ok(logs.some((l) => /as a pipeline head over 2 stage\(s\), weight hashes known/.test(l)))
+  // A model that runs alone sends nothing to stages.
+  await collect(engine.run(modelId('a'), chat('hello')))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).at(-1).hashes, null)
+})
+
+test('at start, a model too big for the largest graphics card has its weight hashes made ahead', { skip: fakeSkip }, async (t) => {
+  const { dir, cleanup } = await tempDir('engine-ahead')
+  t.after(cleanup)
+  const big = { id: modelId('b'), path: await scenario(dir, 'b', {}), bytes: 40 * GiB }
+  const small = { id: modelId('c'), path: await scenario(dir, 'c', {}), bytes: GiB }
+  const card = 'Available devices:\n  CUDA0: NVIDIA GeForce RTX 4090 (24564 MiB, 24000 MiB free)\n'
+  const { engine, binDir, cacheDir } = await withEnv('FAKE_DEVICES', card, () => setup(t, { models: [big, small] }))
+  await fs.writeFile(path.join(binDir, 'libggml-rpc.so'), HINTS.env)
+  const weights = { [big.id]: path.join(dir, 'big.gguf'), [small.id]: path.join(dir, 'small.gguf') }
+  for (const file of Object.values(weights)) await fs.writeFile(file, buildModel({ blocks: 2, experts: 4 }))
+  engine.store.files = (id) => [weights[id]]
+  await engine.ready()
+  const hashes = path.join(cacheDir, 'hashes')
+  assert.ok(await until(async () => engine.hashing.size === 0 && await readyHints([weights[big.id]], hashes)))
+  // One that fits the card runs alone: none for it.
+  assert.equal(await readyHints([weights[small.id]], hashes), null)
+})
+
+test('a llama.cpp that does not read weight hashes is given none, and none are made', { skip: fakeSkip }, async (t) => {
+  const { engine, cacheDir, dir } = await setup(t, { speculative: false })
+  const weights = path.join(dir, 'weights.gguf')
+  await fs.writeFile(weights, buildModel({ blocks: 2, experts: 4 }))
+  engine.store.files = () => [weights]
+  const { rpc } = await twoStages(t)
+  await collect(engine.run(modelId('a'), chat('hello'), { layout: { key: 'session-h3', rpc, split: [8, 8, 8], head: 2 } }))
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl'))[0].hashes, null)
+  assert.equal(engine.hashing.size, 0)
+  await assert.rejects(fs.stat(path.join(cacheDir, 'hashes')), { code: 'ENOENT' })
+})
+
 test('a stage that goes away fails the next pipeline run cleanly, and new stages work', { skip: fakeSkip }, async (t) => {
   const { engine, events } = await setup(t)
   const { s1, b, rpc } = await twoStages(t)
@@ -2142,6 +2200,50 @@ test('memory as it is now lists a graphics card again, but not Metal, whose shar
   assert.equal((await mac.engine.capabilities({ fresh: true })).devices[0].free, 25558 * MiB)
 })
 
+test('a graphics card that showed memory in use is looked at again while nothing runs here, less often while nothing moves', { skip: fakeSkip }, async (t) => {
+  const card = (free) => `Available devices:\n  CUDA0: NVIDIA RTX PRO 6000 Blackwell (97340 MiB, ${free} MiB free)\n`
+  // A llama-server killed just before this app started still held its
+  // memory when the card was first listed.
+  const { engine } = await withEnv('FAKE_DEVICES', card(4300), () => setup(t))
+  await engine.ready()
+  assert.equal((await engine.capabilities()).devices[0].free, 4300 * MiB)
+  engine.env.FAKE_DEVICES = card(96781)
+  assert.equal((await engine.capabilities()).devices[0].free, 4300 * MiB, 'the first answer is kept')
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 96781 * MiB, 'and looked at again')
+  assert.equal(engine.recheckWait, RECHECK.first)
+  // Mostly free now: a game that takes the card is for fresh to see.
+  engine.env.FAKE_DEVICES = card(2000)
+  engine.listedAt -= RECHECK.most
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 96781 * MiB)
+  assert.equal((await engine.capabilities({ fresh: true })).devices[0].free, 2000 * MiB)
+  // Held: looked at again after RECHECK.first, then twice as long while
+  // nothing moves.
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 2000 * MiB)
+  engine.env.FAKE_DEVICES = card(2100)
+  engine.listedAt -= RECHECK.first
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 2100 * MiB)
+  assert.equal(engine.recheckWait, 2 * RECHECK.first)
+  engine.env.FAKE_DEVICES = card(60000)
+  engine.listedAt -= RECHECK.first
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 2100 * MiB)
+  engine.listedAt -= RECHECK.first
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 60000 * MiB)
+  assert.equal(engine.recheckWait, RECHECK.first)
+  // Never while a model of its own holds memory there, or is let go.
+  engine.env.FAKE_DEVICES = card(96000)
+  const leaving = { model: 'x', finished: false }
+  engine.stopping.add(leaving)
+  engine.listedAt -= RECHECK.most
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 60000 * MiB)
+  engine.stopping.delete(leaving)
+  assert.equal((await engine.capabilities({ recheck: true })).devices[0].free, 96000 * MiB)
+  // Nor Metal, whose share does not move.
+  const mac = await withEnv('FAKE_DEVICES', 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 100 MiB free)\n', () => setup(t))
+  await mac.engine.ready()
+  mac.engine.env.FAKE_DEVICES = 'Available devices:\n  MTL0: Apple M5 (25559 MiB, 25558 MiB free)\n'
+  assert.equal((await mac.engine.capabilities({ recheck: true })).devices[0].free, 100 * MiB)
+})
+
 const SMALL_GPU = 'Available devices:\n  MTL0: Apple M5 (4096 MiB, 4096 MiB free)\n'
 const after = (args, flag) => args.slice(args.indexOf(flag) + 1)
 
@@ -2204,11 +2306,35 @@ test('experts placed here that do not fit after all: llama.cpp fits the model it
   assert.deepEqual(after(spawns[1].argv, '--jinja'), ['--fit', 'on'])
   // Nothing was read from disk as placed, so there is no speed to learn.
   assert.equal(engine.readSpeed, null)
+  // Started again, llama.cpp fits it at once: no minute of loading first
+  // into memory that runs out.
+  await engine.release(modelId('e'), 'local', { now: true })
+  await collect(engine.run(modelId('e'), chat('hello')))
+  const again = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(again.length, 3)
+  assert.deepEqual(after(again[2].argv, '--jinja'), ['--fit', 'on'])
   // A placement the caller gives is not second-guessed: it fails as it is.
   const err = await collect(engine.run(modelId('e'), chat('hello'), { placement: { cpuMoe: 10, loadMode: 'none' } })).then(() => null, (e) => e)
   assert.equal(err?.code, 'ERR_ENGINE_START')
   assert.match(err.message, /out of memory|unable to allocate/)
-  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 3)
+  assert.equal((await readRecords(cacheDir, 'fake-server.jsonl')).length, 4)
+})
+
+test('out of memory with n-gram lookup is the placement\'s doing: llama.cpp fits the model, and it keeps guessing', { skip: fakeSkip }, async (t) => {
+  const { dir } = await tempDir('engine-moe-oom-ngram')
+  t.after(() => fs.rm(dir, { recursive: true, force: true }))
+  const models = await moeModels(dir, { oomWhenPlaced: true })
+  const logs = []
+  const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, storeDir: dir, log: (line) => logs.push(line) }))
+  const { final } = await collect(engine.run(modelId('e'), chat('hello')))
+  assert.equal(final.finish_reason, 'stop')
+  const spawns = await readRecords(cacheDir, 'fake-server.jsonl')
+  assert.equal(spawns.length, 2)
+  assert.ok(spawns[0].argv.includes('ngram-simple'), spawns[0].argv.join(' '))
+  const second = after(spawns[1].argv, '--jinja')
+  assert.equal(second[second.indexOf('--fit') + 1], 'on', second.join(' '))
+  assert.ok(!second.includes('--n-cpu-moe') && second.includes('ngram-simple'), second.join(' '))
+  assert.ok(!logs.some((l) => /did not start with/.test(l)), logs.join('\n'))
 })
 
 test('for another device, a new llama-server keeps its experts within the memory lent; one running is shared', { skip: fakeSkip }, async (t) => {
@@ -2216,11 +2342,12 @@ test('for another device, a new llama-server keeps its experts within the memory
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const models = await moeModels(dir)
   const dense = placeExperts(models[0].plan, { contextLength: 4096, fast: 0, storage: true }).missing
-  // A Mac with room for the whole model.
+  // A Mac with room for the whole model, beside the 4 GiB a machine this
+  // size keeps for llama.cpp's buffers.
   class Roomy extends LlamaEngine {
     async capabilities (opts) {
       const caps = await super.capabilities(opts)
-      return { ...caps, memory: { ...caps.memory, usable: dense + 64 * 16 * GiB + 2 * GiB, ram: 0, unified: true } }
+      return { ...caps, memory: { ...caps.memory, usable: dense + 64 * 16 * GiB + 6 * GiB, ram: 0, unified: true } }
     }
   }
   const { engine, cacheDir } = await withEnv('FAKE_DEVICES', SMALL_GPU, () => setup(t, { models, idleSleepSeconds: 0, Engine: Roomy, speculative: false }))
@@ -2264,11 +2391,15 @@ test('beside a discrete GPU the engine gives llama-server a cache it starts with
     const [spawned] = await readRecords(cacheDir, 'fake-server.jsonl')
     return after(spawned.argv, '--jinja')
   }
+  // A GPU this size keeps 4 GiB for llama.cpp's buffers, not the 384 MiB
+  // `dense` counts: `more` MiB more.
+  assert.equal(reserveFor(dense + 63 * 16 * GiB), 4096 * MiB)
+  const more = (4096 * MiB - LAYER_DEFAULTS.reserve) / MiB
   // The first block's experts in RAM and 700 MiB left: 444 MiB once a
   // margin stays free, less than twice the 512 MiB it needs, so no cache.
-  assert.deepEqual(await run(63, 700), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--load-mode', 'none'])
+  assert.deepEqual(await run(63, more + 700), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--load-mode', 'none'])
   // 1500 MiB left: a cache of 1244 MiB, of experts it does not repack.
-  assert.deepEqual(await run(63, 1500), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--moe-cache-mib', '1244', '--load-mode', 'none', '--no-repack'])
+  assert.deepEqual(await run(63, more + 1500), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '1', '--moe-cache-mib', '1244', '--load-mode', 'none', '--no-repack'])
   // The experts of 62 blocks in RAM: a token reads 15.5 GiB of them, which
   // 1244 MiB cannot hold, so no cache either.
   assert.deepEqual(await run(2, 1500), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', '62', '--load-mode', 'none'])

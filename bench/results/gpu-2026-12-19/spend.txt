@@ -1,0 +1,62 @@
+2026-12-18T21:07:07Z start balance $20.00
+2026-12-18T21:07:08Z rented test pair
+2026-12-18T21:15:06Z destroyed [id] (small, IP in China)
+2026-12-18T21:15:16Z destroyed [id] (small, IP in China)
+2026-12-18T21:15:54Z rented PL stage [id]
+2026-12-18T21:19:10Z rented gpu-test-de offer [id]
+2026-12-18T21:19:11Z rented gpu-test-ch offer [id]
+2026-12-18T21:22:30Z destroyed [id] (Poland, 35 ms from head)
+2026-12-18T21:23:29Z rented cz2 offer [id]
+2026-12-18T22:11:52Z destroyed all four
+2026-12-18T22:12:15Z end
+2026-12-18T22:39:57Z run2 start, credit 12.55
+2026-12-18T22:40:13Z rented run2-head [id]
+2026-12-18T22:40:13Z rented run2-stage [id]
+2026-12-18T22:40:13Z rented run2-spare [id]
+2026-12-18T22:40:13Z hard stop at 23:40:13Z
+2026-12-18T22:46:08Z destroyed [id] (Milovice, 12.9 ms from head); rented run2-stage2 offer [id]
+2026-12-18T22:49:12Z destroyed [id] (Lestina, 12 ms today); rented run2-stage3 offer [id] (3.9 ms)
+2026-12-18T22:53:29Z destroyed [id] (SSH refused by host); rented run2-stage4 offer [id] (3.8 ms)
+2026-12-18T23:33:52Z destroyed all run 2 instances
+2026-12-18T23:34:04Z end run 2, ssh key [id] deleted
+2026-12-18T23:44:01Z credit settled at 3.14 after late charges; run 2 9.41, both runs 16.86
+2026-12-19T00:58:14Z run3 start, credit 13.14
+2026-12-19T00:58:43Z rented run3-head offer [id] (Texas, host [id])
+2026-12-19T01:04:00Z head install done 01:01:52, pull and build started
+2026-12-19T01:04:01Z rented run3-stage offer [id] (Texas, host [id], 2.85 ms) and run3-spare offer [id] (Texas, host [id])
+2026-12-19T01:07:02Z head pull single stream ~30-95 MB/s; switched to aria2c 16x5 into .part files, pull to verify after
+2026-12-19T01:10:27Z stage serving as Texas-2
+2026-12-19T01:13:38Z model verified on head; head serving
+2026-12-19T01:21:29Z guess-on benchmark done (10 answers); head restarted with NO_GUESSES=1
+2026-12-19T01:26:01Z guess-off benchmark done; head restarted with guessing on
+2026-12-19T01:32:24Z reload-guess-on planned delegate (stale stage session held 74 GB); restarted head and stage
+2026-12-19T01:43:37Z spare Texas-3 serving for kill A
+2026-12-19T02:00:58Z run 4 SDK (8fc66ceb) and patch (mmap, 1 MiB hints) deployed on all three
+2026-12-19T02:01:04Z destroyed spare [id] (27 ms from head, over the 25 ms stage limit)
+2026-12-19T02:01:42Z head and stage serving on the run 4 build
+2026-12-19T02:08:53Z kill B start (stage killed mid-answer, run 4 build)
+2026-12-19T02:14:16Z kill C start
+2026-12-19T02:35:16Z run 5 SDK (7ecfde18: reserve grows with the card) on head and stage; both restarted
+2026-12-19T02:35:48Z kill D start (fresh head, reserve fix)
+2026-12-19T02:39:02Z kill D done (49.9 s); restarted both for the final benchmark
+2026-12-19T02:46:38Z kill E start
+2026-12-19T02:54:53Z restarted both for concurrency, long answers, guess-off
+2026-12-19T02:56:10Z two askers at once
+2026-12-19T03:00:26Z head restarted with guessing off
+2026-12-19T03:04:00Z head restarted, DSpark guesses 3 a pass (measurement)
+2026-12-19T03:06:48Z head restarted, DSpark guesses 2 a pass (measurement)
+2026-12-19T03:11:06Z both restarted: UDP buffers 4 MiB asked (measurement), guesses 3
+2026-12-19T03:19:40Z head restarted alone (stage already up), buffers + guesses 3
+2026-12-19T03:21:38Z head restarted again, waited for the stage
+2026-12-19T03:25:38Z run 6 SDK (3 guesses default) installed on both; buffer patch gone
+2026-12-19T03:26:49Z kill F start (final SDK)
+2026-12-19T03:30:10Z final benchmark start (final SDK)
+2026-12-19T03:33:05Z A/B: head with 5 guesses
+2026-12-19T03:36:50Z A/B: head with 3 guesses
+2026-12-19T03:39:26Z two at once and sampled runs with 3 guesses
+2026-12-19T03:44:00Z two at once again, longer
+2026-12-19T03:46:31Z two at once, synced start
+2026-12-19T03:48:59Z kill G: two askers, stage killed mid-answer
+2026-12-19T03:53:25Z final headline set
+2026-12-19T03:58:12Z DESTROYED [id] (head) and [id] (stage)
+2026-12-19T03:58:41Z vast ssh key [id] deleted, local throwaway key removed, control sockets closed

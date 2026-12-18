@@ -20,6 +20,29 @@ With no command it opens [the chat](#the-chat) when it runs in a terminal,
 and runs `serve` otherwise: from a script, a pipe or a service manager it
 does what it always did. Options may come before or after the command.
 
+## Contents
+
+- [The chat](#the-chat)
+  - [Keys](#keys)
+  - [Commands](#commands)
+  - [Files](#files)
+  - [Web search](#web-search)
+  - [Questions about peer-llm](#questions-about-peer-llm)
+  - [Memory](#memory)
+  - [Guessing ahead](#guessing-ahead)
+  - [Settings and safety](#settings-and-safety)
+  - [Themes](#themes)
+- [Commands](#commands-1)
+  - [Meshes](#meshes)
+  - [serve](#serve)
+  - [models](#models)
+  - [chat](#chat)
+  - [recall](#recall)
+- [Options](#options)
+- [Environment](#environment)
+- [The data folder](#the-data-folder)
+- [Exit codes](#exit-codes)
+
 ## The chat
 
 ```
@@ -655,6 +678,7 @@ the pool, and only the chat answers your devices with what it kept.
 | `--no-think` | | chat | Answer straight away for this run, even when the chat has `/think on`; it cannot go with `--think` |
 | `--no-guesses` | | serve, chat | Do not guess words ahead (speculative decoding) on this device for this run, even when the chat has `/guesses on` |
 | `--llama <dir>` | the pinned download | serve, chat | A llama.cpp build to use instead |
+| `--verbose` | | serve | Print llama.cpp's and the model store's lines too, not only the mesh's: what loads where, and how long it took |
 | `-v`, `--version` | | | Print the version |
 | `-h`, `--help` | | | Show the help |
 

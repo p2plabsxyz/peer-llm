@@ -1,0 +1,316 @@
+diff --git a/ggml/src/ggml-rpc/ggml-rpc.cpp b/ggml/src/ggml-rpc/ggml-rpc.cpp
+index 5cf9339..00ecd4f 100644
+--- a/ggml/src/ggml-rpc/ggml-rpc.cpp
++++ b/ggml/src/ggml-rpc/ggml-rpc.cpp
+@@ -21,10 +21,18 @@
+ #include <unordered_set>
+ #include <cstring>
+ #include <fstream>
++#include <sstream>
+ #include <filesystem>
+ #include <algorithm>
+ #include <atomic>
+ 
++#ifndef _WIN32
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#endif
++
+ namespace fs = std::filesystem;
+ 
+ // macro for nicer error messages on server crash
+@@ -320,6 +328,99 @@ static uint64_t fnv_hash(const uint8_t * data, size_t len, uint64_t hash = 0xcbf
+     return hash;
+ }
+ 
++// Weight hashes known ahead of time. The client hashes every tensor it sends by hash over all of
++// its bytes, on one thread, at every load: minutes for a model of a hundred GB, even when the
++// servers have all of it cached. A program that has the hashes already names a file of them in
++// GGML_RPC_HASHES, one tensor per line:
++//
++//   <hash> <guard> <size> <name>
++//
++// hash and guard in hex, size in bytes: hash is fnv_hash of the tensor's bytes and guard is
++// rpc_hash_guard of the same bytes. A tensor set whole, whose name and size match a line and whose
++// sampled bytes give that guard, is sent with that hash; any other is hashed as before. The guard
++// keeps a line written for another file, or for one changed since, from naming the wrong bytes.
++// A weight from RPC_HINT_MIN up to HASH_THRESHOLD is sent by hash only when a line names it:
++// hashing one on the spot costs about what sending it does, but sent whole, a model's few GB of
++// them hold up a load on a slow link far longer than their hashes do.
++struct rpc_hash_hint {
++    uint64_t hash;
++    uint64_t guard;
++};
++
++static const size_t RPC_GUARD_BLOCKS = 16;
++static const size_t RPC_GUARD_BLOCK  = 4096;
++static const size_t RPC_MAX_HINTS    = 1 << 20;
++static const size_t RPC_HINT_MIN     = 1024 * 1024;
++
++// fnv_hash over RPC_GUARD_BLOCKS blocks of RPC_GUARD_BLOCK bytes, evenly spaced from the first byte
++// to the last, or over all of the data when it is no larger than those blocks together.
++static uint64_t rpc_hash_guard(const uint8_t * data, size_t size) {
++    if (size <= RPC_GUARD_BLOCKS * RPC_GUARD_BLOCK) {
++        return fnv_hash(data, size);
++    }
++    uint64_t hash = 0xcbf29ce484222325ULL;
++    const uint64_t span = size - RPC_GUARD_BLOCK;
++    for (size_t i = 0; i < RPC_GUARD_BLOCKS; i++) {
++        const uint64_t offset = (uint64_t) i * span / (RPC_GUARD_BLOCKS - 1);
++        hash = fnv_hash(data + offset, RPC_GUARD_BLOCK, hash);
++    }
++    return hash;
++}
++
++static std::string rpc_hint_key(const char * name, size_t size) {
++    return std::string(name) + '\n' + std::to_string(size);
++}
++
++static const std::unordered_map<std::string, rpc_hash_hint> & rpc_hash_hints() {
++    static std::unordered_map<std::string, rpc_hash_hint> hints;
++    static std::once_flag once;
++    std::call_once(once, [] {
++        const char * path = std::getenv("GGML_RPC_HASHES");
++        if (path == nullptr || path[0] == '\0') {
++            return;
++        }
++        std::ifstream file(path);
++        if (!file) {
++            LOG_WARN("[%s] cannot read the GGML_RPC_HASHES file '%s'\n", __func__, path);
++            return;
++        }
++        std::string line;
++        size_t skipped = 0;
++        while (hints.size() < RPC_MAX_HINTS && std::getline(file, line)) {
++            std::istringstream in(line);
++            uint64_t hash  = 0;
++            uint64_t guard = 0;
++            uint64_t size  = 0;
++            std::string name;
++            std::string rest;
++            if (!(in >> std::hex >> hash >> guard >> std::dec >> size >> name) || (in >> rest) ||
++                    name.size() >= GGML_MAX_NAME || size < RPC_HINT_MIN) {
++                skipped++;
++                continue;
++            }
++            hints[rpc_hint_key(name.c_str(), (size_t) size)] = { hash, guard };
++        }
++        LOG_INFO("[%s] %zu weight hashes from '%s', %zu lines skipped\n", __func__, hints.size(), path, skipped);
++    });
++    return hints;
++}
++
++// The hash a tensor's data is sent by: the one GGML_RPC_HASHES gives for it, else computed.
++static uint64_t rpc_tensor_hash(const ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
++    const uint8_t * bytes = (const uint8_t *) data;
++    const auto & hints = rpc_hash_hints();
++    if (!hints.empty() && offset == 0 && size == ggml_nbytes(tensor)) {
++        auto it = hints.find(rpc_hint_key(tensor->name, size));
++        if (it != hints.end()) {
++            if (rpc_hash_guard(bytes, size) == it->second.guard) {
++                return it->second.hash;
++            }
++            LOG_WARN("[%s] %s does not match its line in GGML_RPC_HASHES, hashing all of it\n", __func__, tensor->name);
++        }
++    }
++    return fnv_hash(bytes, size);
++}
++
+ static bool send_msg(socket_ptr sock, const void * msg, size_t msg_size) {
+     if (!sock->send_data(&msg_size, sizeof(msg_size))) {
+         return false;
+@@ -844,8 +945,18 @@ static std::shared_ptr<uint8_t> serialize_set_tensor(const rpc_tensor & rpc_tens
+ // compute-buffer inputs (the activations ggml_backend_sched copies between backends) must not
+ // take this path, otherwise with `rpc-server -c` every ubatch above the threshold is written
+ // to the cache directory and later served from there.
+-static bool rpc_use_hash_cache(const ggml_tensor * tensor, size_t size) {
+-    return size > HASH_THRESHOLD && tensor->buffer->usage == GGML_BACKEND_BUFFER_USAGE_WEIGHTS;
++static bool rpc_use_hash_cache(const ggml_tensor * tensor, size_t offset, size_t size) {
++    if (tensor->buffer->usage != GGML_BACKEND_BUFFER_USAGE_WEIGHTS) {
++        return false;
++    }
++    if (size > HASH_THRESHOLD) {
++        return true;
++    }
++    if (size < RPC_HINT_MIN || offset != 0 || size != ggml_nbytes(tensor)) {
++        return false;
++    }
++    const auto & hints = rpc_hash_hints();
++    return !hints.empty() && hints.count(rpc_hint_key(tensor->name, size)) > 0;
+ }
+ 
+ static void ggml_backend_rpc_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, const void * data, size_t offset, size_t size) {
+@@ -854,11 +965,11 @@ static void ggml_backend_rpc_buffer_set_tensor(ggml_backend_buffer_t buffer, ggm
+     uint8_t cache_flag = 0;
+     LOG_DBG2("[%s] tensor: %s, offset: %zu, size: %s\n", __func__, rpc_log_format_tensor(tensor).c_str(), offset,
+              rpc_log_format_size(size).c_str());
+-    if (rpc_use_hash_cache(tensor, size)) {
++    if (rpc_use_hash_cache(tensor, offset, size)) {
+         auto request = std::make_shared<rpc_msg_set_tensor_hash_req>();
+         request->tensor = rpc_tensor;
+         request->offset = offset;
+-        request->hash = fnv_hash((const uint8_t*)data, size);
++        request->hash = rpc_tensor_hash(tensor, data, offset, size);
+         rpc_msg_set_tensor_hash_rsp response;
+         ctx->dispatcher->send(RPC_CMD_SET_TENSOR_HASH, request, sizeof(*request), &response, sizeof(response));
+         LOG_DBG2("[%s] tensor: %s, hash: 0x%" PRIx64 ", cache: %s\n", __func__, rpc_log_format_tensor(tensor).c_str(),
+@@ -1157,11 +1268,11 @@ static void ggml_backend_rpc_set_tensor_async(ggml_backend_t backend, ggml_tenso
+     uint8_t cache_flag = 0;
+     LOG_DBG2("[%s] tensor: %s, offset: %zu, size: %s\n", __func__, rpc_log_format_tensor(tensor).c_str(), offset,
+              rpc_log_format_size(size).c_str());
+-    if (rpc_use_hash_cache(tensor, size)) {
++    if (rpc_use_hash_cache(tensor, offset, size)) {
+         auto request = std::make_shared<rpc_msg_set_tensor_hash_req>();
+         request->tensor = rpc_tensor;
+         request->offset = offset;
+-        request->hash = fnv_hash((const uint8_t*)data, size);
++        request->hash = rpc_tensor_hash(tensor, data, offset, size);
+         rpc_msg_set_tensor_hash_rsp response;
+         // TODO: make this async
+         ctx->dispatcher->send(RPC_CMD_SET_TENSOR_HASH, request, sizeof(*request), &response, sizeof(response));
+@@ -1391,6 +1502,74 @@ void ggml_backend_rpc_get_device_memory(const char * endpoint, uint32_t device,
+ 
+ // RPC server-side implementation
+ 
++// A cache file's bytes. Mapped where the system maps files: one in the page cache reaches the
++// backend with no copy into a buffer of its own, and one on disk is read ahead by the system as
++// it is mapped, not into a zeroed buffer first. Read into memory where mapping fails.
++struct rpc_cached_file {
++    rpc_cached_file() = default;
++    rpc_cached_file(const rpc_cached_file &) = delete;
++    rpc_cached_file & operator=(const rpc_cached_file &) = delete;
++    ~rpc_cached_file() {
++#ifndef _WIN32
++        if (map != nullptr) {
++            munmap(map, len);
++        }
++#endif
++    }
++
++    bool open(const fs::path & path) {
++#ifndef _WIN32
++        int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
++        if (fd < 0) {
++            return false;
++        }
++        struct stat st;
++        if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
++            ::close(fd);
++            return false;
++        }
++        if (st.st_size > 0) {
++            int flags = MAP_PRIVATE;
++#ifdef MAP_POPULATE
++            flags |= MAP_POPULATE;
++#endif
++            void * addr = mmap(nullptr, (size_t) st.st_size, PROT_READ, flags, fd, 0);
++            if (addr != MAP_FAILED) {
++                ::close(fd);
++                map = addr;
++                len = (size_t) st.st_size;
++                return true;
++            }
++        }
++        ::close(fd);
++#endif
++        std::ifstream ifs(path, std::ios::binary);
++        if (!ifs) {
++            return false;
++        }
++        ifs.seekg(0, std::ios::end);
++        const std::streamoff end = ifs.tellg();
++        if (end < 0) {
++            return false;
++        }
++        ifs.seekg(0, std::ios::beg);
++        bytes.resize((size_t) end);
++        if (!ifs.read((char *) bytes.data(), end)) {
++            return false;
++        }
++        len = bytes.size();
++        return true;
++    }
++
++    const uint8_t * data() const { return map != nullptr ? (const uint8_t *) map : bytes.data(); }
++    size_t size() const { return len; }
++
++private:
++    void * map = nullptr;
++    size_t len = 0;
++    std::vector<uint8_t> bytes;
++};
++
+ class rpc_server {
+ public:
+     rpc_server(std::vector<ggml_backend_t> all_backends, const char * cache_dir)
+@@ -1430,7 +1609,7 @@ public:
+ 
+ private:
+     void sync_all_backends();
+-    bool get_cached_file(uint64_t hash, std::vector<uint8_t> & data);
++    bool get_cached_file(uint64_t hash, rpc_cached_file & file);
+     ggml_tensor * deserialize_tensor(struct ggml_context * ctx, const rpc_tensor * tensor);
+     ggml_tensor * create_node(uint64_t id,
+                               struct ggml_context * ctx,
+@@ -1821,7 +2000,7 @@ bool rpc_server::set_tensor_2d(const std::vector<uint8_t> & input) {
+     return true;
+ }
+ 
+-bool rpc_server::get_cached_file(uint64_t hash, std::vector<uint8_t> & data) {
++bool rpc_server::get_cached_file(uint64_t hash, rpc_cached_file & file) {
+     if (!cache_dir) {
+         return false;
+     }
+@@ -1832,13 +2011,7 @@ bool rpc_server::get_cached_file(uint64_t hash, std::vector<uint8_t> & data) {
+     if (!fs::exists(cache_file, ec)) {
+         return false;
+     }
+-    std::ifstream ifs(cache_file, std::ios::binary);
+-    ifs.seekg(0, std::ios::end);
+-    size_t size = ifs.tellg();
+-    ifs.seekg(0, std::ios::beg);
+-    data.resize(size);
+-    ifs.read((char *)data.data(), size);
+-    return true;
++    return file.open(cache_file);
+ }
+ 
+ bool rpc_server::set_tensor_hash(const rpc_msg_set_tensor_hash_req & request, rpc_msg_set_tensor_hash_rsp & response)
+@@ -1858,7 +2031,7 @@ bool rpc_server::set_tensor_hash(const rpc_msg_set_tensor_hash_req & request, rp
+         return false;
+     }
+ 
+-    std::vector<uint8_t> cached_file;
++    rpc_cached_file cached_file;
+     if (!get_cached_file(request.hash, cached_file)) {
+         LOG_DBG2("[%s] tensor: %s, offset: %" PRIu64 ", hash: 0x%" PRIx64 ", cache miss\n",
+                 __func__, rpc_log_format_tensor(tensor).c_str(), request.offset, request.hash);
+diff --git a/tools/rpc/README.md b/tools/rpc/README.md
+index 95377c2..b32ae8a 100644
+--- a/tools/rpc/README.md
++++ b/tools/rpc/README.md
+@@ -95,6 +95,22 @@ $ bin/ggml-rpc-server -c
+ 
+ By default, the cache is stored in the `$HOME/.cache/llama.cpp/rpc` directory and can be controlled via the `LLAMA_CACHE` environment variable.
+ 
++To find out whether a server has a tensor, the client hashes all of its bytes (FNV-1a, 64 bits) on one thread at every load, which takes minutes for a model of a hundred GB even when every server has all of it cached.
++A program that already knows the hashes can name a file of them in `GGML_RPC_HASHES` on the client, one tensor per line:
++
++```
++<hash> <guard> <size> <name>
++```
++
++`hash` and `guard` are 16 hex digits and `size` is in bytes. `hash` is the FNV-1a hash of the tensor's bytes and `guard` the FNV-1a hash of 16 blocks of 4096 bytes spread evenly over them, the first block at the first byte and the last ending at the last byte (all of the bytes when there are no more than 16 blocks of them).
++A tensor that is set whole and whose name and size match a line is sent with that line's hash when its guard matches too, and is hashed as before when it does not, so a stale file costs only the time it would have taken anyway.
++Weights from 1 MiB up are sent by hash when a line names them, not only those over 10 MiB: sent whole, a model's few GB of small weights can hold up a load on a slow link for minutes.
++The server maps a cached tensor's file rather than reading it into a buffer of its own:
++
++```bash
++$ GGML_RPC_HASHES=/path/to/model.hashes bin/llama-server -m model.gguf --rpc 192.168.88.10:50052
++```
++
+ ### RDMA transport
+ 
+ The RPC backend can use RDMA instead of TCP for lower latency and higher throughput. The transport is negotiated during the initial handshake -- no changes to command-line usage are required, and the connection falls back to TCP unless both peers can use RDMA.

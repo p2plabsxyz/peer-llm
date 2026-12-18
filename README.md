@@ -4,6 +4,9 @@
 
 <h1 align="center">peer-llm</h1>
 
+<p align="center"><b>DeepSeek V4 Flash (284B) split across two machines at about 40 tokens a second, encrypted end to end.<br>
+We killed a machine mid-answer 7 times. Every answer finished.</b></p>
+
 Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs local AI models together: on one device when a model
 fits there, and across several when it is too big for any one of them. Your
@@ -13,6 +16,17 @@ holepunching, and offline on the same local network. There is no account
 and no server in between.
 
 Paper: [A Peer-to-Peer Global AI Computer](https://p2plabs.xyz/papers/peer-llm/paper.pdf)
+
+Measured on two RTX PRO 6000 GPUs rented on two hosts 3 ms apart, asked from
+a MacBook that ran no model: 39.8 tokens a second with the first token in
+0.69 s on a short prompt, and 42.9 tokens a second on a 1,048-token prompt
+(medians). We killed the machine holding part of the model mid-answer 7
+times, once with two answers streaming. The other machine took the model
+over alone, and each answer went on 48 to 176 s after the kill, at about 7
+tokens a second, to the end. [Details](docs/benchmarks.md#measured-on-rented-gpus),
+and the [logs of the run](bench/results/gpu-2026-12-19).
+
+<!-- The clip of a machine killed mid-answer goes here. -->
 
 <p align="center">
     <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
@@ -26,6 +40,19 @@ flowchart LR
     one --> answer["The answer streams back"]
     many --> answer
 ```
+
+## Contents
+
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Use it from code](#use-it-from-code)
+- [Docs](#docs)
+- [How it compares](#how-it-compares)
+- [Security](#security)
+- [Limits](#limits)
+- [Tests and benchmarks](#tests-and-benchmarks)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Quick start
 
@@ -160,35 +187,44 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
 | [docs/local-api.md](docs/local-api.md) | The OpenAI and Ollama API, and how apps use it |
 | [docs/protocol.md](docs/protocol.md) | What devices say to each other |
 | [docs/security.md](docs/security.md) | What is protected and what is not |
-| [docs/benchmarks.md](docs/benchmarks.md) | What the benchmarks measure |
-| [docs/compare.md](docs/compare.md) | How it compares with QVAC, exo, Mesh LLM and others, with speed measured on one Mac |
+| [docs/benchmarks.md](docs/benchmarks.md) | What the benchmarks measure, and the runs on rented GPUs |
+| [docs/compare.md](docs/compare.md) | How it compares with QVAC, exo, Mesh LLM, Lampas and others: speed on one Mac and on rented GPUs, security, failures |
 | [CHANGELOG.md](CHANGELOG.md) | Releases |
 
 ## How it compares
 
-Checked on 2026-12-03 against each project's latest release.
+Checked on 2026-12-03 against each project's latest release, and Lampas on
+2026-12-19 from its blog post.
 
-| | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Your devices only, by default | ✅ | ✅ | ❌ | ~ | ❌ | ✅ | ✅ | ✅ |
-| Across the internet | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| Relay when two devices can't connect | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| One Wi-Fi, no internet | ✅ | ✅ | ✅ | ? | ~ | ✅ | ✅ | ✅ |
-| Encrypted between devices | ✅ | ❌ | ~ | ✅ | ~ | ❌ | ~ | ❌ |
-| Devices prove they belong | ✅ | ❌ | ❌ | ~ | ❌ | ❌ | ✅ | ❌ |
-| Hands a request to another device | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| Splits a model across devices | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Carries on when a device drops mid-answer | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| Phones take part | ✅ | ✅ | ❌ | ~ | ❌ | ❌ | ~ | ? |
-| OpenAI and Ollama API | ✅ | ~ | ✅ | ~ | ❌ | ~ | ✅ | ~ |
-| Reads pictures | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Makes pictures | ✅ | ✅ | ~ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Voice | ~ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC | Lampas |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Your devices only, by default | ✅ | ✅ | ❌ | ~ | ❌ | ✅ | ✅ | ✅ | ? |
+| Across the internet | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Relay when two devices can't connect | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ? |
+| One Wi-Fi, no internet | ✅ | ✅ | ✅ | ? | ~ | ✅ | ✅ | ✅ | ? |
+| Encrypted between devices | ✅ | ❌ | ~ | ✅ | ~ | ❌ | ~ | ❌ | ~ |
+| Devices prove they belong | ✅ | ❌ | ❌ | ~ | ❌ | ❌ | ✅ | ❌ | ? |
+| Hands a request to another device | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ? |
+| Splits a model across devices | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Carries on when a device drops mid-answer | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Phones take part | ✅ | ✅ | ❌ | ~ | ❌ | ❌ | ~ | ? | ? |
+| OpenAI and Ollama API | ✅ | ~ | ✅ | ~ | ❌ | ~ | ✅ | ~ | ? |
+| Reads pictures | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ? |
+| Makes pictures | ✅ | ✅ | ~ | ❌ | ❌ | ❌ | ✅ | ❌ | ? |
+| Voice | ~ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ? |
+| Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ? |
 
 ✅ yes, ❌ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
-apps, not in peer-llm. The versions, sources, what each ~ means and where
-the others lead are in [docs/compare.md](docs/compare.md).
+apps, not in peer-llm. Lampas encrypts each hop with TLS and states that its
+ring gives no guarantee of privacy. The versions, sources, what each ~ means
+and where the others lead are in [docs/compare.md](docs/compare.md).
+
+Lampas is faster on a big model across machines: on three RTX PRO 6000 it
+reports 76.4 tokens a second at a prompt of about 1,000 tokens, where
+peer-llm measured 42.9 on two. Its post measures one request at a time and
+leaves replacing a machine that goes offline to future work; peer-llm ran
+two requests at once and finished every answer through a killed machine
+([compare.md](docs/compare.md#big-models-across-machines-measured)).
 
 ## Security
 
@@ -227,8 +263,9 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
 
 ## Limits
 
-- The device that leads a split needs the whole model file. The others get
-  their layers from it and keep them on disk for next time.
+- The device that leads a split needs the whole model file. The others
+  fetch their layers from where the model came from, or get them from it,
+  and keep them on disk for next time.
 - Every device in a split runs the same llama.cpp RPC protocol, so peer-llm
   pins one llama.cpp build (b12063).
 - By default a model is only split across devices within a 25 ms round trip.
@@ -237,6 +274,9 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
   PeerSky's phone app, through llama.rn).
 - A split model never runs through a relay. A device reached only through
   one runs whole models.
+- An answer whose split loses a device waits while the model loads again
+  without it, then goes on. On the rented GPUs that wait was 48 to 176 s,
+  and the head then ran the model alone at about 7 tokens a second.
 - An answer carries on after a device fails at most twice. One that sent a
   tool call ends with the error instead.
 - Model `auto` judges questions with a fixed heuristic. On 107 held-out
@@ -252,6 +292,7 @@ npm test               # unit and integration tests on a local DHT testnet
 npm run test:e2e       # with a real llama.cpp build and model
 npm run lint
 npm run words          # after changing lib/words/*.json
+node scripts/docs-index.mjs  # after changing a doc: its index
 npm run bench          # writes bench/results and its figures
 ```
 

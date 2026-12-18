@@ -162,6 +162,29 @@ test('lending on its own, a device keeps its room in RAM for experts too', async
   assert.equal(mac._advert('private').memory.ram, 0)
 })
 
+test('a device asked to load a model for another measures its memory first: a card held at its last look may be free now', async (t) => {
+  const model = fakeModel({ name: 'Fresh-1B' })
+  // At its last look another program held the card: 300 MiB free.
+  class Held extends FakeEngine {
+    async capabilities (opts) {
+      if (opts?.fresh) this.free = undefined
+      return super.capabilities(opts)
+    }
+  }
+  const pc = await createMesh(t, net.bootstrap, { name: 'PC', engine: new Held({ models: [model], memory: 4 * GiB, free: 300 * MiB }) })
+  await pc._refreshCapabilities()
+  assert.equal(pc.plan({ model: model.id }).ok, false)
+  const { final } = await serve(pc, model)
+  assert.equal(final.done, true)
+  assert.equal(pc.engine.calls.length, 1)
+  assert.equal(pc.engine.asked.some((o) => o.fresh === true), true)
+  // A model that runs here already is not measured again for it.
+  pc.engine.loaded = [model.id]
+  const before = pc.engine.asked.length
+  await serve(pc, model)
+  assert.equal(pc.engine.asked.slice(before).some((o) => o.fresh === true), false)
+})
+
 test('a device under memory pressure takes no part of a split, whatever it lends', async (t) => {
   const stage = await createMesh(t, net.bootstrap, { name: 'Stage', transport: tcpTransport, engine: new FakeEngine({ memory: 8 * GiB, pressure: 'normal' }) })
   await stage._refreshCapabilities()

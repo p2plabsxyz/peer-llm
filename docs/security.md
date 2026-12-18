@@ -15,6 +15,23 @@ computer.
 | A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, with no origin (a local file in an Electron app), or through DNS rebinding |
 | A page, note or file an agent reads | Say anything to the model, and so change what the agent answers or what it asks to do | Make it write a note or open a tab unless the person allows that very change, have an address of its making opened without asking, or have the chat run on a stranger's device |
 
+## Contents
+
+- [Private meshes](#private-meshes)
+- [Relays](#relays)
+- [The public mesh](#the-public-mesh)
+- [Requests from other devices](#requests-from-other-devices)
+- [Answers that move, model auto, models on disk](#answers-that-move-model-auto-models-on-disk)
+- [Mesh memory](#mesh-memory)
+- [Pipelines and llama.cpp's RPC server](#pipelines-and-llamacpps-rpc-server)
+- [The local API](#the-local-api)
+- [llama-server](#llama-server)
+- [Downloads](#downloads)
+- [Answer sizes](#answer-sizes)
+- [Web search](#web-search)
+- [Agents](#agents)
+- [What is not protected](#what-is-not-protected)
+
 ## Private meshes
 
 - **The code is the secret.** A mesh is 32 random bytes and its code
@@ -361,7 +378,12 @@ What this does not cover:
 - Stages see the activations of the prompts that pass through them, which
   say a lot about the prompt, and the head sends its model's weights to
   them. Each stage keeps weight tensors over 10 MiB in `<dir>/cache/rpc`
-  for the next load, as files named by their hash. llama.cpp never deletes
+  for the next load, as files named by their hash. A head whose model came
+  from the Hub names the repo, revision and files, and the stage fetches its
+  own blocks from there into this folder before it answers: only names a
+  pull would take, only from the Hub endpoint it uses itself, and never more
+  bytes than the part it lends. A stage trusts its head for these weights
+  as it trusts the tensors a head sends. llama.cpp never deletes
   one, and a head decides what it sends, so peer-llm keeps the folder
   within bounds: at most 32 GiB of them, or the size of the part being
   lent when that is more, and never so many that the disk has less than

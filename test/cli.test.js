@@ -142,6 +142,7 @@ test('help, version and mistakes', async (t) => {
     }
     assert.match(stdout, /^ {2}--model <name> .* or auto for the$/m)
     assert.match(stdout, /^ {2}--no-guesses +Do not guess words ahead \(speculative decoding\), even$/m)
+    assert.match(stdout, /^ {2}--verbose +With serve: print llama\.cpp's and the model store's lines$/m)
   }
 
   const version = await run(['--version'])
