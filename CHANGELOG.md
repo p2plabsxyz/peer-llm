@@ -1,5 +1,18 @@
 # Changelog
 
+## Next
+
+- **A split's local ports keep other accounts out on Linux.** A pipeline
+  head gives llama-server one port on 127.0.0.1 per stage, and llama.cpp's
+  RPC trusts whoever connects. On Linux those ports now close a connection
+  from another account before a byte goes through, and take one from your
+  account only when peer-llm or a program it started, such as
+  llama-server, holds it. `createNodeMesh` logs what it closes, at most a
+  line every 10 seconds. `makeTcpTransport` is new in `/node`, with
+  `onRefused` to hear of them. macOS and Windows are not checked, and a
+  stage's own RPC port is not covered yet: llama.cpp opens it and takes
+  only a host and a port (`docs/security.md`).
+
 ## 1.0.0
 
 The first version.

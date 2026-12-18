@@ -139,7 +139,7 @@ await mesh.ready()
 | `name` | `''` | How this device shows to its private meshes, at most 64 characters |
 | `app` | `'peer-llm'` | The software name sent to peers |
 | `engine` | `null` | Runs models ([Engines](#engines)) |
-| `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. |
+| `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. On Linux it closes a connection to a head's port from another account, or from this account when neither this process nor one it started holds it; `makeTcpTransport({ onRefused })` hears of each one ([Security](security.md#pipelines-and-llamacpps-rpc-server)). |
 | `network` | `true` | `false` opens no socket at all. Meshes can still be created, joined and left, and requests run on this device. |
 | `bootstrap` | Hyperswarm's | DHT bootstrap nodes, `[{ host, port }]`, for a network of your own |
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
@@ -2635,7 +2635,7 @@ From `@p2plabs/peer-llm/model-name`: `modelName`, `modelNames`,
 
 From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
-`createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
+`makeTcpTransport`, `createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
 `ASSETS`, `cleanEnv`.
 
 From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,

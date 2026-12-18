@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import net from 'node:net'
 import os from 'node:os'
+import { statSync } from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
-import { tcpTransport } from '../lib/node/tunnel.js'
+import { tcpTransport, makeTcpTransport, logRefusals } from '../lib/node/tunnel.js'
 
 function once (emitter, event) {
   return new Promise((resolve) => emitter.once(event, resolve))
@@ -110,11 +111,14 @@ test('connect refuses bad ports and reports a refused connection', async () => {
 
 test('resets and a failing onSocket do not take the process down', async (t) => {
   let calls = 0
+  let taken
+  const secondTaken = new Promise((resolve) => { taken = resolve })
   const listener = await tcpTransport.listen((socket) => {
     calls++
     if (calls === 1) throw new Error('the owner failed')
     // The other end resets this one.
     socket.on('data', () => {})
+    taken()
   })
   t.after(() => listener.close())
 
@@ -124,6 +128,8 @@ test('resets and a failing onSocket do not take the process down', async (t) => 
 
   // A reset from the far side lands on the listener's error handler.
   const second = await tcpTransport.connect(listener.port)
+  // On Linux it is checked first.
+  await secondTaken
   second.write('x')
   second.resetAndDestroy()
   await once(second, 'close')
@@ -138,3 +144,166 @@ test('resets and a failing onSocket do not take the process down', async (t) => 
   await once(third, 'close')
   assert.equal(calls, 2)
 })
+
+test('a connection the check refuses is closed before the owner sees it, and nothing it sent goes through', async (t) => {
+  const refused = []
+  let seen = 0
+  const transport = makeTcpTransport({ check: async () => ({ ok: false, reason: 'it comes from another account', uid: 1001 }), onRefused: (r) => refused.push(r) })
+  assert.equal(transport.checks, true)
+  const listener = await transport.listen(() => { seen++ })
+  t.after(() => listener.close())
+  const socket = await transport.connect(listener.port)
+  socket.write('hello')
+  await once(socket, 'close')
+  assert.equal(seen, 0)
+  assert.deepEqual(refused, [{ reason: 'it comes from another account', uid: 1001, port: listener.port }])
+})
+
+test('a connection the check takes, however slowly, keeps every byte it sent meanwhile', async (t) => {
+  const asked = []
+  const transport = makeTcpTransport({
+    check: async (socket) => {
+      asked.push({ local: socket.localPort, remote: socket.remotePort })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      return { ok: true }
+    }
+  })
+  const listener = await transport.listen((socket) => {
+    socket.on('data', (data) => socket.write(createHash('sha256').update(data).digest()))
+  })
+  t.after(() => listener.close())
+  const socket = await transport.connect(listener.port)
+  t.after(() => socket.destroy())
+  const sent = randomBytes(64)
+  socket.write(sent)
+  const digest = await read(socket, 32)
+  assert.deepEqual(digest, createHash('sha256').update(sent).digest())
+  assert.equal(asked.length, 1)
+  assert.equal(asked[0].local, listener.port)
+  assert.equal(asked[0].remote, socket.localPort)
+})
+
+test('a check that fails, or answers with no yes, closes the connection', async (t) => {
+  for (const check of [async () => { throw new Error('broken') }, () => { throw new Error('broken at once') }, async () => null, async () => ({ ok: 'yes' })]) {
+    const refused = []
+    let seen = 0
+    const transport = makeTcpTransport({ check, onRefused: (r) => refused.push(r) })
+    const listener = await transport.listen(() => { seen++ })
+    t.after(() => listener.close())
+    const socket = await transport.connect(listener.port)
+    await once(socket, 'close')
+    assert.equal(seen, 0)
+    assert.equal(refused.length, 1)
+    assert.equal(refused[0].reason, 'it could not be checked')
+  }
+})
+
+test('a listener closed while a connection is checked never hands it on, nor reports it', async (t) => {
+  for (const ok of [true, false]) {
+    let release
+    const waiting = new Promise((resolve) => { release = resolve })
+    let seen = 0
+    const refused = []
+    const transport = makeTcpTransport({ check: () => waiting.then(() => ({ ok, reason: 'it is not in the connection table' })), onRefused: (r) => refused.push(r) })
+    const listener = await transport.listen(() => { seen++ })
+    const socket = await transport.connect(listener.port)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await listener.close()
+    release()
+    await once(socket, 'close')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.equal(seen, 0)
+    assert.deepEqual(refused, [])
+  }
+})
+
+test('a listener checks a few connections at once and closes the rest unchecked', async (t) => {
+  let release
+  const waiting = new Promise((resolve) => { release = resolve })
+  let checks = 0
+  const refused = []
+  const transport = makeTcpTransport({ check: () => { checks++; return waiting.then(() => ({ ok: true })) }, onRefused: (r) => refused.push(r) })
+  const taken = []
+  const listener = await transport.listen((socket) => taken.push(socket))
+  t.after(() => listener.close())
+  const sockets = []
+  for (let i = 0; i < 7; i++) sockets.push(await transport.connect(listener.port))
+  t.after(() => sockets.forEach((s) => s.destroy()))
+  while (checks + refused.length < 7) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(checks, 4)
+  assert.deepEqual(refused.map((r) => r.reason), Array(3).fill('too many connections at once'))
+  assert.ok(refused.every((r) => r.port === listener.port))
+  release()
+  while (taken.length < 4) await new Promise((resolve) => setTimeout(resolve, 10))
+
+  // Once those are done, the next one is checked again.
+  const next = await transport.connect(listener.port)
+  t.after(() => next.destroy())
+  while (taken.length < 5) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(checks, 5)
+})
+
+test('a connection that closes while it is checked is not reported as refused', async (t) => {
+  for (const sends of [false, true]) {
+    let release
+    const waiting = new Promise((resolve) => { release = resolve })
+    const refused = []
+    // What the kernel table says of one that closed: closed, or gone.
+    const transport = makeTcpTransport({ check: () => waiting.then(() => (sends ? { ok: false, reason: 'it closed while it was checked', closed: true } : { ok: false, reason: 'it is not in the connection table' })), onRefused: (r) => refused.push(r) })
+    const listener = await transport.listen(() => {})
+    t.after(() => listener.close())
+    const socket = await transport.connect(listener.port)
+    if (sends) socket.end('hello')
+    else socket.destroy()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.deepEqual(refused, [], sends ? 'it sent bytes, then closed' : 'it closed')
+  }
+})
+
+test('refusals are logged at most once in a while, with how many were left out', () => {
+  const lines = []
+  let clock = 1000
+  const onRefused = logRefusals((line) => lines.push(line), { every: 10_000, now: () => clock })
+  onRefused({ reason: 'it comes from another account', port: 25000 })
+  for (let i = 0; i < 50; i++) onRefused({ reason: 'too many connections at once', port: 25000 })
+  clock += 9_999
+  onRefused({ reason: 'too many connections at once', port: 25000 })
+  clock += 1
+  onRefused({ reason: 'it comes from another account', port: 25001 })
+  assert.deepEqual(lines, [
+    'pipeline: closed a connection to local port 25000: it comes from another account',
+    'pipeline: closed a connection to local port 25001: it comes from another account (and 51 more before it)'
+  ])
+})
+
+test('an onRefused that throws harms nothing, and no check takes every connection', async (t) => {
+  const loud = makeTcpTransport({ check: async () => ({ ok: false, reason: 'no' }), onRefused: () => { throw new Error('the log failed') } })
+  const a = await loud.listen(() => {})
+  t.after(() => a.close())
+  await once(await loud.connect(a.port), 'close')
+
+  const open = makeTcpTransport({ check: null })
+  assert.equal(open.checks, false)
+  const b = await open.listen((socket) => socket.on('data', (d) => socket.write(d)))
+  t.after(() => b.close())
+  const socket = await open.connect(b.port)
+  t.after(() => socket.destroy())
+  socket.write('hi')
+  assert.equal((await read(socket, 2)).toString(), 'hi')
+})
+
+test('the default transport checks exactly where the kernel tables can be read', () => {
+  const readable = process.platform === 'linux' && fsExists(`/proc/${process.pid}/net/tcp`)
+  assert.equal(tcpTransport.checks, readable)
+})
+
+function fsExists (file) {
+  try {
+    statSync(file)
+    return true
+  } catch {
+    return false
+  }
+}
