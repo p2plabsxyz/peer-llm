@@ -5,12 +5,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { LONG_DOC_LINES, anchors, docFiles, headings, needsIndex, slug, staleDocs, withIndex } from '../scripts/docs-index.mjs'
+import { LONG_DOC_LINES, NO_INDEX, anchors, docFiles, headings, needsIndex, slug, staleDocs, withIndex } from '../scripts/docs-index.mjs'
 import { HELP_SOURCES, splitSections } from '../lib/cli/help.js'
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
 const doc = (sections, lines = 0) => ['# Doc', '', 'What it is.', '', ...sections.flatMap((s) => [s, '', ...Array(lines).fill('Text.'), ''])].join('\n')
-const DOCS = ['docs/benchmarks.md', 'docs/cli.md', 'docs/compare.md', 'docs/local-api.md', 'docs/protocol.md', 'docs/sdk.md', 'docs/security.md', 'README.md']
+const DOCS = ['docs/benchmarks.md', 'docs/cli.md', 'docs/compare.md', 'docs/local-api.md', 'docs/protocol.md', 'docs/sdk.md', 'docs/security.md']
 
 test('every long doc has an index that lists its sections as they are', () => {
   assert.deepEqual(staleDocs(), [], 'run node scripts/docs-index.mjs')
@@ -19,6 +19,12 @@ test('every long doc has an index that lists its sections as they are', () => {
   for (const file of docFiles()) {
     if (needsIndex(read(file))) assert.ok(indexed.includes(file), file)
   }
+})
+
+test('the README has no index: it opens the project\'s page', () => {
+  assert.deepEqual(NO_INDEX, ['README.md'])
+  assert.ok(!docFiles().includes('README.md'))
+  assert.ok(!/^## Contents\r?$/m.test(read('README.md')))
 })
 
 test('the index links each heading as GitHub does', () => {
@@ -64,5 +70,5 @@ test('the chat\'s help reads the same sections with or without the index', () =>
     if (without !== text) indexedSources++
     assert.deepEqual(splitSections(text, source), splitSections(without, source), source.file)
   }
-  assert.ok(indexedSources >= 3, 'docs/cli.md, the README and docs/security.md have an index')
+  assert.ok(indexedSources >= 2, 'docs/cli.md and docs/security.md have an index')
 })

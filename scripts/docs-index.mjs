@@ -1,6 +1,6 @@
 // Long docs start with an index of their sections, so a reader can go
 // straight to one. `node scripts/docs-index.mjs` writes or updates the index
-// of every long doc in docs/ and the repository's root, and
+// of every long doc in docs/ and the repository's root but the README, and
 // `node scripts/docs-index.mjs --check` lists the docs whose index is missing
 // or out of date. The tests run the check.
 //
@@ -153,9 +153,13 @@ export function withIndex (markdown) {
   return crlf ? result.replace(/\n/g, '\r\n') : result
 }
 
+// The README opens the project's page and has no index: GitHub's outline
+// button lists its sections.
+export const NO_INDEX = Object.freeze(['README.md'])
+
 // The Markdown files an index can go in: the root's and everything in docs/.
 export function docFiles (root = ROOT) {
-  const files = readdirSync(root).filter((name) => name.endsWith('.md'))
+  const files = readdirSync(root).filter((name) => name.endsWith('.md') && !NO_INDEX.includes(name))
   const walk = (dir) => readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
     const rel = path.posix.join(dir, entry.name)
     if (entry.isDirectory()) return walk(rel)

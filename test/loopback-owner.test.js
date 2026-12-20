@@ -199,7 +199,7 @@ test('a direct child is found without reading the whole process list', async (t)
   assert.deepEqual(await checker(proc)(SOCKET), { ok: true })
 })
 
-test('a process whose open files cannot be read is reported as not checked', { skip: process.getuid?.() === 0 && 'root reads every folder' }, async (t) => {
+test('a process whose open files cannot be read is reported as not checked', { skip: process.platform === 'win32' ? 'a folder\'s mode does not stop reading it on Windows' : process.getuid?.() === 0 && 'root reads every folder' }, async (t) => {
   const proc = await fakeProc(t, {
     rows: [row(SERVER_END), row({ from: FROM, to: LISTEN, inode: 601 })],
     procs: { 100: { ppid: 1, sockets: [999] }, 200: { ppid: 100, name: 'llama-server', sockets: [601] } }

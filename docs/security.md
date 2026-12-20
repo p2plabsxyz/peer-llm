@@ -365,7 +365,8 @@ to an open network. peer-llm keeps it close:
   account is the boundary: a program of your account can already change
   peer-llm's files and processes, and when peer-llm is a container's first
   process, programs others leave running become its children. Each port
-  checks 4 connections at a time and closes more unchecked.
+  checks 4 connections at a time, and up to 16 more wait their turn;
+  more than that are closed unchecked.
   `createNodeMesh` logs what it closes, at most a line every 10 seconds.
   macOS and Windows have no such table to read, so there these ports are
   not checked; neither are they on a Linux system with no `/proc`.

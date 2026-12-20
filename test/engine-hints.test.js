@@ -68,8 +68,10 @@ test('each tensor of the least size or more gets its hash and guard as llama.cpp
   assert.ok(tensors.some((x) => x.bytes.length > GUARD.blocks * GUARD.block), 'some tensors are guarded by blocks')
   const lines = (await fs.readFile(made.file, 'utf8')).split('\n').filter(Boolean)
   assert.deepEqual(lines, tensors.map((x) => `${fnvRef(x.bytes)} ${guardRef(x.bytes)} ${x.bytes.length} ${x.name}`))
-  assert.equal((await fs.stat(made.file)).mode & 0o777, 0o600)
-  assert.equal((await fs.stat(out)).mode & 0o777, 0o700)
+  if (process.platform !== 'win32') {
+    assert.equal((await fs.stat(made.file)).mode & 0o777, 0o600)
+    assert.equal((await fs.stat(out)).mode & 0o777, 0o700)
+  }
   // Found again for the same files, under any path to them.
   assert.equal(await readyHints([model], out, 1025), made.file)
   const link = path.join(dir, 'link.gguf')

@@ -4,8 +4,8 @@
 
 <h1 align="center">peer-llm</h1>
 
-<p align="center"><b>DeepSeek V4 Flash (284B) split across two machines at about 40 tokens a second, encrypted end to end.<br>
-We killed a machine mid-answer 7 times. Every answer finished.</b></p>
+<p align="center"><b>Run frontier AI models across your devices, securely and reliably.<br>
+Up to 4x faster than the same model on one GPU with offloading to RAM.</b></p>
 
 Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs local AI models together: on one device when a model
@@ -17,14 +17,15 @@ and no server in between.
 
 Paper: [A Peer-to-Peer Global AI Computer](https://p2plabs.xyz/papers/peer-llm/paper.pdf)
 
-Measured on two RTX PRO 6000 GPUs rented on two hosts 3 ms apart, asked from
-a MacBook that ran no model: 39.8 tokens a second with the first token in
-0.69 s on a short prompt, and 42.9 tokens a second on a 1,048-token prompt
-(medians). We killed the machine holding part of the model mid-answer 7
-times, once with two answers streaming. The other machine took the model
-over alone, and each answer went on 48 to 176 s after the kill, at about 7
-tokens a second, to the end. [Details](docs/benchmarks.md#measured-on-rented-gpus),
-and the [logs of the run](bench/results/gpu-2026-12-19).
+Measured on two rented RTX PRO 6000 GPUs 3 ms apart: DeepSeek V4 Flash
+(284B) at about 40 tokens a second, with the first token in 0.69 s on a
+short prompt. We killed one of the machines mid-answer 7 times, and every
+answer finished. [Details](docs/benchmarks.md#measured-on-rented-gpus) and
+[logs](bench/results/gpu-2026-12-19).
+
+In emulation, a phone got the 1-trillion-parameter Kimi K2 (1-bit) at 7.9
+tokens a second from 3 Mac Studios in its city, and the 2.8-trillion Kimi
+K3 (1-bit) at 2.5 from 5 ([details](docs/benchmarks.md#sim)).
 
 <!-- The clip of a machine killed mid-answer goes here. -->
 
@@ -40,19 +41,6 @@ flowchart LR
     one --> answer["The answer streams back"]
     many --> answer
 ```
-
-## Contents
-
-- [Quick start](#quick-start)
-- [How it works](#how-it-works)
-- [Use it from code](#use-it-from-code)
-- [Docs](#docs)
-- [How it compares](#how-it-compares)
-- [Security](#security)
-- [Limits](#limits)
-- [Tests and benchmarks](#tests-and-benchmarks)
-- [Contributing](#contributing)
-- [License](#license)
 
 ## Quick start
 
@@ -193,31 +181,29 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
 
 ## How it compares
 
-Checked on 2026-12-03 against each project's latest release, and Lampas on
-2026-12-19 from its blog post.
+Checked on 2026-12-03 against each project's latest release.
 
-| | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC | Lampas |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Your devices only, by default | ✅ | ✅ | ❌ | ~ | ❌ | ✅ | ✅ | ✅ | ? |
-| Across the internet | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
-| Relay when two devices can't connect | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ? |
-| One Wi-Fi, no internet | ✅ | ✅ | ✅ | ? | ~ | ✅ | ✅ | ✅ | ? |
-| Encrypted between devices | ✅ | ❌ | ~ | ✅ | ~ | ❌ | ~ | ❌ | ~ |
-| Devices prove they belong | ✅ | ❌ | ❌ | ~ | ❌ | ❌ | ✅ | ❌ | ? |
-| Hands a request to another device | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ? |
-| Splits a model across devices | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Carries on when a device drops mid-answer | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Phones take part | ✅ | ✅ | ❌ | ~ | ❌ | ❌ | ~ | ? | ? |
-| OpenAI and Ollama API | ✅ | ~ | ✅ | ~ | ❌ | ~ | ✅ | ~ | ? |
-| Reads pictures | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ? |
-| Makes pictures | ✅ | ✅ | ~ | ❌ | ❌ | ❌ | ✅ | ❌ | ? |
-| Voice | ~ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ? |
-| Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ? |
+| | peer-llm | QVAC | exo | Mesh LLM | Petals | Distributed Llama | LocalAI | llama.cpp RPC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Your devices only, by default | ✅ | ✅ | ❌ | ~ | ❌ | ✅ | ✅ | ✅ |
+| Across the internet | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| Relay when two devices can't connect | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ |
+| One Wi-Fi, no internet | ✅ | ✅ | ✅ | ? | ~ | ✅ | ✅ | ✅ |
+| Encrypted between devices | ✅ | ❌ | ~ | ✅ | ~ | ❌ | ~ | ❌ |
+| Devices prove they belong | ✅ | ❌ | ❌ | ~ | ❌ | ❌ | ✅ | ❌ |
+| Hands a request to another device | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| Splits a model across devices | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Carries on when a device drops mid-answer | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Phones take part | ✅ | ✅ | ❌ | ~ | ❌ | ❌ | ~ | ? |
+| OpenAI and Ollama API | ✅ | ~ | ✅ | ~ | ❌ | ~ | ✅ | ~ |
+| Reads pictures | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Makes pictures | ✅ | ✅ | ~ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| Voice | ~ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Video | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ✅ yes, ❌ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
-apps, not in peer-llm. Lampas encrypts each hop with TLS and states that its
-ring gives no guarantee of privacy. The versions, sources, what each ~ means
-and where the others lead are in [docs/compare.md](docs/compare.md).
+apps, not in peer-llm. The versions, sources, what each ~ means and where
+the others lead are in [docs/compare.md](docs/compare.md).
 
 Lampas is faster on a big model across machines: on three RTX PRO 6000 it
 reports 76.4 tokens a second at a prompt of about 1,000 tokens, where
@@ -315,3 +301,16 @@ which also has our AI policy.
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
+
+## Citation
+
+```bibtex
+@techreport{thite2026peertopeer,
+  author      = {Akhilesh Thite},
+  title       = {A Peer-to-Peer Global AI Computer},
+  institution = {P2P Labs},
+  year        = {2026},
+  month       = dec,
+  url         = {https://p2plabs.xyz/papers/peer-llm/}
+}
+```

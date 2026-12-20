@@ -42,7 +42,7 @@
   `bench/results/gpu-2026-12-19`: every answer the MacBook measured, the
   script that asked, and the head's log after four of the seven kills,
   with keys and account numbers taken out.
-- **Long docs start with an index** of their sections, which
+- **Long docs in `docs/` start with an index** of their sections, which
   `node scripts/docs-index.mjs` writes and `peer-llm help` leaves out.
   `docs/compare.md` has Lampas and the runs on rented GPUs.
 

@@ -4,10 +4,15 @@ import net from 'node:net'
 import os from 'node:os'
 import { statSync } from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
-import { tcpTransport, makeTcpTransport, logRefusals } from '../lib/node/tunnel.js'
+import { tcpTransport, makeTcpTransport, logRefusals, TCP_CHECKS } from '../lib/node/tunnel.js'
+import { DEFAULTS as PIPELINE_DEFAULTS } from '../lib/pipeline.js'
 
 function once (emitter, event) {
   return new Promise((resolve) => emitter.once(event, resolve))
+}
+
+async function until (fn) {
+  while (!fn()) await new Promise((resolve) => setTimeout(resolve, 10))
 }
 
 function read (socket, bytes) {
@@ -217,7 +222,10 @@ test('a listener closed while a connection is checked never hands it on, nor rep
   }
 })
 
-test('a listener checks a few connections at once and closes the rest unchecked', async (t) => {
+test('a listener checks a few connections at once, a burst waits its turn, and a flood is closed unchecked', async (t) => {
+  const { atOnce, waiting: most } = TCP_CHECKS
+  // As many as the mesh lets llama-server hold to a stage, and the head's probe, all at once.
+  assert.ok(atOnce + most >= PIPELINE_DEFAULTS.maxTunnels + 1)
   let release
   const waiting = new Promise((resolve) => { release = resolve })
   let checks = 0
@@ -227,20 +235,44 @@ test('a listener checks a few connections at once and closes the rest unchecked'
   const listener = await transport.listen((socket) => taken.push(socket))
   t.after(() => listener.close())
   const sockets = []
-  for (let i = 0; i < 7; i++) sockets.push(await transport.connect(listener.port))
+  for (let i = 0; i < atOnce + most + 3; i++) sockets.push(await transport.connect(listener.port))
   t.after(() => sockets.forEach((s) => s.destroy()))
-  while (checks + refused.length < 7) await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.equal(checks, 4)
+  await until(() => checks >= atOnce && refused.length >= 3)
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(checks, atOnce)
   assert.deepEqual(refused.map((r) => r.reason), Array(3).fill('too many connections at once'))
   assert.ok(refused.every((r) => r.port === listener.port))
+
   release()
-  while (taken.length < 4) await new Promise((resolve) => setTimeout(resolve, 10))
+  while (taken.length < atOnce + most) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(checks, atOnce + most)
+  assert.ok(taken.every((s) => !s.destroyed))
 
   // Once those are done, the next one is checked again.
   const next = await transport.connect(listener.port)
   t.after(() => next.destroy())
-  while (taken.length < 5) await new Promise((resolve) => setTimeout(resolve, 10))
-  assert.equal(checks, 5)
+  while (taken.length < atOnce + most + 1) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(checks, atOnce + most + 1)
+})
+
+test('a listener closed while connections wait to be checked never checks them, nor reports them', async (t) => {
+  let release
+  const waiting = new Promise((resolve) => { release = resolve })
+  let checks = 0
+  const refused = []
+  const transport = makeTcpTransport({ check: () => { checks++; return waiting.then(() => ({ ok: true })) }, onRefused: (r) => refused.push(r) })
+  let taken = 0
+  const listener = await transport.listen(() => { taken++ })
+  const sockets = []
+  for (let i = 0; i < TCP_CHECKS.atOnce + 3; i++) sockets.push(await transport.connect(listener.port))
+  t.after(() => sockets.forEach((s) => s.destroy()))
+  await until(() => checks >= TCP_CHECKS.atOnce)
+  await listener.close()
+  release()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(checks, TCP_CHECKS.atOnce)
+  assert.equal(taken, 0)
+  assert.deepEqual(refused, [])
 })
 
 test('a connection that closes while it is checked is not reported as refused', async (t) => {

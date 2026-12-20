@@ -75,8 +75,9 @@ tokens a pass.
 | 25 tokens | 38 | 0.62 to 0.99 s, median 0.69 | 26.0 to 42.0, median 39.8 |
 | 1,048 tokens | 27 | 4.53 to 16.35 s, median 5.21 | 25.7 to 46.1, median 42.9 |
 
-- Guessing off, the same split: 26.7 to 28.2 tokens a second. The head
-  alone, with the experts of 17 blocks in its system RAM: 6.7 to 7.1.
+- Guessing off, the same split: 26.7 to 28.2 tokens a second, about 4
+  times the head alone with the experts of 17 blocks in its system RAM,
+  which guessed nothing either: 6.7 to 7.1.
 - Two requests at the same moment: 29.1 to 32.1 tokens a second each, 56.2
   together (3,072 tokens in 54.7 s, from the two questions to the last token).
 - Sampled at temperature 0.7: medians of 37.6 and 42.0.
