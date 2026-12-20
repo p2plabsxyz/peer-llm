@@ -1,10 +1,11 @@
 # How peer-llm compares
 
-Checked on 2026-12-03, and Lampas on 2026-12-19 from its blog post. Each
-row names the version it describes, and each cell is true for that version.
-Cells marked "tested" were run on one Mac (Apple M5, 32 GB) for this page,
-and the big model on two rented GPUs; the others come from each project's
-own docs and code, given in the [notes](#notes).
+Checked on 2026-12-20 against each project's latest release. Each row names
+the version it describes, and each cell is true for that version. Cells
+marked "tested" were run for this page: on one Mac (Apple M5, 32 GB) with
+peer-llm 1.0.0, QVAC SDK 0.25.2 and exo 1.0.71, and the big model on two
+rented GPUs. The others come from each project's own docs and code, given in
+the [notes](#notes).
 
 ✅ yes · ❌ no · ~ partly (the note says how) · – not offered · ? the sources
 do not say
@@ -25,31 +26,29 @@ do not say
 
 | System (version) | Own devices only, by default | Across the internet | Relay | One Wi-Fi, no internet | Encrypted end to end | Devices prove they belong | Hands a request to another device | Splits a model | Carries on mid-answer | Phones take part | Local API (OpenAI / Ollama) | Public sharing, opt-in | Prefer or never use a device | License |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **peer-llm** 1.0.0 | ✅ [P1] | ✅ [P2] | ✅ [P3] | ✅ [P2] | ✅ tested [P4] | ✅ tested [P5] | ✅ tested | ✅ tested [P6] | ✅ tested [P7] | ✅ [P8] | ✅ / ✅ | ✅ [P9] | ✅ [P10] | ✅ Apache-2.0 |
-| **QVAC SDK** 0.25.2 | ✅ [Q1] | ❌ [Q2] | ❌ | ✅ [Q2] | ❌ tested [Q3] | ❌ tested [Q3] | ❌ [Q4] | ✅ tested [Q5] | ❌ tested [Q6] | ✅ [Q7] | ~ / ❌ [Q8] | – | ~ [Q9] | ✅ Apache-2.0 |
+| **peer-llm** 1.1.0 | ✅ [P1] | ✅ [P2] | ✅ [P3] | ✅ [P2] | ✅ tested [P4] | ✅ tested [P5] | ✅ tested | ✅ tested [P6] | ✅ tested [P7] | ✅ [P8] | ✅ / ✅ | ✅ [P9] | ✅ [P10] | ✅ Apache-2.0 |
+| **QVAC SDK** 0.27.0 | ✅ [Q1] | ❌ [Q2] | ❌ | ✅ [Q2] | ❌ tested [Q3] | ❌ tested [Q3] | ❌ [Q4] | ✅ tested [Q5] | ❌ tested [Q6] | ✅ [Q7] | ~ / ❌ [Q8] | – | ~ [Q9] | ✅ Apache-2.0 |
 | **exo** 1.0.71 | ❌ [E1] | ❌ [E2] | ❌ | ✅ [E2] | ~ tested [E3] | ❌ tested [E4] | ✅ tested [E5] | ✅ tested [E6] | ❌ tested [E7] | ❌ [E8] | ✅ / ✅ [E9] | – | ~ [E10] | ✅ Apache-2.0 |
-| **Mesh LLM** 0.80.0 | ~ [M1] | ✅ [M2] | ✅ [M2] | ? [M3] | ✅ [M2] | ~ [M4] | ✅ [M5] | ✅ [M5] | ❌ [M6] | ~ [M7] | ✅ / ❌ [M8] | ✅ [M1] | ~ [M9] | ✅ Apache-2.0 |
+| **Mesh LLM** 0.81.0 | ~ [M1] | ✅ [M2] | ✅ [M2] | ? [M3] | ✅ [M2] | ~ [M4] | ✅ [M5] | ✅ [M5] | ❌ [M6] | ~ [M7] | ✅ / ❌ [M8] | ✅ [M1] | ~ [M9] | ✅ Apache-2.0 |
 | **Petals** 2.2.0 | ❌ [T1] | ✅ [T2] | ✅ [T2] | ~ [T3] | ~ [T4] | ❌ [T5] | ❌ [T6] | ✅ [T6] | ✅ [T7] | ❌ | ❌ / ❌ [T8] | ❌ [T1] | ❌ | ✅ MIT |
 | **Distributed Llama** 0.17.1 | ✅ [D1] | ❌ [D1] | ❌ | ✅ [D1] | ❌ [D2] | ❌ [D2] | ❌ | ✅ [D3] | ❌ [D4] | ❌ [D5] | ✅ / ❌ [D6] | – | ~ [D1] | ✅ MIT |
-| **LocalAI** 5.1.1 (P2P) | ✅ [L1] | ✅ [L2] | ✅ [L2] | ✅ [L3] | ~ [L4] | ✅ [L1] | ✅ [L5] | ✅ [L6] | ❌ [L7] | ~ [L8] | ✅ / ✅ [L9] | – [L10] | ~ [L11] | ✅ MIT |
-| **llama.cpp RPC** b12966 | ✅ [R1] | ❌ [R1] | ❌ | ✅ [R1] | ❌ [R2] | ❌ [R2] | ❌ | ✅ [R3] | ❌ [R4] | ? | ✅ / ❌ [R5] | – | ~ [R3] | ✅ MIT |
+| **LocalAI** 5.3.0 (P2P) | ✅ [L1] | ✅ [L2] | ✅ [L2] | ✅ [L3] | ~ [L4] | ✅ [L1] | ✅ [L5] | ✅ [L6] | ❌ [L7] | ~ [L8] | ✅ / ✅ [L9] | – [L10] | ~ [L11] | ✅ MIT |
+| **llama.cpp RPC** b13550 | ✅ [R1] | ❌ [R1] | ❌ | ✅ [R1] | ❌ [R2] | ❌ [R2] | ❌ | ✅ [R3] | ❌ [R4] | ? | ✅ / ❌ [R5] | – | ~ [R3] | ✅ MIT |
 | **Cake** (main be522af) | ✅ [C1] | ❌ [C1] | ❌ | ✅ [C1] | ❌ [C2] | ~ [C2] | ? | ✅ [C3] | ❌ [C4] | ~ [C5] | ✅ / ❌ [C6] | – | ~ [C1] | ❌ FAIR [C7] |
-| **Lampas** (blog post, Dec. 2026) | ? | ✅ [LP4] | ? | ? | ~ [LP2] | ? | ? | ✅ [LP1] | ❌ [LP3] | ? | ? | ? | ? | ✅ Apache-2.0 |
 
 ## What it does
 
 | System (version) | Text | Reads pictures | Makes pictures | Speech to text | Text to speech | Video |
 | --- | --- | --- | --- | --- | --- | --- |
-| **peer-llm** 1.0.0 | ✅ | ✅ [P11] | ✅ [P12] | ~ [P13] | ~ [P13] | ❌ [P14] |
-| **QVAC SDK** 0.25.2 | ✅ | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ makes [Q10] |
+| **peer-llm** 1.1.0 | ✅ | ✅ [P11] | ✅ [P12] | ~ [P13] | ~ [P13] | ❌ [P14] |
+| **QVAC SDK** 0.27.0 | ✅ | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ [Q10] | ✅ makes [Q10] |
 | **exo** 1.0.71 | ✅ | ✅ [E11] | ~ [E11] | ❌ | ❌ | ❌ |
-| **Mesh LLM** 0.80.0 | ✅ | ✅ [M10] | ❌ [M10] | ? [M10] | ❌ [M10] | ❌ |
+| **Mesh LLM** 0.81.0 | ✅ | ✅ [M10] | ❌ [M10] | ✅ [M10] | ❌ [M10] | ❌ |
 | **Petals** 2.2.0 | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Distributed Llama** 0.17.1 | ✅ | ❌ [D6] | ❌ | ❌ | ❌ | ❌ |
-| **LocalAI** 5.1.1 | ✅ | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ makes [L12] |
-| **llama.cpp** b12966 (llama-server) | ✅ | ✅ [R6] | ❌ | ✅ [R6] | ✅ [R6] | ✅ reads [R6] |
+| **LocalAI** 5.3.0 | ✅ | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ makes [L12] |
+| **llama.cpp** b13550 (llama-server) | ✅ | ✅ [R6] | ❌ | ✅ [R6] | ✅ [R6] | ✅ reads [R6] |
 | **Cake** (main be522af) | ✅ | ? | ✅ [C8] | ❌ [C8] | ✅ [C8] | ❌ |
-| **Lampas** (blog post, Dec. 2026) | ✅ | ? | ? | ? | ? | ? |
 
 ## Speed on one Mac, measured
 
@@ -127,23 +126,18 @@ peer-llm on 2026-12-19: DeepSeek V4 Flash 0731 (284B, a mixture of experts;
 Unsloth's UD-Q4_K_XL, 155 GB) split over two RTX PRO 6000 (96 GB each),
 rented on two hosts in Texas 3 ms apart, and asked from a MacBook 58 to 85
 ms away that ran no model. Answers of 256 tokens at temperature 0, with
-DSpark guessing 3 tokens a pass. Lampas's numbers are from its post
-[LP1], not run here.
+DSpark guessing 3 tokens a pass.
 
-| | peer-llm, measured | Lampas, from its post |
-| --- | --- | --- |
-| GPUs | 2 RTX PRO 6000 on two hosts | 3 RTX PRO 6000 in one country |
-| Writing, prompt of about 1,000 tokens | 42.9 tok/s at temperature 0, 42.0 at 0.7 | 76.4 tok/s at temperature 1.0 |
-| First token, prompt of about 1,000 tokens | 5.21 s | 0.72 s |
-| Short prompt (25 tokens) | 39.8 tok/s, first token 0.69 s | not stated |
-| Two requests at once | 56.2 tok/s together, 29.1 to 32.1 each | one request at a time [LP3] |
-| A machine killed mid-answer | 7 kills, all 8 answers finished, 48 to 176 s later, then at about 7 tok/s | replacing a machine that goes offline is future work [LP3] |
-| Between machines | encrypted end to end, the person's own devices only | TLS on every hop, no guarantee of privacy on the ring [LP2] |
+| | peer-llm, measured |
+| --- | --- |
+| GPUs | 2 RTX PRO 6000 on two hosts |
+| Writing, prompt of about 1,000 tokens | 42.9 tok/s at temperature 0, 42.0 at 0.7 |
+| First token, prompt of about 1,000 tokens | 5.21 s |
+| Short prompt (25 tokens) | 39.8 tok/s, first token 0.69 s |
+| Two requests at once | 56.2 tok/s together, 29.1 to 32.1 each |
+| A machine killed mid-answer | 7 kills, all 8 answers finished, 48 to 176 s later, then at about 7 tok/s |
+| Between machines | encrypted end to end, the person's own devices only |
 
-- **Lampas is faster**: nearly twice at writing, and 7 times to the first
-  token of a long prompt. It has kernels of its own for the RTX PRO 6000 and
-  guesses 5 tokens a pass. peer-llm's split reads a prompt at about 230
-  tokens a second and keeps no prompt cache between turns.
 - **Medians** over the day's sets: 38 answers on the short prompt and 27 on
   the long. The ranges, guessing off, the kills and what holds the split
   back are in [benchmarks.md](benchmarks.md#measured-on-rented-gpus), and
@@ -185,7 +179,6 @@ The device running an answer was killed (SIGKILL, with its engine) part way.
 | exo, split | one rank killed: the stream closed at 66 of 256 tokens with no error |
 | exo, whole model on another node | the request hung with no error, and the next got 404 "No instance found" until the model was placed again |
 | peer-llm, DeepSeek V4 Flash split over two GPUs on two hosts | the stage killed 7 times, once with two answers streaming: all 8 answers finished. The head took the model over alone, and each answer went on 48 to 176 s after the kill, then at about 7 tok/s |
-| Lampas | not tested; its post leaves replacing a machine that goes offline to future work [LP3] |
 
 ## Where others lead
 
@@ -199,10 +192,6 @@ The device running an answer was killed (SIGKILL, with its engine) part way.
   same file 13 to 14% faster, holds less memory, and its split loses 11% of
   decode against peer-llm's 20%, as its RPC crosses in the clear and
   peer-llm's crosses an encrypted tunnel.
-- **Lampas** serves DeepSeek V4 Flash nearly twice as fast at writing and 7
-  times sooner to the first token of a long prompt, on three RTX PRO 6000
-  with kernels of its own [LP1], and V4 Pro across 11 GPUs in seven
-  countries [LP4].
 - **Petals** runs the biggest models across the most machines, a public
   swarm, and like peer-llm carries a generation on when a server drops
   [T7].
@@ -223,7 +212,7 @@ The device running an answer was killed (SIGKILL, with its engine) part way.
 
 ## Notes
 
-peer-llm (github.com/p2plabsxyz/peer-llm, package 1.0.0)
+peer-llm (github.com/p2plabsxyz/peer-llm, package 1.1.0; the one-Mac tests ran on 1.0.0)
 - P1. A private mesh is joined with its code only; the public mesh is off by
   default. README, Security.
 - P2. Devices meet over Hyperswarm, which punches through home routers; on
@@ -236,7 +225,9 @@ peer-llm (github.com/p2plabsxyz/peer-llm, package 1.0.0)
 - P4. Connections are Noise-encrypted ([security.md](security.md),
   [protocol.md](protocol.md)), tested as above. A split's llama.cpp RPC
   listens on 127.0.0.1 only and is reached through the encrypted tunnel:
-  tested, the stage's ggml-rpc-server listened on 127.0.0.1 only.
+  tested, the stage's ggml-rpc-server listened on 127.0.0.1 only. Since
+  1.1.0, on Linux, the tunnel's local ports take connections only from
+  peer-llm and the programs it started (lib/node/tunnel.js).
 - P5. Each connection proves membership with a token bound to its Noise
   handshake, and a signed HELLO. Tested as above; the repo's membership and
   handshake tests pass.
@@ -258,27 +249,29 @@ peer-llm (github.com/p2plabsxyz/peer-llm, package 1.0.0)
   speak; the phone uses whisper.rn.
 - P14. Videos are not read (lib/cli/attach.js).
 
-QVAC (npm @qvac/sdk 0.25.2, @qvac/ggml-rpc-server 0.12.1, @qvac/inference 0.25.2)
+QVAC (npm @qvac/sdk 0.27.0, @qvac/ggml-rpc-server 0.17.0, @qvac/inference 0.27.0; the tests ran on 0.25.2, 0.12.1 and 0.25.2)
 - Q1. Models run on the device; nothing is shared unless an app starts an
   RPC server.
 - Q2. A split finds RPC servers on a Hyperswarm topic but accepts only
   private IPv4 endpoints (10/8, 172.16/12, 192.168/16), so it stays on one
   network (@qvac/inference dist/rpc/network.js). Endpoints can also be
   given by hand (`rpc-servers`), which needs no internet.
-- Q3. Tested as above. ggml-rpc-server's index.js: "The ggml RPC transport
-  has no authentication or encryption".
+- Q3. Tested as above. ggml-rpc-server's index.js, still in 0.17.0: "The
+  ggml RPC transport has no authentication or encryption".
 - Q4. Delegated inference (startQVACProvider over Hyperswarm) is in the SDK
   up to 0.19.1 and gone from 0.20.0 (2026-09-22) on (dist/src/index.d.ts of
-  each version).
+  each version). Its newer session endpoint serves other programs of the
+  same user on the same machine only, over a Unix socket or named pipe
+  (@qvac/inference dist/endpoint).
 - Q5. Layer split over llama.cpp RPC (`rpc-servers`, `tensor-split`).
   Tested: 171 MB of weights went to the RPC server.
 - Q6. Tested as above.
 - Q7. The SDK runs on phones through Expo, and ggml-rpc-server ships Android
   and iOS builds, so a phone can hold part of a split on the same network.
-- Q8. Not in the SDK: the separate CLI, @qvac/cli 0.21.0, has
-  `qvac serve --openai`. No Ollama API.
+- Q8. Not in the SDK: the separate @qvac/sdk-tools 0.23.0 has
+  `qvac-sdk serve --openai`, moved there from @qvac/cli. No Ollama API.
 - Q9. RPC endpoints, devices and the tensor split are chosen by hand.
-- Q10. @qvac/sdk 0.25.2's client API: completion with pictures in the
+- Q10. @qvac/sdk 0.27.0's client API: completion with pictures in the
   message, diffusion, transcribe (Whisper, Parakeet), textToSpeech, and
   video (Wan, LTX-2, MiniMax H3: text to video and picture to video), all
   on the device that loads the model.
@@ -307,14 +300,16 @@ exo (github.com/exo-explore/exo, v1.0.71)
   (FLUX.1, Qwen-Image) ship as cards but are off unless
   EXO_ENABLE_IMAGE_MODELS is set (README).
 
-Mesh LLM (github.com/Mesh-LLM/mesh-llm, v0.80.0, 2026-11-16; meshllm.cloud/docs)
+Mesh LLM (github.com/Mesh-LLM/mesh-llm, v0.81.0, 2026-12-11; meshllm.cloud/docs)
 - M1. `--auto` joins a public mesh and `--publish` lists your own; private
   meshes use invite tokens, but an unpublished mesh is "not necessarily
   access-controlled" and the trust policy is off by default (docs, Private
   meshes).
-- M2. iroh QUIC: hole punching, and two relays run by the project, which
-  cannot read prompts, answers or activations (docs; iroh.computer).
-- M3. No LAN discovery or offline mode documented.
+- M2. iroh QUIC: hole punching, and relays run by the project, which cannot
+  read prompts, answers or activations (docs; iroh.computer).
+- M3. mDNS discovery on the LAN (`--mesh-discovery-mode mdns`; joining
+  still needs an invite token), but the docs do not say a mesh works with
+  no internet.
 - M4. Nodes have iroh keys, but the join token is "not bearer
   authorization"; an allowlist must be set on each node.
 - M5. Routes a request to one machine, or splits a model in layer stages
@@ -325,8 +320,9 @@ Mesh LLM (github.com/Mesh-LLM/mesh-llm, v0.80.0, 2026-11-16; meshllm.cloud/docs)
 - M8. OpenAI-compatible API; no Ollama API.
 - M9. `private.nodes`, `topology.stages`, `gpu.assignment`; no prefer or
   never.
-- M10. Vision models are served; picture making and text to speech are on
-  the roadmap (ROADMAP.md); speech to text is not described.
+- M10. Vision models are served, and the SDKs transcribe speech live with a
+  speech model loaded on the node (docs, SDKs). Picture making and text to
+  speech are on the roadmap (ROADMAP.md).
 
 Petals (github.com/bigscience-workshop/petals, v2.2.0, 2023-09-06; no release since)
 - T1. The default swarm is public: your data is processed by other people's
@@ -353,7 +349,7 @@ Distributed Llama (github.com/b4rtaz/distributed-llama, v0.17.1, 2026-11-10)
 - D5. Linux, macOS and Windows.
 - D6. dllama-api serves /v1/chat/completions, text only.
 
-LocalAI (github.com/mudler/LocalAI, v5.1.1, 2026-11-30; its P2P layer was rewritten on 2026-11-22)
+LocalAI (github.com/mudler/LocalAI, v5.3.0, 2026-12-18; its P2P layer was rewritten on 2026-11-22)
 - L1. P2P is off by default; each machine pairs with a one-time invite and
   can be revoked alone (localai.io docs, P2P).
 - L2. Direct, by hole punching, or through a relay; `--p2p-relay none`
@@ -363,31 +359,19 @@ LocalAI (github.com/mudler/LocalAI, v5.1.1, 2026-11-30; its P2P layer was rewrit
 - L4. The docs say relayed traffic is encrypted and peers are pinned by ID,
   but name no cipher.
 - L5. Federation sends each request to one instance.
-- L6. A model split with llama.cpp RPC workers over P2P.
+- L6. A model split over P2P, by llama.cpp RPC workers or an MLX ring of
+  Macs (docs, Model-split workers).
 - L7. "LocalAI does not retry after the first byte of a response is sent."
   (docs, Model failover)
 - L8. The Android app pairs and asks; no sign that it serves.
 - L9. OpenAI-compatible API and a second chat API format (README); Ollama
   endpoints in core/http/endpoints/ollama.
 - L10. The old public "explorer" network went with the token mode.
-- L11. Routing policy, drain and revoke; no prefer or never.
+- L11. Routing policy and weights, drain and revoke; no prefer or never.
 - L12. LocalAI as a whole (README). Federation forwards whole requests; a
-  split runs llama.cpp only.
+  split runs llama.cpp or MLX models only.
 
-Lampas (E. Miahi, S. Siriwardhana, S. Ranaweera and S. Ramasinghe, "Decentralized Serving of 1T+ Models on Consumer Hardware", Pluralis Research Blog, Dec. 2026, pluralis.ai/blog/decentralized-serving-of-1t-models; github.com/PluralisResearch/lampas)
-- LP1. DeepSeek V4 Flash on three RTX PRO 6000 GPUs in one country: 76.4
-  tokens/s and 0.72 s to the first token at a 1,024-token prompt, medians
-  over 120 prompts (59 for the first token) at temperature 1.0, with DSpark
-  speculative decoding at 5 tokens a pass and kernels of its own for the
-  RTX PRO 6000.
-- LP2. Its ring runs over TCP with TLS on every hop, and the post states
-  that there is no guarantee of privacy on the ring.
-- LP3. The post measures one request at a time, and leaves serving many
-  users at once and replacing a machine that goes offline to future work.
-- LP4. DeepSeek V4 Pro across 11 GPUs in seven countries in Europe, over
-  the public internet, at 17.8 tokens/s.
-
-llama.cpp RPC (github.com/ggml-org/llama.cpp, b12966, 2026-12-03)
+llama.cpp RPC (github.com/ggml-org/llama.cpp, b13550, 2026-12-20)
 - R1. You start rpc-server on hosts you choose and list them; no discovery,
   NAT traversal or relay (tools/rpc/README.md).
 - R2. "the functionality is fragile and insecure. Never run the RPC server

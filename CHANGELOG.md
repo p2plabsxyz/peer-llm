@@ -44,7 +44,7 @@
   with keys and account numbers taken out.
 - **Long docs in `docs/` start with an index** of their sections, which
   `node scripts/docs-index.mjs` writes and `peer-llm help` leaves out.
-  `docs/compare.md` has Lampas and the runs on rented GPUs.
+  `docs/compare.md` has the runs on rented GPUs.
 
 ## 1.0.0
 

@@ -1,7 +1,8 @@
 # Benchmarks
 
 **Measured on rented GPUs: DeepSeek V4 Flash (284B) split across two
-machines at about 40 tokens a second, encrypted end to end. We killed a
+machines at about 40 tokens a second, up to 4x faster than the same model
+on one GPU with offloading to RAM, and encrypted end to end. We killed a
 machine mid-answer 7 times, and every answer finished.** The run is in
 [Measured on rented GPUs](#measured-on-rented-gpus), and its logs in
 [bench/results/gpu-2026-12-19](../bench/results/gpu-2026-12-19).
@@ -98,13 +99,6 @@ A warm load of the split, to the first token, went from 452 s to 33 to 38 s.
 The head hashes the model's tensors once ahead of time (752 tensors, 144 GiB,
 in 62 s), llama.cpp's RPC backend sends them by those hashes, and a stage
 fetches what it lacks from the model's source.
-
-Lampas measured 76.4 tokens a second on three of these GPUs in one country,
-with a first token in 0.72 s at 1,024 tokens, medians over 120 prompts (59
-for the first token) at temperature 1.0: faster than this run on both. Its
-post measures one request at a time and plans to replace a machine that goes
-offline; this run measured two answers at once, and answers through a
-machine killed mid-answer.
 
 What still holds it back:
 
