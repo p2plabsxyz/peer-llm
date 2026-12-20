@@ -28,7 +28,7 @@ set -euo pipefail
 
 NODE_VERSION=22.24.0
 NODE_SHA256=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
-PEER_LLM_VERSION=1.0.0
+PEER_LLM_VERSION=1.1.0
 LLAMA_BUILD=b12063
 LLAMA_BASE=https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD
 LLAMA_TAR=llama-$LLAMA_BUILD-bin-ubuntu-cuda-12.8-x64.tar.gz

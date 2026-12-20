@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 1.1.0
 
 - **Stages fetch their own part of a model.** A stage fetches the tensors
   of its blocks from where the model came from, 8 at a time, and keeps an
