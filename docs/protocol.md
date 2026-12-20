@@ -8,6 +8,21 @@ code is in `lib/protocol.js`, `lib/secret.js`, `lib/peer-manager.js`,
 `lib/capabilities.js`, `lib/router.js`, `lib/pipeline.js` and
 `lib/relay.js`.
 
+## Contents
+
+- [Meshes and topics](#meshes-and-topics)
+- [Connections through a relay](#connections-through-a-relay)
+- [Channel and hello](#channel-and-hello)
+- [Frames](#frames)
+- [Liveness](#liveness)
+- [Joining and leaving](#joining-and-leaving)
+- [Capability advertisement](#capability-advertisement)
+- [Delegated requests](#delegated-requests)
+  - [Pictures](#pictures)
+- [Mesh memory](#mesh-memory)
+- [Pipelines (llama.cpp RPC)](#pipelines-llamacpp-rpc)
+- [Stage chain (partial backends)](#stage-chain-partial-backends)
+
 ## Meshes and topics
 
 A **private mesh** is a 32-byte random secret. Everything else is derived
@@ -187,7 +202,7 @@ do not count against the rate.
 | 7 | RESULT | `{ id, finish_reason, usage, timings, route }`, or `{ id, finish_reason, image }` for a picture | output of a stage chain, or a picture's PNG |
 | 8 | ERROR | `{ id, code, message, peer, stall, why }` (the last three optional), or `{ session, code, message }` for a stage | |
 | 9 | CANCEL | `{ id }` | |
-| 10 | STAGE_PREPARE | `{ session, model: { id, bytes }, engine: { build, rpc }, budget }` | |
+| 10 | STAGE_PREPARE | `{ session, model: { id, bytes }, engine: { build, rpc }, budget, source? }` | `source`: `{ repo, revision, files, start, end }` for a model pulled from the Hub; the stage fetches the tensors of blocks `start` to `end - 1` from there before it answers |
 | 11 | STAGE_READY | `{ session }` | |
 | 12 | STAGE_RELEASE | `{ session }` | |
 | 13 | TUNNEL_OPEN | `{ tunnel, session }` | |

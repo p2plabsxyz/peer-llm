@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.1.0
+
+- **Stages fetch their own part of a model.** A stage fetches the tensors
+  of its blocks from where the model came from, 8 at a time, and keeps an
+  index, so a later load fetches nothing it has.
+- **Loads skip resending weights.** The head hashes a model's tensors of
+  1 MiB or more once, ahead of time (144 GiB in about a minute), and a
+  llama.cpp built with `scripts/rpc-hash-hints.patch` sends them to a stage
+  by those hashes. The stage fetches what it lacks from the model's source
+  and reads what it has mapped. A warm load of a 155 GB split went from
+  452 s to 33 to 38 s.
+- **DSpark guessing.** A pull brings a model's DSpark guesser along, and the
+  engine guesses 3 tokens a pass with it. On two RTX PRO 6000 that was 39.7
+  tokens a second on a short prompt, against 33.4 with 5 a pass and 27 with
+  none.
+- **Auto mode prefers a split over experts in system RAM**, and a device
+  reads its free GPU memory just before it places a model.
+- **A stage lets go of a part whose head is gone.** A head that restarts
+  without a goodbye left its old part held, so the stage lent too little
+  for the next split. A part with no tunnel left is let go when the head's
+  connection closes, and the stage tells the mesh what it lends again.
+- **Starts that ran out of memory.** A placement keeps 3% of a GPU's memory
+  for llama.cpp's compute buffers, from 384 MiB up to 4 GiB: 384 MiB was too
+  little for a 155 GB model's 2.2 GB of buffers. A start that runs out of
+  memory with n-gram lookup refits first, and the engine remembers a model
+  that did not fit where it was placed.
+- **`peer-llm serve --verbose`** prints llama.cpp's and the model store's
+  lines too, not only the mesh's.
+- **A split's local ports keep other accounts out on Linux.** A pipeline
+  head gives llama-server one port on 127.0.0.1 per stage, and llama.cpp's
+  RPC trusts whoever connects. On Linux those ports now close a connection
+  from another account before a byte goes through, and take one from your
+  account only when peer-llm or a program it started, such as
+  llama-server, holds it. `createNodeMesh` logs what it closes, at most a
+  line every 10 seconds. `makeTcpTransport` is new in `/node`, with
+  `onRefused` to hear of them. macOS and Windows are not checked, and a
+  stage's own RPC port is not covered yet: llama.cpp opens it and takes
+  only a host and a port (`docs/security.md`).
+- **The logs of the run on rented GPUs** are in
+  `bench/results/gpu-2026-12-19`: every answer the MacBook measured, the
+  script that asked, and the head's log after four of the seven kills,
+  with keys and account numbers taken out.
+- **Long docs in `docs/` start with an index** of their sections, which
+  `node scripts/docs-index.mjs` writes and `peer-llm help` leaves out.
+  `docs/compare.md` has Lampas and the runs on rented GPUs.
+
 ## 1.0.0
 
 The first version.

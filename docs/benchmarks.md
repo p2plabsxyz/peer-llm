@@ -1,5 +1,11 @@
 # Benchmarks
 
+**Measured on rented GPUs: DeepSeek V4 Flash (284B) split across two
+machines at about 40 tokens a second, encrypted end to end. We killed a
+machine mid-answer 7 times, and every answer finished.** The run is in
+[Measured on rented GPUs](#measured-on-rented-gpus), and its logs in
+[bench/results/gpu-2026-12-19](../bench/results/gpu-2026-12-19).
+
 The scripts in `bench/` measure the mesh. Each writes JSON to
 `bench/results/`, and `bench/figures.js` turns the results into SVG charts
 in `bench/results/figures/`.
@@ -38,6 +44,90 @@ A quick run plans networks of up to 10,000 peers, reads three models (one of
 them a mixture of experts), rates each routing prompt 20 times, grows the
 mesh to 8 devices and runs `llama` once with short answers and one failure
 of each kind.
+
+## Contents
+
+- [Measured on rented GPUs](#measured-on-rented-gpus)
+- [scheduler](#scheduler)
+- [capacity](#capacity)
+- [routing](#routing)
+- [messages](#messages)
+- [llama](#llama)
+- [real](#real)
+- [devices](#devices)
+- [sim](#sim)
+- [quality](#quality)
+- [figures](#figures)
+- [Reading the numbers](#reading-the-numbers)
+
+## Measured on rented GPUs
+
+Measured, not emulated. DeepSeek V4 Flash 0731 (284B, 4-bit UD-Q4_K_XL,
+155 GB) split across two RTX PRO 6000 GPUs (96 GB each) on two hosts in
+Texas, 3 ms apart, every block on a GPU. A MacBook that ran no model asked,
+58 to 85 ms from each. Rented on vast.ai, 19 December 2026, llama.cpp
+b12063 with `scripts/rpc-hash-hints.patch` in its RPC backend. Temperature
+0, 256 tokens an answer, guessing ahead with the model's DSpark guesser, 3
+tokens a pass.
+
+| Prompt | Answers | Time to first token | Tokens a second |
+|---|---|---|---|
+| 25 tokens | 38 | 0.62 to 0.99 s, median 0.69 | 26.0 to 42.0, median 39.8 |
+| 1,048 tokens | 27 | 4.53 to 16.35 s, median 5.21 | 25.7 to 46.1, median 42.9 |
+
+- Guessing off, the same split: 26.7 to 28.2 tokens a second, about 4
+  times the head alone with the experts of 17 blocks in its system RAM,
+  which guessed nothing either: 6.7 to 7.1.
+- Two requests at the same moment: 29.1 to 32.1 tokens a second each, 56.2
+  together (3,072 tokens in 54.7 s, from the two questions to the last token).
+- Sampled at temperature 0.7: medians of 37.6 and 42.0.
+- 5 guesses a pass, back to back with 3 on the same machines: median 33.4
+  against 39.7 on the short prompt, 38.5 against 44.3 on the long one.
+- The same settings gave 36 to 42 on the short prompt in sets half an hour
+  apart, with the same guesses kept.
+
+The stage was killed part way through an answer 7 times (SIGKILL, no
+goodbye), once with two answers streaming. All 8 answers finished, all 512
+tokens: the head took the model over alone, and the answer went on 47.8 to
+176.4 s after the kill, then at about 7 tokens a second, alone until the
+model is loaded again. In the first three kills the head's first start ran
+out of memory. Once a placement kept more room for llama.cpp's compute
+buffers, the last four went on 47.8 to 58.5 s after the kill.
+
+A warm load of the split, to the first token, went from 452 s to 33 to 38 s.
+The head hashes the model's tensors once ahead of time (752 tensors, 144 GiB,
+in 62 s), llama.cpp's RPC backend sends them by those hashes, and a stage
+fetches what it lacks from the model's source.
+
+Lampas measured 76.4 tokens a second on three of these GPUs in one country,
+with a first token in 0.72 s at 1,024 tokens, medians over 120 prompts (59
+for the first token) at temperature 1.0: faster than this run on both. Its
+post measures one request at a time and plans to replace a machine that goes
+offline; this run measured two answers at once, and answers through a
+machine killed mid-answer.
+
+What still holds it back:
+
+- The split reads a prompt at about 230 tokens a second.
+- On a mixture of experts each guessed token reads experts of its own, so
+  checking one adds about a third of a token's pass: 36 ms for one token,
+  68 to 74 ms with 3 guesses.
+- A split keeps no prompt cache between turns.
+- A stage more than 25 ms from the head is not used.
+
+The first runs, 18 December, on two hosts in Czechia, wrote at 9.4 to 12.2
+tokens a second, with guessing drafting nothing and the head's experts in
+system RAM.
+
+`scripts/gpu-test.sh` sets up a machine the way these were: Node.js,
+peer-llm and llama.cpp's CUDA build, each checked against its SHA-256, and
+`build` for the patched RPC backend. The run above cost $12.16 on vast.ai,
+and all three runs $29.02.
+
+The logs of the run above are in
+[bench/results/gpu-2026-12-19](../bench/results/gpu-2026-12-19): every
+answer's numbers, the head's log after four of the seven kills, and what
+each machine cost, with addresses and keys taken out.
 
 ## scheduler
 

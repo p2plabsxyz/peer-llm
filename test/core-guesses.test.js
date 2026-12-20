@@ -115,3 +115,9 @@ test('the architectures with prediction blocks the pinned llama.cpp runs', () =>
   for (const arch of ['qwen35', 'qwen35moe', 'qwen3next', 'glm4moe', 'deepseek2']) assert.ok(MTP_ARCHS.has(arch), arch)
   for (const arch of ['llama', 'qwen3', 'gemma3', 'qwen2']) assert.ok(!MTP_ARCHS.has(arch), arch)
 })
+
+test('chooseGuess: a DSpark guesser is the model\'s own, and says so', () => {
+  const dspark = { kind: 'mtp', spec: 'dspark', bytes: 100, tokenBytes: 90 }
+  assert.deepEqual(chooseGuess([dspark, { kind: 'ngram', bytes: 1 }], { room: 200 }), { kind: 'mtp', bytes: 101, ngram: true, spec: 'dspark' })
+  assert.deepEqual(chooseGuess([dspark], { room: 50 }), null)
+})

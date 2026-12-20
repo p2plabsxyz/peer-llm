@@ -57,6 +57,7 @@ const port = Number(opt('--port'))
 record('fake-server.jsonl', {
   argv,
   cache: process.env.LLAMA_CACHE,
+  hashes: process.env.GGML_RPC_HASHES ?? null,
   llamaVars: Object.keys(process.env).filter((k) => /^LLAMA_/i.test(k)),
   vulkan: process.env.GGML_VK_VISIBLE_DEVICES ?? null,
   keyMode: fs.statSync(opt('--api-key-file')).mode & 0o777

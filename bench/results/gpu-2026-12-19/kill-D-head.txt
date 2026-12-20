@@ -1,0 +1,6 @@
+02:36:01.533 split deepseek-v4-flash-0731:ud-q4_k_xl across 2 devices
+02:36:01.585 llama.cpp: starting deepseek-v4-flash-0731:ud-q4_k_xl as a pipeline head over 1 stage(s), weight hashes known, guessing ahead with n-gram lookup and its DSpark guesser on port 40015
+02:36:34.938 llama.cpp: deepseek-v4-flash-0731:ud-q4_k_xl ready in 33.4 s
+02:36:42.726 llama.cpp: experts of the first 17 blocks in CPU memory
+02:36:42.730 llama.cpp: starting deepseek-v4-flash-0731:ud-q4_k_xl, guessing ahead with n-gram lookup on port 44491
+02:37:27.558 llama.cpp: deepseek-v4-flash-0731:ud-q4_k_xl ready in 44.8 s

@@ -1,12 +1,25 @@
 # How peer-llm compares
 
-Checked on 2026-12-03. Each row names the version it describes, and each
-cell is true for that version. Cells marked "tested" were run on one Mac
-(Apple M5, 32 GB) for this page; the others come from each project's own
-docs and code, given in the [notes](#notes).
+Checked on 2026-12-03, and Lampas on 2026-12-19 from its blog post. Each
+row names the version it describes, and each cell is true for that version.
+Cells marked "tested" were run on one Mac (Apple M5, 32 GB) for this page,
+and the big model on two rented GPUs; the others come from each project's
+own docs and code, given in the [notes](#notes).
 
 ✅ yes · ❌ no · ~ partly (the note says how) · – not offered · ? the sources
 do not say
+
+## Contents
+
+- [Across devices](#across-devices)
+- [What it does](#what-it-does)
+- [Speed on one Mac, measured](#speed-on-one-mac-measured)
+- [Big models across machines, measured](#big-models-across-machines-measured)
+- [Security, tested](#security-tested)
+- [When a device fails mid-answer, tested](#when-a-device-fails-mid-answer-tested)
+- [Where others lead](#where-others-lead)
+- [Not in the table](#not-in-the-table)
+- [Notes](#notes)
 
 ## Across devices
 
@@ -21,6 +34,7 @@ do not say
 | **LocalAI** 5.1.1 (P2P) | ✅ [L1] | ✅ [L2] | ✅ [L2] | ✅ [L3] | ~ [L4] | ✅ [L1] | ✅ [L5] | ✅ [L6] | ❌ [L7] | ~ [L8] | ✅ / ✅ [L9] | – [L10] | ~ [L11] | ✅ MIT |
 | **llama.cpp RPC** b12966 | ✅ [R1] | ❌ [R1] | ❌ | ✅ [R1] | ❌ [R2] | ❌ [R2] | ❌ | ✅ [R3] | ❌ [R4] | ? | ✅ / ❌ [R5] | – | ~ [R3] | ✅ MIT |
 | **Cake** (main be522af) | ✅ [C1] | ❌ [C1] | ❌ | ✅ [C1] | ❌ [C2] | ~ [C2] | ? | ✅ [C3] | ❌ [C4] | ~ [C5] | ✅ / ❌ [C6] | – | ~ [C1] | ❌ FAIR [C7] |
+| **Lampas** (blog post, Dec. 2026) | ? | ✅ [LP4] | ? | ? | ~ [LP2] | ? | ? | ✅ [LP1] | ❌ [LP3] | ? | ? | ? | ? | ✅ Apache-2.0 |
 
 ## What it does
 
@@ -35,6 +49,7 @@ do not say
 | **LocalAI** 5.1.1 | ✅ | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ [L12] | ✅ makes [L12] |
 | **llama.cpp** b12966 (llama-server) | ✅ | ✅ [R6] | ❌ | ✅ [R6] | ✅ [R6] | ✅ reads [R6] |
 | **Cake** (main be522af) | ✅ | ? | ✅ [C8] | ❌ [C8] | ✅ [C8] | ❌ |
+| **Lampas** (blog post, Dec. 2026) | ✅ | ? | ? | ? | ? | ? |
 
 ## Speed on one Mac, measured
 
@@ -106,6 +121,36 @@ How it was measured:
 - Two separate machines, two networks and phones were not part of these
   runs.
 
+## Big models across machines, measured
+
+peer-llm on 2026-12-19: DeepSeek V4 Flash 0731 (284B, a mixture of experts;
+Unsloth's UD-Q4_K_XL, 155 GB) split over two RTX PRO 6000 (96 GB each),
+rented on two hosts in Texas 3 ms apart, and asked from a MacBook 58 to 85
+ms away that ran no model. Answers of 256 tokens at temperature 0, with
+DSpark guessing 3 tokens a pass. Lampas's numbers are from its post
+[LP1], not run here.
+
+| | peer-llm, measured | Lampas, from its post |
+| --- | --- | --- |
+| GPUs | 2 RTX PRO 6000 on two hosts | 3 RTX PRO 6000 in one country |
+| Writing, prompt of about 1,000 tokens | 42.9 tok/s at temperature 0, 42.0 at 0.7 | 76.4 tok/s at temperature 1.0 |
+| First token, prompt of about 1,000 tokens | 5.21 s | 0.72 s |
+| Short prompt (25 tokens) | 39.8 tok/s, first token 0.69 s | not stated |
+| Two requests at once | 56.2 tok/s together, 29.1 to 32.1 each | one request at a time [LP3] |
+| A machine killed mid-answer | 7 kills, all 8 answers finished, 48 to 176 s later, then at about 7 tok/s | replacing a machine that goes offline is future work [LP3] |
+| Between machines | encrypted end to end, the person's own devices only | TLS on every hop, no guarantee of privacy on the ring [LP2] |
+
+- **Lampas is faster**: nearly twice at writing, and 7 times to the first
+  token of a long prompt. It has kernels of its own for the RTX PRO 6000 and
+  guesses 5 tokens a pass. peer-llm's split reads a prompt at about 230
+  tokens a second and keeps no prompt cache between turns.
+- **Medians** over the day's sets: 38 answers on the short prompt and 27 on
+  the long. The ranges, guessing off, the kills and what holds the split
+  back are in [benchmarks.md](benchmarks.md#measured-on-rented-gpus), and
+  every answer's numbers in
+  [bench/results/gpu-2026-12-19](../bench/results/gpu-2026-12-19).
+- QVAC, exo and the others were not run on these GPUs.
+
 ## Security, tested
 
 | Check | peer-llm | QVAC | exo |
@@ -139,6 +184,8 @@ The device running an answer was killed (SIGKILL, with its engine) part way.
 | QVAC, split | the RPC server killed: the worker aborted (error 50205) and the model had to be loaded again (50209) |
 | exo, split | one rank killed: the stream closed at 66 of 256 tokens with no error |
 | exo, whole model on another node | the request hung with no error, and the next got 404 "No instance found" until the model was placed again |
+| peer-llm, DeepSeek V4 Flash split over two GPUs on two hosts | the stage killed 7 times, once with two answers streaming: all 8 answers finished. The head took the model over alone, and each answer went on 48 to 176 s after the kill, then at about 7 tok/s |
+| Lampas | not tested; its post leaves replacing a machine that goes offline to future work [LP3] |
 
 ## Where others lead
 
@@ -152,6 +199,10 @@ The device running an answer was killed (SIGKILL, with its engine) part way.
   same file 13 to 14% faster, holds less memory, and its split loses 11% of
   decode against peer-llm's 20%, as its RPC crosses in the clear and
   peer-llm's crosses an encrypted tunnel.
+- **Lampas** serves DeepSeek V4 Flash nearly twice as fast at writing and 7
+  times sooner to the first token of a long prompt, on three RTX PRO 6000
+  with kernels of its own [LP1], and V4 Pro across 11 GPUs in seven
+  countries [LP4].
 - **Petals** runs the biggest models across the most machines, a public
   swarm, and like peer-llm carries a generation on when a server drops
   [T7].
@@ -322,6 +373,19 @@ LocalAI (github.com/mudler/LocalAI, v5.1.1, 2026-11-30; its P2P layer was rewrit
 - L11. Routing policy, drain and revoke; no prefer or never.
 - L12. LocalAI as a whole (README). Federation forwards whole requests; a
   split runs llama.cpp only.
+
+Lampas (E. Miahi, S. Siriwardhana, S. Ranaweera and S. Ramasinghe, "Decentralized Serving of 1T+ Models on Consumer Hardware", Pluralis Research Blog, Dec. 2026, pluralis.ai/blog/decentralized-serving-of-1t-models; github.com/PluralisResearch/lampas)
+- LP1. DeepSeek V4 Flash on three RTX PRO 6000 GPUs in one country: 76.4
+  tokens/s and 0.72 s to the first token at a 1,024-token prompt, medians
+  over 120 prompts (59 for the first token) at temperature 1.0, with DSpark
+  speculative decoding at 5 tokens a pass and kernels of its own for the
+  RTX PRO 6000.
+- LP2. Its ring runs over TCP with TLS on every hop, and the post states
+  that there is no guarantee of privacy on the ring.
+- LP3. The post measures one request at a time, and leaves serving many
+  users at once and replacing a machine that goes offline to future work.
+- LP4. DeepSeek V4 Pro across 11 GPUs in seven countries in Europe, over
+  the public internet, at 17.8 tokens/s.
 
 llama.cpp RPC (github.com/ggml-org/llama.cpp, b12966, 2026-12-03)
 - R1. You start rpc-server on hosts you choose and list them; no discovery,

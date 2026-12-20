@@ -4,6 +4,9 @@
 
 <h1 align="center">peer-llm</h1>
 
+<p align="center"><b>Run frontier AI models across your devices, securely and reliably.<br>
+Up to 4x faster than the same model on one GPU with offloading to RAM.</b></p>
+
 Your laptop, desktop and phone each have some memory. peer-llm joins them
 into a mesh that runs local AI models together: on one device when a model
 fits there, and across several when it is too big for any one of them. Your
@@ -13,6 +16,18 @@ holepunching, and offline on the same local network. There is no account
 and no server in between.
 
 Paper: [A Peer-to-Peer Global AI Computer](https://p2plabs.xyz/papers/peer-llm/paper.pdf)
+
+Measured on two rented RTX PRO 6000 GPUs 3 ms apart: DeepSeek V4 Flash
+(284B) at about 40 tokens a second, with the first token in 0.69 s on a
+short prompt. We killed one of the machines mid-answer 7 times, and every
+answer finished. [Details](docs/benchmarks.md#measured-on-rented-gpus) and
+[logs](bench/results/gpu-2026-12-19).
+
+In emulation, a phone got the 1-trillion-parameter Kimi K2 (1-bit) at 7.9
+tokens a second from 3 Mac Studios in its city, and the 2.8-trillion Kimi
+K3 (1-bit) at 2.5 from 5 ([details](docs/benchmarks.md#sim)).
+
+<!-- The clip of a machine killed mid-answer goes here. -->
 
 <p align="center">
     <img src="docs/images/demo.gif" width="639" alt="Four peer-llm chats in the mesh Home. The Raspberry Pi asks gpt-oss 120B why the sky is blue. The Mac Studio runs 23 of its layers, the laptop 8 and the desktop 5, and the answer comes back at 12.8 tokens a second.">
@@ -160,8 +175,8 @@ The whole API is in [docs/sdk.md](docs/sdk.md).
 | [docs/local-api.md](docs/local-api.md) | The OpenAI and Ollama API, and how apps use it |
 | [docs/protocol.md](docs/protocol.md) | What devices say to each other |
 | [docs/security.md](docs/security.md) | What is protected and what is not |
-| [docs/benchmarks.md](docs/benchmarks.md) | What the benchmarks measure |
-| [docs/compare.md](docs/compare.md) | How it compares with QVAC, exo, Mesh LLM and others, with speed measured on one Mac |
+| [docs/benchmarks.md](docs/benchmarks.md) | What the benchmarks measure, and the runs on rented GPUs |
+| [docs/compare.md](docs/compare.md) | How it compares with QVAC, exo, Mesh LLM, Lampas and others: speed on one Mac and on rented GPUs, security, failures |
 | [CHANGELOG.md](CHANGELOG.md) | Releases |
 
 ## How it compares
@@ -189,6 +204,13 @@ Checked on 2026-12-03 against each project's latest release.
 ✅ yes, ❌ no, ~ partly, ? not stated. peer-llm's voice is in PeerSky's
 apps, not in peer-llm. The versions, sources, what each ~ means and where
 the others lead are in [docs/compare.md](docs/compare.md).
+
+Lampas is faster on a big model across machines: on three RTX PRO 6000 it
+reports 76.4 tokens a second at a prompt of about 1,000 tokens, where
+peer-llm measured 42.9 on two. Its post measures one request at a time and
+leaves replacing a machine that goes offline to future work; peer-llm ran
+two requests at once and finished every answer through a killed machine
+([compare.md](docs/compare.md#big-models-across-machines-measured)).
 
 ## Security
 
@@ -227,8 +249,9 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
 
 ## Limits
 
-- The device that leads a split needs the whole model file. The others get
-  their layers from it and keep them on disk for next time.
+- The device that leads a split needs the whole model file. The others
+  fetch their layers from where the model came from, or get them from it,
+  and keep them on disk for next time.
 - Every device in a split runs the same llama.cpp RPC protocol, so peer-llm
   pins one llama.cpp build (b12063).
 - By default a model is only split across devices within a 25 ms round trip.
@@ -237,6 +260,9 @@ To report a problem privately, see [SECURITY.md](.github/SECURITY.md).
   PeerSky's phone app, through llama.rn).
 - A split model never runs through a relay. A device reached only through
   one runs whole models.
+- An answer whose split loses a device waits while the model loads again
+  without it, then goes on. On the rented GPUs that wait was 48 to 176 s,
+  and the head then ran the model alone at about 7 tokens a second.
 - An answer carries on after a device fails at most twice. One that sent a
   tool call ends with the error instead.
 - Model `auto` judges questions with a fixed heuristic. On 107 held-out
@@ -252,6 +278,7 @@ npm test               # unit and integration tests on a local DHT testnet
 npm run test:e2e       # with a real llama.cpp build and model
 npm run lint
 npm run words          # after changing lib/words/*.json
+node scripts/docs-index.mjs  # after changing a doc: its index
 npm run bench          # writes bench/results and its figures
 ```
 
@@ -274,3 +301,16 @@ which also has our AI policy.
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
+
+## Citation
+
+```bibtex
+@techreport{thite2026peertopeer,
+  author      = {Akhilesh Thite},
+  title       = {A Peer-to-Peer Global AI Computer},
+  institution = {P2P Labs},
+  year        = {2026},
+  month       = dec,
+  url         = {https://p2plabs.xyz/papers/peer-llm/}
+}
+```

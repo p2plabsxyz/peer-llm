@@ -1,0 +1,6 @@
+02:09:09.810 llama.cpp: experts of the first 17 blocks in CPU memory, a 2693 MiB GPU cache of them
+02:09:09.813 llama.cpp: starting deepseek-v4-flash-0731:ud-q4_k_xl, guessing ahead with n-gram lookup on port 42333
+02:09:19.371   1 device, 94 GB
+02:09:58.450 llama.cpp: the experts did not fit where they were placed; llama.cpp fits the model instead
+02:09:58.455 llama.cpp: starting deepseek-v4-flash-0731:ud-q4_k_xl, guessing ahead with n-gram lookup on port 41677
+02:10:19.743 llama.cpp: deepseek-v4-flash-0731:ud-q4_k_xl ready in 21.3 s

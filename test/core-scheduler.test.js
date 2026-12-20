@@ -802,3 +802,58 @@ test('guesses: a head without a GPU runs the first blocks, so not the prediction
   assert.equal(plan.stages[0].id, 'self')
   assert.deepEqual(plan.guess, { kind: 'ngram', bytes: NGRAM.bytes, ngram: true })
 })
+
+// Two graphics cards of 96 GiB, 4 ms apart, and a mixture of experts of
+// about 150 GiB that one of them holds alone only with its experts in RAM:
+// DeepSeek V4 Flash on two RTX PRO 6000, as measured (docs/benchmarks.md).
+const FLASH = {
+  blockCount: 43,
+  layerBytes: fill(43, 3.5 * GiB),
+  kvBytesPerToken: fill(43, 1024),
+  inputBytes: 0.5 * GiB,
+  outputBytes: 0.5 * GiB,
+  otherBytes: 0,
+  vocabSize: 129280,
+  expertLayerBytes: fill(43, 3.35 * GiB),
+  activeLayerBytes: fill(43, 0.15 * GiB + 3.35 * GiB * 6 / 256),
+  experts: { count: 256, used: 6 }
+}
+const DSPARK = { kind: 'mtp', spec: 'dspark', bytes: 3.2 * GiB, tokenBytes: 2.9 * GiB }
+
+function rented (gib) {
+  const head = guesser({ gib, gpu: true, compute: 300 }, [DSPARK, NGRAM])
+  head.ram = 440 * GiB
+  return head
+}
+
+test('two graphics cards: auto splits the model across them, with room for the DSpark guesser, rather than keep experts in RAM', () => {
+  const card = node('stage', { gib: 95, gpu: true, compute: 300, rtt: 4 })
+  // Alone, the head holds it only with its experts in RAM.
+  const alone = schedule(request('delegate'), graph(rented(93), card), FLASH)
+  assert.equal(alone.executor, 'self')
+  assert.ok(alone.tiers.ram > 0)
+  for (const mode of ['auto', 'pipeline']) {
+    const split = schedule(request(mode), graph(rented(93), card), FLASH)
+    assert.equal(split.ok, true, mode)
+    assert.equal(split.mode, 'pipeline', mode)
+    // The head goes last: it has a GPU and samples every token.
+    assert.deepEqual(ids(split), ['stage', 'self'])
+    // Every block in fast memory, and the head's guesser beside its blocks.
+    assert.equal(split.tiers, undefined, mode)
+    assert.equal(split.placement, undefined, mode)
+    assert.equal(split.guess.spec, 'dspark', mode)
+    for (const s of split.stages) assert.ok(s.bytes <= (s.id === 'self' ? 93 : 95) * GiB, `${s.id}: ${s.bytes / GiB} GiB`)
+    // Faster than the RAM, round trips in.
+    assert.ok(split.estimate.msPerToken < alone.estimate.msPerToken, `${split.estimate.msPerToken} against ${alone.estimate.msPerToken} ms`)
+  }
+  // A head that thinks its card is nearly full (another program held it
+  // when it looked) keeps the experts of its blocks in RAM.
+  const full = schedule(request('auto'), graph(rented(8), card), FLASH)
+  assert.equal(full.ok, true)
+  assert.equal(full.mode, 'pipeline')
+  assert.ok(full.tiers.ram > 0)
+  // A card too far away for a split leaves the head alone, experts in RAM.
+  const far = schedule(request('auto'), graph(rented(93), node('stage', { gib: 95, gpu: true, compute: 300, rtt: 40 })), FLASH)
+  assert.equal(far.mode, 'delegate')
+  assert.ok(far.tiers.ram > 0)
+})

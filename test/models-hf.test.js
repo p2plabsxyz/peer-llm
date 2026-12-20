@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HFClient, groupFiles, pickProjector } from '../lib/node/models/hf.js'
+import { HFClient, groupFiles, pickGuesser, pickProjector } from '../lib/node/models/hf.js'
 import { parseGGUF, modelPlan } from '../lib/gguf.js'
 import { startFakeHF, buildModel, buildSplitModel, buildGGUF, modelTensors, sha256 } from './helpers/fake-hf.js'
 
@@ -438,4 +438,18 @@ test('pickProjector: F16, then Q8_0, BF16 and F32, then the smallest', () => {
   assert.equal(pickProjector([]), null)
   assert.equal(pickProjector(null), null)
   assert.equal(pickProjector([{ path: 'mmproj-a.gguf', bytes: 0 }, { bytes: 9 }]), null)
+})
+
+test('pickGuesser: a DSpark guesser comes along, Q8_0 first, then the smallest', () => {
+  const { extras } = groupFiles([
+    { path: 'UD-Q4_K_XL/DeepSeek-V4-Flash-0731-UD-Q4_K_XL-00001-of-00002.gguf', bytes: 10 },
+    { path: 'UD-Q4_K_XL/DeepSeek-V4-Flash-0731-UD-Q4_K_XL-00002-of-00002.gguf', bytes: 20 },
+    { path: 'dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf', bytes: 113 },
+    { path: 'dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf', bytes: 109 }
+  ])
+  assert.equal(extras.dspark.length, 2)
+  assert.equal(pickGuesser(extras.dspark).path, 'dspark-DeepSeek-V4-Flash-0731-Q8_0.gguf')
+  assert.equal(pickGuesser([{ path: 'dspark-x-BF16.gguf', bytes: 9 }, { path: 'dspark-x-F16.gguf', bytes: 7 }]).path, 'dspark-x-F16.gguf')
+  assert.equal(pickGuesser([]), null)
+  assert.equal(pickGuesser([{ path: 'dspark-x.gguf', bytes: 0 }]), null)
 })

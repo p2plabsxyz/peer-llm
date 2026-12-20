@@ -11,9 +11,26 @@ computer.
 | A device with a mesh's code | Join it and do everything a member can | |
 | A member of your mesh | Send this device requests and read the prompts it runs for them, answer this device's requests with anything, read what this device sends it (an answer that moved part way included), use its memory as a pipeline stage, see its name, hardware, free disk space, models and address, read its mesh memory while both are in the mesh memory pool for that mesh, and, as a desktop or laptop, relay its connection to another of your devices that it cannot reach directly, and see when they talk and how much | Reach its local API or llama-server, pass llama.cpp options beyond the allowed request fields, read its mesh memory while its switch is off (it asks nothing then either), or read or change what passes through its relay |
 | A public peer | Send this device requests, if it serves the public mesh, answer its requests, if it uses the public mesh, and see its address, hardware and models | Use this device's memory for a pipeline, learn its name, read its mesh memory or learn whether it shares one, tie its public key to its private one, or relay for it or through it |
-| A program on this computer | Use the local API (unless it needs a key), and reach the loopback ports of a running pipeline | Use llama-server without its key, which only your account can read |
+| A program on this computer | Use the local API (unless it needs a key), reach a stage's RPC port while it lends memory, and, on macOS and Windows, send through the head's ports to its stages | Use llama-server without its key, which only your account can read, or, on Linux, send through the head's ports to its stages from another account |
 | A web page | Call the local API, if the page is served from this computer or is an editor's own page | Call it from any other origin, with no origin (a local file in an Electron app), or through DNS rebinding |
 | A page, note or file an agent reads | Say anything to the model, and so change what the agent answers or what it asks to do | Make it write a note or open a tab unless the person allows that very change, have an address of its making opened without asking, or have the chat run on a stranger's device |
+
+## Contents
+
+- [Private meshes](#private-meshes)
+- [Relays](#relays)
+- [The public mesh](#the-public-mesh)
+- [Requests from other devices](#requests-from-other-devices)
+- [Answers that move, model auto, models on disk](#answers-that-move-model-auto-models-on-disk)
+- [Mesh memory](#mesh-memory)
+- [Pipelines and llama.cpp's RPC server](#pipelines-and-llamacpps-rpc-server)
+- [The local API](#the-local-api)
+- [llama-server](#llama-server)
+- [Downloads](#downloads)
+- [Answer sizes](#answer-sizes)
+- [Web search](#web-search)
+- [Agents](#agents)
+- [What is not protected](#what-is-not-protected)
 
 ## Private meshes
 
@@ -340,6 +357,19 @@ to an open network. peer-llm keeps it close:
 - Lending memory can be turned off: `share.stage: false`, or `--no-stage`
   in the CLI. Turning it off with `configure()` also ends what is lent at
   that moment.
+- On Linux, the head's ports for its stages close a connection from
+  another account before a byte goes through. The kernel's table of TCP
+  sockets (`/proc/<pid>/net/tcp`) says which account owns each one. One
+  from your own account is taken only when peer-llm's process or a program
+  it started, such as llama-server, holds it (`/proc/<pid>/fd`). The
+  account is the boundary: a program of your account can already change
+  peer-llm's files and processes, and when peer-llm is a container's first
+  process, programs others leave running become its children. Each port
+  checks 4 connections at a time, and up to 16 more wait their turn;
+  more than that are closed unchecked.
+  `createNodeMesh` logs what it closes, at most a line every 10 seconds.
+  macOS and Windows have no such table to read, so there these ports are
+  not checked; neither are they on a Linux system with no `/proc`.
 
 What this does not cover:
 
@@ -349,7 +379,12 @@ What this does not cover:
 - Stages see the activations of the prompts that pass through them, which
   say a lot about the prompt, and the head sends its model's weights to
   them. Each stage keeps weight tensors over 10 MiB in `<dir>/cache/rpc`
-  for the next load, as files named by their hash. llama.cpp never deletes
+  for the next load, as files named by their hash. A head whose model came
+  from the Hub names the repo, revision and files, and the stage fetches its
+  own blocks from there into this folder before it answers: only names a
+  pull would take, only from the Hub endpoint it uses itself, and never more
+  bytes than the part it lends. A stage trusts its head for these weights
+  as it trusts the tensors a head sends. llama.cpp never deletes
   one, and a head decides what it sends, so peer-llm keeps the folder
   within bounds: at most 32 GiB of them, or the size of the part being
   lent when that is more, and never so many that the disk has less than
@@ -358,8 +393,10 @@ What this does not cover:
   head that keeps sending can pass the bound by what it sends in between,
   no further (`llama.rpcCache`).
 - Like any loopback server, a stage's RPC port can be reached by other
-  programs on the stage's own computer while it runs, and so can the
-  loopback ports on the head that lead to the stages.
+  programs on the stage's own computer while it runs, other accounts
+  included: llama.cpp opens it, and takes only a host and a port. On macOS
+  and Windows so can the loopback ports on the head that lead to the
+  stages.
 
 ## The local API
 
@@ -616,9 +653,11 @@ depends on what the model does.
   much, and can cut them off. It cannot read or change what they send.
 - Programs on this computer can use the local API unless it has a key.
 - A program on this computer can end a split answer. The loopback ports of
-  a split take no key: llama.cpp's RPC has none. A program that connects to
-  the head's port for a stage and sends anything, or holds enough
-  connections there, ends that split, and its answers move or fail.
+  a split take no key: llama.cpp's RPC has none. A program that sends
+  anything to a stage's RPC port while it runs, or holds enough connections
+  there or at the head's port for a stage, ends that split, and its answers
+  move or fail. On macOS and Windows it can also send through the head's
+  ports; on Linux those close a connection from another account first.
 - peer-llm does not encrypt `<dir>/state` itself.
 - Limits on requests and frames are basic. Frames are limited by their
   number, 400 a second from a connection, not by their bytes: each may hold

@@ -11,6 +11,58 @@ Both are ES modules. Parts of the core that need nothing else are also on
 their own: `/web` ([Web search](#web-search)), `/agent` ([Agents](#agents)),
 `/think` and `/intent`.
 
+## Contents
+
+- [A node in one call](#a-node-in-one-call)
+  - [createNodeMesh(options)](#createnodemeshoptions)
+  - [Joining a mesh](#joining-a-mesh)
+- [new Mesh(options)](#new-meshoptions)
+  - [Methods](#methods)
+  - [Settings](#settings)
+  - [Relays](#relays)
+  - [Events](#events)
+- [Requests](#requests)
+  - [Thinking](#thinking)
+  - [Waiting for room](#waiting-for-room)
+  - [Errors](#errors)
+  - [When a device fails](#when-a-device-fails)
+  - [Planning without running](#planning-without-running)
+  - [Scheduling](#scheduling)
+  - [Prefer and never use](#prefer-and-never-use)
+  - [Model auto](#model-auto)
+  - [Models bigger than memory](#models-bigger-than-memory)
+  - [Limits](#limits)
+- [Pictures](#pictures)
+- [Mesh memory](#mesh-memory)
+- [Storage](#storage)
+- [Engines](#engines)
+  - [Requests at once](#requests-at-once)
+  - [Guessing ahead](#guessing-ahead)
+- [The local API](#the-local-api)
+- [Models](#models)
+  - [A model's name for people](#a-models-name-for-people)
+  - [Memory without web citations](#memory-without-web-citations)
+- [Web search](#web-search)
+  - [Searching only when it is needed](#searching-only-when-it-is-needed)
+  - [A question with files](#a-question-with-files)
+  - [Links in a question](#links-in-a-question)
+  - [Asks to make a picture or audio](#asks-to-make-a-picture-or-audio)
+  - [Questions about memory](#questions-about-memory)
+  - [Maps](#maps)
+  - [Site icons](#site-icons)
+- [Agents](#agents)
+  - [runAgent(mesh, options)](#runagentmesh-options)
+  - [Tools](#tools)
+  - [What the loop holds to](#what-the-loop-holds-to)
+  - [Going on from a saved state](#going-on-from-a-saved-state)
+  - [A Mesh in another process](#a-mesh-in-another-process)
+  - [The tools of an agent](#the-tools-of-an-agent)
+  - [An agent](#an-agent)
+  - [Sharing an agent](#sharing-an-agent)
+  - [An agent from a chat](#an-agent-from-a-chat)
+- [Words](#words)
+- [Everything exported](#everything-exported)
+
 ## A node in one call
 
 ```js
@@ -139,7 +191,7 @@ await mesh.ready()
 | `name` | `''` | How this device shows to its private meshes, at most 64 characters |
 | `app` | `'peer-llm'` | The software name sent to peers |
 | `engine` | `null` | Runs models ([Engines](#engines)) |
-| `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. |
+| `transport` | `null` | Local TCP ends for pipelines (`tcpTransport` from `/node`). Without one, the device neither heads a pipeline nor lends memory to one. On Linux it closes a connection to a head's port from another account, or from this account when neither this process nor one it started holds it; `makeTcpTransport({ onRefused })` hears of each one ([Security](security.md#pipelines-and-llamacpps-rpc-server)). |
 | `network` | `true` | `false` opens no socket at all. Meshes can still be created, joined and left, and requests run on this device. |
 | `bootstrap` | Hyperswarm's | DHT bootstrap nodes, `[{ host, port }]`, for a network of your own |
 | `lan` | `false` | `true` or [hyperdht-mdns](https://github.com/p2plabsxyz/hyperdht-mdns) options (such as `{ port }`) to find peers on the local network too, or a LAN instance the app already runs |
@@ -657,6 +709,11 @@ the mesh picked the model, so when no device can run that model now it
 picks again, as it would for a new request, and the answer goes on with
 that model; `recovered.model` names it. A model asked by name goes on with
 that model only.
+
+Measured on two rented GPUs: DeepSeek V4 Flash split over both, and the
+stage killed mid-answer 7 times, once with two answers streaming. Every
+answer went on on the head alone, 48 to 176 s after the kill, and finished
+([benchmarks.md](benchmarks.md#measured-on-rented-gpus)).
 
 - **A chat** goes with the answer so far as the last assistant message,
   which llama.cpp continues instead of starting a new one (its assistant
@@ -1378,7 +1435,11 @@ guesses as without them: at temperature 0, word for word.
 
 The guesses come from, in this order:
 
-1. `mtp`: the model's own multi-token prediction blocks, when its GGUF has
+1. `mtp`: the model's own multi-token prediction blocks, or the DSpark
+   guesser its makers trained with it (a `dspark-` file in the repo, which a
+   pull brings along; llama.cpp runs it with `--spec-type draft-dspark`,
+   3 tokens a pass, the fastest measured on a split). The blocks are used
+   when its GGUF has
    them (`nextn_predict_layers`) and the pinned llama.cpp runs them for its
    architecture: `qwen35`, `qwen35moe`, `qwen3next`, `glm4moe`, `deepseek2`
    and the others in `MTP_ARCHS` (`lib/guesses.js`). A file must carry the
@@ -2635,7 +2696,7 @@ From `@p2plabs/peer-llm/model-name`: `modelName`, `modelNames`,
 
 From `@p2plabs/peer-llm/node`: `createNodeMesh`, `DEFAULT_PORT`,
 `LlamaEngine`, `ModelStore`, `HFClient`, `FileStorage`, `tcpTransport`,
-`createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
+`makeTcpTransport`, `createHttpServer`, `ensureLlama`, `findLlama`, `LLAMA_BUILD`, `LLAMA_RPC`,
 `ASSETS`, `cleanEnv`.
 
 From `@p2plabs/peer-llm/web`: `webSearch`, `DEFAULTS`, `WebSearchError`,

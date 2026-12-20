@@ -671,3 +671,67 @@ test('a stage server still starting when its device closes is stopped before clo
   assert.equal(err.peer, s1.id)
   await waitFor(() => s2.pipelines.stages.size === 0 && s2.engine.stages.every((s) => s.stopped), { what: 'the other stage to stop' })
 })
+
+test('a stage fetches its blocks from where the model came from before it says it is ready', async (t) => {
+  const { model, h, s1, s2 } = await cluster(t)
+  const source = { repo: 'org/Model-GGUF', revision: 'b'.repeat(40), files: ['Q4/m-00001-of-00002.gguf', 'Q4/m-00002-of-00002.gguf'] }
+  h.pipelines.source = (id) => (id === model.id ? source : null)
+  // Its llama.cpp sends tensors from 1 MiB up by hash: the stages hear it.
+  const info = h.engine.info.bind(h.engine)
+  h.engine.info = () => ({ ...info(), hints: 1024 * 1024 })
+  const fills = []
+  for (const s of [s1, s2]) {
+    s.engine.fillStage = async (args) => {
+      fills.push({ who: s.id, source: args.source, budget: args.budget, started: s.engine.stages.length })
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+  const opened = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  t.after(() => opened.close())
+  fills.sort((a, b) => (a.who === s1.id ? -1 : 1))
+  assert.deepEqual(fills.map((f) => [f.source.start, f.source.end, f.budget]), [[0, 3, 300 * MiB], [3, 5, 250 * MiB]])
+  assert.deepEqual(fills[0].source.files, source.files)
+  assert.equal(fills[0].source.repo, source.repo)
+  assert.ok(fills.every((f) => f.source.least === 1024 * 1024))
+  // Its RPC server was up first, and the head waited for the fetch.
+  assert.ok(fills.every((f) => f.started === 1))
+})
+
+test('a head that starts again gets the parts its old llama-server held', async (t) => {
+  const { model, h, s1, s2 } = await cluster(t)
+  const first = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  // The head forgets it, as one whose program was killed and started again
+  // does: its stages still hold the old session, with no tunnel open.
+  const forgotten = h.pipelines.heads.get(first.session)
+  t.after(() => forgotten.listeners.forEach((l) => l.close()))
+  h.pipelines.heads.delete(first.session)
+  const second = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  t.after(() => second.close())
+  assert.notEqual(second.session, first.session)
+  assert.equal(s1.engine.stages.length, 2)
+  assert.equal(s1.engine.stages[0].stopped, true)
+  assert.equal(s1.engine.stages[1].stopped, false)
+})
+
+test('a part whose head\'s connection closed with no tunnel open is let go, and what the device lends is told again', async (t) => {
+  const { model, h, s1, s2 } = await cluster(t)
+  const first = await h.pipelines.open(model.id, stagesFor(h, s1, s2))
+  // The head's program was killed: it forgot the session, and no tunnel of
+  // its llama-server is open.
+  const forgotten = h.pipelines.heads.get(first.session)
+  t.after(() => forgotten.listeners.forEach((l) => l.close()))
+  h.pipelines.heads.delete(first.session)
+  const refresh = s1._refreshCapabilities.bind(s1)
+  const reads = []
+  s1._refreshCapabilities = (opts) => { reads.push(opts); return refresh(opts) }
+  // Another device's connection closing leaves it be.
+  const other = s1.pipelines.peer(s2.id)
+  s1.pipelines.onconnectionclose(other, other.connection)
+  assert.equal(s1.pipelines.stages.size, 1)
+  const head = s1.pipelines.peer(h.id)
+  s1.pipelines.onconnectionclose(head, head.connection)
+  assert.equal(s1.pipelines.stages.size, 0)
+  await waitFor(() => s1.engine.stages[0].stopped, { what: 'the part to stop' })
+  // Read fresh once its server stopped, so the next plan counts that memory.
+  await waitFor(() => reads.some((o) => o?.fresh === true), { what: 'a fresh read' })
+})

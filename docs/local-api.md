@@ -9,6 +9,15 @@ run on this device when it can, or on the best device of your mesh.
 The code is `lib/node/http.js`. To serve it yourself, see
 [`createHttpServer`](sdk.md#the-local-api).
 
+## Contents
+
+- [Endpoints](#endpoints)
+- [Model names](#model-names)
+- [Using it](#using-it)
+- [Requests](#requests)
+- [Errors](#errors)
+- [Who can reach it](#who-can-reach-it)
+
 ## Endpoints
 
 | OpenAI | Ollama |

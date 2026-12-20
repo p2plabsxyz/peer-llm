@@ -1,0 +1,6 @@
+02:15:26.248 OOMDEBUG args ["-m","/root/peer-llm/models/[hash]/DeepSeek-V4-Flash-0731-UD-Q4_K_XL-00001
+02:15:26.251 OOMDEBUG 0.49.831.971 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 2245.09 MiB on device 0: cudaMalloc failed: out of memory
+02:15:26.255 OOMDEBUG 0.49.831.979 E ggml_gallocr_reserve_n_impl: failed to allocate CUDA0 buffer of size 2354151424
+02:15:26.258 OOMDEBUG 0.49.831.979 E graph_reserve: failed to allocate compute buffers
+02:15:26.261 OOMDEBUG 0.49.842.016 E llama_init_from_model: failed to initialize the context: failed to allocate compute pp buffers
+02:15:26.263 OOMDEBUG -- trying again with llama.cpp fitting the model --
