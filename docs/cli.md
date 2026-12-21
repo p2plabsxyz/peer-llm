@@ -165,8 +165,9 @@ smollm2`, then `/files 1`, then `/pull 16`.
 
 In `/models` and `/files`, each model says how it fits, the way PeerSky's
 desktop app does: `Runs well here` (it needs at most 65% of the memory
-this device has for models), `Runs here` (90%), `Tight fit here`, `Needs
-your mesh` (only split across your devices), or `Too big`.
+this device has for models), `Runs here` (90%), `Tight fit here`, `Runs
+here, partly in RAM` (larger than a discrete GPU, slower), `Needs your mesh`
+(only split across your devices), or `Too big`.
 
 ### Files
 
