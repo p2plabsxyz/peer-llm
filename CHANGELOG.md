@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **A dense model larger than a discrete GPU runs on it.** The device keeps
+  its first blocks in RAM, run by the CPU, as llama.cpp's `--fit` does,
+  instead of saying there is not enough memory. A split on GPUs is still
+  picked when it is faster.
+
 ## 1.1.0
 
 - **Stages fetch their own part of a model.** A stage fetches the tensors
