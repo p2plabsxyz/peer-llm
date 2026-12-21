@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 - **A dense model larger than a discrete GPU runs on it.** The device keeps
   its first blocks in RAM, run by the CPU, as llama.cpp's `--fit` does,
