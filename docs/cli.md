@@ -428,7 +428,7 @@ picks up a change when it restarts.
 $ peer-llm create Home
 mesh 0ccd38983677 created. Add a device with this code:
 
-aimesh1nhxcwy74f83m3uhxqphpgbe7d9q4rrbzktmchbgrpda6d7c75wcuhua
+aimesh1...
 
 Whoever has the code can join, so share it only with your own devices.
 
