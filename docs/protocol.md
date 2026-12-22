@@ -313,7 +313,10 @@ scheduling.
   experts, beyond `memory.budget`: beside a discrete GPU, its free RAM; on
   unified memory, the free RAM past the GPU's share; 0 on a GPU built into
   another processor and on a node without a GPU. Both together stay within
-  the limit.
+  the limit. `memory.dense: true` says the node also keeps a dense model's
+  first blocks there when it runs one alone beside a discrete GPU. Versions
+  before 1.1.1 do not send it, and refuse a dense model larger than their
+  GPU, so a requester does not count on their RAM for one.
 - `vision: true` on a model says it reads images: it has a vision
   projector of `visionBytes` (at most 8 GiB), which loads on the node that
   runs it, so a requester counts it in what that node needs.

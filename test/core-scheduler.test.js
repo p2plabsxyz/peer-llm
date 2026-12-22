@@ -630,6 +630,7 @@ test('experts in RAM and on disk: the same inputs give the same graph, whatever 
 test('a dense model keeps blocks in RAM, never on disk; a device that does not say it can keeps nothing outside memory', () => {
   const pc = self({ gib: 16, gpu: true })
   pc.ram = 64 * GiB
+  pc.dense = true
   pc.read = 2
   // A dense model of the same size: its first blocks in the RAM, and
   // llama.cpp fits it, so no flags.
@@ -642,6 +643,8 @@ test('a dense model keeps blocks in RAM, never on disk; a device that does not s
   // Without the RAM, or on the RAM of unified memory, it does not run.
   assert.equal(schedule(request(), graph({ ...pc, ram: 0 }), BIG).reason, 'not-enough-memory')
   assert.equal(schedule(request(), graph({ ...pc, unified: true }), BIG).reason, 'not-enough-memory')
+  // Nor on a device that lends its RAM to experts only.
+  assert.equal(schedule(request(), graph({ ...pc, dense: false }), BIG).reason, 'not-enough-memory')
   // A mixture of experts whose plan does not say where its experts are (an
   // advert from an older device, say) runs as a dense model.
   const unknown = schedule(request(), graph(pc), BIG_MOE)

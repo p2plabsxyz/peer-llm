@@ -1037,7 +1037,9 @@ pipeline keep their blocks in their own memory as before.
   its first blocks in that device's RAM, run by its CPU, when the GPU cannot
   hold them all. Its plan has `tiers` and no `placement`: llama-server
   starts with `--fit on`, which keeps as many blocks on the GPU as its
-  memory holds. A split on GPUs is picked when it is faster.
+  memory holds. A split is picked when it is at least twice as fast, since
+  its devices get their blocks over the network before the first answer. A
+  split that runs already keeps serving.
 
 `LlamaEngine` works the placement out for its own memory when it starts
 llama-server: `--n-cpu-moe N` (or `--cpu-moe`) keeps the experts of the

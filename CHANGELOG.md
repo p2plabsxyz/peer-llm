@@ -4,9 +4,11 @@
 
 - **A dense model larger than a discrete GPU runs on it.** The device keeps
   its first blocks in RAM, run by the CPU, as llama.cpp's `--fit` does,
-  instead of saying there is not enough memory. A split on GPUs is still
-  picked when it is faster. `/models` and `/files` say so: "Runs here,
+  instead of saying there is not enough memory. A split is still picked when
+  it is at least twice as fast. `/models` and `/files` say so: "Runs here,
   partly in RAM" instead of "Too big".
+- **Starter models follow the Hub.** `/models` says "downloaded" for one the
+  Hub has replaced since, and counts the picture file Qwen3.5 0.8B has now.
 
 ## 1.1.0
 

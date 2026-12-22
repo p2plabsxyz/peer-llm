@@ -73,8 +73,8 @@ async function tmpdir (t, prefix) {
   return dir
 }
 
-async function setup (t, { store: storeOptions = {}, client = {} } = {}) {
-  const fake = await startFakeHF({ repos: repos() })
+async function setup (t, { store: storeOptions = {}, client = {}, more = {} } = {}) {
+  const fake = await startFakeHF({ repos: { ...repos(), ...more } })
   const dir = await tmpdir(t, 'peer-llm-models-')
   const hf = new HFClient({ endpoint: fake.endpoint, idleTimeout: 2000, ...client })
   const store = new ModelStore({ dir, hf, retryDelay: 10, ...storeOptions })
@@ -802,14 +802,28 @@ test('recommended starter models fit the memory given, the largest size of each'
   }
   assert.deepEqual(all.map((r) => r.need), all.map((r) => r.need).slice().sort((a, b) => b - a))
   // One size of a model: the largest that fits.
-  assert.deepEqual(store.recommended({ memory: 2 * 1024 ** 3 }).map((r) => r.file), ['Qwen3.5-0.8B-Q8_0.gguf'])
-  assert.deepEqual(store.recommended({ memory: 1.6 * 1024 ** 3 }).map((r) => r.file), ['Qwen3.5-0.8B-Q4_0.gguf'])
+  assert.deepEqual(store.recommended({ memory: 2.2 * 1024 ** 3 }).map((r) => r.file), ['Qwen3.5-0.8B-Q8_0.gguf'])
+  assert.deepEqual(store.recommended({ memory: 1.9 * 1024 ** 3 }).map((r) => r.file), ['Qwen3.5-0.8B-Q4_0.gguf'])
   assert.deepEqual(store.recommended({ memory: 1024 ** 3 }), [])
   // No memory free is room for nothing; no number at all is no limit.
   assert.deepEqual(store.recommended({ memory: 0 }), [])
   assert.equal(store.recommended({ memory: null }).length, all.length)
   // A longer context needs more memory.
   assert.ok(store.recommended({ contextLength: 32768 })[0].need > all[0].need)
+})
+
+test('a starter model counts as downloaded after the Hub replaced its file', async (t) => {
+  const repo = 'ggml-org/Qwen3.5-0.8B-GGUF'
+  const { store } = await setup(t, { more: { [repo]: { files: [{ path: 'Qwen3.5-0.8B-Q8_0.gguf', data: q8 }] } } })
+  const listed = () => store.recommended().filter((r) => r.installed).map((r) => r.repo)
+  const other = await store.add({ repo: REPO, quant: 'Q8_0', vision: false })
+  assert.deepEqual(listed(), [], 'the same bytes from another repository are another model')
+  await store.remove(other.id)
+  const entry = await store.add({ repo, quant: 'Q8_0' })
+  assert.notEqual(entry.id, STARTERS.find((s) => s.repo === repo).sha256)
+  assert.deepEqual(listed(), [repo])
+  await store.remove(entry.id)
+  assert.deepEqual(listed(), [])
 })
 
 test('a split model is one download with one total, indexed only once every shard is in', async (t) => {
