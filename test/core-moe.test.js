@@ -242,14 +242,95 @@ test('an 8 GB GPU with 64 GB of RAM runs a 30B-A3B model, its experts in RAM', (
   const flags = args.slice(args.indexOf('--jinja') + 1)
   assert.deepEqual(flags.slice(0, 6), ['-ngl', 'all', '--fit', 'off', '--n-cpu-moe', String(cpuMoe)])
   assert.ok(flags.includes('--load-mode') && !flags.includes('--no-repack'))
-  // A dense model of the same size has no experts to move, and does not run.
-  const { expertLayerBytes, ...dense } = A3B.plan
-  assert.equal(schedule(request(), { self: 'self', nodes: [pc] }, dense).ok, false)
   // An older advert that says nothing of RAM: not in memory, so the disk.
   const old = { ...pc, ram: 0 }
   const disk = schedule(request(), { self: 'self', nodes: [old] }, A3B.plan)
   assert.equal(disk.storage, true)
   assert.ok(disk.estimate.tokensPerSecond < result.estimate.tokensPerSecond)
+})
+
+// Shaped like Qwen3 14B at about 4.5 bits: dense, 40 blocks, some 9 GB.
+function dense14b () {
+  const a = 'qwen3'
+  const metadata = {
+    'general.architecture': a,
+    'general.name': 'Dense 14B',
+    'general.file_type': 15,
+    [`${a}.block_count`]: 40,
+    [`${a}.context_length`]: 40960,
+    [`${a}.embedding_length`]: 5120,
+    [`${a}.attention.head_count`]: 40,
+    [`${a}.attention.head_count_kv`]: 8,
+    [`${a}.attention.key_length`]: 128,
+    [`${a}.attention.value_length`]: 128,
+    [`${a}.vocab_size`]: 151936
+  }
+  const tensors = [tensor('token_embd.weight', [5120, 151936])]
+  for (let i = 0; i < 40; i++) {
+    tensors.push(
+      tensor(`blk.${i}.attn_norm.weight`, [5120], F32),
+      tensor(`blk.${i}.attn_q.weight`, [5120, 5120]),
+      tensor(`blk.${i}.attn_k.weight`, [5120, 1024]),
+      tensor(`blk.${i}.attn_v.weight`, [5120, 1024]),
+      tensor(`blk.${i}.attn_output.weight`, [5120, 5120]),
+      tensor(`blk.${i}.ffn_norm.weight`, [5120], F32),
+      tensor(`blk.${i}.ffn_gate.weight`, [5120, 17408]),
+      tensor(`blk.${i}.ffn_up.weight`, [5120, 17408]),
+      tensor(`blk.${i}.ffn_down.weight`, [17408, 5120], Q6_K)
+    )
+  }
+  tensors.push(tensor('output_norm.weight', [5120], F32), tensor('output.weight', [5120, 151936], Q6_K))
+  return modelPlan(header(metadata, tensors))
+}
+
+function linuxBox (name, free = 26 * GiB) {
+  return describeSystem({
+    gpus: [{ id: 'Vulkan0', kind: 'gpu', api: 'vulkan', name, memory: 8 * GiB, free: 7.6 * GiB }],
+    platform: 'linux',
+    arch: 'x64',
+    total: 32 * GiB,
+    free,
+    cpu: 'AMD Ryzen 5 7600',
+    load: 0
+  })
+}
+
+test('a dense model larger than a discrete GPU keeps its first blocks in RAM, and llama.cpp fits it', (t) => {
+  const plan = dense14b()
+  assert.ok(plan.totalBytes > 8.5e9 && plan.totalBytes < 10e9, String(plan.totalBytes))
+  for (const [name, caps] of [['Windows, CUDA', PC], ['Linux, Vulkan', linuxBox('AMD Radeon RX 7600')]]) {
+    const pc = device('self', caps, { models: ['m'], rtt: 0 })
+    assert.ok(memoryNeed(plan).total > pc.capacity, name)
+    const result = schedule(request(), { self: 'self', nodes: [pc] }, plan)
+    assert.equal(result.ok, true, name)
+    assert.equal(result.mode, 'delegate')
+    assert.equal(result.executor, 'self')
+    assert.ok(result.tiers.fast <= pc.capacity && result.tiers.ram > 0 && result.tiers.storage === 0, name)
+    assert.equal(result.tiers.fast + result.tiers.ram, memoryNeed(plan).total)
+    // No flags: llama-server starts with --fit on, which keeps as many
+    // blocks on the GPU as its memory holds.
+    assert.equal(result.placement, undefined)
+    assert.equal(result.storage, undefined)
+    assert.ok(result.estimate.tokensPerSecond > 3 && result.estimate.tokensPerSecond < 60, String(result.estimate.tokensPerSecond))
+    t.diagnostic(`${name}: ${(result.tiers.fast / GiB).toFixed(1)} GiB on the GPU, ${(result.tiers.ram / GiB).toFixed(1)} GiB in RAM, about ${result.estimate.tokensPerSecond.toFixed(0)} tokens/s`)
+  }
+  const args = serverArgs({ model: 'dense.gguf', port: 1, keyFile: 'k', alias: 'dense', blockCount: 40, idleSleepSeconds: 0 })
+  assert.deepEqual(args.slice(args.indexOf('--jinja') + 1), ['--fit', 'on'])
+  // A GPU built into the processor holds its layers in that RAM already,
+  // and RAM too short for the rest is not enough memory, as before.
+  for (const caps of [linuxBox('Intel(R) UHD Graphics 770'), linuxBox('AMD Radeon RX 7600', 3 * GiB)]) {
+    const result = schedule(request(), { self: 'self', nodes: [device('self', caps, { models: ['m'], rtt: 0 })] }, plan)
+    assert.equal(result.reason, 'not-enough-memory')
+  }
+  // A laptop without the model hands it to the PC; when the laptop lends
+  // the PC the memory for the blocks, a split on the two GPUs is faster.
+  const laptop = { ...device('self', MAC, { rtt: 0 }), capacity: 4 * GiB, ram: 0 }
+  const remote = schedule(request(), { self: 'self', nodes: [{ ...laptop, roles: { delegate: true, stage: false } }, device('pc', PC, { models: ['m'] })] }, plan)
+  assert.deepEqual({ mode: remote.mode, executor: remote.executor }, { mode: 'delegate', executor: 'pc' })
+  assert.ok(remote.tiers.ram > 0)
+  const split = schedule(request(), { self: 'self', nodes: [laptop, device('pc', PC, { models: ['m'] })] }, plan)
+  assert.deepEqual({ mode: split.mode, executor: split.executor, tiers: split.tiers }, { mode: 'pipeline', executor: 'pc', tiers: undefined })
+  assert.ok(split.estimate.cost < remote.estimate.cost)
 })
 
 test('a 64 GB Mac runs a 380 GB mixture of experts from its disk, only when nothing else can', (t) => {
@@ -417,6 +498,25 @@ test('a mesh plans its own model with the experts in RAM, and says so in its adv
   await mesh.configure({ share: { enabled: false } })
   assert.equal(mesh._advert('private').memory.ram, 0)
   assert.equal(mesh.graph().nodes[0].ram, PC.memory.ram)
+})
+
+test('a mesh runs a dense model larger than its GPU, for itself and within the memory it lends', async (t) => {
+  const model = entry('dense-pc', dense14b())
+  const mesh = new Mesh({ storage: new MemoryStorage(), engine: new Describes(PC, [model]), network: false })
+  t.after(() => mesh.close())
+  await mesh.ready()
+  const plan = mesh.plan({ model: model.id })
+  assert.equal(plan.ok, true)
+  assert.equal(plan.executor, mesh.id)
+  assert.equal(plan.placement, undefined)
+  assert.ok(plan.tiers.ram > 0)
+  // The route counts the RAM it takes too.
+  assert.ok(plan.route.devices[0].bytes >= Math.round(plan.tiers.fast + plan.tiers.ram))
+  assert.equal(await serve(mesh, model, 'private'), 'ran')
+  // Lending its GPU memory alone: this device runs it, another device may not.
+  await mesh.configure({ share: { memoryLimit: PC.memory.usable } })
+  assert.equal(mesh.plan({ model: model.id }).ok, true)
+  assert.equal(await serve(mesh, model, 'private'), 'ERR_NO_ROUTE')
 })
 
 // Another device's request, as the router hands it over: 'ran' when the

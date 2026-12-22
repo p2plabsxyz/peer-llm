@@ -809,7 +809,7 @@ else console.log(plan.reason, plan.cause)
 | `model` | `{ id, name, alias, bytes }`: `bytes` is the model's size, which tells a small one (`smallModel`) |
 | `route` | As in the first event of a request |
 | `choice` | With model `'auto'`: `{ model: { id, name, alias }, tier, level, reasons }` ([Model auto](#model-auto)) |
-| `placement`, `tiers`, `storage` | For a mixture of experts that does not fit in fast memory: what llama-server is told on the device that runs it, the bytes it keeps in each tier (`{ fast, ram, storage }`), and `storage: true` when it reads experts from disk ([Models bigger than memory](#models-bigger-than-memory)) |
+| `placement`, `tiers`, `storage` | For a model that does not fit in fast memory: what llama-server is told on the device that runs it (none for a dense model), the bytes it keeps in each tier (`{ fast, ram, storage }`), and `storage: true` when it reads experts from disk ([Models bigger than memory](#models-bigger-than-memory)) |
 | `reasons`, `considered` | Why devices were left out (`[{ id, reason }]`), and how many were looked at |
 
 A device is left out for `trust`, `latency` (too far from this device),
@@ -1033,6 +1033,11 @@ pipeline keep their blocks in their own memory as before.
   and `storage`, `placement` what llama-server is told, and `storage: true`
   marks one that reads from disk. A dense model is never put on disk: a
   token reads all of it.
+- **A dense model** that one device beside a discrete GPU runs alone keeps
+  its first blocks in that device's RAM, run by its CPU, when the GPU cannot
+  hold them all. Its plan has `tiers` and no `placement`: llama-server
+  starts with `--fit on`, which keeps as many blocks on the GPU as its
+  memory holds. A split on GPUs is picked when it is faster.
 
 `LlamaEngine` works the placement out for its own memory when it starts
 llama-server: `--n-cpu-moe N` (or `--cpu-moe`) keeps the experts of the
@@ -1328,8 +1333,9 @@ The Mesh calls an engine through this interface. `createNodeMesh` passes
 The fields for [models bigger than memory](#models-bigger-than-memory) are
 optional, and an engine without them has no RAM or disk tier:
 `memory.ram` is the RAM a computer can give experts beyond `usable` (beside
-a discrete GPU, its free RAM; on unified memory, the free RAM past the
-GPU's share; 0 on other computers), `storage.free` the free bytes on the
+a discrete GPU, its free RAM, which a dense model's first blocks may use
+too; on unified memory, the free RAM past the GPU's share; 0 on other
+computers), `storage.free` the free bytes on the
 disk the models are on, `storage.read` the GB/s that disk reads a model file at, `params` a model's
 parameter count, and `expertBytes` the bytes of a mixture of experts'
 experts. `placement` (`{ cpuMoe, moeCacheMiB, loadMode, repack }`) says

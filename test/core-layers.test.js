@@ -245,7 +245,7 @@ test('placeExperts: a dense model, or one that fits, stays in fast memory with n
   const need = memoryNeed(d).total
   assert.equal(hasExperts(d), false)
   for (const fast of [need, need - 1]) {
-    const placed = placeExperts(d, { fast, ram: 64 * GiB, storage: true })
+    const placed = placeExperts(d, { fast, storage: true })
     assert.equal(placed.ok, fast >= need)
     assert.equal(placed.placement, null)
     assert.deepEqual({ ram: placed.bytes.ram, storage: placed.bytes.storage }, { ram: 0, storage: 0 })
@@ -294,6 +294,38 @@ test('placeExperts: experts that do not fit go to RAM, then to the model file on
   assert.equal(short.missing, 1)
   // Without a GPU the blocks are in RAM anyway: only how the file is read.
   assert.deepEqual(placeExperts(m, { fast, storage: true, gpu: false }).placement, { loadMode: 'mmap', repack: false })
+})
+
+test('placeExperts: a dense model run alone beside a discrete GPU keeps its first blocks in RAM, never on disk', () => {
+  const d = plan()
+  const need = memoryNeed(d).total
+  const block = memoryNeed(plan({ blocks: 1 })).layers
+  // Room for all but 3 blocks and a little: the first 3 run on the CPU, and
+  // llama.cpp is told nothing, as it fits a dense model itself.
+  const fast = need - 3 * block + MiB
+  const placed = placeExperts(d, { fast, ram: 8 * GiB, storage: true })
+  assert.equal(placed.ok, true)
+  assert.equal(placed.cpuBlocks, 3)
+  assert.deepEqual(placed.bytes, { fast: need - 3 * block, ram: 3 * block, storage: 0 })
+  assert.deepEqual(placed.active, { fast: 7 * 100 * MiB + 60 * MiB, ram: 3 * 100 * MiB, storage: 0 })
+  assert.equal(placed.placement, null)
+  // GPU memory and RAM together too small: refused, by what is missing.
+  const short = placeExperts(d, { fast, ram: 2 * block })
+  assert.equal(short.ok, false)
+  assert.equal(short.missing, block)
+  assert.equal(short.bytes.ram, 0)
+  // The embeddings, the output layer and the reserve stay in fast memory.
+  const tiny = placeExperts(d, { fast: need - 10 * block - 1, ram: 64 * GiB })
+  assert.equal(tiny.ok, false)
+  assert.equal(tiny.missing, 1)
+  assert.equal(placeExperts(d, { fast: need - 10 * block, ram: 64 * GiB }).cpuBlocks, 10)
+  // Without a GPU the blocks are in that memory already, and a stage of a
+  // split runs its blocks where the head put them.
+  for (const opts of [{ gpu: false }, { start: 2 }, { end: 8 }, { last: false }, { head: false }]) {
+    const p = placeExperts(d, { fast, ram: 8 * GiB, ...opts })
+    assert.equal(p.ok, false, JSON.stringify(opts))
+    assert.equal(p.bytes.ram, 0, JSON.stringify(opts))
+  }
 })
 
 function all (m) {

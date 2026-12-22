@@ -138,7 +138,7 @@ class FakeStore extends EventEmitter {
   async remove (id) { this.entries = this.entries.filter((e) => e.id !== id) }
 }
 
-async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null, notes = [], memory = null } = {}) {
+async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: 'truecolor' }, fetchText = null, apiNote = null, notes = [], memory = null, machine = { usable: 8 * GiB } } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'peer-llm-tui-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   const vt = new VT(rows, cols)
@@ -157,7 +157,7 @@ async function start (t, { rows = 30, cols = 100, cfg = {}, env = { COLORTERM: '
   const engine = {
     info: () => ({ build: 12063 }),
     running: () => [],
-    capabilities: async () => ({ memory: { usable: 8 * GiB } })
+    capabilities: async () => ({ memory: machine })
   }
   const settings = new Settings(dir)
   const app = new App({
@@ -674,6 +674,17 @@ test('/models: what fits this device, like the desktop app', async (t) => {
   await s.waitFor(/small:q8_0 is ready \(100 MB\), checked against its SHA-256 ffffffffffffffff…/)
   assert.deepEqual(s.store.added, [{ repo: 'mid/Middle-GGUF', quant: 'Q4_0' }])
   assert.match(s.vt.text(), /↓ mid\/Middle-GGUF Q4_0 +█+ 100%/)
+})
+
+test('/models and /files: a model larger than a discrete GPU runs partly in the RAM beside it', async (t) => {
+  const s = await start(t, { machine: { usable: 3 * GiB, unified: false, ram: 40 * GiB } })
+  await s.type('/models\r')
+  const text = await s.waitFor(/Too big for this device/)
+  assert.match(text, /1 +Middle 4B +Q4_0 +3\.0 GB +4\.0 GB +Runs here, partly in RAM/)
+  assert.match(text, /2 +Tiny 0\.8B +Q4_0 +512 MB +1\.6 GB +Runs well here +downloaded/)
+  assert.match(text, /This device has 3\.0 GB for models and 40 GB of RAM beside its GPU\./)
+  await s.type('/files test-org/Tiny-GGUF\r')
+  await s.waitFor(/2 +Q8_0 +30 GB +Runs here, partly in RAM/)
 })
 
 test('/search, /files and /pull, and Esc stops a download', async (t) => {
