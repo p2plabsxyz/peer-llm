@@ -178,11 +178,11 @@ const MAC = describeSystem({
 })
 
 // The scheduler's view of a device, as a mesh makes it from an advert.
-function device (id, caps, { models = [], rtt = 2, links = {} } = {}) {
+function device (id, caps, { models = [], rtt = 2, links = {}, dense = true } = {}) {
   const advert = validateAdvert({
     v: 1,
     platform: caps.platform,
-    memory: { ...caps.memory, budget: caps.memory.usable },
+    memory: { ...caps.memory, budget: caps.memory.usable, dense },
     devices: caps.devices,
     compute: { score: caps.compute },
     storage: { ...caps.storage, models: [] },
@@ -330,7 +330,30 @@ test('a dense model larger than a discrete GPU keeps its first blocks in RAM, an
   assert.ok(remote.tiers.ram > 0)
   const split = schedule(request(), { self: 'self', nodes: [laptop, device('pc', PC, { models: ['m'] })] }, plan)
   assert.deepEqual({ mode: split.mode, executor: split.executor, tiers: split.tiers }, { mode: 'pipeline', executor: 'pc', tiers: undefined })
-  assert.ok(split.estimate.cost < remote.estimate.cost)
+  assert.ok(split.estimate.msPerToken * 2 < remote.estimate.msPerToken)
+  // One that is faster but not twice as fast is not worth sending its blocks
+  // over the network for: the PC answers from its RAM, unless told to split.
+  const slower = { ...laptop, compute: 60 }
+  const kept = schedule(request(), { self: 'self', nodes: [slower, device('pc', PC, { models: ['m'] })] }, plan)
+  assert.deepEqual({ mode: kept.mode, executor: kept.executor }, { mode: 'delegate', executor: 'pc' })
+  const asked = schedule(request({ mode: 'pipeline' }), { self: 'self', nodes: [slower, device('pc', PC, { models: ['m'] })] }, plan)
+  assert.equal(asked.mode, 'pipeline')
+  assert.ok(asked.estimate.msPerToken < kept.estimate.msPerToken && asked.estimate.msPerToken * 2 > kept.estimate.msPerToken)
+})
+
+test('an older PC is not asked for a dense model larger than its GPU', () => {
+  const plan = dense14b()
+  const self = { ...device('self', MAC, { rtt: 0 }), capacity: 0, ram: 0, roles: { delegate: false, stage: false } }
+  const old = device('pc', PC, { models: ['m'], dense: false })
+  assert.equal(schedule(request(), { self: 'self', nodes: [self, old] }, plan).reason, 'not-enough-memory')
+  // Another device that holds the model whole gets the request...
+  const mac = device('mac', MAC, { models: ['m'] })
+  const whole = schedule(request(), { self: 'self', nodes: [self, old, mac] }, plan)
+  assert.deepEqual({ mode: whole.mode, executor: whole.executor, tiers: whole.tiers }, { mode: 'delegate', executor: 'mac', tiers: undefined })
+  // ...and the older PC still keeps the experts of a mixture of experts in RAM.
+  const moe = schedule(request(), { self: 'self', nodes: [self, old] }, A3B.plan)
+  assert.equal(moe.executor, 'pc')
+  assert.ok(moe.tiers.ram > 0 && moe.placement.cpuMoe > 0)
 })
 
 test('a 64 GB Mac runs a 380 GB mixture of experts from its disk, only when nothing else can', (t) => {
@@ -513,8 +536,10 @@ test('a mesh runs a dense model larger than its GPU, for itself and within the m
   // The route counts the RAM it takes too.
   assert.ok(plan.route.devices[0].bytes >= Math.round(plan.tiers.fast + plan.tiers.ram))
   assert.equal(await serve(mesh, model, 'private'), 'ran')
+  assert.equal(validateAdvert(mesh._advert('private')).memory.dense, true)
   // Lending its GPU memory alone: this device runs it, another device may not.
   await mesh.configure({ share: { memoryLimit: PC.memory.usable } })
+  assert.equal(validateAdvert(mesh._advert('private')).memory.dense, undefined)
   assert.equal(mesh.plan({ model: model.id }).ok, true)
   assert.equal(await serve(mesh, model, 'private'), 'ERR_NO_ROUTE')
 })

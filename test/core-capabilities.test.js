@@ -199,6 +199,10 @@ test('RAM for experts and the disk the models are on, bounded', () => {
   // Never more RAM than the device has; a total it does not know keeps it.
   assert.equal(validateAdvert(advert({ memory: { total: 8 * GiB, ram: 9 * GiB } })).memory.ram, 8 * GiB)
   assert.equal(validateAdvert(advert({ memory: { ram: 9 * GiB } })).memory.ram, 9 * GiB)
+  // Whether a dense model may use it: only a plain yes counts, and an advert
+  // without one is an older device's.
+  assert.equal(validateAdvert(advert({ memory: { ram: 9 * GiB, dense: true } })).memory.dense, true)
+  for (const v of [false, 1, 'true', null, {}]) assert.equal('dense' in validateAdvert(advert({ memory: { ram: 9 * GiB, dense: v } })).memory, false, String(v))
   const storage = (s) => validateAdvert(advert({ storage: { models: [], ...s } })).storage
   for (const v of [-1, NaN, Infinity, 2 ** 51, '2', null, true, {}]) assert.equal(storage({ free: v }).free, 0, String(v))
   // GB/s, up to a disk no one has.
@@ -210,7 +214,7 @@ test('RAM for experts and the disk the models are on, bounded', () => {
   // An older device says neither, and gets no tier it cannot use.
   const old = validateAdvert({ ...advert(), memory: { total: 32 * GiB, free: 20 * GiB, budget: 24 * GiB, unified: true }, storage: { budget: 0, models: [] } })
   const oldNode = nodeRecord({ id: OTHER, scope: 'private', advert: old, rtt: 3, reliability: 1, trust: 1 })
-  assert.deepEqual({ ram: oldNode.ram, read: oldNode.read }, { ram: 0, read: 0 })
+  assert.deepEqual({ ram: oldNode.ram, read: oldNode.read, dense: oldNode.dense }, { ram: 0, read: 0, dense: false })
 })
 
 test('a public peer has no name, no links and never lends stages', () => {
@@ -269,6 +273,7 @@ test('a node record joins the advert with what this device measured', () => {
     capacity: 24 * GiB,
     // Unified memory: no RAM beside it. The disk reads at 2 GB/s.
     ram: 0,
+    dense: false,
     read: 2,
     unified: true,
     compute: 153,

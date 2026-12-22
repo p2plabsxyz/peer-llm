@@ -99,6 +99,8 @@ export class FakeEngine extends EventEmitter {
     models = [],
     memory = 4 * GiB,
     gpu = true,
+    // false: a discrete GPU, with its own memory.
+    unified = true,
     compute = 100,
     // How busy the device says it is, 0..1.
     utilization = 0,
@@ -170,6 +172,7 @@ export class FakeEngine extends EventEmitter {
     this.list = models
     this.memory = memory
     this.gpu = gpu
+    this.unified = unified
     this.compute = compute
     this.utilization = utilization
     this.tokens = tokens
@@ -224,7 +227,7 @@ export class FakeEngine extends EventEmitter {
       : { kind: 'cpu', api: 'cpu', name: 'Fake CPU', memory: this.memory, free }
     return {
       platform: 'test-fake',
-      memory: { total: this.memory, free, usable: free, ...(Number.isFinite(this.lend) ? { lend: this.lend } : {}), ...(Number.isFinite(this.ram) ? { ram: this.ram } : {}), unified: true },
+      memory: { total: this.memory, free, usable: free, ...(Number.isFinite(this.lend) ? { lend: this.lend } : {}), ...(Number.isFinite(this.ram) ? { ram: this.ram } : {}), unified: this.unified },
       devices: [device],
       compute: this.compute,
       load: { utilization: this.utilization, active: 0, queued: 0 }

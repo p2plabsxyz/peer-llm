@@ -59,6 +59,21 @@ function fresh (mesh, model, request = {}) {
   return schedule({ model: { id: model.id }, mode: 'auto', contextLength: 8192, constraints, ...request }, mesh.graph(), mesh._plan(mesh.resolveModel(model.id)))
 }
 
+test('a loaded pipeline keeps serving when this device could run the model partly in RAM', async (t) => {
+  const { model, h } = await cluster(t, { head: { unified: false, ram: 4 * GiB } })
+  await collect(h.chat({ messages: MESSAGES, mode: 'pipeline' }))
+  assert.equal(h.engine.calls.length, 1)
+  // From scratch, this device alone...
+  const alone = fresh(h, model)
+  assert.deepEqual({ mode: alone.mode, executor: alone.executor }, { mode: 'delegate', executor: h.id })
+  assert.ok(alone.tiers.ram > 0)
+  // ...but the model is not loaded a second time while the split runs.
+  assert.deepEqual({ mode: h.plan({ model: model.id }).mode, live: h.plan({ model: model.id }).live }, { mode: 'pipeline', live: true })
+  const again = await collect(h.chat({ messages: MESSAGES }))
+  assert.equal(again.final.route.mode, 'pipeline')
+  assert.equal(h.engine.calls[1].layout.key, h.engine.calls[0].layout.key)
+})
+
 test('a loaded pipeline keeps serving when a new plan could not hold the model', async (t) => {
   // Lenders without a GPU: what they lend comes out of their free memory,
   // so once the layers are in, they offer little.
